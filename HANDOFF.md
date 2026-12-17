@@ -2,6 +2,14 @@
 **Updated:** 2026-12-17 · **By:** layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
+## 17 Dec 2026: console stalls and speed (thread "Make the console stable and track uptime", branch claude/project-thread-e24lxz)
+- 15:28-15:46 UTC stall: Supabase infra-monitoring showed DB CPU 100% (user 65-76%), disk budget 72% (not IO). Vercel request
+  logs: one educator pressed "Approve the pack" every ~3 s for 6 min (each POST 9-11 s, button showed nothing).
+- 38 h of live request logs: My day built 790 times as a full RSC (p50 5 s, p95 45 s): the two logo links had `prefetch`
+  (full prefetch of a dynamic page, re-run after every action). Now prefetch off. In-app navigations: 11% under 1 s.
+- papersCte built all 586 papers per page (1.8 s CPU calm); `paperRows(scope)` narrows by class/week/kind/child first
+  (one assessment 0.16 s). components/submit-guard.tsx drops a second press of a server-action form until its answer.
+
 ## 17 Dec 2026: Ask AI to change an objective (ADR 0254, branch plan/objective-ai-helper)
 - Map › Edit objective: "Ask AI to change it" box over the hand form; POST /curriculum/edit/objective/suggest (coordinator only)
   -> claude-sonnet-5-5 proposal, code-checked (objective_suggest.problems), "Use these words" saves via saveObjective.

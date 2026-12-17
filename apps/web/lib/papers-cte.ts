@@ -18,9 +18,22 @@ export const setKeyExpr = (si: string, t: string) => sql`
        when ${sql(t)}.skill_set_code is null and ${sql(si)}.key ? 'areas' then 'areas:' || (${sql(si)}.key -> 'areas')::text
        else coalesce(${sql(t)}.skill_set_code, ${sql(t)}.id::text) end`;
 
-/** The papers themselves, each with its stage and counts, before any filter. Void papers are left out. A function, not
- *  a constant: `sql` is touched only when data is asked for (lib/db.ts), never when the page is imported to build. */
-export const paperRows = () => sql`
+/** Where a reader asks for one class, week, kind or child, only those papers are worked out (live, 17 Dec 2026: every
+ *  paper of the school, 586, was built with its counts, title and topics for each page, 1.8 s of CPU on a calm database,
+ *  even for one assessment's dozen copies). The same four facts, said the same way, as `narrowed` (lib/queries-papers.ts)
+ *  then asks of them, so the rows are the same; and a paper's `extra` is read only against papers of its own child, kind,
+ *  class and week, which the scope always keeps together. */
+export type PaperScope = { class?: string; week?: string; kind?: string; child?: string };
+
+const scoped = (s: PaperScope) => sql`
+    ${s.class ? sql`and coalesce(si.section, ch.section) = ${s.class}` : sql``}
+    ${s.week ? sql`and ${weekExpr("si", "t")} = ${s.week}` : sql``}
+    ${s.kind ? sql`and coalesce(si.kind, 'earlier') = ${s.kind}` : sql``}
+    ${s.child ? sql`and si.child_id = ${s.child}::uuid` : sql``}`;
+
+/** The papers themselves, each with its stage and counts, before any filter but `scope`. Void papers are left out. A
+ *  function, not a constant: `sql` is touched only when data is asked for (lib/db.ts), never when the page is imported to build. */
+export const paperRows = (scope: PaperScope = {}) => sql`
   -- the answers left out of the marks (ADR 0168), worked out once for the query: asked per paper, the view was rebuilt for
   -- every answer of every paper read (live, 10 Dec 2026: ~0.8 s of every Assessments list, more when the database is busy)
   left_out_now as materialized (select distinct item_result_id from answer_left_out),
@@ -98,7 +111,7 @@ export const paperRows = () => sql`
       join skill s on s.tenant_id = t.tenant_id and (s.code = t.skill_set_code or s.code = any(x.codes))
       left join topic tp on tp.tenant_id = s.tenant_id and tp.code = s.topic_code
     ) tk
-    where si.print_status <> 'void'
+    where si.print_status <> 'void' ${scoped(scope)}
   ),
   -- an extra copy: a child's copy of an assessment never handed back, beside another copy of the same assessment that is
   -- read. A second batch of the same class's papers (the pack made twice) gives every child a second sheet; the read

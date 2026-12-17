@@ -1,6 +1,6 @@
 import { sql } from "./db";
 import { seesSheet, type Who } from "./reach";
-import { paperRows, setKeyExpr, weekExpr, weekLabelOf } from "./papers-cte";
+import { paperRows, setKeyExpr, weekExpr, weekLabelOf, type PaperScope } from "./papers-cte";
 
 // The papers themselves and the expressions they share, written in lib/papers-cte.ts (this file is at its size ceiling)
 export const papersCte = paperRows;
@@ -103,6 +103,9 @@ export type PaperListRow = {
 
 const LIMIT = 300;
 
+/** The part of a filter the papers can be narrowed by before they are worked out (lib/papers-cte.ts `PaperScope`). */
+const scopeOf = (f: PaperFilter): PaperScope => ({ class: f.class, week: f.week, kind: f.kind, child: f.child });
+
 /** A group of papers' signature, as `sigOf` (lib/assessment-steps.ts) writes it: the eight facts its next step is read from
  *  (the second is 2 where every printed copy is held away), so a stage can be chosen in the database. Used inside the
  *  grouped query over `papers`. */
@@ -141,7 +144,7 @@ export async function paperList(
   const by =
     order === "roll" ? sql`roll_no is null, roll_order(roll_no), roll_no, qr` : sql`day desc nulls last, created_at desc, section, qr`;
   const rows = await sql<(PaperListRow & { name: string | null })[]>`
-    with ${papersCte()},
+    with ${papersCte(scopeOf(f))},
     shown as (
       select * from papers where ${narrowed(f, me)} and (${stage}::text is null or stage = ${stage})
       order by ${by}
@@ -242,7 +245,7 @@ export async function assessmentList(
       total: number;
     })[]
   >`
-    with ${papersCte()}
+    with ${papersCte(scopeOf(f))}
     -- the lowest grade of its copies, by the grades' order (grade_ord), never as text
     select kind, section, coalesce((array_agg(class_band order by grade_ord(tenant_id, class_band)) filter (where class_band is not null))[1],
                                    (array_agg(band order by grade_ord(tenant_id, band)))[1]) as band, week, set_key as set, min(set_name) as title,
