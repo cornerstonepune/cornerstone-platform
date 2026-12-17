@@ -173,7 +173,8 @@ export default async function ParentHomePage({ searchParams }: Props) {
                   ) : (
                     <StatusChip state="approved" words="paid up" compact />
                   )}
-                  <span className="num">{rupees(balance < 0 ? -balance : balance)}</span>
+                  {/* money still owed already shows as "Still to pay" in the bar above: the row carries only its state (live review 18 Dec) */}
+                  {owed > 0 && balance > 0 ? null : <span className="num">{rupees(balance < 0 ? -balance : balance)}</span>}
                 </dd>
               </dl>
               <div className="flex flex-wrap items-center gap-[var(--space-3)] pt-[var(--space-1)]">

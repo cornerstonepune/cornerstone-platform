@@ -219,6 +219,9 @@ export async function uploadWeek(me: Session, assessments: AssessmentRef[]): Pro
   const offers = [...touched.values()].flatMap((a): Offer[] => {
     const mine = new Set(a.qrs.map((q) => q.toUpperCase()));
     const list = found.filter((f) => mine.has(f.qr.toUpperCase())).map((f) => ({ code: f.qr, who: f.first_name ? `${f.first_name} · ${CHILD(f)}` : CHILD(f), short: shortQr.has(f.qr.toUpperCase()) }));
+    // a child printed twice for one assessment would show as two identical choices: name each copy by the end of its code
+    const twice = new Set(list.map((x) => x.who).filter((w, i, all) => all.indexOf(w) !== i));
+    for (const x of list) if (twice.has(x.who)) x.who = `${x.who} · copy ${x.code.slice(-4).toUpperCase()}`;
     return list.length ? [{ assessment: a.name, copies: [...list.filter((x) => x.short), ...list.filter((x) => !x.short)] }] : [];
   });
 
