@@ -53,7 +53,7 @@
 
     "app/(app)/growth/[id]/topics-panel.tsx": 6,
 
-    "app/(app)/library/page.tsx": 3,
+    "app/(app)/library/page.tsx": 0,
 
     "app/(app)/loading.tsx": 8,
 
