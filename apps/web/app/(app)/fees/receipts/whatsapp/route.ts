@@ -7,7 +7,7 @@ import { mobile, one, whatsapp } from "../data";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** A receipt's WhatsApp button (ADR 0251): `?r=<receipt>&parent=<parent id>`. Notes that the office opened the chat, then goes
+/** A receipt's WhatsApp button (ADR 0252): `?r=<receipt>&parent=<parent id>`. Notes that the office opened the chat, then goes
  *  to WhatsApp with the receipt's words filled in. Nothing is sent from here: the office presses send in WhatsApp. */
 export async function GET(req: Request) {
   if (!(await requireRight("receipts"))) return new Response("Not yours to open.", { status: 403 });

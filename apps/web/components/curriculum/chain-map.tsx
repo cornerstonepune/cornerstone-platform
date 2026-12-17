@@ -113,6 +113,8 @@ export async function ChainMap({ q }: { q: Q }) {
           <p className="b-cmap-how" data-how>
             <b>Click a grade, or any number in its row,</b> to open that grade below. Then pick a unit, then an objective, to see its Cambridge lines, lesson and questions.
           </p>
+          {/* on a phone the grades grid scrolls in its own box (the kit .data-table), never the page: 856 px past a 390 px screen on live */}
+          <div className="data-table" tabIndex={0}>
           <table className="grid b-cmap-grid">
             <thead>
               <tr>
@@ -170,6 +172,7 @@ export async function ChainMap({ q }: { q: Q }) {
               })}
             </tbody>
           </table>
+          </div>
         </section>
 
         {grade ? (

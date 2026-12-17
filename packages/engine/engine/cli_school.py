@@ -95,7 +95,7 @@ def alerts_mail(mailbox: str | None = None):
 
 @fees_app.command("email-receipts")
 def email_receipts_() -> None:
-    """Send the receipt emails the office queued (ADR 0251), up to a batch a run, as the parents' sender
+    """Send the receipt emails the office queued (ADR 0252), up to a batch a run, as the parents' sender
     (PARENT_MAIL_FROM). Counts only. Sends nothing while config fees.receipt_email is off. Here, not in fees/cli.py: it
     builds the mail adapter, which the fee wing may not import."""
     import os

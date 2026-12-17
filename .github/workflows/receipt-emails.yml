@@ -1,4 +1,4 @@
-# Receipts the office asked to email to parents (ADR 0251). Every 10 minutes in the school's day (07:30-21:30 IST) the
+# Receipts the office asked to email to parents (ADR 0252). Every 10 minutes in the school's day (07:30-21:30 IST) the
 # engine on the server sends the queued receipt emails, each with its receipt as a PDF, as the parents' sender
 # (PARENT_MAIL_FROM), in batches until the queue is empty. The office's own press sends the first batch at once; this
 # sends the rest. Nothing is sent while config fees.receipt_email.on is not true: the command then prints 0 and passes.

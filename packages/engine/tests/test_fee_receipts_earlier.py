@@ -1,4 +1,4 @@
-"""Receipts for payments made before receipts began, and receipt emails (ADR 0251). A brought-forward payment gets one
+"""Receipts for payments made before receipts began, and receipt emails (ADR 0252). A brought-forward payment gets one
 receipt listing exactly its paid lines, "as per school records", with no date or reference; an older transfer gets its
 own date and reference; both in the E series, in order; a reversed payment gets none; a second run adds nothing. A
 corrected (reversed) charge no longer pushes a payment onto later lines. Emails go only while the switch is on.

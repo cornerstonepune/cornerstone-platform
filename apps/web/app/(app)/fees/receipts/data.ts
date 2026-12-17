@@ -62,7 +62,7 @@ export function mobile(phone: string | null): string | null {
 }
 
 /** The office's WhatsApp link: the words are filled in, the site sends nothing. Only for a phone `mobile` accepts. A receipt
- *  only the school's records hold says so, with what it paid (ADR 0251); WhatsApp carries no file, so the PDF goes by email. */
+ *  only the school's records hold says so, with what it paid (ADR 0252); WhatsApp carries no file, so the PDF goes by email. */
 export function whatsapp(phone: string, first: string, r: Pick<Receipt, "no" | "amount" | "paidOn" | "applied"> & Pick<Partial<Receipt>, "basis" | "knownBy">, school: string): string {
   const to = mobile(phone) as string;
   const when = r.basis === "school_records" ? `received on or before ${dateWords(r.knownBy ?? r.paidOn)}, as per school records` : `received on ${dateWords(r.paidOn)}`;
@@ -126,7 +126,7 @@ export async function one(no: string, actor: string): Promise<(Receipt & { payme
 
 export type SendRow = Row & { parents: { id: string; first: string; mobile: boolean; email: boolean }[] };
 
-/** The Send page (ADR 0251): every standing receipt, those not yet sent any way first, with each parent's ways. */
+/** The Send page (ADR 0252): every standing receipt, those not yet sent any way first, with each parent's ways. */
 export async function toSend(): Promise<SendRow[]> {
   const rows = await sql<(Row & { parents: { id: string; first: string; phone: string | null; email: boolean }[] })[]>`
     select r.receipt_no as no, r.paid_on::text as "paidOn", coalesce(${lastName(sql`r.family_id`)}, '') as family, r.amount::float8 as amount,

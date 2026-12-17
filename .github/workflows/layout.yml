@@ -1,0 +1,81 @@
+# The layout sweep (ADR 0251): every console and parent page on staging, at 1440 px and 390 px, measured for what a person
+# sees broken: text over text, text cut off or spilling out of its cell, a page or table wider than its box, a number, date
+# or header wrapped. Our other checks read words and buttons, so a button running into the next cell passed them all
+# (Families on live, 17 Dec 2026).
+#
+# Runs after each staging deploy, every night, and by hand. It never holds live (staging never does, ADR 0250): a red run
+# keeps one open issue labelled `layout-breaks` with the list, closed by the next green run. The screenshots, each break
+# outlined in red, are the run's artifact.
+name: layout
+on:
+  workflow_run:
+    workflows: [staging]
+    types: [completed]
+    branches: [main]
+  schedule:
+    - cron: "45 21 * * *" # 03:15 IST, after the night's jobs
+  workflow_dispatch:
+
+concurrency: { group: layout, cancel-in-progress: true }
+
+jobs:
+  sweep:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions: { contents: read, issues: write }
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ github.event.workflow_run.head_sha || github.sha }}" }
+      - name: staging is set up
+        id: host
+        env: { HOST: "${{ secrets.STAGING_HOST }}", PASSWORD: "${{ secrets.STAGING_PASSWORD }}" }
+        run: |
+          if [ -z "$HOST" ] || [ -z "$PASSWORD" ]; then echo "::notice::no staging server yet: nothing to sweep"; echo "go=no" >> "$GITHUB_OUTPUT"; exit 0; fi
+          echo "go=yes" >> "$GITHUB_OUTPUT"
+          echo "site=${HOST//./-}.sslip.io" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@v4
+        if: steps.host.outputs.go == 'yes'
+        with: { node-version: 22, cache: npm, cache-dependency-path: apps/web/package-lock.json }
+      - name: Playwright and its browser
+        if: steps.host.outputs.go == 'yes'
+        working-directory: apps/web
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: sweep every page at 1440 and 390
+        id: sweep
+        if: steps.host.outputs.go == 'yes'
+        working-directory: apps/web
+        env:
+          LAYOUT_EMAIL: demo.founder@example.test
+          LAYOUT_PASSWORD: "${{ secrets.STAGING_PASSWORD }}"
+          SITE: "${{ steps.host.outputs.site }}"
+        run: |
+          set -o pipefail
+          mkdir -p "$RUNNER_TEMP/layout"
+          node ../../docs/ux/layout-sweep.mjs --base "https://$SITE" --out "$RUNNER_TEMP/layout" | tee "$RUNNER_TEMP/layout/log.txt"
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.host.outputs.go == 'yes'
+        with: { name: layout-sweep, path: "${{ runner.temp }}/layout", retention-days: 14 }
+      - name: keep the layout-breaks issue current
+        if: always() && steps.host.outputs.go == 'yes' && steps.sweep.outcome != 'skipped'
+        env:
+          GH_TOKEN: "${{ github.token }}"
+          GH_REPO: "${{ github.repository }}"
+          OUTCOME: "${{ steps.sweep.outcome }}"
+          RUN: "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+        run: |
+          open=$(gh issue list --label layout-breaks --state open --json number --jq '.[0].number // empty')
+          if [ "$OUTCOME" = success ]; then
+            [ -z "$open" ] || gh issue close "$open" --comment "No layout breaks on staging at $(date -u '+%d %b %H:%M') UTC: $RUN"
+            exit 0
+          fi
+          log="$RUNNER_TEMP/layout/log.txt"
+          body=$(printf '%s\n\n%s\n\n```\n%s\n```\n' \
+            "Layout breaks on staging ($(date -u '+%d %b %H:%M') UTC). Screenshots with each break outlined: the run's artifact, $RUN" \
+            "Fix each in a normal PR; this closes at the next green sweep. How the check works: docs/ux/layout-check.js, ADR 0251." \
+            "$( [ -f "$log" ] && grep -vE '^ *[0-9]+ +0 ' "$log" | tail -c 60000 || echo 'the sweep did not run to its end')")
+          if [ -n "$open" ]; then gh issue edit "$open" --body "$body"; exit 0; fi
+          gh label create layout-breaks --color B60205 --description "opened and closed by layout.yml" 2>/dev/null || true
+          gh issue create --title "Layout breaks on staging" --label layout-breaks --body "$body"

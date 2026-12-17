@@ -1,4 +1,4 @@
-"""Receipts for payments made before receipts began, and receipts emailed to parents (ADR 0251).
+"""Receipts for payments made before receipts began, and receipts emailed to parents (ADR 0252).
 
 `earlier` issues (or, dry, lists) the receipts the database owes for older payments, through
 internal.fee_receipts_earlier[_dry]; counts only, never a name. `tick` sends queued receipt emails with the receipt as

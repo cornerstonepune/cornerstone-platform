@@ -8,9 +8,9 @@ import { dateWords } from "@/lib/week";
 export type Receipt = {
   no: string; school: string; paidOn: string; amount: number; words: string; route: string; reference: string | null; bank: string | null;
   applied: { label: string; amount: number }[]; balanceAfter: number | null; status: string; why: string | null; on: string | null;
-  /** ADR 0251: 'school_records' when the school's sheet holds the payment with no date or reference; knownBy: the day it held it */
+  /** ADR 0252: 'school_records' when the school's sheet holds the payment with no date or reference; knownBy: the day it held it */
   basis?: string | null; knownBy?: string | null;
-  /** the day an earlier receipt (an E number, ADR 0251) was issued, for a payment made before receipts began */
+  /** the day an earlier receipt (an E number, ADR 0252) was issued, for a payment made before receipts began */
   issuedOn?: string | null;
   from: string[]; kids: string[];
   /** the family and its children, where the page may link their names (ADR 0186); a receipt drawn without it is plain words */

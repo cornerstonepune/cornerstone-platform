@@ -1,4 +1,4 @@
-"""A fee receipt as an A5 PDF (ADR 0251): the file a parent gets by email, the same words as the console's receipt.
+"""A fee receipt as an A5 PDF (ADR 0252): the file a parent gets by email, the same words as the console's receipt.
 
 Every figure and word comes from the receipt's row (the view `fee_receipt`, written by the database); this only lays them
 out. No model, no network: PyMuPDF's HTML story, built in memory."""
@@ -14,7 +14,7 @@ import pymupdf
 A5 = pymupdf.paper_rect("a5")
 MARGIN = 36  # points: half an inch
 
-BASIS_WORDS = "As per school records"  # an earlier payment the school's sheet holds with no date or reference (ADR 0251)
+BASIS_WORDS = "As per school records"  # an earlier payment the school's sheet holds with no date or reference (ADR 0252)
 
 CSS = """
 * { font-family: sans-serif; color: #000; }
@@ -48,7 +48,7 @@ class Receipt:
     lines: tuple[Line, ...]
     received_from: tuple[str, ...]  # parents' full names
     children: tuple[str, ...]  # children's first names
-    earlier: bool  # issued after the fact for a payment made before receipts began (ADR 0251)
+    earlier: bool  # issued after the fact for a payment made before receipts began (ADR 0252)
     issued_on: date
     known_by: date | None = (
         None  # for BASIS_WORDS: the day the school's records held the payment (paid on or before it)

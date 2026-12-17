@@ -261,7 +261,7 @@ export async function FeeDrawer({ id, plan, families, years, actor, keep, closeH
                 {p.receipt ? (
                   <span className={`${MUTED} flex flex-wrap gap-[var(--space-2)]`}>
                     <Link href={`/fees/receipts/print?r=${encodeURIComponent(p.receipt)}`}>Print</Link>
-                    {/* a fee-sheet receipt has no date of its own: its words are on the receipt's page (ADR 0251) */}
+                    {/* a fee-sheet receipt has no date of its own: its words are on the receipt's page (ADR 0252) */}
                     {p.route === "brought_forward" ? <Link href={`/fees/receipts?r=${encodeURIComponent(p.receipt)}`}>Send</Link> : sendLinks(id, a.send, p.receipt, p.amount, p.paidOn)}
                   </span>
                 ) : null}

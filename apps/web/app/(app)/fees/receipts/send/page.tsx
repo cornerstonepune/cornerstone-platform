@@ -19,7 +19,7 @@ import { emailOn, type SendRow, toSend } from "../data";
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
 const HERE = "/fees/receipts/send";
 
-// Send receipts (ADR 0251): every standing receipt with what has been sent. Email goes in one press (the engine sends each parent
+// Send receipts (ADR 0252): every standing receipt with what has been sent. Email goes in one press (the engine sends each parent
 // their receipt as a PDF, only while receipt emails are switched on). WhatsApp carries no file, so each chat is opened by hand, one
 // button per parent: the office presses send in WhatsApp, a few dozen a day.
 export default async function SendReceipts({ searchParams }: Props) {

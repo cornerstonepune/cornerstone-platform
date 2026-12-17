@@ -79,9 +79,12 @@ export type ItemFilter = { topic?: string; set?: string; difficulty?: string; fm
 // A question of a skill taught in any class of the scope. The taught skills are found once, not once per question: per
 // question, every question asked every child's class (29,000 × the roll), and the bank's page passed its 8 s (CI,
 // 2026-10-23: 9.7 s at 60 children, nothing taught; 0.07 s so).
+// `offset 0` keeps the taught skills a set read once: without it the planner folded the list into a semi join and, walking
+// the newest questions for the bank's first page, asked skill_taught_in of every class for each of 5,397 questions
+// (live, 17 Dec 2026: 5.0 s for eight questions; 0.33 s with the fence).
 const ofTaughtSkill = (scope: Scope = EVERY_CLASS) => sql`
   (i.tenant_id, i.skill_set_code) in (select ts.tenant_id, ts.code from skill ts
-                                      where ${skillTaughtFor(scope, sql`ts.tenant_id`, sql`ts.code`)})`;
+                                      where ${skillTaughtFor(scope, sql`ts.tenant_id`, sql`ts.code`)} offset 0)`;
 
 // What a person typed, looked for as it is: LIKE's own % and _ (and its escape, \) are escaped, never wildcards.
 const containing = (words: string) => `%${words.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;

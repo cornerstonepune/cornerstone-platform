@@ -1,4 +1,4 @@
--- Receipts for the payments made before receipts began, and receipts sent by email and WhatsApp (ADR 0251).
+-- Receipts for the payments made before receipts began, and receipts sent by email and WhatsApp (ADR 0252).
 --
 -- Receipts were switched on for payments dated from 9 Dec 2026 (ADR 0165). Everything paid before that has none: the
 -- 2026-27 money brought forward from the office's sheet (ADR 0177, route 'brought_forward', one payment per family,
@@ -258,7 +258,7 @@ create unique index if not exists fee_receipt_send_one_email on fee_receipt_send
 
 insert into config (tenant_id, key, value, description)
 select t.id, 'fees.receipt_email', '{"on": false}'::jsonb,
-       'Receipts by email to parents (ADR 0251): while "on" is false the engine sends none (a test to staff still goes).'
+       'Receipts by email to parents (ADR 0252): while "on" is false the engine sends none (a test to staff still goes).'
 from tenant t
 on conflict (tenant_id, key) do nothing;
 

@@ -188,7 +188,7 @@ def _parent_mail() -> Mail:
 
 @keyed.post("/receipts/test")
 def receipt_test(body: ReceiptTest, conn=Depends(get_conn, scope="function")) -> dict:
-    """One receipt emailed as its PDF to a member of staff's own address (ADR 0251), switch or not; the address is not
+    """One receipt emailed as its PDF to a member of staff's own address (ADR 0252), switch or not; the address is not
     kept. → {"sent": null | why it was not sent}. 404: no such receipt."""
     tenant = db.one(conn, "select id from tenant where slug = %s", (db.tenant_slug(),))["id"]
     try:
@@ -207,7 +207,7 @@ def receipt_test(body: ReceiptTest, conn=Depends(get_conn, scope="function")) ->
 
 @keyed.post("/receipts/send")
 def receipts_send(conn=Depends(get_conn, scope="function")) -> dict:
-    """The next batch of queued receipt emails, now (ADR 0251): the office's press sends the first batch at once and the
+    """The next batch of queued receipt emails, now (ADR 0252): the office's press sends the first batch at once and the
     `receipt emails` job the rest. → {sent, failed}; none while config fees.receipt_email is off."""
     tenant = db.one(conn, "select id from tenant where slug = %s", (db.tenant_slug(),))["id"]
     done = receipts.tick(conn, tenant, _parent_mail(), os.getenv("PARENT_MAIL_REPLY_TO") or None)

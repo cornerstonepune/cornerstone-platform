@@ -1,13 +1,30 @@
 # HANDOFF
-**Updated:** 2026-12-17 · **By:** staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
+**Updated:** 2026-12-17 · **By:** layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
-## 17 Dec 2026: receipts for earlier payments + receipts by email (ADR 0251, branch plan/receipts-earlier)
+## 17 Dec 2026: receipts for earlier payments + receipts by email (ADR 0252, branch plan/receipts-earlier)
 - New book fee_receipt_earlier (CS/26-27/E0001…): one per payment made before receipts began (fee-sheet brought-forward lines,
   "as per school records", no date/UTR invented; older transfers with their own date/UTR). `engine fees receipts-earlier [--write]`.
 - internal.receipt_applied fixed: a reversed charge and its reversal leave together (corrections pushed payments onto later lines).
 - Office: receipt panel WhatsApp per parent (logged), Email to parents, Email me a test; /fees/receipts/send = bulk email + WhatsApp
   click-list. Emails: engine PDF, config fees.receipt_email.on gates parents (off), workflow `receipt emails` every 10 min.
+
+## 17 Dec 2026: layout sweep on LIVE data (branch claude/layout-check-live)
+- Re-measured every live page in Nimish's Chrome (menu folded, as he keeps it). Breaks only real rows show: Assessments table 12 px
+  and Documents table 18 px past their card at 1440 (Skills 12 -> 10.5rem, By 10 -> 8.5rem); My day step strip "Attendance" 6 px out
+  at 390 (steps sized to their words on a phone); Curriculum grades grid 856 px past a 390 screen (now scrolls in a .data-table box).
+- Studio unit page at 390: phone-card label "Was called (what educators taught)" cut off; now "Was called" + a tip.
+- Skill sets: "Approved · name · date" pill ran over the next level card; a pill now wraps inside its box (globals .pill).
+- Checker: a line-clamp's hidden lines no longer count as overlap (clipOf includes the element itself).
+- Open: with the menu OPEN at 1440, Families/Fees (128 px), Studio (122), Tickets (90) tables scroll inside their card; not fixed.
+
+## 17 Dec 2026: layout sweep, every page at 1440 + 390 (ADR 0251, branch plan/layout-check)
+- docs/ux/layout-check.js (geometry: overlap, spill, clipped, page/table wider than its box, wrapped numbers/headers) +
+  docs/ux/layout-sweep.mjs (sign in, every route, See as parent, screenshots) + layout.yml on staging (after deploy, 03:15 IST).
+- First run: Families (table 326 px past its card, Onboarding/Daycare cells spilling), every phone card with a tick (a value fell
+  into the 44 px tick column: /fees "₹26,0/00"), /setup/tickets (242 px wide), question bank Answer column over Level, studio
+  label, how-it-works chip, bars' numbers. All fixed; local sweep of 89 routes + 10 parent pages green. Live demo family hidden.
+- Run it: cd apps/web && LAYOUT_EMAIL=… LAYOUT_PASSWORD=… node ../../docs/ux/layout-sweep.mjs --base <site> [--routes …].
 
 ## 17 Dec 2026: staging never blocks live (branch plan/staging-never-blocks)
 - staging.yml deploy job: continue-on-error when CI was green, so a staging failure ends the run green and live follows;
@@ -37,6 +54,8 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
   Every column now has a fixed width (Topic 12rem wraps, Levels 15rem wraps to 2 lines at most), tried on the live page first.
 - 17 Dec 07:10 UTC: Skills column lists every skill (2 lines) so papers of one topic read apart; /library no longer runs the
   curriculum tab counts (CurriculumTabs counts={false}). Cold first opens can still hit the 8 s DatabaseSlow page (digest 380147228).
+- 17 Dec 07:40 UTC: /library slow cause = items() planner asked skill_taught_in per question (5,397 x 12 classes): 5.0 s on live.
+  `offset 0` fence in queries-bank ofTaughtSkill: 0.33 s (EXPLAIN ANALYZE on live).
 - Files read lately moved to the Upload papers page. Local: u186 #3 (rewrite refusal) times out here only (no model reachable).
 
 ## 17 Dec 2026: daycare and clubs ready for real parents (ADR 0248, branch plan/daycare-go-live)

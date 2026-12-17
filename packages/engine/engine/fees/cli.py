@@ -133,7 +133,7 @@ def receipts_earlier_(
     write: bool = typer.Option(False, "--write", help="Issue them; without it this is a dry run"),
     by: str = BY,
 ) -> None:
-    """Receipts for the payments made before receipts began (ADR 0251): the fee sheet's brought-forward payments and
+    """Receipts for the payments made before receipts began (ADR 0252): the fee sheet's brought-forward payments and
     older transfers, in their own series (CS/26-27/E0001). A dry run unless --write. Counts only, never a name; a
     payment that cannot have one is listed by id and skipped. A second run adds only new ones."""
     with db.connect() as conn:

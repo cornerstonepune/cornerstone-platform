@@ -1,6 +1,6 @@
 "use server";
 
-// Receipts by email (ADR 0251): one receipt to its parents, every receipt not yet emailed, or one to yourself as a test. The site only
+// Receipts by email (ADR 0252): one receipt to its parents, every receipt not yet emailed, or one to yourself as a test. The site only
 // queues rows of fee_receipt_send; the engine draws each receipt as a PDF and sends it, and only while config fees.receipt_email is on.
 // Each press sends the first batch at once; the `receipt emails` job sends the rest. A refusal comes back as words, never an error.
 import { redirect } from "next/navigation";

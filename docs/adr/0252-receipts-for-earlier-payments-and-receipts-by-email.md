@@ -1,4 +1,4 @@
-# ADR 0251: Receipts for payments made before receipts began, and receipts sent by email and WhatsApp
+# ADR 0252: Receipts for payments made before receipts began, and receipts sent by email and WhatsApp
 
 Status: accepted (Nimish, 17 Dec 2026 07:36 UTC, decision card "Issue receipts for the 125 payments made before 9 Dec?":
 "Issue all 125, E series"; ask, 07:27 UTC: "generates receipt there for the amount there and there is an option to share it on

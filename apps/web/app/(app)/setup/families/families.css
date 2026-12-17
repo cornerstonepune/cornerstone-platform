@@ -19,3 +19,15 @@
 .fam-table td.num .fam-ln { justify-content: flex-end; }
 .fam-table td.num .fam-money { justify-items: end; }
 .fam-table td.num .fam-money .b-share { justify-self: stretch; }
+/* a parent is a small block, the name over the phone; a long name wraps inside the column instead of pushing the table wider
+   (live 17 Dec: the table ran 326 px past its card and the parents' names were cut off at the left) */
+.fam-people { display: grid; gap: var(--space-1); }
+.fam-person { display: grid; line-height: var(--lh-label); padding-block: var(--space-0); }
+.fam-wrap { display: block; white-space: normal; overflow-wrap: anywhere; padding-block: var(--space-0); }
+/* a daycare or club chip wraps its words inside the column rather than running past its edge */
+.fam-chips .b-svc { white-space: normal; max-width: 100%; }
+/* On a phone a family is a card of whole lines: each value under its own label, full width, so two fee years, a parent's phone or
+   a class with its campus never squeeze into half a card. Next year, the form and daycare are one tap away (the family's own page). */
+@media (max-width: 767px) {
+  table.grid.list.fam-table tbody tr:not(.under) > td:not(.pick) { grid-column: 1 / -1; }
+}

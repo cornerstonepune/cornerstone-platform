@@ -1,5 +1,5 @@
 /**
- * U251 — receipts for payments made before receipts began, and sending them (ADR 0251). Never layout:
+ * U251 — receipts for payments made before receipts began, and sending them (ADR 0252). Never layout:
  *   1 a fee-sheet payment's receipt (an E number) says "As per school records" and "Received on or before", lists its line
  *     with the year, and offers WhatsApp, Email to parents and Email me a test
  *   2 the Send page lists it as not sent; its WhatsApp button notes the chat was opened and goes to WhatsApp with the receipt's
