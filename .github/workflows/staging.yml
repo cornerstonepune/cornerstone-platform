@@ -31,11 +31,13 @@ jobs:
   deploy:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
+    permissions: { contents: read, issues: write }
     env:
       SHA: "${{ github.event.workflow_run.head_sha || github.sha }}"
     steps:
       # A red CI fails this run, so live (which waits for this run's success) never takes a red commit.
       - name: CI was green on this commit
+        id: ci
         if: github.event_name == 'workflow_run'
         env: { CONCLUSION: "${{ github.event.workflow_run.conclusion }}" }
         run: |
@@ -136,3 +138,28 @@ jobs:
           check "https://$SITE/login" 200
           check "https://engine.$SITE/health" 200
           echo "### Staging runs ${SHA::7}: https://$SITE" >> "$GITHUB_STEP_SUMMARY"
+      # A green commit that staging could not take holds live, so it is never held quietly: an issue that mentions Nimish is
+      # opened (kept current while staging stays red, closed once it is green again) and says how to release by hand.
+      # A red CI is not this run's to report (CI says so itself), so it opens nothing.
+      - name: tell Nimish when live is held
+        if: always() && steps.ci.outcome != 'failure'
+        env:
+          GH_TOKEN: "${{ github.token }}"
+          GH_REPO: "${{ github.repository }}"
+          STATUS: "${{ job.status }}"
+          RUN: "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+        run: |
+          open=$(gh issue list --label staging-held --state open --json number --jq '.[0].number // empty')
+          if [ "$STATUS" = success ]; then
+            [ -z "$open" ] || gh issue close "$open" --comment "Staging took ${SHA::7} at $(date -u '+%d %b %H:%M') UTC; live follows on its own again."
+            exit 0
+          fi
+          [ "$STATUS" = failure ] || exit 0   # a cancelled run was replaced by a newer one, which reports for itself
+          body=$(printf '%s\n\n%s\n\n%s\n%s\n' \
+            "@nimishshah1989 staging could not take ${SHA::7} ($(date -u '+%d %b %H:%M') UTC), so live has not moved: $RUN" \
+            "Live waits for staging (ADR 0250). The fix goes in as a normal PR; the next green merge then carries everything to live." \
+            "To release to live without staging meanwhile: Actions › migrate live › Run workflow (main)," \
+            "then Actions › deploy engine › Run workflow (empty commit = main's newest).")
+          if [ -n "$open" ]; then gh issue edit "$open" --body "$body"; exit 0; fi
+          gh label create staging-held --color B60205 --description "opened and closed by staging.yml" 2>/dev/null || true
+          gh issue create --title "Staging is red: live is held" --label staging-held --body "$body"

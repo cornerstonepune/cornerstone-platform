@@ -39,4 +39,7 @@ because nothing in the schema marks demo data. Nimish asked for a separate small
 ## Consequences
 - Live releases wait for the staging deploy (about 10 minutes more: website build + engine image build on the box).
 - A migration that fails on staging stops live from taking it.
+- A red staging run on a green commit holds live, never quietly (17 Dec, after the first runs held live for ~40 minutes
+  unseen): staging.yml opens an issue mentioning Nimish, `staging-held`, with the run and the by-hand release (Run workflow
+  on `migrate live`, then `deploy engine`), and closes it at the next green staging run.
 - Staging is a demo, not a copy of live's data: a bug that needs live's rows still shows only on live.
