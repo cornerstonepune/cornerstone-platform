@@ -145,7 +145,8 @@ test("4. a fee line is changed in place: review, confirm, a reversal and a new l
     expect(l.by).toBeTruthy();
   }
   await page.goto(`/fees?year=2027-28&q=${TAG}M`);
-  await expect(row(page, `${TAG}M`)).toContainText(/₹18,000/);
+  // the year's new owed shows in the paid bar (no Owed column, Nimish 17 Dec)
+  await expect(row(page, `${TAG}M`).getByRole("img", { name: /of the year's ₹18,000 is paid/ })).toBeVisible();
   await context.close();
 });
 

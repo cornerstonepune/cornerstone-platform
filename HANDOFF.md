@@ -2,6 +2,11 @@
 **Updated:** 2026-12-17 · **By:** layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
+## 17 Dec 2026: Fees list fits its card again (branch plan/receipts-fit)
+- Layout check after PR 1681: the families table was 188 px wider than its card at 1440. Owed column dropped (it is Paid +
+  Balance; the paid bar names the year's total), Next due 9.75rem, Receipt 8.5rem with icon-only WhatsApp/Email (words for
+  screen readers and tooltips). u147/u185 assert the owed through the paid bar. u147 t1 fails locally on main too (year toggle).
+
 ## 17 Dec 2026: receipts at family level + official receipt PDF (ADR 0252 amendment, branch plan/receipts-family)
 - Fees list: Receipt column (newest receipt, +N, WhatsApp + Email); Details › Payments same; ticked families "Email receipts".
 - Removed the Receipts list and Send pages; /fees/receipts?r= opens one receipt, anything else redirects to /fees.
