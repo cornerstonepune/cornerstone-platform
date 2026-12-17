@@ -8,6 +8,7 @@ from pydantic import BaseModel
 
 from engine.api.deps import get_conn, get_tenant_id, require_engine_key
 from engine.w1_bank import curriculum_edit as edit
+from engine.w1_bank import objective_suggest
 from engine.w3_read import voice_intake, voice_store
 
 keyed = APIRouter(dependencies=[Depends(require_engine_key)])
@@ -40,6 +41,11 @@ class Look(Who):
     code: str
 
 
+class Ask(Who):
+    code: str
+    ask: str
+
+
 class Undo(Who):
     change_id: str
 
@@ -63,6 +69,12 @@ def _do(conn, body: Who, work):
 @keyed.post("/curriculum/edit/objective")
 def objective(body: Fields, conn=Depends(get_conn, scope="function")):
     return _do(conn, body, lambda t, s: edit.edit_objective(conn, t, s, body.code, body.changes, body.reason))
+
+
+@keyed.post("/curriculum/edit/objective/suggest")
+def objective_suggestion(body: Ask, conn=Depends(get_conn, scope="function")):
+    """Ask AI to change an objective's words: a proposal only, nothing written but the call's own flow_run row."""
+    return _do(conn, body, lambda t, s: objective_suggest.suggest(conn, t, s, body.code, body.ask))
 
 
 @keyed.post("/curriculum/edit/activity")

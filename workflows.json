@@ -19,6 +19,7 @@
     "engine/w1_bank/curriculum_confirm.py",
     "engine/w1_bank/curriculum_signoff.py",
     "engine/w1_bank/curriculum_edit.py",
+    "engine/w1_bank/objective_suggest.py",
     "engine/w1_bank/curriculum_history.py",
     "engine/w1_bank/bulk_curriculum.py",
     "engine/w1_bank/bulk_activities.py",

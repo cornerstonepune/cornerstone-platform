@@ -18,6 +18,7 @@ PURPOSES = (
     "story_shape",
     "week_skills",
     "english_generate",
+    "objective_suggest",
 )
 # the purpose that takes each extra option, and the prompt whose version it names (None: any whole number)
 EXTRA = {

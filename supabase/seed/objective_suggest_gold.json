@@ -1,0 +1,23 @@
+{
+  "about": "Fixed cases for `engine eval objective_suggest` (engine/w1_bank/objective_suggest.py): each is an objective as written, where it sits, its Cambridge lines and an educator's ask. A case passes when the proposal passes every check by code and holds one of the words in `must` (empty: no word asked for).",
+  "cases": [
+    {"id": "simpler", "objective": "The child names flat shapes such as a square or a circle when shown a shape card.", "subject": "Maths", "grades": "G1", "unit": "Shapes & Geometry",
+     "cambridge": "- 1Gg.01: Identify, describe and sort 2D shapes by their characteristics or properties, including reference to number of sides and whether the sides are curved or straight.",
+     "ask": "Make it about sides too, not just names", "must": ["side"]},
+    {"id": "objects", "objective": "The child adds two numbers up to 20.", "subject": "Maths", "grades": "G1", "unit": "Addition & Subtraction",
+     "cambridge": "- 1Nc.04: Understand addition as: counting on, combining two sets.",
+     "ask": "should say they use counters or objects", "must": ["counter", "object"]},
+    {"id": "regroup", "objective": "The child subtracts two-digit numbers with borrowing on paper.", "subject": "Maths", "grades": "G3", "unit": "Addition & Subtraction",
+     "cambridge": "- 3Nc.03: Estimate, add and subtract whole numbers with up to three digits.",
+     "ask": "fix the wording to our school words", "must": ["exchang", "regroup"]},
+    {"id": "shorter", "objective": "The child is able to understand and demonstrate the concept of halving a quantity of objects by sharing them equally between two groups and checking that both groups are the same.", "subject": "Maths", "grades": "G1", "unit": "Fractions",
+     "cambridge": "- 1Nf.01: Understand that an object or shape can be split into two equal parts or two unequal parts.",
+     "ask": "too long, make it short", "must": ["half", "halv", "two equal"]},
+    {"id": "time", "objective": "The child reads the time.", "subject": "Maths", "grades": "G2", "unit": "Time",
+     "cambridge": "- 2Gt.01: Read and record time to the hour, half hour and quarter hour on analogue clocks.",
+     "ask": "too vague, say which times and on what clock", "must": ["quarter", "half"]},
+    {"id": "no-code", "objective": "The child sorts objects into groups using one rule.", "subject": "Maths", "grades": "G1", "unit": "Data Handling – Sorting & Categorising",
+     "cambridge": "- 1Ss.01: Answer non-statistical questions (yes/no questions).",
+     "ask": "add the cambridge code to it so teachers know", "must": []}
+  ]
+}
