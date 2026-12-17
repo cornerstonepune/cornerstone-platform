@@ -179,7 +179,7 @@
   .b-week-days i[data-on] { color: var(--action-soft-ink); background: var(--action-soft); }
   .b-week-words { color: var(--ink-muted); font-size: var(--text-caption); }
   .b-lbars { display: grid; gap: var(--space-2); }
-  .b-lbar { display: grid; grid-template-columns: 72px 1fr 32px; gap: var(--space-2); align-items: center; }
+  .b-lbar { display: grid; grid-template-columns: 72px 1fr minmax(32px, max-content); gap: var(--space-2); align-items: center; }
   .b-lbar i { display: block; height: 12px; width: calc(var(--n) * 1%); border-radius: var(--radius-small); background: var(--series-1); }
   .b-spark, .b-trend { width: 100%; max-height: 96px; display: block; color: var(--series-1); }
   .b-spark polyline, .b-trend polyline { fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
