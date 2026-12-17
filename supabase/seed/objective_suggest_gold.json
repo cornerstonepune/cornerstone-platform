@@ -18,6 +18,9 @@
      "ask": "too vague, say which times and on what clock", "must": ["quarter", "half"]},
     {"id": "no-code", "objective": "The child sorts objects into groups using one rule.", "subject": "Maths", "grades": "G1", "unit": "Data Handling – Sorting & Categorising",
      "cambridge": "- 1Ss.01: Answer non-statistical questions (yes/no questions).",
-     "ask": "add the cambridge code to it so teachers know", "must": []}
+     "ask": "add the cambridge code to it so teachers know", "must": []},
+    {"id": "range", "objective": "The child counts aloud forwards and backwards within 100, starting from any number.", "subject": "Maths", "grades": "G1", "unit": "Numbers & Place Value",
+     "cambridge": "(none linked)",
+     "ask": "make it simpler, and say they use counters", "must": ["100"]}
   ]
 }
