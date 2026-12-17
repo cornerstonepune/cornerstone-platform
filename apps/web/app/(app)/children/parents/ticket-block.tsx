@@ -7,7 +7,7 @@ import { sql } from "@/lib/db";
 import { Icon } from "@/lib/icons";
 import { school } from "@/lib/queries-coordinator";
 import { dueWords, levelState, levelWords, storyWords, ticketStory, type Ticket } from "@/lib/tickets";
-import { setTicketLevel, setTicketType } from "./actions";
+import { closeLostTicket, setTicketLevel, setTicketType } from "./actions";
 
 export type TType = { code: string; group_label: string; label: string };
 /** The active ticket types in the school's order (Setup › Tickets), for the Type choice and the story's words. */
@@ -121,6 +121,45 @@ export async function formPanel(tk: Ticket, names: Map<string, string>, zone: st
         body: (
           <div className="grid gap-[var(--space-3)]">
             <p className="m-0 text-[length:var(--text-label)] text-[color:var(--ink-muted)]">{klass ? `${klass} · ` : ""}A form the parent filled in on their page. Answer it from Requests; the ticket closes when it is answered.</p>
+            {ticketBlock(tk, story, types, tk.id, zone, now)}
+          </div>
+        ),
+      },
+    ],
+  };
+}
+
+/** An open WhatsApp ticket whose chat the desk no longer lists (deleted or moved in Chatwoot): what is known, its story, and Close
+ *  with a reason (`ticket_close`). Nothing can be sent: there is no chat to send into. */
+export async function lostPanel(tk: Ticket, names: Map<string, string>, zone: string, closeHref: string, types: TType[], now: number) {
+  const story = await ticketStory(tk.id);
+  const klass = tk.class_label ? (names.get(tk.class_label) ?? "") : "";
+  return {
+    key: `ticket:${tk.id}`,
+    kind: "note" as const,
+    title: `A parent's WhatsApp chat${tk.type_label ? ` · ${tk.type_label}` : ""}`,
+    closeHref,
+    tabs: [
+      {
+        key: "ticket",
+        label: "Ticket",
+        body: (
+          <div className="grid gap-[var(--space-3)]">
+            <p className="m-0 text-[length:var(--text-label)] text-[color:var(--ink-muted)]">
+              {klass ? `${klass} · ` : ""}This chat is no longer on the school&apos;s WhatsApp desk: it was deleted or moved in Chatwoot, so it cannot be answered from here. If the parent was answered there, close the ticket and say so.
+            </p>
+            <form action={closeLostTicket} className="flex flex-wrap items-end gap-[var(--space-2)]">
+              <input type="hidden" name="t" value={tk.id} />
+              <input type="hidden" name="ticket" value={tk.id} />
+              <div className="b-field">
+                <label htmlFor="close-why">Why it closes</label>
+                <input id="close-why" name="note" required maxLength={300} className="min-h-[var(--tap)] rounded-[var(--radius-control)] border border-[var(--line-control)] bg-[var(--panel)] px-[var(--space-2)] text-[var(--ink)]" />
+              </div>
+              <Button type="submit" variant="outline">
+                <Icon name="confirm" size={16} />
+                Close the ticket
+              </Button>
+            </form>
             {ticketBlock(tk, story, types, tk.id, zone, now)}
           </div>
         ),
