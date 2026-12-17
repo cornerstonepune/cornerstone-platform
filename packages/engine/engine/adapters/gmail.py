@@ -16,6 +16,7 @@ import httpx
 TOKEN_URL = "https://oauth2.googleapis.com/token"
 API = "https://gmail.googleapis.com/gmail/v1/users/me"
 TIMEOUT_S = 20
+DELEGATED_SCOPE = "https://www.googleapis.com/auth/gmail.modify"  # the account's only Gmail read scope
 ENV = ("ALERTS_GMAIL_CLIENT_ID", "ALERTS_GMAIL_CLIENT_SECRET", "ALERTS_GMAIL_TOKEN")
 
 
@@ -102,7 +103,12 @@ class GmailError(RuntimeError):
     """Gmail or Google's sign-in said no: the message names the step and the HTTP status only."""
 
 
-def from_env(env: Mapping[str, str] = os.environ) -> Gmail | None:
-    """The mailbox from the three `ENV` variables, or None when any is missing or blank."""
+def from_env(env: Mapping[str, str] = os.environ, mailbox: str | None = None) -> Gmail | None:
+    """The mailbox from the three `ENV` variables when all are set (they win). Else, ADR 0231 item 1 as amended
+    17 Dec 2026 (#1655): the school's service account (`GOOGLE_SERVICE_ACCOUNT_JSON`, read by `mail.account_from`, the
+    JSON or its base64) acting as `mailbox` (config `fees.alerts.mailbox`): its sign-in posts a JWT from
+    `mail.assertion` with `sub` = mailbox and scope `DELEGATED_SCOPE` (grant type jwt-bearer) to the key's token URI,
+    once per object, as the token path does; a refusal raises `GmailError` naming the step and status only. No usable
+    key, or a blank mailbox → None. TO BUILD: the service-account path (#1655)."""
     cid, secret, token = (env.get(n, "").strip() for n in ENV)
     return Gmail(cid, secret, token) if cid and secret and token else None
