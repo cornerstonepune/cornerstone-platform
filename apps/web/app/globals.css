@@ -427,7 +427,10 @@ table.grid.steady tr.under td {
   font-weight: 600;
   border: 1px solid transparent;
   border-radius: var(--radius-pill);
-  white-space: nowrap;
+  /* one line while it fits; a longer one ("Approved · name · date" in a narrow level card) wraps inside its box instead of running
+     over the card beside it (live, /setup/skill-sets, 17 Dec 2026) */
+  max-width: 100%;
+  white-space: normal;
 }
 .pill-neem {
   background: var(--state-ok-bg);

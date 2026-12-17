@@ -2,6 +2,15 @@
 **Updated:** 2026-12-17 · **By:** layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
+## 17 Dec 2026: layout sweep on LIVE data (branch claude/layout-check-live)
+- Re-measured every live page in Nimish's Chrome (menu folded, as he keeps it). Breaks only real rows show: Assessments table 12 px
+  and Documents table 18 px past their card at 1440 (Skills 12 -> 10.5rem, By 10 -> 8.5rem); My day step strip "Attendance" 6 px out
+  at 390 (steps sized to their words on a phone); Curriculum grades grid 856 px past a 390 screen (now scrolls in a .data-table box).
+- Studio unit page at 390: phone-card label "Was called (what educators taught)" cut off; now "Was called" + a tip.
+- Skill sets: "Approved · name · date" pill ran over the next level card; a pill now wraps inside its box (globals .pill).
+- Checker: a line-clamp's hidden lines no longer count as overlap (clipOf includes the element itself).
+- Open: with the menu OPEN at 1440, Families/Fees (128 px), Studio (122), Tickets (90) tables scroll inside their card; not fixed.
+
 ## 17 Dec 2026: layout sweep, every page at 1440 + 390 (ADR 0251, branch plan/layout-check)
 - docs/ux/layout-check.js (geometry: overlap, spill, clipped, page/table wider than its box, wrapped numbers/headers) +
   docs/ux/layout-sweep.mjs (sign in, every route, See as parent, screenshots) + layout.yml on staging (after deploy, 03:15 IST).

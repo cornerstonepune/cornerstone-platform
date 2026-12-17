@@ -196,7 +196,7 @@ export default async function AssessmentsPage({ searchParams }: Props) {
         <Link href={assessmentHref(r.key)} data-assessment-row="" title={fullOf(r)} className="font-semibold">{topicCell(r)}</Link>
       ),
     },
-    { key: "skills", label: "Skills", width: "12rem", value: (r) => allSkillsOf(r) || null, cell: (r) => <span className="line-clamp-2 text-[var(--ink-muted)]" title={allSkillsOf(r)}>{allSkillsOf(r)}</span> },
+    { key: "skills", label: "Skills", width: "10.5rem", value: (r) => allSkillsOf(r) || null, cell: (r) => <span className="line-clamp-2 text-[var(--ink-muted)]" title={allSkillsOf(r)}>{allSkillsOf(r)}</span> },
     { key: "levels", label: "Levels", width: "15rem", value: (r) => [...new Set(levelsOf(r))].join(", ") || null, cell: (r) => <LevelTags levels={levelsOf(r)} /> },
     { key: "kind", label: "Type", width: "9.5rem", value: (r) => TYPE_WORDS[r.a.kind] ?? KIND_WORDS[r.a.kind] ?? r.a.kind, cell: (r) => <span className="whitespace-nowrap">{TYPE_WORDS[r.a.kind] ?? KIND_WORDS[r.a.kind] ?? r.a.kind}</span> },
     ...(oneClass ? [] : [{ key: "class", label: "Class", value: (r: Row) => r.a.section ?? (r.a.band ? g.name(r.a.band) : null), cell: (r: Row) => <span className="whitespace-nowrap">{r.a.section ?? (r.a.band ? g.name(r.a.band) : null)}</span> }]),

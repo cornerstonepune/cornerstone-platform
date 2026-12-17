@@ -1,6 +1,8 @@
 /* My day as the day runs (ADR 0239): the steps strip, the timeline of lessons and the step blocks under it. Tokens only. */
 @layer components {
   .b-flow { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-1); margin: var(--space-2) 0 var(--space-3); max-width: 44rem; list-style: none; padding: 0; }
+  /* a phone: each step as wide as its word ("Attendance" ran 6 px out of a fifth of a 390 px screen on live, 17 Dec) */
+  @media (max-width: 599px) { .b-flow { grid-template-columns: repeat(5, auto); justify-content: space-between; } }
   .b-flow a { display: grid; gap: var(--space-1); color: var(--ink-muted); font-size: var(--text-caption); font-weight: 600; text-decoration: none; text-align: center; min-height: var(--tap); align-content: center; }
   .b-flow a::before { content: ""; display: block; height: 5px; border-radius: var(--radius-pill); background: var(--line); }
   .b-flow a[data-step="done"]::before { background: var(--state-ok); }
