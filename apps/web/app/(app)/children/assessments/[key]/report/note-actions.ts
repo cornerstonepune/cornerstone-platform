@@ -13,7 +13,7 @@ import { childSection } from "@/lib/scope";
 // signs one note it has read (ADR 0196: never a class's together). Whoever may sign the assessment's papers off may do each; the model is the engine's, never the site's.
 
 const UUID = /^[0-9a-f-]{36}$/;
-const KEY = /^(practice|assessment|focus|custom|earlier)~[^~]{0,60}~[^~]{0,20}~.{0,2000}$/;
+const KEY = /^(practice|assessment|evaluation|focus|custom|earlier)~[^~]{0,60}~[^~]{0,20}~.{0,2000}$/;
 export type Said = { ok?: true; problems?: string[]; error?: string };
 
 const kindOf = (key: string) => (key.split("~")[0] === "focus" ? "home_papers" : "class_papers");

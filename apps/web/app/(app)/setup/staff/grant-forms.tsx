@@ -4,7 +4,7 @@ import { startTransition, useActionState, useId, useState } from "react";
 import type { Givable, Said } from "@/lib/grants";
 import { endGrant, giveGrant } from "./actions";
 
-/** Add a grant: a button that opens a short form in place under a person's grants (role, class, and a subject only for a role that is held for
+/** Add a class or role: a button that opens a short form in place under a person's grants (role, class, and a subject only for a role that is held for
  *  a subject). It starts from today; there is no date to type. The grant table's own words come back under the form; when the table asks for a
  *  reason (a second class educator, a clash) the reason box appears and the same Save sends it. */
 export function AddGrant({
@@ -42,7 +42,7 @@ export function AddGrant({
         aria-expanded={open}
         onClick={() => setOpen(!open)}
       >
-        Add a grant
+        Add a class or role
       </button>
       {open ? (
         <form
@@ -51,7 +51,7 @@ export function AddGrant({
             const data = new FormData(e.currentTarget);
             startTransition(() => act(data));
           }}
-          aria-label="Add a grant"
+          aria-label="Add a class or role"
           className="mt-3 grid max-w-2xl gap-3 md:grid-cols-2"
         >
           <input type="hidden" name="staff_id" value={staffId} />
@@ -149,7 +149,7 @@ export function AddGrant({
   );
 }
 
-/** End a grant: valid to today. One press; the row stays. */
+/** End a class or role: valid to today. One press; the row stays. */
 export function EndGrant({ grantId, what }: { grantId: string; what: string }) {
   const [said, act, busy] = useActionState(endGrant, null);
   return (
@@ -160,9 +160,9 @@ export function EndGrant({ grantId, what }: { grantId: string; what: string }) {
         className="b-btn"
         data-grant-end
         disabled={busy}
-        aria-label={`End a grant: ${what}`}
+        aria-label={`End a class or role: ${what}`}
       >
-        End a grant
+        End a class or role
       </button>
       {said && !said.ok ? (
         <span role="status" className="ml-2 text-[length:var(--text-label)] text-terracotta">

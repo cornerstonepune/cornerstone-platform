@@ -41,6 +41,7 @@ export const paperName = (t: string) => sql`
 export const KIND_WORDS: Record<string, string> = {
   practice: "Class practice",
   assessment: "Class assessment",
+  evaluation: "Evaluation",
   focus: "Home assessment",
   custom: "Chosen paper",
   earlier: "Earlier paper",

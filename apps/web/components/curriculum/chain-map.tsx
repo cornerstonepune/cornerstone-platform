@@ -66,7 +66,7 @@ export async function ChainMap({ q }: { q: Q }) {
   const [subjects, names, listed] = await Promise.all([mapSubjects(), schoolGrades(), gradesWithObjectives()]);
   if (!subjects.length)
     return (
-      <Screen stage="" title="Curriculum" purpose="Follow a subject from grade to unit to objective, lesson and questions, and see where the chain breaks.">
+      <Screen stage="" title="Curriculum" purpose="Follow a subject from grade to unit to objective, lesson and questions, and see where it breaks.">
         <EmptyState next={{ href: "/setup/curriculum/studio", label: "Open the Studio" }}>No subject has its units yet. Build one in the Studio.</EmptyState>
         <TreeLinks grades={names.list.filter((g) => listed.includes(g.code))} />
       </Screen>
@@ -92,7 +92,7 @@ export async function ChainMap({ q }: { q: Q }) {
     <Screen
       stage=""
       title="Curriculum"
-      purpose="Follow a subject from grade to unit to objective, its lesson and questions. Red shows where the chain breaks; pick it to see why."
+      purpose="Follow a subject from grade to unit to objective, its lesson and questions. Red shows where it breaks; pick it to see why."
       action={
         subjects.length > 1 ? (
           <div className="b-seg" data-segments role="group" aria-label="Subject">
@@ -124,7 +124,7 @@ export async function ChainMap({ q }: { q: Q }) {
                     {w}
                   </th>
                 ))}
-                <th scope="col" className="r" title="In a unit, Cambridge, a live lesson and enough questions">Whole chain</th>
+                <th scope="col" className="r" title="In a unit, Cambridge, a live lesson and enough questions">Everything</th>
                 <th scope="col" className="r" title="Units signed by the subject's signer">Units signed</th>
               </tr>
             </thead>

@@ -2,8 +2,9 @@
 // of /attendance, the tickets of /children/parents), kept to the signed-in person's classes by the same doors, and each may fail
 // alone: a step that cannot be read says so and the rest of the day still shows.
 import { sql } from "@/lib/db";
-import { myDesk } from "@/lib/desk";
-import { myTickets, type Ticket } from "@/lib/tickets";
+import { myDesk, type DeskRow } from "@/lib/desk";
+import { engineGetWithin } from "@/lib/engine";
+import { byType, myTickets, type Ticket } from "@/lib/tickets";
 import { registerDay } from "@/app/(app)/attendance/data";
 
 export type ClassRegister = { id: string; name: string; label: string; total: number; here: number; away: number; late: number; open: number; told: { child: string; words: string; mark: string | null }[] };
@@ -45,6 +46,32 @@ export async function myOpenTickets(): Promise<Ticket[] | null> {
       .sort((a, b) => Number(b.late) - Number(a.late) || b.level - a.level || due(a) - due(b));
   } catch {
     return null;
+  }
+}
+
+/** Who wrote each waiting chat, "Parent · child", by chat number: read through the same door as /children/parents (the engine's desk
+ *  list, kept to the person's classes, plus chats seen only through their ticket's type). A ticket holds no name (ADR 0232), so
+ *  without this My day said only "Admissions" (17 Dec audit). Any failure leaves the names out; the rows still show. */
+export async function ticketNames(tickets: readonly Ticket[] | null): Promise<Map<number, string>> {
+  const chats = new Set((tickets ?? []).flatMap((t) => (t.conversation == null ? [] : [t.conversation])));
+  if (!chats.size) return new Map();
+  try {
+    const [desk, all] = await Promise.all([myDesk(), myTickets()]);
+    const typed = byType(all, desk);
+    const asks = [...(desk.every || desk.classes.length ? [`labels=${desk.classes.map((c) => c.label).join(",")}&every=${desk.every}`] : []), ...(typed.size ? ["labels=&every=true"] : [])];
+    const got = await Promise.all(asks.map(async (w) => {
+      const res = await engineGetWithin(`/desk/chats?${w}&show=all`, 2500); // My day must not wait on the chat server
+      return res.ok ? ((await res.json()) as DeskRow[]) : [];
+    }));
+    const names = new Map<number, string>();
+    for (const [i, rows] of got.entries())
+      for (const r of rows) {
+        const own = desk.every || desk.classes.length ? i === 0 : false;
+        if (chats.has(r.id) && (own || typed.has(r.id)) && !names.has(r.id)) names.set(r.id, [r.who, r.child].filter(Boolean).join(" · "));
+      }
+    return names;
+  } catch {
+    return new Map();
   }
 }
 

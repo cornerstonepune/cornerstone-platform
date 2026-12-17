@@ -66,7 +66,7 @@ export type Sources = {
 };
 
 export const count = (n: number, one: string, more = `${one}s`) => `${n.toLocaleString("en-IN")} ${n === 1 ? one : more}`;
-const KIND_WORDS: Record<string, string> = { practice: "class practice", assessment: "class assessment", focus: "home assessment" };
+const KIND_WORDS: Record<string, string> = { practice: "class practice", assessment: "class assessment", evaluation: "evaluation", focus: "home assessment" };
 
 export function buildTasks(src: Sources, subjectLabel: (code: string | null) => string): Task[] {
   const out: Task[] = [];

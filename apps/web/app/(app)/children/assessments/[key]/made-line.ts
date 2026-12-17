@@ -7,7 +7,7 @@ const s = (n: number, one: string, more: string) => (n === 1 ? one : more);
  *  wait after an edit. Nothing when none waits, or for a paper an educator does not edit here. */
 export function madeLine(kind: string, live: readonly PaperListRow[], edited: ReadonlySet<string>, names: ReadonlyMap<string, string>): string {
   const made = live.filter((p) => p.stage === "made");
-  if (!made.length || !["focus", "practice", "assessment"].includes(kind)) return "";
+  if (!made.length || !["focus", "practice", "assessment", "evaluation"].includes(kind)) return "";
   const after = made.filter((p) => edited.has(p.id));
   const out = live.length - made.length;
   if (after.length === made.length && out) {
@@ -26,7 +26,7 @@ export function madeLine(kind: string, live: readonly PaperListRow[], edited: Re
 /** A class copy changed after it was made, said on its own assessment (S21 state 4): it has not moved, and it waits. Nothing when none was. */
 export function changedLine(kind: string, live: readonly PaperListRow[], edited: ReadonlySet<string>, names: ReadonlyMap<string, string>): string {
   const after = live.filter((p) => p.stage === "made" && edited.has(p.id));
-  if (!after.length || (kind !== "practice" && kind !== "assessment")) return "";
+  if (!after.length || !["practice", "assessment", "evaluation"].includes(kind)) return "";
   const name = (p: PaperListRow) => `${(p.child_id && names.get(p.child_id)) || (p.roll_no ? `Roll ${p.roll_no}` : p.qr)}'s`;
   const who = after.length <= 2 ? `${after.map(name).join(" and ")} ${s(after.length, "copy", "copies")}` : `${after.length} copies`;
   return `${who} ${s(after.length, "was", "were")} changed: ${s(after.length, "it stays", "they stay")} in this class ${kind} and ${s(after.length, "waits", "wait")} for your approval.`;

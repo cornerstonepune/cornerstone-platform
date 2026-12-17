@@ -34,7 +34,7 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
     maySetMoneyRules(me.email),
   ]);
   const areas: Area[] = [
-    { title: "Staff", holds: "Who works here, their role and the grants they hold", now: counts ? `${n(counts.staff)} staff · ${n(counts.grantsOpen)} grants open` : "", href: screenHref("staff") ?? "/setup/staff", show: coordinator && counts !== null },
+    { title: "Staff", holds: "Who works here, their classes and what each may do", now: counts ? `${n(counts.staff)} staff · ${n(counts.grantsOpen)} grants open` : "", href: screenHref("staff") ?? "/setup/staff", show: coordinator && counts !== null },
     { title: "Classes", holds: "Each class, its educator and the children in it", now: counts ? `${n(counts.classes)} classes · ${n(counts.children)} children` : "", href: screenHref("classes") ?? "/setup/classes", show: coordinator && counts !== null },
     { title: "Families", holds: "Each family, its parents, children and both years' grades", now: fam ? `${n(fam.families)} families · ${n(fam.open)} to fix` : "", href: "/setup/families", show: coordinator && fam !== null },
     { title: "Fees", holds: "What each family owes and has paid", now: fees ? `${n(fees.families)} families · ${n(fees.overdue)} overdue` : "", href: "/fees", show: coordinator && fees !== null },

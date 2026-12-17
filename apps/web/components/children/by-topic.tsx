@@ -121,6 +121,7 @@ export function papersWords(papers: PaperKind[]): string {
   const sum = (ps: PaperKind[], f: (p: PaperKind) => number) => ps.reduce((n, p) => n + f(p), 0);
   const home = of(["focus", "custom", "home"]);
   const lines = [
+    ...of(["evaluation"]).map((p) => `${plural(p.sets, "evaluation")}, for ${plural(p.children, "child", "children")}`),
     ...of(["assessment"]).map((p) => `${plural(p.sets, "class assessment")}, for ${plural(p.children, "child", "children")}`),
     ...(home.length
       ? [`${plural(sum(home, (p) => p.papers), "home assessment")}, for ${plural(Math.max(...home.map((p) => p.children)), "child", "children")}${Math.max(...home.map((p) => p.most)) > 1 ? ` (up to ${Math.max(...home.map((p) => p.most))} each)` : ""}`]

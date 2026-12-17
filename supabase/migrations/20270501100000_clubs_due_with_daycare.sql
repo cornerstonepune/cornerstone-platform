@@ -68,10 +68,10 @@ begin
     insert into fee_charge (tenant_id, plan_id, family_id, child_id, kind, label, amount, due_on, reverses, note,
                             recorded_by, club_place_id, service_month)
     values (c.tenant_id, c.plan_id, c.family_id, c.child_id, 'reversal', 'Reversal: ' || c.label, -c.amount, c.due_on, c.id,
-            'Club due date moved to the last day of the month before', 'migration 20270430100000', c.club_place_id, c.service_month);
+            'Club due date moved to the last day of the month before', 'migration 20270501100000', c.club_place_id, c.service_month);
     insert into fee_charge (tenant_id, plan_id, family_id, child_id, kind, service, label, amount, due_on, recorded_by,
                             club_place_id, service_month)
     values (c.tenant_id, c.plan_id, c.family_id, c.child_id, 'service', 'after_school', c.label, c.amount, c.service_month - 1,
-            'migration 20270430100000', c.club_place_id, c.service_month);
+            'migration 20270501100000', c.club_place_id, c.service_month);
   end loop;
 end $$;

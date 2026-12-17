@@ -81,7 +81,7 @@ export default async function AssessmentPage({ params, searchParams }: Props) {
   const away = new Set(card.copies.filter((c) => c.away).map((c) => c.id));
   // a class's week: each child on the plan handed no paper (and why), each child on the roll with no plan, and the spares with no name on them
   // (a home assessment has no plan of its own: its papers come from each child's own proposal, so it has no list of children without one)
-  const planned = section && week && (kind === "practice" || kind === "assessment") ? await deadline(Promise.all([weekPlan(section, week, kind, me.email), unplanned(section, week, kind, me.email), spareSheets(section, week, kind)])) : null;
+  const planned = section && week && (kind === "practice" || kind === "assessment" || kind === "evaluation") ? await deadline(Promise.all([weekPlan(section, week, kind, me.email), unplanned(section, week, kind, me.email), spareSheets(section, week, kind)])) : null;
   const spares = planned?.[2] ?? [];
   const sparesWaiting = spares.filter((x) => x.print_status === "new").length;
   const where = standing(card);

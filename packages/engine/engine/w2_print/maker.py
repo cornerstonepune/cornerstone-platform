@@ -25,7 +25,12 @@ from playwright.sync_api import sync_playwright
 from engine.w2_print import focus_paper, pack, shelf
 from engine.w2_print import seen as shown
 
-KINDS = {"practice": "class practice", "assessment": "class assessment", "focus": "home assessment"}
+KINDS = {
+    "practice": "class practice",
+    "assessment": "class assessment",
+    "evaluation": "evaluation",
+    "focus": "home assessment",
+}
 WAYS = ("same", "each", "own")
 # how the page says it was chosen: from the child's own papers, or by the educator
 HOW = {"graph": focus_paper.HOW["focus"], "educator": focus_paper.HOW["custom"]}
@@ -65,7 +70,7 @@ def plan(conn, section, children, week, kind, way, ask=None, changed=None, draw=
     `draw`: the educator's "different questions", every paper drawn again (goals/preview-before-print.yaml)."""
     if kind not in KINDS:
         raise ValueError(
-            f"a paper is a class practice, a class assessment or a home assessment, not {kind!r}"
+            f"a paper is a class practice, a class assessment or a home assessment, or an evaluation, not {kind!r}"
         )
     if way not in WAYS:
         raise ValueError(

@@ -13,7 +13,7 @@ export async function classPacksWaiting(scope: Scope = EVERY_CLASS): Promise<Pac
   return sql<Pack[]>`
       select c.section, class_band(c.tenant_id, c.section) as band, ${weekOf("si")} as week, si.kind, count(*)::int as n
       from sheet_instance si join child_now c on c.id = si.child_id
-      where si.print_status = 'new' and si.kind in ('practice', 'assessment') and ${inScope(scope, sql`c.section`)}
+      where si.print_status = 'new' and si.kind in ('practice', 'assessment', 'evaluation') and ${inScope(scope, sql`c.section`)}
       group by c.tenant_id, c.section, si.week, si.kind
       order by si.week desc, c.section, si.kind`;
 }
