@@ -63,7 +63,9 @@ export default async function Curriculum({ searchParams }: { searchParams: Promi
   const opened = parseOpen(q.open);
   // the map (map.tsx) is what Curriculum opens on; an address of the tree (a grade, subject, unit or item open) still opens the tree
   const MAP_KEYS = ["s", "g", "u", "lo", "gap"];
-  if (view === "flow" && Object.keys(q).every((k) => MAP_KEYS.includes(k))) return <ChainMap q={q} />;
+  // Edit objective on the map (17 Dec 2026): the map's address plus open=objective:<the objective picked> edits it in the map's own column
+  const mapEdit = !!q.lo && q.open === `objective:${q.lo}`;
+  if (view === "flow" && Object.keys(q).every((k) => MAP_KEYS.includes(k) || (k === "open" && mapEdit))) return <ChainMap q={q} />;
   if (view === "flow" && opened?.kind !== "skillset" && opened?.kind !== "skill") return <Flow me={me} q={q} />;
   const gate = await gateFor(me.email);
   const reviews = gate?.reviews ?? false;

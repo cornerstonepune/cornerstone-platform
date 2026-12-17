@@ -3,9 +3,9 @@ import { Screen } from "@/components/app-frame";
 import { EmptyState } from "@/components/empty-state";
 import { GradeChip } from "@/components/grade-chip";
 import { grades as schoolGrades } from "@/lib/queries";
-import { gradesWithObjectives, mapSubjects, objectiveDetail, subjectMap, type Chain, type ObjectiveLine, type UnitLine } from "@/lib/curriculum-map";
+import { gradesWithObjectives, mapSubjects, objectiveDetail, subjectMap, type Chain, type UnitLine } from "@/lib/curriculum-map";
 import { treeAt } from "@/app/(app)/setup/curriculum/tree-path";
-import { ObjectiveDetailColumn } from "./objective-detail";
+import { ObjectiveDetailColumn, ObjectiveEditColumn } from "./objective-detail";
 
 type Q = Record<string, string | undefined>;
 const HERE = "/setup/curriculum";
@@ -22,10 +22,8 @@ const STEPS = [
   ["questions", "Questions", "Enough active questions at every level"],
   ["assessed", "Assessed", "A child's answer has reached it"],
 ] as const;
-type Step = (typeof STEPS)[number][0];
-/** What a step is called when it is done, and when it is missing: the same words as the filters above the units (Nimish, 17 Dec: no initials). */
-const DONE: Record<Step, string> = { cambridge: "Cambridge link", lesson: "lesson", questions: "questions", assessed: "assessed" };
-const MISSING: Record<Step, string> = { cambridge: "No Cambridge link", lesson: "No lesson", questions: "Short of questions", assessed: "Not assessed yet" };
+/** What a missing step is called: the filters above the units say it in these words. */
+const MISSING: Record<"cambridge" | "lesson" | "questions", string> = { cambridge: "No Cambridge link", lesson: "No lesson", questions: "Short of questions" };
 
 const GAPS: Record<string, { label: string; keep: (u: UnitLine) => boolean }> = {
   questions: { label: MISSING.questions, keep: (u) => u.questions < u.objectives },
@@ -53,30 +51,6 @@ function Count({ n, of, what }: { n: number; of: number; what: string }) {
   );
 }
 
-/** The chain of a unit or an objective in plain words: one green line for the steps that are done, one tag per step still missing
- *  (amber when most objectives have it, red when few do). */
-function Status({ of, has }: { of: number; has: Record<Step, number> }) {
-  const done = STEPS.filter(([k]) => of > 0 && has[k] >= of).map(([k]) => DONE[k]);
-  const missing = STEPS.filter(([k]) => !(of > 0 && has[k] >= of));
-  const doneWords = done.join(", ");
-  return (
-    <span className="b-cmap-status" data-status>
-      {done.length ? (
-        <span data-state="ok" data-done>
-          <span aria-hidden="true">✓ </span>
-          {doneWords[0].toUpperCase() + doneWords.slice(1)}
-        </span>
-      ) : null}
-      {missing.map(([k, , long]) => (
-        <span key={k} data-state={stateOf(has[k], of)} data-missing={k} title={`${long}: ${has[k]} of ${of}`}>
-          {MISSING[k]}
-          {of > 1 && has[k] > 0 ? ` for ${of - has[k]} of ${of}` : ""}
-        </span>
-      ))}
-    </span>
-  );
-}
-
 export async function ChainMap({ q }: { q: Q }) {
   const [subjects, names, listed] = await Promise.all([mapSubjects(), schoolGrades(), gradesWithObjectives()]);
   if (!subjects.length)
@@ -96,6 +70,7 @@ export async function ChainMap({ q }: { q: Q }) {
   const objectives = unit ? map.objectiveLines(unit.code) : [];
   const lo = objectives.find((o) => o.code === q.lo) ?? objectives[0];
   const detail = lo ? await objectiveDetail(lo.code) : null;
+  const editing = !!lo && q.open === `objective:${lo.code}`;
 
   const at = (p: { s?: string; g?: string; u?: string; lo?: string; gap?: string }) => {
     const s = new URLSearchParams(Object.entries({ s: subject.code === subjects[0].code ? undefined : subject.code, ...p }).flatMap(([k, v]) => (v ? [[k, v]] : [])));
@@ -193,7 +168,7 @@ export async function ChainMap({ q }: { q: Q }) {
         {grade ? (
           <>
           <h2 className="b-cmap-h" id="units">
-            {gName(grade.grade)} {subject.name} <span className="b-cmap-why">Pick a unit, then an objective. Each one says in words which step is done and which is still missing.</span>
+            {gName(grade.grade)} {subject.name} <span className="b-cmap-why">Pick a unit to see its objectives, then an objective to see its Cambridge lines, lesson and questions.</span>
           </h2>
           <div className="b-cmap-finder" aria-label={`${gName(grade.grade)} ${subject.name}`}>
             <section className="b-cmap-col" aria-label="Units">
@@ -211,7 +186,7 @@ export async function ChainMap({ q }: { q: Q }) {
                 ))}
               </div>
               {units.length ? (
-                <ol className="b-cmap-list">
+                <ol className="b-cmap-list" data-picked={unit ? "" : undefined}>
                   {units.map((u) => (
                     <li key={u.code}>
                       <Link href={at({ g: grade.grade, u: u.code, gap })} aria-current={u.code === unit?.code ? "true" : undefined} data-unit={u.code} scroll={false}>
@@ -222,7 +197,6 @@ export async function ChainMap({ q }: { q: Q }) {
                             {u.objectives} {u.objectives === 1 ? "objective" : "objectives"}
                             {u.signed ? " · signed" : ""}
                           </span>
-                          <Status of={u.objectives} has={u} />
                         </span>
                       </Link>
                     </li>
@@ -236,16 +210,14 @@ export async function ChainMap({ q }: { q: Q }) {
             <section className="b-cmap-col" aria-label="Objectives">
               <div className="b-cmap-colh">
                 <b>Objectives</b> <span className="b-cmap-n">{objectives.length}</span>
+                {unit ? <span className="b-cmap-of-unit">in {unit.title}</span> : null}
               </div>
-              <ol className="b-cmap-list">
+              <ol className="b-cmap-list b-cmap-los" data-picked={lo ? "" : undefined}>
                 {objectives.map((o) => (
                   <li key={o.code}>
                     <Link href={at({ g: grade.grade, u: unit?.code, lo: o.code, gap })} aria-current={o.code === lo?.code ? "true" : undefined} data-objective={o.code} scroll={false}>
                       <span className="b-cmap-ord">{o.ord}</span>
-                      <span className="b-cmap-t">
-                        {o.title}
-                        <Status of={1} has={flags(o)} />
-                      </span>
+                      <span className="b-cmap-t">{o.title}</span>
                     </Link>
                   </li>
                 ))}
@@ -253,7 +225,13 @@ export async function ChainMap({ q }: { q: Q }) {
             </section>
 
             <section className="b-cmap-col b-cmap-detail" aria-label="Objective">
-              {detail && lo ? <ObjectiveDetailColumn d={detail} lo={lo} grade={grade.grade} subject={subject.code} /> : <p className="b-cmap-empty">Pick an objective.</p>}
+              {detail && lo && editing ? (
+                <ObjectiveEditColumn code={lo.code} done={at({ g: grade.grade, u: unit?.code, lo: lo.code, gap })} />
+              ) : detail && lo ? (
+                <ObjectiveDetailColumn d={detail} lo={lo} edit={`${at({ g: grade.grade, u: unit?.code, lo: lo.code, gap })}&open=objective:${encodeURIComponent(lo.code)}`} grade={grade.grade} />
+              ) : (
+                <p className="b-cmap-empty">Pick an objective.</p>
+              )}
             </section>
           </div>
           </>
@@ -279,4 +257,3 @@ function TreeLinks({ grades }: { grades: { code: string; name: string }[] }) {
   );
 }
 
-const flags = (o: ObjectiveLine): Record<Step, number> => ({ cambridge: +o.cambridge, lesson: +o.lesson, questions: +o.questions, assessed: +o.assessed });

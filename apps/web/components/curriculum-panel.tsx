@@ -5,7 +5,7 @@ import { KeyValue } from "./key-value";
 import { LevelBars } from "./level-bars";
 import { MachineIf, MachineMark } from "./origin";
 import { For, HEAD, Lay, Mark, Run, Watch } from "./activity/blocks";
-import { ORIGIN_WORDS, passes, type Origin } from "@/lib/origin";
+import { passes, type Origin } from "@/lib/origin";
 import type { ActivityFacts, ActivityPage, Linked, ObjectivePage } from "@/lib/teaching";
 
 // The curriculum's things in the detail panel (page charter Part C: Curriculum is a Workspace, the list on the left and the chosen item on
@@ -144,7 +144,7 @@ export function objectiveOpened(lo: ObjectivePage, o: ObjectivePanel): Opened {
     key: o.key,
     kind: "objective",
     title: lo.title,
-    line: [lo.grades.join(", "), lo.subject, lo.origin ? `from the ${ORIGIN_WORDS[lo.origin].toLowerCase()}` : ""].filter(Boolean).join(" · "),
+    line: [lo.grades.join(", "), lo.subject, lo.origin === "machine" ? "drafted by AI, not yet approved" : ""].filter(Boolean).join(" · "),
     mark: lo.origin === "machine" || lo.skills.some((s) => s.origin === "machine") || lo.activities.some((a) => a.origin === "machine") ? <MachineMark /> : undefined,
     full: o.full,
     closeHref: o.closeHref,

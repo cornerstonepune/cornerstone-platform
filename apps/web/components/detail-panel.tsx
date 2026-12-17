@@ -64,7 +64,7 @@ export function DetailPanel({ open, summary, inline, modal }: { open?: Opened | 
   const tab = open.tabs.some((t) => t.key === open.tab) ? open.tab! : open.tabs[0]?.key;
   const name = (
     <div className="min-w-0">
-      <h2 id="panel-h" tabIndex={-1} data-panel-title className="b-dpanel-title">
+      <h2 id="panel-h" tabIndex={-1} data-panel-title className="b-dpanel-title" data-long={open.title.length > 48 ? "" : undefined}>
         {open.heading ?? open.title}
       </h2>
       {open.line || open.mark ? (
