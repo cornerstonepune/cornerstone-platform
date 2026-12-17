@@ -9,6 +9,11 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 - Office: receipt panel WhatsApp per parent (logged), Email to parents, Email me a test; /fees/receipts/send = bulk email + WhatsApp
   click-list. Emails: engine PDF, config fees.receipt_email.on gates parents (off), workflow `receipt emails` every 10 min.
 
+## 17 Dec 2026: layout sweep on live, nightly (ADR 0253, branch plan/layout-live)
+- layout-live.yml: 22:00 IST, `layout-sweep.mjs --live` (GET only, 1.5 s apart, no See as parent), issue "Layout breaks on
+  live". Does nothing until Nimish creates a live staff login and sets secrets LIVE_LAYOUT_EMAIL + LIVE_LAYOUT_PASSWORD.
+  layout.yml's issue step now picks only "Layout breaks on staging", so a green staging run can't close the live issue.
+
 ## 17 Dec 2026: layout sweep on LIVE data (branch claude/layout-check-live)
 - Re-measured every live page in Nimish's Chrome (menu folded, as he keeps it). Breaks only real rows show: Assessments table 12 px
   and Documents table 18 px past their card at 1440 (Skills 12 -> 10.5rem, By 10 -> 8.5rem); My day step strip "Attendance" 6 px out

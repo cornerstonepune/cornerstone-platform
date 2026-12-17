@@ -1,0 +1,76 @@
+# The layout sweep (ADR 0251) on LIVE, read-only, once a night after school hours. Staging's made-up school misses breaks that
+# only real rows show: on 17 Dec 2026 a re-measure of live found 9 breaks on 6 pages that staging passed (long assessment
+# rows, the documents list, the full maths grid). So live is measured too, gently:
+# - GET only after the sign-in (--live: no See-as-parent press), one page at a time, 1.5 s apart, one page per route
+#   pattern (a [param] route at the first link to it): about 100 routes x 2 widths, ~200 page reads a night.
+# - 22:00 IST, after school and before the night's jobs; never in the day (the 11 Dec walk drained the disk IO budget).
+# - Signs in as its own staff login, LIVE_LAYOUT_EMAIL + LIVE_LAYOUT_PASSWORD (secrets). Without them it does nothing.
+# - Never holds a release. Red keeps one issue "Layout breaks on live" (label layout-breaks) current; green closes it.
+#   Screenshots are kept 3 days only: they show real children's names.
+name: layout live
+on:
+  schedule:
+    - cron: "30 16 * * *" # 22:00 IST
+  workflow_dispatch:
+
+concurrency: { group: layout-live, cancel-in-progress: false }
+
+jobs:
+  sweep:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions: { contents: read, issues: write }
+    steps:
+      - name: live sign-in is set up
+        id: login
+        env: { EMAIL: "${{ secrets.LIVE_LAYOUT_EMAIL }}", PASSWORD: "${{ secrets.LIVE_LAYOUT_PASSWORD }}" }
+        run: |
+          if [ -z "$EMAIL" ] || [ -z "$PASSWORD" ]; then echo "::notice::no LIVE_LAYOUT_EMAIL/LIVE_LAYOUT_PASSWORD: nothing to sweep"; echo "go=no" >> "$GITHUB_OUTPUT"; exit 0; fi
+          echo "go=yes" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        if: steps.login.outputs.go == 'yes'
+      - uses: actions/setup-node@v4
+        if: steps.login.outputs.go == 'yes'
+        with: { node-version: 22, cache: npm, cache-dependency-path: apps/web/package-lock.json }
+      - name: Playwright and its browser
+        if: steps.login.outputs.go == 'yes'
+        working-directory: apps/web
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: sweep every page at 1440 and 390, read-only
+        id: sweep
+        if: steps.login.outputs.go == 'yes'
+        working-directory: apps/web
+        env:
+          LAYOUT_EMAIL: "${{ secrets.LIVE_LAYOUT_EMAIL }}"
+          LAYOUT_PASSWORD: "${{ secrets.LIVE_LAYOUT_PASSWORD }}"
+        run: |
+          set -o pipefail
+          mkdir -p "$RUNNER_TEMP/layout"
+          node ../../docs/ux/layout-sweep.mjs --live --base https://console.cornerstoneschool.in --out "$RUNNER_TEMP/layout" | tee "$RUNNER_TEMP/layout/log.txt"
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.login.outputs.go == 'yes'
+        with: { name: layout-sweep-live, path: "${{ runner.temp }}/layout", retention-days: 3 }
+      - name: keep the live layout-breaks issue current
+        if: always() && steps.login.outputs.go == 'yes' && steps.sweep.outcome != 'skipped'
+        env:
+          GH_TOKEN: "${{ github.token }}"
+          GH_REPO: "${{ github.repository }}"
+          OUTCOME: "${{ steps.sweep.outcome }}"
+          RUN: "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+        run: |
+          open=$(gh issue list --label layout-breaks --state open --json number,title --jq '[.[] | select(.title == "Layout breaks on live")][0].number // empty')
+          if [ "$OUTCOME" = success ]; then
+            [ -z "$open" ] || gh issue close "$open" --comment "No layout breaks on live at $(date -u '+%d %b %H:%M') UTC: $RUN"
+            exit 0
+          fi
+          log="$RUNNER_TEMP/layout/log.txt"
+          # page addresses and break kinds only: no page text, which can hold a child's name
+          body=$(printf '%s\n\n%s\n\n```\n%s\n```\n' \
+            "Layout breaks on live ($(date -u '+%d %b %H:%M') UTC). Screenshots (kept 3 days): the run's artifact, $RUN" \
+            "Fix each in a normal PR; this closes at the next green sweep. How the check works: docs/ux/layout-check.js, ADR 0251." \
+            "$( [ -f "$log" ] && grep -E '^ *[0-9]+ +[1-9][0-9]* ' "$log" | tail -c 60000 || echo 'the sweep did not run to its end')")
+          if [ -n "$open" ]; then gh issue edit "$open" --body "$body"; exit 0; fi
+          gh label create layout-breaks --color B60205 --description "opened and closed by layout.yml and layout-live.yml" 2>/dev/null || true
+          gh issue create --title "Layout breaks on live" --label layout-breaks --body "$body"
