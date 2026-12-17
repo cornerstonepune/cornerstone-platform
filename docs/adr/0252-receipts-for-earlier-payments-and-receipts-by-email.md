@@ -42,3 +42,16 @@ owed: for every family whose fee was corrected (29 repriced on 16 Dec) a payment
 - 125 receipts on live once run; the main book still starts at CS/26-27/0001.
 - Switching emails on is an owner's step after a test email has been read (Nimish's OK per real send).
 - Families with no email on file get WhatsApp only (3 of the 120 on 17 Dec); listed on the Send page.
+
+## Amendment, 17 Dec 2026 (Nimish): receipts live at the family, and the PDF is an official receipt
+
+- No list page of receipts and no Send page. The Fees family table has a Receipt column: the family's newest standing
+  receipt (a link to it), `+N` for older ones (Details › Payments), and WhatsApp and Email beside it. Details › Payments
+  offers the same per receipt. Ticked families on Fees: "Email receipts" queues every standing receipt of those families.
+  `/fees/receipts?r=<no>` still opens one receipt (send, email me a test, print); any other address there goes to `/fees`.
+- WhatsApp still only opens the chat with the words filled in (no automatic WhatsApp, 9 Dec); the PDF travels by email.
+- The PDF carries the brand lockup (engine/fees/receipt_logo.svg, a copy of docs/brand), a letterhead from config
+  `fees.receipt_header` {"lines": [...]} and the signatory's signature from config `fees.receipt_signature`
+  {"png": base64, "name": ...}. The signature lives only in the live database (never git, never the public site); what
+  config lacks (legal name, address, PAN) is left off, never made up. The PDF is drawn when sent, so all 125 E receipts
+  get the new look with the same numbers.

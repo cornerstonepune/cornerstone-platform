@@ -18,6 +18,9 @@ import { namesMayShow } from "@/lib/queries-coordinator";
 import type { Column } from "@/lib/ux-rules";
 import { AGES, classOptions, feeFamilies, feeLines, feeSummary, gradeTable, needCheck, newestPlan, planYears, dmy, recorded, rs, todayText, type Cut, type FeeLine, type GradeRow, type Status } from "./data";
 import { FeeDrawer } from "./drawer";
+import { ReceiptSend } from "./receipts/send-icons";
+import { emailChosen } from "./receipts/actions";
+import { Notice } from "@/components/parts";
 
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
 const HERE = "/fees";
@@ -180,6 +183,19 @@ export default async function FeesPage({ searchParams }: Props) {
         );
       },
     },
+    {
+      // the family's newest receipt, sent from this row (Nimish 17 Dec): WhatsApp opens the chat, Email queues the PDF; older ones under Details › Payments
+      key: "receipt", width: "12rem", label: "Receipt", keep: true, value: (f) => f.receipt ?? "",
+      cell: (f) => f.receipt ? (
+        <div className="grid gap-[var(--space-1)]">
+          <span className="whitespace-nowrap">
+            <Link href={`/fees/receipts?r=${encodeURIComponent(f.receipt)}`}>{f.receipt}</Link>
+            {f.receipts > 1 ? <> · <PlaceLink href={`${open(f.id)}&tab=payments`} title={`All ${f.receipts} receipts`}>+{f.receipts - 1}</PlaceLink></> : null}
+          </span>
+          <ReceiptSend no={f.receipt} wa={f.waTo ? [f.waTo] : []} email={f.emailable} back={href({ ...keep, rows: q.rows })} sent={f.receiptSent} />
+        </div>
+      ) : <span className={MUTED}>No receipt yet</span>,
+    },
   ];
 
   return (
@@ -207,6 +223,7 @@ export default async function FeesPage({ searchParams }: Props) {
         </>
       }
     >
+      {q.said ? <Notice tone="neem">{q.said.slice(0, 300)}</Notice> : null}
       {drawer ? <FeeDrawer id={drawer} plan={plan} families={fams} years={years} actor={me.email} keep={keep} closeHref={href(keep)} here={open(drawer)} day={day} refused={q.refused} said={q.done} done={done} tab={q.tab} /> : null}
       <StatTiles
         label="Fees summary"
@@ -286,7 +303,13 @@ export default async function FeesPage({ searchParams }: Props) {
               select={{
                 // remind many at once: the chosen families' WhatsApp links on one page, each opened by hand (nothing is sent from the console)
                 form: "fees-pick", name: "family", value: (f) => f.id, label: (f) => `${f.last || "Unnamed"} family`, noun: ["family", "families"],
-                actions: <ActionButton kind="send" small formAction="/fees/remind" formMethod="get">Remind on WhatsApp</ActionButton>,
+                actions: (
+                  <>
+                    <ActionButton kind="send" icon="whatsapp" small formAction="/fees/remind" formMethod="get">Remind on WhatsApp</ActionButton>
+                    {/* their receipts by email, each parent once (ADR 0252): sent only while receipt emails are switched on */}
+                    <ActionButton kind="send" icon="email" small formAction={emailChosen}>Email receipts</ActionButton>
+                  </>
+                ),
               }}
               actions={(f) => (
                 <>

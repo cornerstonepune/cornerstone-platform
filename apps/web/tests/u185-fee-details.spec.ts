@@ -160,7 +160,7 @@ test("5. the year switch is a segmented control; % collected by grade carries it
   await expect(page.getByRole("group", { name: "Year" }).locator('[aria-current="page"]')).toHaveText("2026-27");
 });
 
-test("6. Payments links each receipt; Receipts says where a receipt comes from and what to do", async ({ page }) => {
+test("6. Payments links each receipt; the receipt opens on its own with Print and the way back", async ({ page }) => {
   const [r] = await sql<{ no: string }[]>`select receipt_no as no from fee_receipt where payment_id = ${acct.transfer}`;
   expect(r?.no, "the database numbered the transfer").toBeTruthy();
   await page.goto(`/fees?year=2027-28&q=${TAG}A&drawer=${acct.family}`);
@@ -168,13 +168,10 @@ test("6. Payments links each receipt; Receipts says where a receipt comes from a
   await box.getByRole("tab", { name: "Payments" }).click();
   await expect(box.getByRole("link", { name: r.no })).toHaveAttribute("href", new RegExp(`/fees/receipts\\?r=${encodeURIComponent(r.no)}`));
 
-  await page.goto(`/fees/receipts?q=${encodeURIComponent(r.no)}`);
-  await expect(page.getByText(/when a payment is (saved|recorded) on Fees/i).first()).toBeVisible();
-  const line = page.getByRole("row").filter({ hasText: r.no });
-  await expect(line.getByRole("link", { name: "Print" })).toHaveAttribute("href", new RegExp(`/fees/receipts/print\\?r=${encodeURIComponent(r.no)}`));
-
-  await page.goto(`/fees/receipts?q=nothing${TAG}`);
-  await expect(page.getByRole("link", { name: "Record a payment" })).toHaveAttribute("href", /\/fees\?drawer=new/);
+  // the receipt opens on its own, with its way back to the family's payments; there is no list of receipts (Nimish 17 Dec)
+  await page.goto(`/fees/receipts?r=${encodeURIComponent(r.no)}`);
+  await expect(page.getByRole("link", { name: "Print" })).toHaveAttribute("href", new RegExp(`/fees/receipts/print\\?r=${encodeURIComponent(r.no)}`));
+  await expect(page.getByRole("link", { name: /Back to the family/ })).toHaveAttribute("href", new RegExp(`drawer=${acct.family}`));
 });
 
 test("7. a receipt is sent by the office from Fees: Payments and a payment just saved offer WhatsApp and Print", async ({ page }) => {
