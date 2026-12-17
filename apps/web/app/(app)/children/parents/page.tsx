@@ -53,7 +53,7 @@ export default async function ParentsTickets({ searchParams }: Props) {
   const q = await searchParams;
   const { body, panel } = await desk(q);
   return (
-    <Screen stage="Children" title="Parents' tickets" purpose="Parents' WhatsApp messages for the classes you teach today: answer, note for staff, or close." next={null} panel={panel}>
+    <Screen stage="Parents" title="Parents' tickets" purpose="Parents' WhatsApp messages for the classes you teach today: answer, note for staff, or close." next={null} panel={panel}>
       {body}
     </Screen>
   );

@@ -74,7 +74,7 @@ export default async function Notices({ searchParams }: { searchParams: Promise<
     },
   ];
   return (
-    <Screen stage="Office" title="Notices" purpose="What you write here shows on the Home page of the families it is for." next={null}>
+    <Screen stage="Parents" title="Notices" purpose="What you write here shows on the Home page of the families it is for." next={null}>
       {q.refused ? <Notice tone="terracotta" alert>{REFUSED[q.refused] ?? REFUSED.other}</Notice> : q.done && DONE[q.done] ? <Notice tone="neem">{DONE[q.done]}</Notice> : null}
       <Section title="Write a notice" why="Families see it on their Home page until its day has passed. Nothing goes on WhatsApp." label="Write a notice">
         <PublishForm grades={g.list.map((x) => ({ code: x.code, name: x.name }))} />
