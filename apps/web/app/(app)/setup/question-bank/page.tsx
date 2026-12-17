@@ -14,7 +14,7 @@ import { requireStaff } from "@/lib/auth";
 import { deadline } from "@/lib/deadline";
 import { levels } from "@/lib/levels";
 import { questionKinds } from "@/lib/question-types";
-import { bankGrid, bankTotals, itemCount, items, type BankRow, type ItemRow } from "@/lib/queries-bank";
+import { bankGridKept, bankTotals, itemCount, items, type BankRow, type ItemRow } from "@/lib/queries-bank";
 import { gradeOf, grades } from "@/lib/queries";
 import { gradesOf, ownClasses, scopeOf } from "@/lib/scope";
 import type { Column } from "@/lib/ux-rules";
@@ -40,7 +40,7 @@ export default async function QuestionBank({ searchParams }: { searchParams: Pro
   const scope = scopeOf(me);
   const [mine, g, lv, { words }, lately] = await deadline(Promise.all([gradesOf(ownClasses(me)), grades(), levels(), questionKinds(), changedLately(3, "assessment")]));
   // two reads of the bank that need nothing of each other, side by side (CP-55)
-  const [grid, totals] = await deadline(Promise.all([bankGrid(), bankTotals()]));
+  const [grid, totals] = await deadline(Promise.all([bankGridKept(), bankTotals()]));
   // a grade filter; a person with classes of their own opens on their grade
   const gradeChoices = g.list.filter((x) => grid.some((r) => r.band === x.code)).map((x): [string, string] => [x.code, x.name]);
   const grade = gradeChoices.some(([c]) => c === q.grade) ? q.grade : q.grade === "all" ? undefined : (mine.find((b) => gradeChoices.some(([c]) => c === b)) ?? gradeChoices[0]?.[0]);
