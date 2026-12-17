@@ -19,6 +19,15 @@ export function qty(v: number | null | undefined): string {
   return v === null || v === undefined || !Number.isFinite(v) ? "—" : v.toLocaleString("en-IN", { maximumFractionDigits: 3 });
 }
 
+/** A quantity with its unit, the unit said in the plural when it is not one ("0 pieces", "1 piece", "2.5 kg"): only plain words take an
+ *  "s"; a short or measured unit (kg, ml, m) is said as given. */
+export function amount(v: number | null | undefined, unit: string): string {
+  const n = qty(v);
+  if (n === "—") return n;
+  const plain = /^[a-z]{4,}$/i.test(unit) && !/s$/i.test(unit) && !/^(litre|liter|metre|meter|gram)$/i.test(unit);
+  return `${n} ${v !== 1 && plain ? (/(x|ch|sh)$/i.test(unit) ? `${unit}es` : `${unit}s`) : unit}`;
+}
+
 /** The months a buy list can be asked for: the one before this, this one and the two that follow, as `YYYY-MM` and in words. */
 export function monthChoices(today: string): (readonly [string, string])[] {
   const [y, m] = today.split("-").map(Number);

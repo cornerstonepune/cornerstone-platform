@@ -12,7 +12,7 @@ import { myClaims } from "@/lib/money-claims";
 import { dayWords } from "@/lib/money-queue";
 import { rupees } from "@/lib/money-format";
 import { classLabels, history, onHand } from "@/lib/stock-data";
-import { qty, stockAt, WORD_STATE, type StockItem } from "@/lib/stock-words";
+import { amount, stockAt, WORD_STATE, type StockItem } from "@/lib/stock-words";
 import type { Column } from "@/lib/ux-rules";
 import { requireStaff } from "@/lib/auth";
 import { keeper } from "./gate";
@@ -57,8 +57,8 @@ export default async function OnHand({ searchParams }: { searchParams: Promise<Q
       cell: (it) => <PlaceLink href={stockAt("/stock", { ...keep, open: `item:${it.code}` })} scroll={false} data-open-key={`item:${it.code}`}>{it.name}</PlaceLink>,
     },
     { key: "word", width: "9rem", label: "State", keep: true, value: (it) => it.word, cell: (it) => <StatusChip state={WORD_STATE[it.word]} words={it.word} compact /> },
-    { key: "on", width: "8rem", label: "On hand", keep: true, num: true, lead: true, value: (it) => it.on_hand, cell: (it) => <span data-on-hand>{qty(it.on_hand)} {it.unit}</span> },
-    { key: "min", width: "8rem", label: "Minimum", keep: true, num: true, value: (it) => it.minimum, cell: (it) => (it.minimum === null ? <span className="text-[var(--ink-muted)]">None set</span> : `${qty(it.minimum)} ${it.unit}`) },
+    { key: "on", width: "8rem", label: "On hand", keep: true, num: true, lead: true, value: (it) => it.on_hand, cell: (it) => <span data-on-hand>{amount(it.on_hand, it.unit)}</span> },
+    { key: "min", width: "8rem", label: "Minimum", keep: true, num: true, value: (it) => it.minimum, cell: (it) => (it.minimum === null ? <span className="text-[var(--ink-muted)]">None set</span> : `${amount(it.minimum, it.unit)}`) },
   ];
   const claimOptions = (claims ?? []).filter((c) => c.status !== "withdrawn" && c.status !== "voided").slice(0, 25).map((c) => ({ id: c.id, label: `${c.vendor} · ${rupees(c.amount)} · ${dayWords(c.spent_on)}` }));
   return (

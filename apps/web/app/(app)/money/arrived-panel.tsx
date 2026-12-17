@@ -3,7 +3,7 @@ import type { PanelTab } from "@/components/detail-panel";
 import type { Arrived } from "@/lib/arrived-words";
 import { dayWords } from "@/lib/money-claims";
 import type { Got } from "@/lib/money-queue";
-import { qty } from "@/lib/stock-words";
+import { amount } from "@/lib/stock-words";
 import { ArrivedForm } from "./arrived-form";
 
 // What arrived, in a claim's panel (CP-86): for a keeper of the claim's campus, "Record what arrived" among the claim's actions and an Arrived tab that reads what has
@@ -28,7 +28,7 @@ export function arrivedPanel(claim: string, arrived: Got<Arrived> | null | undef
                 </span>
               </span>
               <span className="b-num whitespace-nowrap">
-                {qty(m.quantity)} {m.unit}
+                {amount(m.quantity, m.unit)}
               </span>
             </li>
           ))}
