@@ -174,10 +174,12 @@ export async function ticketTotals(days: number): Promise<DashTotals | null> {
   return row ?? null;
 }
 
-/** A chat's row with its ticket. An open ticket says whether the parent waits (ADR 0236: the bell, the Parents badge and the
- *  deadlines all count open tickets with no reply), so the page and the badge never disagree; a chat with no open ticket keeps
- *  the desk's own state (last message the parent's, chat not resolved). */
+/** A chat's row with its ticket. An open ticket with no reply is waiting (ADR 0236: the bell and the Parents badge count
+ *  exactly those), even when the chat's last word is the school's, from Chatwoot, so the page never says "No parent is
+ *  waiting" under a badge that counts one. Otherwise the desk's own state stands (the parent wrote last, chat not resolved):
+ *  an answer kept as a note while sending is off has not reached the parent. */
 export function withTicket(r: DeskRow, ticket: Ticket | undefined): DeskRow & { ticket?: Ticket } {
-  if (!ticket || ticket.state !== "open") return { ...r, ticket };
-  return { ...r, ticket, state: ticket.replied_at ? "answered" : "waiting" };
+  if (!ticket || ticket.state !== "open" || ticket.replied_at || r.state === "waiting") return { ...r, ticket };
+  // the desk timed this chat from the school's last word; the ticket still waits, so it is timed from when it opened
+  return { ...r, ticket, state: "waiting", since: Math.floor(new Date(ticket.opened_at).getTime() / 1000) };
 }

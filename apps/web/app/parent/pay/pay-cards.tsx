@@ -75,7 +75,7 @@ export async function PayCards({ pay, account, today, token, terms = [], upcomin
                 <ParentCard key={y.year_label} title={`Fees ${y.year_label}`}>
                   <PaidSplit paid={rupees(y.paid)} remainingWords="Still to pay" remaining={rupees(Math.max(y.balance, 0))} credit={y.balance < 0 ? rupees(-y.balance) : undefined} share={y.owed > 0 ? (y.paid / y.owed) * 100 : 100} rest={y.due_now > 0 ? rest : "quiet"} />
                   <dl className="grid grid-cols-[auto_1fr] gap-x-[var(--space-4)] gap-y-[var(--space-1)] border-t border-[var(--line)] pt-[var(--space-2)]">
-                    <dt className="text-[var(--ink-muted)]">{`Fees for ${y.year_label}`}</dt>
+                    <dt className="text-[var(--ink-muted)]">Charged</dt>
                     <dd className="num text-right">{rupees(y.owed)}</dd>
                     <dt className="text-[var(--ink-muted)]">Paid</dt>
                     <dd className="num text-right">{rupees(y.paid)}</dd>
@@ -226,7 +226,7 @@ export async function PayCards({ pay, account, today, token, terms = [], upcomin
                 ))}
               </ul>
             )}
-            {years.length && account?.next_due && balance > 0 ? (
+            {years.length && !ahead.length && account?.next_due && balance > 0 ? (
               <p className="border-t border-[var(--line)] pt-[var(--space-2)] text-[var(--ink-muted)]">
                 Next payment <span className="num font-semibold text-[var(--ink)]">{whole(account.next_amount ?? 0)}</span> on {on(account.next_due)}
               </p>
