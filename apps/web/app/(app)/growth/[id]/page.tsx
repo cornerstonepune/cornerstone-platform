@@ -146,7 +146,7 @@ export default async function ChildPage({ params, searchParams }: Props) {
   const notices = (
     <>
       {q.confirmed ? <Notice tone="neem">Signed off {q.confirmed} answers. What their answers show is rebuilt from them.</Notice> : null}
-      {q.later ? <Notice tone="terracotta">The engine was not answering, so the answers the reader is now trusted on leave the queue at the next check.</Notice> : null}
+      {q.later ? <Notice tone="terracotta">The school&apos;s system was not answering, so the answers the reader is now trusted on leave the queue at the next check.</Notice> : null}
       {q.paper && /^CS[0-9A-F]{6}$/.test(q.paper) ? <Notice tone="neem">Approved in your name: paper {q.paper}. Print it from its page.</Notice> : null}
       {q.resolved ? <Notice tone="neem">Checked. What their answers show is rebuilt.</Notice> : null}
       {q.changed ? <Notice tone="terracotta">{CHANGED}</Notice> : null}
