@@ -1,6 +1,7 @@
 # 0256 — Live health: a one-minute pulse from the engine, read on School setup › Live health
 
 Date: 2026-12-17. Status: accepted (stability thread; page waits for Nimish's `loop approve`).
+Goal: none — proved by packages/engine/tests/test_pulse.py
 
 ## Why
 Educators said pages "sometimes don't load". Nothing on our side could say when, how slow or why:

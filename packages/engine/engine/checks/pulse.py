@@ -15,9 +15,11 @@ import os
 import statistics
 import threading
 import time
+import urllib.error
 import urllib.request
 from collections.abc import Callable, Iterable
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from engine.api import request_log
 from engine.core import db
@@ -34,14 +36,15 @@ def folder() -> Path:
 
 
 def web_url() -> str | None:
-    """The website the pulse asks: `PULSE_WEB_URL`, else the site the ticket alerts link to (`escalate.site_url`: the
-    origin of DESK_SIGN_IN_URL on live)."""
+    """The website the pulse asks: `PULSE_WEB_URL`, else the origin of `DESK_SIGN_IN_URL` (the console's sign-in, set on
+    live by deploy-engine.yml). Read here, not through the parent desk's code, which only its own doors open."""
     own = (os.getenv("PULSE_WEB_URL") or "").strip().rstrip("/")
     if own.startswith(("http://", "https://")):
         return own
-    from engine.desk import escalate
-
-    return escalate.site_url(os.environ)
+    sign_in = urlsplit((os.getenv("DESK_SIGN_IN_URL") or "").strip())
+    if sign_in.scheme in ("http", "https") and sign_in.netloc:
+        return f"{sign_in.scheme}://{sign_in.netloc}"
+    return None
 
 
 def _web(url: str | None) -> dict:
