@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from engine.api.deps import get_conn, require_engine_key
 from engine.api.models import RunResponse
+from engine.checks import pulse
 from engine.core import db
 
 health_router = APIRouter()
@@ -41,3 +42,16 @@ def orphaned() -> int:
             "update flow_run set status = 'error', finished_at = now(), updated_at = now(),"
             " error = 'the engine restarted while this was running; start it again' where status = 'running'"
         ).rowcount
+
+
+@runs_router.get("/health/pulse")
+def health_pulse(hours: int = 24, minutes: int = 60):
+    """Live's pulse for the health page (`checks.pulse`): the last sample, and the last `hours` hours folded into
+    `minutes`-long slots. Times and counts only."""
+    hours, minutes = max(1, min(hours, 24 * pulse.KEEP_DAYS)), max(5, min(minutes, 24 * 60))
+    samples = pulse.read(hours)
+    return {
+        "last": samples[-1] if samples else None,
+        "every_s": pulse.PULSE_EVERY_S,
+        "slots": pulse.buckets(samples, minutes),
+    }

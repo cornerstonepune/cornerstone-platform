@@ -2,6 +2,14 @@
 **Updated:** 2026-12-17 · **By:** layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
+
+## 17 Dec: Live health page and the engine's one-minute pulse (ADR 0256)
+- engine/checks/pulse.py: a thread in the serving engine samples live every 60 s (website /health time from the engine box,
+  DB count time, connections, longest statement, jobs, engine p50/p95). JSON lines in data/pulse/, 15 days. GET /health/pulse.
+- /setup/health (right `roles`): stat row, hour-by-hour table, pages that could not load (web_error), costliest statements.
+- Needs Nimish's `loop approve` for the new screen. The website URL comes from PULSE_WEB_URL or DESK_SIGN_IN_URL's origin.
+- Unverified until deployed: the first samples on live; that pg_stat_statements reads from extensions on live (it should).
+
 ## 17 Dec 2026: console stalls and speed (thread "Make the console stable and track uptime", branch claude/project-thread-e24lxz)
 - 15:28-15:46 UTC stall: Supabase infra-monitoring showed DB CPU 100% (user 65-76%), disk budget 72% (not IO). Vercel request
   logs: one educator pressed "Approve the pack" every ~3 s for 6 min (each POST 9-11 s, button showed nothing).
