@@ -89,7 +89,7 @@ export async function signoff(gradeAsked: string | undefined): Promise<Signoff |
         and not exists (select 1 from objective_statement os where os.tenant_id = lo.tenant_id and os.lo_code = lo.code
           and os.framework_code = any(${frameworks}) and os.relation in ('meets', 'partly_meets', 'extends'))
         and not exists (select 1 from config c where c.key = 'curriculum.no_statement.' || lo.code and c.value <> '""'::jsonb)
-      order by lo.unit_ord nulls last, lo.code`,
+      order by lo.unit_code nulls last, lo.unit_ord nulls last, lo.code`,
     sql<(Omit<Kind, "key" | "examples" | "options"> & { skill_set_code: string; template: string; examples: { stem: string | null; fmt: string; spec: Record<string, unknown> }[]; options: { code: string; title: string }[] })[]>`
       select q.skill_set_code, q.template, q.status, q.lo_code as lo, lo.title, q.reason,
         (select s.name from skill s where s.tenant_id = q.tenant_id and s.code = q.skill_set_code) as taught,
