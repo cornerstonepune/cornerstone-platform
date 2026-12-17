@@ -65,7 +65,7 @@
     {
       "code": "N4", "workflow": "W2", "name": "The week's declaration",
       "does": "The educator says in their own words what the class did this week; the engine proposes which of the grade's skill sets it covered (one yes/no each, Jev, ADR 0036) and the educator confirms or changes the ticks (goals/n4-week-declaration.yaml). Also the week ahead: for K2 the timetable is generated from the school's own two-week frame and the Monthly Planner, each period filled with a planner line copied for its subject, and the coordinator changes only what is wrong (goals/m1-06-plan-today.yaml; a thin addition here because the twelve agreed steps do not grow).",
-      "who": "Jev proposes, the educator confirms",
+      "who": "a model proposes, the educator confirms",
       "built": "partly",
       "takes": ["the educator's note"],
       "gives": ["the week's skill sets", "fortnight.state (a fortnight's state; each step taken an approval row, kind fortnight; CP-6)", "timetable_rule (the week A/B frame, blocks and limits, one table told apart by kind; CP-27)", "session (the timetable of a date: its lessons, each with its kind; CP-27)", "timetable_run (a draft timetable made by FET, kept with its input and output; CP-11; and every Fill it in for me answer, used or not; CP-75)", "approval rows of kind timetable (a class's fortnight approved, with its signature; CP-7), timetable_live (a draft put live; CP-22) and timetable_clash (a clash accepted, with the reason; CP-12)", "change_log rows of a lesson moved by hand (CP-12) and of a change made after a fortnight froze (CP-6)"],

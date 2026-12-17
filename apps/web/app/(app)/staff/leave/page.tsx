@@ -176,7 +176,7 @@ async function deciding(me: string, on: string | null): Promise<{ takeaway: stri
   const gapsOn = (d: string) => classes(d, false);
   const days = day && !strip.includes(day) ? [...strip, day].sort() : strip;
   const uncovered = new Set(all.filter((x) => strip.includes(x.on) && !x.covered.length).map((x) => x.class_id)).size;
-  const takeaway = `${waiting.length ? `${waiting.length} ${waiting.length === 1 ? "request waits" : "requests wait"} for you.` : "Nothing waits for you."} ${uncovered ? `${uncovered} ${uncovered === 1 ? "class has" : "classes have"} no cover in the next 10 school days.` : "Every class has its educator or a cover in the next 10 school days."}`;
+  const takeaway = `${waiting.length ? `${waiting.length} ${waiting.length === 1 ? "request waits" : "requests wait"} for you.` : "Nothing waits for you."} ${uncovered ? `${uncovered} ${uncovered === 1 ? "class has" : "classes have"} no cover in the next 10 school days.` : "No leave leaves a class without cover in the next 10 school days."}`;
   const people: Column<Request>[] = [
     { key: "who", label: "Person", keep: true, width: "13rem", value: (x) => who.get(x.staff_id) ?? "", cell: (x) => <EntityLink kind="staff" id={x.staff_id}>{who.get(x.staff_id) ?? "Someone"}</EntityLink> },
     { key: "dates", label: "Dates", keep: true, width: "15rem", value: dates, cell: (x) => <Link href={`${HERE}?r=${x.id}`}>{dates(x)}</Link> },

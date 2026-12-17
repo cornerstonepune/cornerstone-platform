@@ -118,7 +118,7 @@ export function Asks({ all, me, page, href, back, empty }: { all: Ask[]; me: { n
   return (
     <section aria-label="Questions to answer" id="asks" data-asks>
       <h2 className="mb-[var(--space-1)] font-sans text-[length:var(--text-body)]">Questions to answer</h2>
-      <p className="mb-2 text-[length:var(--text-label)] text-[var(--ink-muted)]">What the engine drafted about the curriculum and wants a person to agree with or correct. Your name goes on the answer.</p>
+      <p className="mb-2 text-[length:var(--text-label)] text-[var(--ink-muted)]">What the AI drafted about the curriculum and wants a person to agree with or correct. Your name goes on the answer.</p>
       {empty ? <p role="status" className="mb-2 text-[length:var(--text-label)] text-[var(--ink-muted)]">A correction needs its words: write what it should say.</p> : null}
       {mineFirst.length ? (
         <DataTable label="Questions waiting" columns={columns} rows={mineFirst} rowKey={(a) => a.code} more={{ page, href }} extras={{ attrs: (a) => ({ "data-ask": a.code }) }} />

@@ -114,7 +114,7 @@ export function FilterBar({
               defaultValue={search.value ?? ""}
               placeholder={search.placeholder}
               autoComplete="off"
-              className={`min-h-[var(--tap)] ${search.wide ? "w-60" : "w-40"} max-w-full rounded-[var(--radius-pill)] border border-[var(--line)] bg-[var(--ground)] pr-[var(--space-3)] pl-9 text-[length:var(--text-body)] text-[var(--ink)] transition-[width,border-color] duration-[var(--motion-fast)] ease-[var(--motion-ease)] placeholder:text-[var(--ink-muted)] focus:w-60 focus:border-[var(--ink)] outline-offset-2 focus-visible:outline-2 focus-visible:outline-[var(--focus)]`}
+              className={`min-h-[var(--tap)] ${search.wide ? "w-72" : "w-48"} max-w-full rounded-[var(--radius-pill)] border border-[var(--line)] bg-[var(--ground)] pr-[var(--space-3)] pl-9 text-[length:var(--text-body)] text-[var(--ink)] transition-[width,border-color] duration-[var(--motion-fast)] ease-[var(--motion-ease)] placeholder:text-[var(--ink-muted)] focus:w-72 focus:border-[var(--ink)] outline-offset-2 focus-visible:outline-2 focus-visible:outline-[var(--focus)]`}
             />
           </label>
   ) : null;

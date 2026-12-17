@@ -76,7 +76,7 @@ export function AssessmentNote({
         !got.signedOff ? (
           <EmptyState next={{ href: paperHref(keyOf, roll), label: "Check this paper" }}>No answer of {name}&apos;s is signed off yet, so there is nothing to write from.</EmptyState>
         ) : !got.ready ? (
-          <EmptyState>The note&apos;s writer has not passed its check yet (engine eval assessment_note), so nothing can be written until it does.</EmptyState>
+          <EmptyState>The AI that writes this note has not passed its quality check yet, so nothing can be written until it does.</EmptyState>
         ) : (
           <EmptyState action={writer("Write the note")}>No note has been written for {name} yet.</EmptyState>
         )
