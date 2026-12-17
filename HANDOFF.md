@@ -15,6 +15,12 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
   Drawer reads now run together: oneAccount in 2 parallel rounds (was ~10 serial), and the page starts oneAccount + the engine
   reminder beside the list's reads (`early` prop). Live 17 Dec before: cold 12-26 s (DB stalls, stability thread), warm 1.2 s.
 
+## 17 Dec 2026: Activity page reads plainly (S36-activity)
+- Status bar: "Drafted by AI: N parts. Read it, then approve."; button "Approve, then next (N left)".
+- Steps: the "Suggested: " prefix the drafter writes on each step is stripped at display; one muted line says the steps are AI-suggested.
+- A line under the title names the objective the activity serves (link), with "Activity i of n" when it has siblings.
+- Objective page: "Drafted by AI". Ask AI refusals now 409 (not on) / 424 (model failed): 503 read as "engine could not be reached" on the web (DOOR_WITHOUT_ENGINE). Seed ledger G3 highest fixed to 43 (PR 1637 slip; it broke seed tests).
+
 ## 17 Dec 2026: Ask AI to change an objective (ADR 0254, branch plan/objective-ai-helper)
 - Map › Edit objective: "Ask AI to change it" box over the hand form; POST /curriculum/edit/objective/suggest (coordinator only)
   -> claude-sonnet-5-5 proposal, code-checked (objective_suggest.problems), "Use these words" saves via saveObjective.

@@ -14,7 +14,7 @@ import { activityFacts, activityPage, objectiveOf } from "@/lib/teaching";
 import { needRight } from "@/lib/rights";
 
 // One activity on one page (Nimish, 19 Nov 2026; CP-53 before it): the full path, the title, one line of what it is for, grade and subject, and a
-// slim bar that says what the machine drafted with Approve and Approve & next; then the sections (components/activity-page.tsx), each reading
+// slim bar that says what AI drafted with Approve and Approve, then next; a line naming the objective it serves; then the sections (components/activity-page.tsx), each reading
 // clean with its own Edit. An educator who does not review sees the same page read only. `?edit=<section>` opens one section's form;
 // `?from=<objective>` is the objective the path runs through when the activity belongs to several. An old `?tab=` address still opens it.
 type Q = { back?: string; from?: string; edit?: string; find?: string; kind?: string; open?: string; said?: string; tab?: string };
@@ -65,10 +65,13 @@ export default async function ActivityScreen({ params, searchParams }: { params:
       action={waiting ? <StatusBar code={page.code} name={page.name} parts={waitsParts} links={waitsLinks} reviews={reviews} here={at()} next={after ? { ...after, href: nextHref } : null} /> : undefined}
       next={q.back?.startsWith("/timetable?") ? { href: q.back, label: "Back to the day" } : lo ? { href: objectiveHref(lo.code), label: "Back to the objective" } : { href: "/setup/curriculum", label: "Curriculum" }}
     >
-      {sibs.length > 1 && at_ >= 0 ? (
+      {lo ? (
         <nav aria-label="Activities of this objective" className="flex flex-wrap items-center gap-[var(--space-2)]" data-siblings>
           {prev ? <Link href={prev} className="btn secondary">‹ Previous</Link> : null}
-          <span className="text-[var(--ink-muted)]">Activity {at_ + 1} of {sibs.length} for this objective</span>
+          <span>
+            <span className="text-[var(--ink-muted)]">{sibs.length > 1 && at_ >= 0 ? `Activity ${at_ + 1} of ${sibs.length} for ` : "An activity for "}</span>
+            <Link href={objectiveHref(lo.code)} className="font-semibold" data-for-objective>{lo.title}</Link>
+          </span>
           {next ? <Link href={next} className="btn secondary">Next ›</Link> : null}
         </nav>
       ) : null}

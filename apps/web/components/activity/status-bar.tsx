@@ -12,7 +12,7 @@ export function Approve({ kind = "activity", code, name, back, words, quiet }: {
       <input type="hidden" name="back" value={back} />
       <button type="submit" className={quiet ? "btn secondary" : "btn"} {...(quiet ? { "data-approve-next": "" } : { "data-approve": "" })}>
         {words}
-        <span className="sr-only"> what the machine made for {name}</span>
+        <span className="sr-only"> what AI drafted for {name}</span>
       </button>
     </form>
   );
@@ -24,12 +24,12 @@ export function StatusBar({ code, name, parts, links, reviews, here, next }: { c
     <div className="flex flex-wrap items-center gap-x-[var(--space-3)] gap-y-[var(--space-2)]" data-status-bar>
       <p className="flex items-center gap-[var(--space-1)]" data-machine-line>
         <MachineMark />
-        <span>Drafted by the machine: {said}</span>
+        <span>Drafted by AI: {said}. Read it, then approve.</span>
       </p>
       {reviews ? (
         <div className="flex flex-wrap items-center gap-[var(--space-2)]">
           <Approve code={code} name={name} back={here} words="Approve" />
-          {next ? <Approve code={code} name={name} back={next.href} words={`Approve & next (${next.left})`} quiet /> : null}
+          {next ? <Approve code={code} name={name} back={next.href} words={`Approve, then next (${next.left} left)`} quiet /> : null}
         </div>
       ) : null}
     </div>
