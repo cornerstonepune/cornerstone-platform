@@ -118,7 +118,7 @@ export default async function LibraryPage({ searchParams }: Props) {
           />
           {!listing ? (
             ofSkill.length === 0 ? (
-              <p className="note">No questions for these choices yet.</p>
+              <p className="text-[length:var(--text-label)] text-[var(--ink-muted)]">No questions for these choices yet.</p>
             ) : (
               <div className="data-table" tabIndex={0}>
                 <table className="grid list steady" aria-label="Questions by skill and level">
@@ -154,7 +154,7 @@ export default async function LibraryPage({ searchParams }: Props) {
                                   {n(c)}
                                 </Link>
                               ) : (
-                                <span className="note">0</span>
+                                <span className="text-[length:var(--text-label)] text-[var(--ink-muted)]">0</span>
                               )}
                             </td>
                           );
@@ -166,11 +166,11 @@ export default async function LibraryPage({ searchParams }: Props) {
               </div>
             )
           ) : rows.length === 0 ? (
-            <p className="note">No questions match these choices. Try other words, or another level.</p>
+            <p className="text-[length:var(--text-label)] text-[var(--ink-muted)]">No questions match these choices. Try other words, or another level.</p>
           ) : (
             <>
               {total > rows.length ? (
-                <p className="note">
+                <p className="text-[length:var(--text-label)] text-[var(--ink-muted)]">
                   The newest {n(rows.length)} of {n(total)}. Each skill&rsquo;s level is made from one rule, so its questions look alike; choose a level, or type
                   words or numbers, to narrow it.
                 </p>
@@ -196,7 +196,7 @@ export default async function LibraryPage({ searchParams }: Props) {
                               </Link>
                             </div>
                             {/* the question's kind, a small label under it (a column sum, a number wall) */}
-                            <div className="note mt-[var(--space-1)]">{kindWords(words, it.fmt)}</div>
+                            <div className="mt-[var(--space-1)] text-[length:var(--text-label)] text-[var(--ink-muted)]">{kindWords(words, it.fmt)}</div>
                           </div>
                         </td>
                         {oneNumber(it) ? (
@@ -212,7 +212,7 @@ export default async function LibraryPage({ searchParams }: Props) {
                         <td data-label="Skill">
                           <div>
                             <div>{it.skill_set_name}</div>
-                            {it.topic_name ? <div className="note">{it.topic_name}</div> : null}
+                            {it.topic_name ? <div className="text-[length:var(--text-label)] text-[var(--ink-muted)]">{it.topic_name}</div> : null}
                           </div>
                         </td>
                       </tr>

@@ -110,8 +110,8 @@ export async function untaughtTopics(scope: Scope = EVERY_CLASS): Promise<{ code
     from topic t
     join k on k.tenant_id = t.tenant_id
     left join cls on cls.tenant_id = k.tenant_id and cls.section = k.section
-    -- a class is asked only of its own grade's skills (17 Dec 2026: a Grade 1 class was asked of 13 topics, Grade 3 English among them,
-    -- and every nursery class of every maths topic): a topic with a skill of the class's grade, none of them taught yet
+    -- a class is asked only of its own grade's skills (17 Dec 2026: the youngest classes were asked of every topic of every grade,
+    -- ADR 0253): a topic with a skill of the class's grade, none of them taught yet
     where exists (select 1 from skill s where s.tenant_id = t.tenant_id and s.topic_code = t.code and s.grade = k.band)
       and not exists (
       select 1 from skill s

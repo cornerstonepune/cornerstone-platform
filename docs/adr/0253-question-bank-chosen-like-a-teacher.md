@@ -1,6 +1,7 @@
 # 0253: The question bank is chosen the way a teacher looks; "taught" is asked per grade
 
 Date: 2026-12-17 · Status: accepted (Nimish, 17 Dec 2026, in the project chat)
+Goal: none — a page and query change asked for in chat; proved by tests/s5-question-bank.spec.ts and tests/u230-curriculum-map.spec.ts
 
 ## Context
 - Nimish, 17 Dec: "you have just enlisted questions. These questions ideally should have a subject, topic ... so someone can filter";
