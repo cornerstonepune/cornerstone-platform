@@ -1,6 +1,9 @@
-# 0253 · The layout sweep also runs on live, read-only, once a night
+# ADR 0253: The layout sweep also runs on live, read-only, once a night
 
-Date: 2026-12-17 · Status: accepted pending its sign-in (Nimish creates the login) · Amends ADR 0251 ("Rejected: running the sweep on live from CI")
+Status: proposed 17 Dec 2026 (coordinator, after the live re-measure in project thread "Fix layout breaks and add visual
+checks"); waits for Nimish's yes and the live sign-in he creates. Amends ADR 0251 ("Rejected: running the sweep on live from CI").
+Goal: none — proved by the `layout live` workflow's first run on live (HANDOFF.md)
+Screens: SO-ux-kit
 
 ## Context
 ADR 0251 swept staging only and measured live by hand from a signed-in tab. On 17 Dec the hand re-measure of 116 live pages
