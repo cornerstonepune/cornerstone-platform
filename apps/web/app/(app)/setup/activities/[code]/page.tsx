@@ -90,7 +90,7 @@ export default async function ActivityScreen({ params, searchParams }: { params:
                 const here_ = a.code === page.code;
                 return (
                   <li key={a.code}>
-                    <Link href={hrefOf(a.code)} aria-current={here_ ? "page" : undefined} className={`flex min-h-[var(--tap)] items-center gap-[var(--space-2)] rounded-[var(--radius-control)] px-[var(--space-2)] ${here_ ? "bg-[var(--kind-activity-bg)] font-semibold text-[var(--ink)] shadow-[inset_var(--space-0)_0_0_var(--kind-activity)]" : "text-[var(--ink)] hover:bg-[var(--surface)]"}`} data-sibling={a.code}>
+                    <Link href={hrefOf(a.code)} aria-current={here_ ? "page" : undefined} className={`flex min-h-[var(--tap)] items-center gap-[var(--space-2)] rounded-[var(--radius-control)] px-[var(--space-2)] ${here_ ? "bg-[var(--kind-activity-bg)] font-semibold text-[var(--ink)]" : "text-[var(--ink)] hover:bg-[var(--surface)]"}`} data-sibling={a.code}>
                       <span className="b-num w-[var(--space-4)] shrink-0 text-right text-[length:var(--text-label)] text-[var(--ink-muted)]">{sibs.indexOf(a) + 1}</span>
                       <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{a.name}</span>
                       {a.waits ? <span className="size-[var(--space-1)] shrink-0 rounded-full bg-[var(--state-wait)]" title="AI's draft waits for a person" data-waits /> : null}
