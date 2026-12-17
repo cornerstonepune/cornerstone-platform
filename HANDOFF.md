@@ -6,6 +6,12 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 - Kind `evaluation` ("Evaluation") beside practice / class assessment / home; behaves as a class assessment everywhere
   (maker, approve, read, check, reports, notes). Migration 20270430090000 widens both kind checks. Make an assessment shows it.
 
+## 17 Dec 2026: screen audit, batch 4 (branch plan/screen-audit-b4)
+- My day Parents waiting rows lead with "Parent · child" (lib/day-flow ticketNames: engine /desk/chats, same door as
+  /children/parents, 2.5 s cap, names left out on failure). Sign-off "Objectives with no code" grouped by unit, first unit open.
+- Plain words: staff "grant" -> "class or role" (tests u74/u77/u94/inventory updated); Studio "chain/gates" -> "steps, and
+  where each is signed". Code/ADR names (grant, chain) unchanged.
+
 ## 17 Dec 2026: screen audit, batch 3 (branch plan/screen-audit-b3)
 - Wording that tests pinned, tests changed with it: register "came in at the gate (gate report)" (u190); parent Progress shows the
   year share only when it covers more than this month (u192); "Daycare and after-school clubs are open" once per family (u166).

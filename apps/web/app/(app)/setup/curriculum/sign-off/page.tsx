@@ -133,8 +133,11 @@ export default async function SignOffPage({ searchParams }: { searchParams: Prom
     </section>
   );
   // a long list is read a strand at a time (Number, Geometry and measure, Statistics and probability, then the code's family: 1Nc.01 is Number · Nc)
-  const table = <T,>(label: string, columns: Column<T>[], rows: T[], rowKey: (r: T) => string, attrs?: (r: T) => Record<string, string>, code?: (r: T) => string) => {
-    const groups = code && rows.length > 12 ? [...Map.groupBy(rows, (r) => strandOf(code(r)))] : null;
+  // `unit` groups by the objective's unit instead (objectives with no code have no strand); past 12 rows only the first group opens,
+  // so a long list is read one group at a time (17 Dec audit: the no-code tab was 58 rows, 4 screens)
+  const table = <T,>(label: string, columns: Column<T>[], rows: T[], rowKey: (r: T) => string, attrs?: (r: T) => Record<string, string>, code?: (r: T) => string, unit?: (r: T) => string) => {
+    const by = unit ?? (code ? (r: T) => strandOf(code(r)) : null);
+    const groups = by && rows.length > 12 ? [...Map.groupBy(rows, by)] : null;
     return (
       <DataTable
         label={label}
@@ -145,7 +148,7 @@ export default async function SignOffPage({ searchParams }: { searchParams: Prom
         limit={rows.length}
         more={{ page: 1, href: () => "#" }}
         extras={{ attrs }}
-        folds={groups?.map(([name, rs]) => ({ key: name, open: true, rows: rs, head: <h3 className="text-[length:var(--text-title-small)] font-semibold">{name} <span className="text-[var(--ink-muted)]">{rs.length}</span></h3> }))}
+        folds={groups?.map(([name, rs], i) => ({ key: name, open: !unit || i === 0, rows: rs, head: <h3 className="text-[length:var(--text-title-small)] font-semibold">{name} <span className="text-[var(--ink-muted)]">{rs.length}</span></h3> }))}
       />
     );
   };
@@ -183,7 +186,7 @@ export default async function SignOffPage({ searchParams }: { searchParams: Prom
       { key: "lo", label: "Objective", width: "9rem", value: (o: { code: string; title: string }) => o.code },
       { key: "title", label: "Our words", value: (o) => o.title },
       ...(mine ? [{ key: "call", label: "Your call", width: "9rem", value: () => "School's own", cell: (o: { code: string }) => <Ask grade={s.grade} tab="nocode" action="school_own" words="School's own" fields={{ lo: o.code }} /> }] : []),
-    ], s.noCode, (o) => o.code, (o) => ({ "data-no-code": o.code })), s.noCode.length)
+    ], s.noCode, (o) => o.code, (o) => ({ "data-no-code": o.code }), undefined, (o) => o.unit ?? "No unit yet"), s.noCode.length)
   : <EmptyState action={<Link className="btn" href={here("fine")}>Look at what looks fine</Link>}>Every {gradeName(s.grade)} objective holds a Cambridge code or says it is the school&apos;s own.</EmptyState>;
 
   const signed = s.signedAt && s.signedBy;

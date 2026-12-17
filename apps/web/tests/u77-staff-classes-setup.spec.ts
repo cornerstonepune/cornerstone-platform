@@ -2,7 +2,7 @@
  * U77 (UI-5) — Staff and classes and Classes and children as their wireframes draw them (docs/frontend/wireframes/{staff,classes}.html).
  * One test for each thing the wireframes show that the first builds did not:
  *   1 Staff: each role group's heading says how many people it holds
- *   2 Staff: "Last changes to grants" lists the latest gives and ends, newest first, with who did it
+ *   2 Staff: "Last changes to classes and roles" lists the latest gives and ends, newest first, with who did it
  *   3 Classes: each class has its Class picture link; a class's children are in two groups, moved in this year first
  * Rows are the test's own (two classes with a random label, a person, children named from tests/fake-names.ts), made once per run.
  */
@@ -64,14 +64,14 @@ test("1. each role tag of Staff says how many people it holds, and picking it sh
   await expect(rows).toHaveCount(first);
 });
 
-test("2. “Last changes to grants” lists the latest give and end, newest first, with who did it", async ({ page }) => {
+test("2. “Last changes to classes and roles” lists the latest give and end, newest first, with who did it", async ({ page }) => {
   const given = await engine("/staff/grants/give", { staff_id: person, role: "assistant", class_label: TO });
   await engine("/staff/grants/end", { grant_id: given.grant_id });
   // one list a view: the grant changes are one link from the staff list (UX batch B6), a table of their own
   await page.goto("/setup/staff", { waitUntil: "networkidle" });
   await page.locator("[data-grant-changes]").click();
   await expect(page).toHaveURL(/[?&]changes=1/);
-  const list = page.getByRole("table", { name: "Last changes to grants" }).locator("tbody tr");
+  const list = page.getByRole("table", { name: "Last changes to classes and roles" }).locator("tbody tr");
   await expect(list.first()).toContainText(`${PERSON.name}: Assistant, ${TO}, every subject, ended`);
   await expect(list.first()).toContainText("Ended by");
   await expect(list.nth(1)).toContainText(`${PERSON.name}: Assistant, ${TO}, every subject, from`);

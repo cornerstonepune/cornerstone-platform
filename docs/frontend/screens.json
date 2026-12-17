@@ -5068,20 +5068,20 @@
         },
         {
           "t": "button",
-          "label": "Add a grant",
+          "label": "Add a class or role",
           "effect": "opens a form: role, class, and a subject for a role held for a subject; Save the grant gives it from today, and the grant table's own words (a second class educator, a clash) show under the form",
           "data": "data-grant-add",
           "when": "@grants"
         },
         {
           "t": "button",
-          "label": "End a grant",
+          "label": "End a class or role",
           "effect": "valid_to is set to today on that grant; the row stays on the list, marked Ended, and nothing is deleted",
           "data": "data-grant-end",
           "when": "@grants",
           "drive": {
             "fixture": "grant-to-end",
-            "click": "End a grant",
+            "click": "End a class or role",
             "expect": {
               "text": [
                 "Ended"

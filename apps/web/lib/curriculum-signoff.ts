@@ -29,7 +29,7 @@ export type Signoff = {
   odd: Odd[];
   unheld: { framework: string; statement: string; printed: string; level: string; words: string }[];
   fine: Link[];
-  noCode: { code: string; title: string }[];
+  noCode: { code: string; title: string; unit: string | null }[];
   sentBack: Kind[];
   checked: Kind[];
   live: number;
@@ -83,13 +83,13 @@ export async function signoff(gradeAsked: string | undefined): Promise<Signoff |
       join framework_statement s on s.tenant_id = os.tenant_id and s.framework_code = os.framework_code and s.code = os.statement_code
       where os.framework_code = any(${frameworks}) and os.relation in ('meets', 'partly_meets', 'extends')
       order by s.ord nulls last, s.code, os.lo_code`,
-    sql<{ code: string; title: string }[]>`
-      select lo.code, lo.title from learning_objective lo
+    sql<{ code: string; title: string; unit: string | null }[]>`
+      select lo.code, lo.title, lo.unit from learning_objective lo
       where not lo.retired and lo.band = ${grade} and lo.subject_code = ${subject}
         and not exists (select 1 from objective_statement os where os.tenant_id = lo.tenant_id and os.lo_code = lo.code
           and os.framework_code = any(${frameworks}) and os.relation in ('meets', 'partly_meets', 'extends'))
         and not exists (select 1 from config c where c.key = 'curriculum.no_statement.' || lo.code and c.value <> '""'::jsonb)
-      order by lo.code`,
+      order by lo.unit_code nulls last, lo.unit_ord nulls last, lo.code`,
     sql<(Omit<Kind, "key" | "examples" | "options"> & { skill_set_code: string; template: string; examples: { stem: string | null; fmt: string; spec: Record<string, unknown> }[]; options: { code: string; title: string }[] })[]>`
       select q.skill_set_code, q.template, q.status, q.lo_code as lo, lo.title, q.reason,
         (select s.name from skill s where s.tenant_id = q.tenant_id and s.code = q.skill_set_code) as taught,
