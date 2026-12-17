@@ -34,7 +34,8 @@ export default async function MakePapers({ searchParams }: Props) {
   const q = await searchParams;
   if (scope.classes?.length === 1) redirect(`/make/${encodeURIComponent(scope.classes[0])}`);
   const [classes, allPacks, g] = await deadline(Promise.all([homeByClass(undefined, scope), classPacksWaiting(scope), grades()]));
-  const lines: ClassLine[] = classes.map((c) => ({
+  // children in no class come back as one row with no section: it has no class page to open (it linked to /make/null, 17 Dec audit)
+  const lines: ClassLine[] = classes.filter((c) => c.section).map((c) => ({
     section: c.section,
     band: c.band,
     grade: g.name(c.band),

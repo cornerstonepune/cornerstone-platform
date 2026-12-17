@@ -1,4 +1,5 @@
-import { isValidElement, type ReactNode } from "react";
+import { isValidElement, Suspense, type ReactNode } from "react";
+import { DocTitle } from "./frame/doc-title";
 import { NavPending } from "./nav-pending";
 import Link from "@/components/link";
 import { BrandMark } from "./brand-mark";
@@ -88,6 +89,9 @@ export async function AppFrame({ me, waiting, tickets, children }: { me: Session
         </header>
         <div className="flex min-w-0 flex-1 flex-col max-[900px]:pb-[calc(56px+env(safe-area-inset-bottom))]">
           <main className="flex w-full min-w-0 flex-1 flex-col">
+            <Suspense fallback={null}>
+              <DocTitle />
+            </Suspense>
             <EntityRights rights={rights}>{children}</EntityRights>
           </main>
           {mayUse(me, "the_map") ? (

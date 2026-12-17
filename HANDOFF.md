@@ -2,6 +2,17 @@
 **Updated:** 2026-12-17 · **By:** screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
+## 17 Dec 2026: screen audit, batch 1 (branch plan/screen-audit-b1)
+- Live crawl of 86 page kinds as owner + See as parent; findings in /mnt/project-files/screen-audit/.
+- Fixed: browser tab named after the page's heading (was "Cornerstone · Assessment" everywhere); ticket dialog puts answer + close
+  above level/type/story; /make dropped the classless row that linked to /make/null; My day Assess step lists only what can be made
+  (one line names subjects with no question bank), the day said once; Attendance Take scrolls to the opened register; parent Fees
+  says "No fees for this year yet" instead of "All paid" when nothing was raised.
+- Batch 2 (same PR): register Day picker shows on change (no "Show"); "Load attendance report" off the Today tab (still on Overview);
+  My day ticket rows say the level in words, no "L2" / channel; parent "Tomorrow" card names the child when there are two; avatar
+  initials letters only ("D(" bug); family dialog folds Correct into next year's cell and relation into the parent cell, plain takeaway.
+- Left (pinned by tests, need a plan change): "in at the gate, from the file" (u190), parent "This year, N%" on few days (u192),
+  per-child daycare line (u166), "Nothing is due now" head line (u152). Audit page: https://claude.ai/artifact/WD7rmUH67eFc66AT9gi3u3
 ## 17 Dec 2026: ticket reminders stop and keep school hours (ADR 0246, branch claude/project-thread-yzndw8)
 - Cause of Nimish's "Level 2 parent ticket waiting" emails: 4 unclosed test chats, Level 2 repeated every 4 h for ever.
 - Migration 20270429100000_ticket_max_reminders: ticket_level.max_reminders (Urgent 4, High 3, Normal 2, Low 1); engine counts

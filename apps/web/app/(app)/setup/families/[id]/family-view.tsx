@@ -29,7 +29,8 @@ export async function FamilyView({ id, family, next }: { id: string; family: Fam
   const label = next?.label ?? "Next year";
   const placed = family.children.filter((c) => c.xg).length;
   const toFix = family.children.length - placed;
-  const takeaway = `${family.children.length} ${family.children.length === 1 ? "child" : "children"}; next year proposed for ${placed}, ${toFix ? `${toFix} to fix` : "nothing to fix"}.`;
+  const kids = (n: number) => `${n} ${n === 1 ? "child" : "children"}`;
+  const takeaway = `${kids(family.children.length)}. ${toFix ? `${label}'s class is not set for ${toFix === family.children.length ? (toFix === 1 ? "this child" : "any of them") : kids(toFix)}.` : `${label}'s class is set for each.`}`;
   const phones = family.parents.filter((p) => p.phone).length;
 
   const childColumns: Column<Child>[] = [
@@ -63,24 +64,22 @@ export async function FamilyView({ id, family, next }: { id: string; family: Fam
         c.xg ? (
           <>
             {programme(c.xg, c.xc, c.xd)}{" "}
-            {c.xs === "office" ? <StatusChip state="approved" words={`set by office “${c.xnote}”`} compact wrap /> : <StatusChip state="spot" words="proposed by the rule" compact wrap />}
+            {c.xs === "office" ? <StatusChip state="approved" words={`set by office “${c.xnote}”`} compact wrap /> : <StatusChip state="spot" words="proposed by the rule" compact wrap />}{" "}
+            <Correct child={c.id} gradeCode={c.xgCode} campusId={c.xcId} daycare={c.xd} options={options} />
           </>
         ) : (
           <StatusChip state="toCheck" words="to fix" compact />
         ),
     },
-    {
-      key: "act",
-      label: "Correct",
-      keep: true,
-      value: (c) => (c.xg ? "Correct" : ""),
-      cell: (c) => (c.xg ? <Correct child={c.id} gradeCode={c.xgCode} campusId={c.xcId} daycare={c.xd} options={options} /> : null),
-    },
   ];
   const parentColumns: Column<Parent>[] = [
     { key: "parent", label: "Parent", keep: true, value: (p) => `${p.first} ${p.last}`.trim(),
-      cell: (p) => <EntityLink kind="family" id={id}>{`${p.first} ${p.last}`.trim()}</EntityLink> },
-    { key: "relation", label: "Relation", keep: true, value: (p) => p.relation },
+      cell: (p) => (
+        <>
+          <EntityLink kind="family" id={id}>{`${p.first} ${p.last}`.trim()}</EntityLink>
+          {p.relation ? <span className={`${MUTED} ml-[var(--space-1)]`}>{p.relation}</span> : null}
+        </>
+      ) },
     { key: "phone", label: "Phone", keep: true, value: (p) => p.phone ?? "—" },
     { key: "email", label: "Email", keep: true, value: (p) => p.email ?? "—" },
     {

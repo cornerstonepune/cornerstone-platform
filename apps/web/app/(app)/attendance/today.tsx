@@ -13,9 +13,9 @@ import { ChildLink, ClassLink } from "./entity";
 import { Notice } from "@/components/parts";
 import { StatTiles } from "@/components/stat-tile";
 import { StatusChip } from "@/components/status-chip";
-import { Button } from "@/components/ui/button";
 import { ActionLink } from "@/components/ui/action";
 import { myDesk } from "@/lib/desk";
+import { DayPick } from "@/components/day-pick";
 import { namesMayShow } from "@/lib/queries-coordinator";
 import { schoolToday, schoolZone } from "@/lib/school-clock";
 import type { Column } from "@/lib/ux-rules";
@@ -147,11 +147,7 @@ async function officeView(days: ClassDay[], gate: Map<string, { in: number; abse
     <>
       <p><strong>{takeaway}</strong></p>
       <form method="get" action={HERE} className="flex flex-wrap items-end gap-[var(--space-2)]">
-        <div className="b-field">
-          <label htmlFor="on">Day</label>
-          <input id="on" name="on" type="date" max={today} defaultValue={on} className="input" />
-        </div>
-        <Button type="submit" variant="outline">Show</Button>
+        <DayPick id="on" name="on" label="Day" max={today} value={on} />
       </form>
       <StatTiles label="Register summary" stats={stats} />
       {/* the region stays (u190 #7 reads it), but with no child in it it is one quiet line, not an empty box over the table (live, 10 Dec) */}
@@ -186,12 +182,12 @@ async function officeView(days: ClassDay[], gate: Map<string, { in: number; abse
             )
               .filter(([, , rows]) => rows.length)
               .map(([key, words, rows]) => ({ key, open: true, rows: [...rows], head: <h3 className="b-grp-h" data-group={key}>{words} <span className="b-count">{rows.length}</span></h3> }))}
-            actions={(d) => (d.id === day?.id ? <Link href={at({ class: undefined })} className="btn secondary">Close</Link> : <ActionLink kind="take" small href={at({ class: d.id })}>{taken(d) ? "Change" : "Take"}</ActionLink>)}
+            actions={(d) => (d.id === day?.id ? <Link href={at({ class: undefined })} className="btn secondary">Close</Link> : <ActionLink kind="take" small href={`${at({ class: d.id })}#register`}>{taken(d) ? "Change" : "Take"}</ActionLink>)}
             actionsWidth="8rem"
             tableClass="words"
             wide
             // the register opens in place, under its class's row (ADR 0213: no page jump)
-            extras={{ expand: (d) => (d.id === day?.id ? <div aria-label={`${d.name} register`} className="grid gap-[var(--space-2)] py-[var(--space-2)]"><h3>{d.name} register</h3><p>{d.takenAt ? <>Register taken at {d.takenAt} by <EntityLink kind="staff" id={d.takenById}>{d.takenBy}</EntityLink>.</> : "Register not taken yet."}</p>{marks(d, d.id, on)}</div> : null) }}
+            extras={{ expand: (d) => (d.id === day?.id ? <div id="register" aria-label={`${d.name} register`} className="scroll-mt-[var(--space-4)] grid gap-[var(--space-2)] py-[var(--space-2)]"><h3>{d.name} register</h3><p>{d.takenAt ? <>Register taken at {d.takenAt} by <EntityLink kind="staff" id={d.takenById}>{d.takenBy}</EntityLink>.</> : "Register not taken yet."}</p>{marks(d, d.id, on)}</div> : null) }}
           />
         ) : (
           <EmptyState>No class has a child on its roll this day.</EmptyState>

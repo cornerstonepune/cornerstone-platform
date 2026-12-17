@@ -133,6 +133,9 @@ export default async function ParentHomePage({ searchParams }: Props) {
                 </>
               ) : balance < 0 ? (
                 "You have paid ahead. Thank you."
+              ) : balance === 0 && owed <= 0 ? (
+                // no fee raised yet is not "all paid" (17 Dec audit: a family with ₹0 for the year read "All paid for the year")
+                "No fees for this year yet."
               ) : balance === 0 ? (
                 "All paid for the year. Thank you."
               ) : account.next_due ? (
@@ -150,7 +153,7 @@ export default async function ParentHomePage({ searchParams }: Props) {
                 Then <span className="num">{rupees(account.next_amount ?? 0).replace(/\.00$/, "")}</span> on {day(account.next_due, { day: "numeric", month: "long" }, zone)}.
               </p>
             ) : null}
-            <PaidSplit paid={rupees(account.paid)} remainingWords="Still to pay" remaining={rupees(Math.max(balance, 0))} share={owed > 0 ? (Number(account.paid) / owed) * 100 : 100} rest={rest} />
+            {owed <= 0 ? null : <PaidSplit paid={rupees(account.paid)} remainingWords="Still to pay" remaining={rupees(Math.max(balance, 0))} share={owed > 0 ? (Number(account.paid) / owed) * 100 : 100} rest={rest} />}
               <dl className="grid grid-cols-[auto_1fr] gap-x-[var(--space-4)] gap-y-[var(--space-1)] border-t border-[var(--line)] pt-[var(--space-2)]">
                 <dt className="text-[var(--ink-muted)]">Fees for the year</dt>
                 <dd className="num text-right">{rupees(account.owed)}</dd>
@@ -251,7 +254,11 @@ export default async function ParentHomePage({ searchParams }: Props) {
         </div>
         <div className="grid content-start gap-[var(--space-3)]">
           {nextDay ? (
-            <ParentCard title={nextDay === addDays(today, 1) ? "Tomorrow" : weekdayName(nextDay, "long")} label="Tomorrow">
+            <ParentCard
+              // with two children the card says whose day it is (17 Dec audit: one child's timetable, no name)
+              title={`${nextDay === addDays(today, 1) ? "Tomorrow" : weekdayName(nextDay, "long")}${children.length > 1 && shown ? ` for ${shown.first_name}` : ""}`}
+              label="Tomorrow"
+            >
               <ParentLessons label="Next school day's lessons" lessons={coming.filter((l) => l.on_date === nextDay)} limit={4} looks={looks} />
               <Link href={`/parent/timetable?${new URLSearchParams({ ...(shown ? { child: shown.child_id } : {}), day: nextDay })}`} className="underline">
                 Timetable

@@ -285,7 +285,6 @@ function ticketPanel(t: DeskTicket, me: Desk, names: Map<string, string>, zone: 
         {classes ? <span>{classes}</span> : <StatusChip state="noClassYet" compact />}
         {t.topic ? <span className="text-[color:var(--ink-muted)]">{sentence(t.topic)}</span> : null}
       </p>
-      {block}
       <ChatThread label={`Chat with ${t.who}`} messages={messages} />
       {me.every && !t.labels.length ? (
         <form action={putInClass} className="flex flex-wrap items-end gap-[var(--space-2)]">
@@ -328,6 +327,9 @@ function ticketPanel(t: DeskTicket, me: Desk, names: Map<string, string>, zone: 
         </div>
         <p className="m-0 text-[length:var(--text-label)] text-[color:var(--ink-muted)]">Sent as &ldquo;{signer}&rdquo; on the school&rsquo;s WhatsApp. The office and coordinator see it in Chatwoot.</p>
       </form>
+      {/* level, type and story after the answer (17 Dec audit): what everyone opens a ticket for comes first, and the close button is never
+          pushed below a long story */}
+      {block}
     </div>
   );
   return {
