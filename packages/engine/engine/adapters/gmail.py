@@ -1,8 +1,8 @@
 """One Gmail mailbox, read only (ADR 0231 item 1): the school's `payments@`, where the bank's credit alerts land.
 
-The engine holds a refresh token for that one mailbox (scope `gmail.readonly`), never a domain-wide key: the token can
-read this mailbox and nothing else. Secrets come from the environment (the engine server's deploy secrets):
-`ALERTS_GMAIL_CLIENT_ID`, `ALERTS_GMAIL_CLIENT_SECRET`, `ALERTS_GMAIL_TOKEN`. Nothing here logs a message, a subject or
+Two ways in (item 1, amended 17 Dec 2026): a refresh token for that one mailbox (`ALERTS_GMAIL_CLIENT_ID`,
+`ALERTS_GMAIL_CLIENT_SECRET`, `ALERTS_GMAIL_TOKEN`), which wins when set; else the school's service account
+(`GOOGLE_SERVICE_ACCOUNT_JSON`) acting as config `fees.alerts.mailbox`. The code only lists and reads messages. Nothing here logs a message, a subject or
 a token."""
 
 import base64
@@ -13,6 +13,8 @@ from dataclasses import dataclass, field
 
 import httpx
 
+from engine.adapters import mail
+
 TOKEN_URL = "https://oauth2.googleapis.com/token"
 API = "https://gmail.googleapis.com/gmail/v1/users/me"
 TIMEOUT_S = 20
@@ -22,16 +24,18 @@ ENV = ("ALERTS_GMAIL_CLIENT_ID", "ALERTS_GMAIL_CLIENT_SECRET", "ALERTS_GMAIL_TOK
 
 @dataclass
 class Gmail:
-    client_id: str
-    client_secret: str
-    refresh_token: str
+    client_id: str = ""
+    client_secret: str = ""
+    refresh_token: str = ""
     client: httpx.Client | None = None
+    account: dict | None = field(default=None, repr=False, kw_only=True)
+    mailbox: str | None = field(default=None, repr=False, kw_only=True)
     _token: str | None = field(default=None, init=False, repr=False)
     _expires: float = field(default=0.0, init=False, repr=False)
 
     def ids(self, query: str) -> list[str]:
         """Every message id the mailbox's search `query` finds, all pages (Gmail's `messages.list`, `q=query`,
-        `pageToken`). An access token is fetched from `TOKEN_URL` (grant_type=refresh_token) once per `Gmail` object
+        `pageToken`). An access token is fetched from Google's sign-in (refresh token or service account) once per `Gmail` object
         and reused by `ids` and `raw` until it is within a minute of its `expires_in` (one sign-in per run, not one
         per message). Any answer
         that is not 200 raises `GmailError` naming only the step and the status, never the body."""
@@ -69,18 +73,22 @@ class Gmail:
     def _access(self, client: httpx.Client) -> str:
         if self._token and time.monotonic() < self._expires - 60:
             return self._token
-        got = self._send(
-            client,
-            "POST",
-            TOKEN_URL,
-            "the sign-in",
-            data={
+        if self.account and self.mailbox:
+            try:
+                signed = mail.assertion(self.account, self.mailbox, time.time(), scope=DELEGATED_SCOPE)
+            except Exception:
+                raise GmailError("the service account's key could not sign") from None
+            url = self.account.get("token_uri") or TOKEN_URL
+            form = {"grant_type": "urn:ietf:params:oauth:grant-type:jwt-bearer", "assertion": signed}
+        else:
+            url = TOKEN_URL
+            form = {
                 "client_id": self.client_id,
                 "client_secret": self.client_secret,
                 "refresh_token": self.refresh_token,
                 "grant_type": "refresh_token",
-            },
-        )
+            }
+        got = self._send(client, "POST", url, "the sign-in", data=form)
         token = got.get("access_token")
         if not token:
             raise GmailError("gmail's sign-in gave no access token")
@@ -109,6 +117,10 @@ def from_env(env: Mapping[str, str] = os.environ, mailbox: str | None = None) ->
     JSON or its base64) acting as `mailbox` (config `fees.alerts.mailbox`): its sign-in posts a JWT from
     `mail.assertion` with `sub` = mailbox and scope `DELEGATED_SCOPE` (grant type jwt-bearer) to the key's token URI,
     once per object, as the token path does; a refusal raises `GmailError` naming the step and status only. No usable
-    key, or a blank mailbox → None. TO BUILD: the service-account path (#1655)."""
+    key, or a blank mailbox → None."""
     cid, secret, token = (env.get(n, "").strip() for n in ENV)
-    return Gmail(cid, secret, token) if cid and secret and token else None
+    if cid and secret and token:
+        return Gmail(cid, secret, token)
+    account = mail.account_from(env.get("GOOGLE_SERVICE_ACCOUNT_JSON"))
+    box = mailbox.strip() if isinstance(mailbox, str) else ""
+    return Gmail(account=account, mailbox=box) if account and box else None

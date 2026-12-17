@@ -57,15 +57,15 @@ def account_from(raw: str | None) -> dict[str, Any] | None:
     return account if ok else None
 
 
-def assertion(account: Mapping[str, Any], sender: str, now: float) -> str:
-    """The signed JWT Google trades for a token: the account acting as `sender`, for the send scope, for an hour."""
+def assertion(account: Mapping[str, Any], sender: str, now: float, scope: str = SCOPE) -> str:
+    """The signed JWT Google trades for a token: the account acting as `sender`, for `scope` (default: send), for an hour."""
     head = _b64(json.dumps({"alg": "RS256", "typ": "JWT"}).encode())
     claims = _b64(
         json.dumps(
             {
                 "iss": account["client_email"],
                 "sub": sender,
-                "scope": SCOPE,
+                "scope": scope,
                 "aud": account.get("token_uri") or TOKEN_URI,
                 "iat": int(now),
                 "exp": int(now) + 3600,
