@@ -2,6 +2,11 @@
 **Updated:** 2026-12-17 · **By:** staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
+## 17 Dec 2026: pages stalled by a 5-second redraw (assessments four-stages thread)
+- Live stalls 05:48 + 06:17 UTC: one open Upload tab redrew the whole Assessments board every 5 s while a read-scan was
+  "running" (one stuck 14 -> 17 Dec). UploadScans now asks `readingNow` (flow_run stamp) and redraws only on change;
+  Refresh and UploadScans skip hidden tabs. Next: why read-scan 9b22937d stayed running 3 days (engine).
+
 ## 17 Dec 2026: staging never blocks live (branch plan/staging-never-blocks)
 - staging.yml deploy job: continue-on-error when CI was green, so a staging failure ends the run green and live follows;
   the staging-held issue alerts. Red CI still fails staging and holds live. Pinned in test_deploy.py. ADR 0250.

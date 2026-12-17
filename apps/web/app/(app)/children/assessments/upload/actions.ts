@@ -7,6 +7,8 @@ import { deciding, mustSee } from "@/lib/decides";
 import { sees } from "@/lib/reach";
 import { sql } from "@/lib/db";
 import { EngineDown, engineSend, uploadTicket } from "@/lib/engine";
+import { requireStaff } from "@/lib/auth";
+import { readStamp } from "@/lib/queries-upload";
 
 const UUID = /^[0-9a-f-]{36}$/;
 const BOARD = "/children/assessments";
@@ -172,5 +174,12 @@ export async function scanTicket(): Promise<{ url: string; token: string } | nul
   await mustHold("assessments");
   const me = await deciding("papers");
   return uploadTicket(me.email);
+}
+
+/** Whether the files being read have moved on (`readStamp`): what a page waiting on a reading asks every few seconds, in place of
+ *  drawing itself again each time. */
+export async function readingNow(): Promise<{ stamp: string; running: boolean }> {
+  await mustHold("assessments");
+  return readStamp(await requireStaff());
 }
 
