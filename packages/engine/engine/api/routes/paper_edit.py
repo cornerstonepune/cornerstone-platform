@@ -112,7 +112,9 @@ def paper_approve(qr: str, body: By, conn=Depends(get_conn, scope="function")) -
 
 class Name(BaseModel):
     by: str
-    key: str = Field(pattern=r"^(practice|assessment|focus|custom|earlier)~[^~]{0,60}~[^~]{0,20}~.{0,2000}$")
+    key: str = Field(
+        pattern=r"^(practice|assessment|evaluation|focus|custom|earlier)~[^~]{0,60}~[^~]{0,20}~.{0,2000}$"
+    )
     name: str = Field(max_length=120)
 
 
@@ -122,7 +124,7 @@ def assessment_name(body: Name, conn=Depends(get_conn, scope="function")) -> dic
     return _said(lambda: edit_paper.name(conn, body.key, body.name, body.by))
 
 
-_KEY = r"^(practice|assessment|focus|custom|earlier)~[^~]{0,60}~[^~]{0,20}~.{0,2000}$"
+_KEY = r"^(practice|assessment|evaluation|focus|custom|earlier)~[^~]{0,60}~[^~]{0,20}~.{0,2000}$"
 _UUID = r"^[0-9a-f-]{36}$"
 
 

@@ -36,7 +36,7 @@ export async function finishedIn(me: Session, w: Window, school: boolean): Promi
                where si.approved_at is not null and ${inside(sql`si.approved_at`)} and ${seesSheet(me, sql`si.id`)} group by 1, 2`,
     sql<Row[]>`select coalesce(si.section, ch.section) as section, count(distinct si.sheet_template_id)::int as n, max(si.created_at) as at
                from sheet_instance si left join child_now ch on ch.id = si.child_id
-               where si.kind = 'assessment' and si.print_status <> 'void' and ${inside(sql`si.created_at`)} and ${seesSheet(me, sql`si.id`)} group by 1`,
+               where si.kind in ('assessment', 'evaluation') and si.print_status <> 'void' and ${inside(sql`si.created_at`)} and ${seesSheet(me, sql`si.id`)} group by 1`,
     sql<Row[]>`select null::text as section, count(*)::int as n, max(answered_at) as at from ask
                where answered_at is not null and for_role = ${me.role} and ${inside(sql`answered_at`)}`,
     school ? sql<Row[]>`select null::text as section, count(*)::int as n, max(created_at) as at from approval where kind = 'timetable_clash' and ${inside(sql`created_at`)}` : [],

@@ -113,7 +113,7 @@ export function PacksTable({ rows }: { rows: PackLine[] }) {
       key: "kind",
       label: "Kind",
       width: "10rem",
-      value: (p) => (p.kind === "assessment" ? "class assessment" : "class practice"),
+      value: (p) => (p.kind === "assessment" ? "class assessment" : p.kind === "evaluation" ? "evaluation" : "class practice"),
     },
     { key: "n", label: "Papers", num: true, width: "6rem", value: (p) => p.n },
     {

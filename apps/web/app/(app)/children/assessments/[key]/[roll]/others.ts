@@ -34,7 +34,7 @@ export const inWords = (text: string) => {
   const bare = text.replace(/\s*=\s*(\?|_+)\s*(\([^)]*\))?$/, "").trim();
   return bare.length > 40 ? `${bare.slice(0, 38)}…` : bare;
 };
-export const KIND_WORDS: Record<string, string> = { practice: "class practice", assessment: "class assessment", focus: "home assessment" };
+export const KIND_WORDS: Record<string, string> = { practice: "class practice", assessment: "class assessment", evaluation: "evaluation", focus: "home assessment" };
 
 /** Why a copy has left the screen (the engine's words): its state, its note, and what happened to it while the educator was choosing. */
 const LEFT: Record<string, { now: string; note: string; meanwhile: string }> = {

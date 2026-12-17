@@ -2,6 +2,10 @@
 **Updated:** 2026-12-17 · **By:** screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
+## 17 Dec 2026: Evaluation, a fourth kind of paper (ADR 0247, branch plan/evaluation-kind)
+- Kind `evaluation` ("Evaluation") beside practice / class assessment / home; behaves as a class assessment everywhere
+  (maker, approve, read, check, reports, notes). Migration 20270430090000 widens both kind checks. Make an assessment shows it.
+
 ## 17 Dec 2026: screen audit, batch 4 (branch plan/screen-audit-b4)
 - My day Parents waiting rows lead with "Parent · child" (lib/day-flow ticketNames: engine /desk/chats, same door as
   /children/parents, 2.5 s cap, names left out on failure). Sign-off "Objectives with no code" grouped by unit, first unit open.

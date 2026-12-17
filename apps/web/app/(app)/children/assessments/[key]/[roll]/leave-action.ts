@@ -12,7 +12,7 @@ import { childrenIfAll } from "./assessment-reach";
 // Leaving a question out of an assessment's marks, and putting it back (ADR 0168, S22 R9): said once, for every child's paper of the assessment,
 // so it is the educator who may sign off every one of those papers who says it. The engine writes the word and says where it refuses.
 const UUID = /^[0-9a-f-]{36}$/;
-const KEY = /^(practice|assessment|focus|custom|earlier)~[^~]{0,60}~[^~]{0,20}~.{0,2000}$/;
+const KEY = /^(practice|assessment|evaluation|focus|custom|earlier)~[^~]{0,60}~[^~]{0,20}~.{0,2000}$/;
 const WHYS = ["format", "printing", "not_taught", "other"];
 export type Left = { ok: true } | { ok: false; error: string };
 

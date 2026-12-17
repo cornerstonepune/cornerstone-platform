@@ -2180,7 +2180,7 @@ CREATE TABLE public.sheet_instance (
     section text,
     kind text,
     replaced_by uuid,
-    CONSTRAINT sheet_instance_kind_check CHECK (((kind IS NULL) OR (kind = ANY (ARRAY['practice'::text, 'assessment'::text, 'focus'::text, 'custom'::text])))),
+    CONSTRAINT sheet_instance_kind_check CHECK (((kind IS NULL) OR (kind = ANY (ARRAY['practice'::text, 'assessment'::text, 'evaluation'::text, 'focus'::text, 'custom'::text])))),
     CONSTRAINT sheet_instance_print_status_check CHECK ((print_status = ANY (ARRAY['new'::text, 'printed'::text, 'with_teacher'::text, 'returned'::text, 'void'::text]))),
     CONSTRAINT sheet_instance_printed_needs_approver CHECK (((print_status <> 'printed'::text) OR (approved_by IS NOT NULL)))
 );
@@ -4468,7 +4468,7 @@ CREATE TABLE public.prescription (
     difficulty text,
     kind text DEFAULT 'practice'::text NOT NULL,
     no_paper text,
-    CONSTRAINT prescription_kind_check CHECK ((kind = ANY (ARRAY['practice'::text, 'assessment'::text]))),
+    CONSTRAINT prescription_kind_check CHECK ((kind = ANY (ARRAY['practice'::text, 'assessment'::text, 'evaluation'::text]))),
     CONSTRAINT prescription_level_check CHECK (((level IS NULL) OR (level = ANY (ARRAY['Lm'::text, 'L0'::text, 'Lp'::text]))))
 );
 
