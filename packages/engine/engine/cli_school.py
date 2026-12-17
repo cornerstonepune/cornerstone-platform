@@ -93,6 +93,31 @@ def alerts_mail(mailbox: str | None = None):
     return from_env(mailbox=mailbox)
 
 
+@fees_app.command("email-receipts")
+def email_receipts_() -> None:
+    """Send the receipt emails the office queued (ADR 0251), up to a batch a run, as the parents' sender
+    (PARENT_MAIL_FROM). Counts only. Sends nothing while config fees.receipt_email is off. Here, not in fees/cli.py: it
+    builds the mail adapter, which the fee wing may not import."""
+    import os
+
+    from engine.adapters.mail import Mail
+    from engine.fees import receipts
+
+    with db.connect() as conn:
+        tenant = db.one(conn, "select id from tenant where slug = %s", (db.tenant_slug(),))["id"]
+        mail = Mail.from_env(sender_env="PARENT_MAIL_FROM")
+        total = {"sent": 0, "failed": 0}
+        while True:  # batches until the queue is empty or a batch sends nothing (switch off, cap reached)
+            done = receipts.tick(conn, tenant, mail, os.getenv("PARENT_MAIL_REPLY_TO") or None)
+            conn.commit()
+            for k in total:
+                total[k] += done[k]
+            if done["sent"] + done["failed"] == 0:
+                break
+        for k, v in total.items():
+            typer.echo(f"  {k}: {v}")
+
+
 @fees_app.command("read-alerts")
 def read_alerts_() -> None:
     """Read the bank's credit alert e-mails from payments@ into the tally (ADR 0231). Counts only. Does nothing, and

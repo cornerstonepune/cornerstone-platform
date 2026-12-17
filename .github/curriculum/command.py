@@ -1364,6 +1364,7 @@ RUNS = {
 # and fails for a command this table does not name, so a new one cannot be forgotten.
 WORKFLOW_RUNS = {
     "bank-alerts.yml": ["fees"],
+    "receipt-emails.yml": ["fees"],
     "care-carry.yml": ["fees"],
     "engine-eval.yml": ["eval"],
     "reader-ink.yml": ["read"],

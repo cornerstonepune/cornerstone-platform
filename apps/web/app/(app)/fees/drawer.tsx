@@ -46,7 +46,7 @@ const ROW = "flex flex-wrap items-baseline justify-between gap-[var(--space-2)]"
 /** One WhatsApp link per parent with a mobile; the site sends nothing. */
 const sendLinks = (family: string, send: Recorded["send"], no: string, amount: number, paidOn: string) =>
   send.parents.map((q) => (
-    <a key={q.phone + q.first} className="mr-[var(--space-2)]" href={whatsapp(q.phone, q.first, no, amount, paidOn, send.school)} target="_blank" rel="noopener">WhatsApp <EntityLink kind="family" id={family} inside>{q.first}</EntityLink></a>
+    <a key={q.id} className="mr-[var(--space-2)]" href={whatsapp(q.phone, q.first, { no, amount, paidOn, applied: [] }, send.school)} target="_blank" rel="noopener">WhatsApp <EntityLink kind="family" id={family} inside>{q.first}</EntityLink></a>
   ));
 const days = (from: string, to: string) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
 const cents = (n: number) => Math.round(n * 100) / 100;
@@ -256,12 +256,13 @@ export async function FeeDrawer({ id, plan, families, years, actor, keep, closeH
               <span>
                 {dmy(p.paidOn)} · {ROUTE[p.route] ?? p.route}{p.reference ? ` · ${p.reference}` : ""}
                 <span className={`${MUTED} block`}>
-                  {p.route === "brought_forward" ? "Brought forward, no receipt" : p.receipt ? <Link href={`/fees/receipts?r=${encodeURIComponent(p.receipt)}`}>{p.receipt}</Link> : "No receipt"}
+                  {p.receipt ? <Link href={`/fees/receipts?r=${encodeURIComponent(p.receipt)}`}>{p.receipt}</Link> : p.route === "brought_forward" ? "Brought forward, no receipt" : "No receipt"}
                 </span>
                 {p.receipt ? (
                   <span className={`${MUTED} flex flex-wrap gap-[var(--space-2)]`}>
                     <Link href={`/fees/receipts/print?r=${encodeURIComponent(p.receipt)}`}>Print</Link>
-                    {sendLinks(id, a.send, p.receipt, p.amount, p.paidOn)}
+                    {/* a fee-sheet receipt has no date of its own: its words are on the receipt's page (ADR 0251) */}
+                    {p.route === "brought_forward" ? <Link href={`/fees/receipts?r=${encodeURIComponent(p.receipt)}`}>Send</Link> : sendLinks(id, a.send, p.receipt, p.amount, p.paidOn)}
                   </span>
                 ) : null}
               </span>

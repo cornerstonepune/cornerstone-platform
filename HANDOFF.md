@@ -2,6 +2,13 @@
 **Updated:** 2026-12-17 · **By:** staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
+## 17 Dec 2026: receipts for earlier payments + receipts by email (ADR 0251, branch plan/receipts-earlier)
+- New book fee_receipt_earlier (CS/26-27/E0001…): one per payment made before receipts began (fee-sheet brought-forward lines,
+  "as per school records", no date/UTR invented; older transfers with their own date/UTR). `engine fees receipts-earlier [--write]`.
+- internal.receipt_applied fixed: a reversed charge and its reversal leave together (corrections pushed payments onto later lines).
+- Office: receipt panel WhatsApp per parent (logged), Email to parents, Email me a test; /fees/receipts/send = bulk email + WhatsApp
+  click-list. Emails: engine PDF, config fees.receipt_email.on gates parents (off), workflow `receipt emails` every 10 min.
+
 ## 17 Dec 2026: staging never blocks live (branch plan/staging-never-blocks)
 - staging.yml deploy job: continue-on-error when CI was green, so a staging failure ends the run green and live follows;
   the staging-held issue alerts. Red CI still fails staging and holds live. Pinned in test_deploy.py. ADR 0250.

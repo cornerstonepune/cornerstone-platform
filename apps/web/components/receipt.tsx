@@ -7,7 +7,11 @@ import { dateWords } from "@/lib/week";
 // split and the balance; this only says them. Black on white reads the same printed (the stamp is a word and a heavy edge).
 export type Receipt = {
   no: string; school: string; paidOn: string; amount: number; words: string; route: string; reference: string | null; bank: string | null;
-  applied: { label: string; amount: number }[]; balanceAfter: number; status: string; why: string | null; on: string | null;
+  applied: { label: string; amount: number }[]; balanceAfter: number | null; status: string; why: string | null; on: string | null;
+  /** ADR 0251: 'school_records' when the school's sheet holds the payment with no date or reference; knownBy: the day it held it */
+  basis?: string | null; knownBy?: string | null;
+  /** the day an earlier receipt (an E number, ADR 0251) was issued, for a payment made before receipts began */
+  issuedOn?: string | null;
   from: string[]; kids: string[];
   /** the family and its children, where the page may link their names (ADR 0186); a receipt drawn without it is plain words */
   link?: { family: string; kids: string[] };
@@ -16,7 +20,14 @@ export type Receipt = {
 const list = (xs: ReactNode[]): ReactNode[] =>
   xs.flatMap((x, i) => [i === 0 ? "" : i === xs.length - 1 ? " and " : ", ", <span key={i}>{x}</span>]);
 
-export function modeWords(r: Pick<Receipt, "route" | "reference" | "bank" | "status">): string {
+export const RECORDS = "As per school records";
+
+/** When the money came: its day, or for a payment only the school's records hold, the day they held it by. */
+export const whenWords = (r: Pick<Receipt, "paidOn" | "basis" | "knownBy">): string =>
+  r.basis === "school_records" ? `Received on or before ${dateWords(r.knownBy ?? r.paidOn)}` : dateWords(r.paidOn);
+
+export function modeWords(r: Pick<Receipt, "route" | "reference" | "bank" | "status"> & { basis?: string | null }): string {
+  if (r.basis === "school_records") return RECORDS;
   if (r.route === "cheque") return [`Cheque ${r.reference ?? ""}`.trim(), r.bank ? ` · ${r.bank}` : "", r.status === "cheque_waiting" ? ", subject to clearing" : ""].join("");
   if (r.route === "transfer") return `Transfer${r.reference ? ` · ${r.reference}` : ""}`;
   return "Cash";
@@ -36,7 +47,7 @@ export function Receipt({ r }: { r: Receipt }) {
         <p className="m-0 shrink-0 @md:text-right">
           <span>Receipt {r.no}</span>
           <br />
-          <span>{dateWords(r.paidOn)}</span>
+          <span>{whenWords(r)}</span>
         </p>
       </header>
       <p className="m-0">
@@ -62,7 +73,13 @@ export function Receipt({ r }: { r: Receipt }) {
           </tr>
         </tbody>
       </table>
-      <p className="m-0">Balance after this payment: {rupees(r.balanceAfter)}</p>
+      {r.balanceAfter === null ? null : <p className="m-0">Balance after this payment: {rupees(r.balanceAfter)}</p>}
+      {r.issuedOn ? (
+        <p className="m-0 text-[length:var(--text-secondary)]">
+          Issued {dateWords(r.issuedOn)} for a payment made before the school began numbering receipts.
+          {r.basis === "school_records" ? " The school's fee records hold no date or reference for it." : ""}
+        </p>
+      ) : null}
       <footer className="mt-[var(--space-4)] grid justify-items-end gap-[var(--space-1)]">
         <p className={`m-0 border-t ${rule} pt-[var(--space-1)]`}>For {r.school}</p>
         <p className="m-0 text-[length:var(--text-secondary)]">This is a computer-made receipt.</p>

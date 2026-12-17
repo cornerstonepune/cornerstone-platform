@@ -1,0 +1,43 @@
+# Receipts the office asked to email to parents (ADR 0251). Every 10 minutes in the school's day (07:30-21:30 IST) the
+# engine on the server sends the queued receipt emails, each with its receipt as a PDF, as the parents' sender
+# (PARENT_MAIL_FROM), in batches until the queue is empty. The office's own press sends the first batch at once; this
+# sends the rest. Nothing is sent while config fees.receipt_email.on is not true: the command then prints 0 and passes.
+# It prints the engine's counts only (sent, failed), never a name or an address.
+name: receipt emails
+on:
+  schedule: [{ cron: "*/10 2-15 * * *" }]
+  workflow_dispatch:
+
+permissions: { contents: read }
+
+# the engine server's group, as care-carry.yml: a deploy replaces the engine and would kill the run
+concurrency: { group: engine-server, cancel-in-progress: false }
+
+jobs:
+  send:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: a way in
+        env:
+          KEY: "${{ secrets.LIGHTSAIL_SSH_KEY }}"
+          HOST: "${{ secrets.LIGHTSAIL_HOST }}"
+        run: |
+          if [ -z "$KEY" ] || [ -z "$HOST" ]; then
+            echo "::error::LIGHTSAIL_SSH_KEY and LIGHTSAIL_HOST must be set under Settings → Secrets and variables → Actions"
+            exit 1
+          fi
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/server
+          chmod 600 ~/.ssh/server
+          ssh -i ~/.ssh/server -o StrictHostKeyChecking=accept-new -o ConnectTimeout=15 "ubuntu@$HOST" true
+      - name: send the queued receipt emails
+        env:
+          HOST: "${{ secrets.LIGHTSAIL_HOST }}"
+        run: |
+          # stderr stays on the server's side of the pipe: a traceback can quote an address, and this
+          # repository's Actions logs are public. A failure prints its exit code only.
+          out=$(ssh -n -i ~/.ssh/server -o ConnectTimeout=15 -o ServerAliveInterval=30 "ubuntu@$HOST" \
+            "sudo docker exec deploy-engine-1 engine fees email-receipts 2>/dev/null") \
+            || { rc=$?; echo "::error::email-receipts failed (exit $rc); its error stays on the server"; exit $rc; }
+          echo "$out"

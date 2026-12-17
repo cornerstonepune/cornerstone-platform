@@ -1,0 +1,183 @@
+"""Receipts for payments made before receipts began, and receipts emailed to parents (ADR 0251).
+
+`earlier` issues (or, dry, lists) the receipts the database owes for older payments, through
+internal.fee_receipts_earlier[_dry]; counts only, never a name. `tick` sends queued receipt emails with the receipt as
+a PDF (receipt_pdf.py), while config `fees.receipt_email` is on; `send_test` sends one to a member of staff whatever the
+switch. The mail sender is passed in (this wing imports no adapter). An address is read from `pii.parent` at the moment
+of sending and never kept; a child's first name only through `pii.read_child` (it logs who asked)."""
+
+from decimal import Decimal
+
+from engine.core import db
+from engine.fees import receipt_pdf
+
+BATCH = 25  # emails a minute at most
+MAIL_DAY = 1500  # below Workspace's 2,000 a user a day, leaving room for the school's own mail
+BY = "engine receipts"
+
+ROUTE = {"transfer": "Transfer", "cheque": "Cheque", "cash": "Cash"}
+
+
+def earlier(conn, tenant, actor: str, write: bool) -> tuple[dict[str, int], list[tuple[str, str]]]:
+    """→ ({receipts, rupees, from_records, with_date, problems}, [(payment id, why skipped)]). Writes only with `write`."""
+    fn = "internal.fee_receipts_earlier(%s, %s)" if write else "internal.fee_receipts_earlier_dry(%s)"
+    args = (tenant, actor) if write else (tenant,)
+    rows = conn.execute(f"select * from {fn}", args).fetchall()
+    ok = [r for r in rows if r["problem"] is None]
+    counts = {
+        "receipts": len(ok),
+        "rupees": int(sum(Decimal(r["amount"]) for r in ok)),
+        "from_records": sum(1 for r in ok if r["basis"] == "school_records"),
+        "with_date": sum(1 for r in ok if r["basis"] is None),
+        "problems": len(rows) - len(ok),
+    }
+    if ok:
+        counts["first"] = ok[0]["receipt_no"]
+        counts["last"] = ok[-1]["receipt_no"]
+    return counts, [(str(r["payment_id"]), r["problem"]) for r in rows if r["problem"]]
+
+
+def mode(r: dict) -> str:
+    if r["basis"] == "school_records":
+        return receipt_pdf.BASIS_WORDS
+    if r["route"] == "cheque":
+        return f"Cheque {r['reference'] or ''}".strip() + (f" · {r['bank']}" if r["bank"] else "")
+    word: str = ROUTE.get(r["route"]) or str(r["route"])
+    return f"{word} · {r['reference']}" if r["route"] == "transfer" and r["reference"] else word
+
+
+def receipt(conn, payment_id, by: str = BY) -> receipt_pdf.Receipt:
+    """One receipt from the view `fee_receipt`, ready to draw; LookupError when the payment has none."""
+    r = conn.execute(
+        """select r.*, t.name as school from fee_receipt r join tenant t on t.id = r.tenant_id
+           where r.payment_id = %s""",
+        (payment_id,),
+    ).fetchone()
+    if r is None:
+        raise LookupError("no receipt for this payment")
+    kids: dict[str, str] = {}
+    for c in conn.execute(
+        "select fc.child_id from family_child fc where fc.family_id = %s", (r["family_id"],)
+    ).fetchall():
+        kids[str(c["child_id"])] = db.one(
+            conn, "select first_name from pii.read_child(%s, %s)", (c["child_id"], by)
+        )["first_name"]
+    parents = conn.execute(
+        """select pp.first_name || ' ' || pp.last_name as name from parent p join pii.parent pp on pp.parent_id = p.id
+           where p.family_id = %s order by (lower(btrim(p.relation)) = 'mother') desc, p.created_at, p.id""",
+        (r["family_id"],),
+    ).fetchall()
+    many = (
+        len({str(x.get("child_id")) for x in r["receipt_applied"] if x.get("child_id")}) > 1 or len(kids) > 1
+    )
+    lines = []
+    for x in r["receipt_applied"]:
+        label = x["label"] + (f" {x['year']}" if x.get("year") else "")
+        if many and x.get("child_id") and str(x["child_id"]) in kids:
+            label += f" · {kids[str(x['child_id'])]}"
+        lines.append(receipt_pdf.Line(label, Decimal(str(x["amount"]))))
+    paid_kids = [kids[str(x["child_id"])] for x in r["receipt_applied"] if str(x.get("child_id")) in kids]
+    cancelled = None
+    if r["status"] == "cancelled":
+        on = r["cancelled_on"]
+        cancelled = ("cheque bounced" if r["cancelled_why"] == "bounced" else "reversed") + (
+            f" {receipt_pdf.day(on)}" if on else ""
+        )
+    return receipt_pdf.Receipt(
+        school=r["school"],
+        no=r["receipt_no"],
+        paid_on=r["paid_on"],
+        amount=Decimal(r["amount"]),
+        words=r["receipt_words"],
+        mode=mode(r),
+        lines=tuple(lines),
+        received_from=tuple(p["name"] for p in parents),
+        children=tuple(dict.fromkeys(paid_kids or sorted(kids.values()))),
+        earlier=r["receipt_no"].split("/")[-1].startswith("E"),
+        issued_on=r["issued_at"].date(),
+        known_by=r["known_by"],
+        cancelled=cancelled,
+    )
+
+
+def email_words(r: receipt_pdf.Receipt, first: str) -> tuple[str, str]:
+    """→ (subject, plain words) of a receipt's email; the receipt itself is the attached PDF."""
+    when = (
+        f"received on or before {receipt_pdf.day(r.known_by or r.issued_on)}, as per school records"
+        if r.mode == receipt_pdf.BASIS_WORDS
+        else f"received on {receipt_pdf.day(r.paid_on)}"
+    )
+    text = (
+        f"Dear {first},\n\nThank you. Please find attached receipt {r.no} for {receipt_pdf.rupees(r.amount)}, "
+        f"{when}.\n\nWarm regards,\n{r.school}\n"
+    )
+    return f"Fee receipt {r.no} · {r.school}", text
+
+
+def _send(mail, conn, payment_id, to: str, first: str, reply_to: str | None) -> str | None:
+    r = receipt(conn, payment_id)
+    subject, text = email_words(r, first)
+    name = "Receipt-" + r.no.replace("/", "-") + ".pdf"
+    return mail.send_one(to, subject, text, None, (name, "application/pdf", receipt_pdf.pdf(r)), reply_to)
+
+
+def send_test(conn, tenant, receipt_no: str, email: str, mail, reply_to: str | None = None) -> str | None:
+    """One receipt to a member of staff's own address, whatever the switch → None when sent, else why."""
+    r = db.one(
+        conn,
+        "select payment_id from fee_receipt where tenant_id = %s and receipt_no = %s",
+        (tenant, receipt_no),
+    )
+    if r is None:
+        raise LookupError("no such receipt")
+    return _send(mail, conn, r["payment_id"], email, "colleague", reply_to)
+
+
+def email_on(conn, tenant) -> bool:
+    got = conn.execute(
+        "select value from config where tenant_id = %s and key = 'fees.receipt_email'", (tenant,)
+    ).fetchone()
+    return bool(got and isinstance(got["value"], dict) and got["value"].get("on") is True)
+
+
+def tick(conn, tenant, mail, reply_to: str | None = None, commit: bool = True) -> dict[str, int]:
+    """Up to BATCH queued receipt emails, within the day's cap, while the switch is on → {sent, failed}."""
+    done = {"sent": 0, "failed": 0}
+    if not mail.configured or not email_on(conn, tenant):
+        return done
+    room = min(
+        BATCH,
+        MAIL_DAY
+        - db.one(
+            conn,
+            """select count(*)::int as n from fee_receipt_send where tenant_id = %s and channel = 'email'
+               and state = 'sent' and sent_at > now() - interval '24 hours'""",
+            (tenant,),
+        )["n"],
+    )
+    if room <= 0:
+        return done
+    for q in conn.execute(
+        """select s.id, s.payment_id, pp.email, pp.first_name from fee_receipt_send s
+           join pii.parent pp on pp.parent_id = s.parent_id
+           where s.tenant_id = %s and s.channel = 'email' and s.state = 'queued' order by s.created_at limit %s""",
+        (tenant, room),
+    ).fetchall():
+        email = (q["email"] or "").strip()
+        try:
+            why = (
+                _send(mail, conn, q["payment_id"], email, q["first_name"], reply_to)
+                if email
+                else "no email address"
+            )
+        except LookupError:
+            why = "the receipt is gone"
+        conn.execute(
+            """update fee_receipt_send set state = %s, error = %s, sent_at = case when %s then now() end,
+               updated_at = now() where id = %s""",
+            ("failed" if why else "sent", why, why is None, q["id"]),
+        )
+        done["failed" if why else "sent"] += 1
+        if commit:  # each send is a fact the moment it happens: a crash never sends it twice
+            conn.commit()
+    return done
