@@ -22,7 +22,7 @@ import { DaySwitch } from "./my-day-switch";
 import { lessonPanel } from "./my-day-lessons";
 import { AssessStep, AttendanceStep, CheckInStep, FlowStrip, ParentsStep, StepTitle, Timeline, type Step } from "./day-flow";
 import { myCheckIn } from "@/lib/checkin";
-import { classLabels, myOpenTickets, myRegisters } from "@/lib/day-flow";
+import { classLabels, myOpenTickets, myRegisters, ticketNames } from "@/lib/day-flow";
 import { nowAtSchool, schoolToday, schoolZone } from "@/lib/school-clock";
 import { subjectLabels } from "@/lib/timetable-grid";
 import { classWords } from "@/lib/voice-types";
@@ -96,7 +96,7 @@ export default async function MyDay({ searchParams }: { searchParams: Promise<Re
             <Timeline lessons={list} open={lessonOpen} openHref={(l) => todayAt({ ...q, day }, { open: l.session_id === lessonOpen ? undefined : `lesson:${l.session_id}` })} looks={looks} subjectOf={(l) => (l.subject && labels.get(l.subject)) || l.name} classOf={(l) => classWords({ grade: l.class.grade, section: l.class.section, gradeName: names.name(l.class.grade) })} now={flow?.now ?? null} />
           </Section>
           {flow ? <AttendanceStep n={flow.check ? 3 : 2} registers={flow.registers} /> : null}
-          {flow ? <ParentsStep n={flow.check ? 4 : 3} tickets={flow.tickets} now={flow.at} /> : null}
+          {flow ? <ParentsStep n={flow.check ? 4 : 3} tickets={flow.tickets} names={flow.names} now={flow.at} /> : null}
           {flow ? <AssessStep n={flow.check ? 5 : 4} lines={flow.assess} /> : null}
         </>
       ) : null}
@@ -126,5 +126,6 @@ async function dayFlow(me: Awaited<ReturnType<typeof requireStaff>>, list: reado
     { id: "step-parents", label: "Parents", done: tickets !== null && tickets.length === 0 },
     { id: "step-assess", label: "Assess", done: false },
   ];
-  return { check, registers, tickets, now, at: Date.now(), zone, setup: rights.includes("setup"), assess, steps };
+  const names = await ticketNames(tickets);
+  return { check, registers, tickets, names, now, at: Date.now(), zone, setup: rights.includes("setup"), assess, steps };
 }

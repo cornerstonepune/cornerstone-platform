@@ -51,8 +51,8 @@ export async function endGrant(_before: Said, form: FormData): Promise<Said> {
   const me = await requireStaff();
   if (!(await namesMayShow())) return { ok: false, said: NOT_YOURS };
   const grant = text(form, "grant_id");
-  if (!UUID.test(grant)) return { ok: false, said: "That grant is not on the list." };
-  const said = await writeGrant("/staff/grants/end", { actor: me.email, grant_id: grant }, "Ended today. The grant stays on the list, with its dates.");
+  if (!UUID.test(grant)) return { ok: false, said: "That class or role is not on the list." };
+  const said = await writeGrant("/staff/grants/end", { actor: me.email, grant_id: grant }, "Ended today. It stays on the list, with its dates.");
   if (said?.ok) revalidatePath("/", "layout");
   return said;
 }

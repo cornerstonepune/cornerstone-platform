@@ -77,13 +77,13 @@ test("Staff: a grant is ended in the panel, and stays listed, marked Ended; the 
   await expect(panel(page)).toHaveAttribute("data-open", `person:${person}`);
   const [g] = await sql<{ id: string }[]>`select id::text from staff_role_grant where staff_id = ${person}::uuid and valid_to is null order by created_at desc limit 1`;
   const grant = panel(page).locator(`[data-grant="${g.id}"]`);
-  await grant.getByRole("button", { name: /^End a grant/ }).click();
+  await grant.getByRole("button", { name: /^End a class or role/ }).click();
   await expect(grant).toContainText("Ended");
   const [after] = await sql<{ valid_to: string | null }[]>`select valid_to::text from staff_role_grant where id = ${g.id}::uuid`;
   expect(after.valid_to).toBe(await today());
-  // Add a grant opens its form in the panel, under the person's grants
-  await panel(page).getByRole("button", { name: "Add a grant" }).click();
-  await expect(panel(page).getByRole("form", { name: "Add a grant" })).toBeVisible();
+  // Add a class or role opens its form in the panel, under the person's grants
+  await panel(page).getByRole("button", { name: "Add a class or role" }).click();
+  await expect(panel(page).getByRole("form", { name: "Add a class or role" })).toBeVisible();
 });
 
 test("Classes is a Workspace: a class opens on the right with its Children (Sr. No. and name) and its Moves, and Escape closes it", async ({ page }) => {

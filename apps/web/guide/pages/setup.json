@@ -20,7 +20,7 @@
     },
     {
       "area": "Staff: A person, on the right",
-      "shows": "Their Grants tab: every class and subject the person holds or held: the role, the class, the subject, from and to, and who gave it. With [[Add a grant]] and, on a grant that is still open, [[End a grant]]."
+      "shows": "Their Grants tab: every class and subject the person holds or held: the role, the class, the subject, from and to, and who gave it. With [[Add a class or role]] and, on a grant that is still open, [[End a class or role]]."
     },
     {
       "area": "Classes: Title and filter row",
@@ -74,7 +74,7 @@
       "id": "give",
       "title": "Give a person a class or a subject",
       "steps": [
-        "Press the person's name, then press [[Add a grant]].",
+        "Press the person's name, then press [[Add a class or role]].",
         "Choose the role and the class. A role held for a subject also asks for the subject. Press [[Save the grant]].",
         "It starts today. Sometimes the school's rules say no, for example a second class educator for one class. The page says so in words. Type why it should stand anyway and press [[Save the grant]] again, or change what you chose."
       ]
@@ -83,8 +83,8 @@
       "id": "end",
       "title": "Stop a person holding a class",
       "steps": [
-        "Press the person's name, find the grant, and press [[End a grant]].",
-        "It ends today. The grant stays on the list with its dates, marked Ended, and nothing is deleted."
+        "Press the person's name, find the grant, and press [[End a class or role]].",
+        "It ends today. It stays on the list with its dates, marked Ended, and nothing is deleted."
       ]
     },
     {
@@ -132,7 +132,7 @@
       "doesNot": "It does not change anyone else's classes, and it cannot give a role that reaches beyond a class."
     },
     {
-      "label": "End a grant",
+      "label": "End a class or role",
       "does": "Ends that grant today.",
       "doesNot": "It does not delete the grant: it stays on the list, marked Ended."
     },
