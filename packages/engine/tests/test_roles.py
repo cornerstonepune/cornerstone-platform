@@ -84,6 +84,7 @@ WEB_CALLS = {
     "parent_by_email",
     "parent_children",
     "parent_account",
+    "parent_fee_years",  # the parent's fees one year at a time (live review 17-18 Dec: two years were added up as one)
     "parent_requests",
     "file_parent_request",
     "office_requests",
