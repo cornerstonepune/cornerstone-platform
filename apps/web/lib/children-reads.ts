@@ -2,6 +2,7 @@
 // Who sees what is the database's `staff_sees` (lib/reach.ts); a child's name is read through `pii.read_child`, which logs who
 // asked. Nothing here decides a state: the graph's `child_skill_state` rows and the school's `child_state` colours are read.
 import { sql } from "./db";
+import { inSchoolOrder } from "./class-grades";
 import { seesClass, workScope, type Who } from "./reach";
 import { childTable } from "./queries-children";
 import { reportWaits } from "./queries-reports";
@@ -111,7 +112,8 @@ export async function childrenTable(me: Me): Promise<Table> {
       strip: stripOf(daysOf.get(k.class_id) ?? [], new Set(held.filter((a) => a.status !== "present").map((a) => a.date))),
     };
   });
-  const classes = [...new Map(kids.map((k) => [k.class_id, k.section])).entries()].map(([id, section]) => ({ id, section })).sort((a, b) => a.section.localeCompare(b.section, "en", { numeric: true }));
+  const unordered = [...new Map(kids.map((k) => [k.class_id, k.section])).entries()].map(([id, section]) => ({ id, section }));
+  const classes = await inSchoolOrder(unordered, (c) => c.id, (c) => c.section);
   const counts: Record<string, ClassCounts> = {};
   for (const k of kids) {
     const o = old.get(k.id);

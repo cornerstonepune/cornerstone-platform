@@ -209,7 +209,7 @@ export async function moveTargets(): Promise<{ label: string; grade: string; gra
   return rows.map((r) => ({ label: r.label, grade: r.grade, gradeCode: r.grade_code }));
 }
 
-export type SetupCounts = { staff: number; grantsOpen: number; classes: number; children: number };
+export type SetupCounts = { staff: number; grantsOpen: number; classes: number; children: number; unplaced: number };
 
 /** The numbers on the Setup cards: counts, computed once here. */
 export async function setupCounts(): Promise<SetupCounts> {
@@ -217,7 +217,8 @@ export async function setupCounts(): Promise<SetupCounts> {
     select (select count(*)::int from staff where tenant_id = ${school()} and active) as staff,
            (select count(*)::int from staff_role_grant where tenant_id = ${school()} and valid_from <= ${today()} and (valid_to is null or valid_to > ${today()})) as "grantsOpen",
            (select count(*)::int from school_class sc join academic_year y on y.id = sc.academic_year_id and ${today()} between y.starts_on and y.ends_on where sc.tenant_id = ${school()}) as classes,
-           (select count(*)::int from child where tenant_id = ${school()} and active) as children`;
+           (select count(*)::int from child where tenant_id = ${school()} and active) as children,
+           (select count(*)::int from child_now where tenant_id = ${school()} and active and class_id is null) as unplaced`;
   return r;
 }
 

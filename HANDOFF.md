@@ -1,7 +1,16 @@
 # HANDOFF
-**Updated:** 2026-12-17 · **By:** layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
+**Updated:** 2026-12-18 · **By:** layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
+
+## 18 Dec night: live screen review, batch 1 (thread "Review every live screen critically and fix", branch claude/project-thread-6qnf8l)
+- Classes listed in the school's order (grade table: PG, Nursery, K1, K2, Grade 1...) on Children and Attendance, not the alphabet
+  (lib/class-grades.ts inSchoolOrder). Setup: "grants open" -> "classes and roles held"; Classes row says how many children have
+  no class (146 active, 11 without); dropped the two stat pills (skill offers, teaching fortnights) that had no job on Setup.
+- Staff person panel tab "Grants" -> "Classes and roles". My day: the Assess step no longer lists Me time/Music as subjects without
+  a bank; the register line no longer contradicts the lessons shown. Error page: plain words (no "engine"), and app/(app)/error.tsx
+  keeps the menu around a page that could not load.
+- Live 18:15-18:35 UTC: most pages "could not load" with an idle DB during an engine deploy; passed to the stability thread.
 
 ## 17 Dec: Live health page and the engine's one-minute pulse (ADR 0256)
 - engine/checks/pulse.py: a thread in the serving engine samples live every 60 s (website /health time from the engine box,

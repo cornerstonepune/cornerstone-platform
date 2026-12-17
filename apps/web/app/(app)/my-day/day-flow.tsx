@@ -139,7 +139,7 @@ export function AttendanceStep({ n, registers }: { n: number; registers: ClassRe
     <Section id="step-register" label="Attendance" title={<StepTitle n={n} words="Attendance" done={done} />} why="Parents' absence notices are marked for you.">
       <div className="b-step grid gap-[var(--space-3)]" data-step-part="register">
         {registers === null ? <p className="b-muted">The register could not be read just now.</p> : null}
-        {registers && !registers.length ? <p className="b-muted">You have no class of your own today. The whole school is on Attendance.</p> : null}
+        {registers && !registers.length ? <p className="b-muted">No register is yours to take today. Every class&apos;s register is on <Link href="/attendance">Attendance</Link>.</p> : null}
         {registers?.map((r) => (
           <Card key={r.id} data-register-class={r.id}>
             <p className="b-flow-row" style={{ justifyContent: "space-between", margin: 0 }}>
@@ -253,7 +253,8 @@ export function AssessStep({ n, lines }: { n: number; lines: { key: string; subj
             ))}
           </ul>
         ) : null}
-        {notYet.length ? <p className="b-muted" data-assess-later>No question bank yet for {notYet.join(", ")}.</p> : null}
+        {/* naming every subject without a bank listed Me time and Music as things to assess (live review 18 Dec): one plain line instead */}
+        {notYet.length && !ready.length ? <p className="b-muted" data-assess-later>Nothing to make for today&apos;s lessons: home assessments cover maths for now.</p> : null}
       </Card>
     </Section>
   );
