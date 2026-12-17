@@ -15,6 +15,9 @@ import { Suspense } from "react";
 const TABS: readonly SectionTab[] = [
   { href: "/setup/curriculum", label: "Map" },
   { href: "/setup/curriculum/sign-off", label: "Sign-off", also: ["/setup/curriculum?view=review", "/setup/curriculum?approve=1", "/setup/curriculum/check"] },
+  // what a class has not been taught yet, where a teacher says it is (Nimish, 17 Dec 2026, for Achal sir: "mark as taught" had no door
+  // after the 13 Dec cut); My day's "Mark a topic taught" cards open here too
+  { href: "/setup/curriculum/skills?status=notTaught", label: "Not taught yet", also: ["/setup/curriculum/skills"] },
   { href: "/setup/curriculum/studio", label: "Studio", also: ["/setup/curriculum/upload"] },
   // Every question lives in the curriculum (Nimish, 17 Dec 2026: "every question should go into curriculum ... within the curriculum
   // topics"; ADR 0249): the bank's questions, reached here and from each topic's counts on the Map (/library?set=...)

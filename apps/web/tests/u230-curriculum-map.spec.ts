@@ -156,11 +156,12 @@ test("2. a gap filter keeps exactly the units with that gap, and the columns fol
   await c.close();
 });
 
-test("3. three tabs: Map, Sign-off, Studio; To review lights Sign-off, and Upload is an action at the row's end", async ({ browser }) => {
+test("3. the tabs: Map, Sign-off, Not taught yet, Studio, Question bank; To review lights Sign-off, and Upload is an action at the row's end", async ({ browser }) => {
   const { c, page } = await as(browser, COORD.email);
   await page.goto(MAP);
   const tabs = page.getByRole("navigation", { name: "Curriculum" });
-  await expect(tabs.locator(".b-tab")).toHaveText([/^Map/, /^Sign-off/, /^Studio/]);
+  // Not taught yet (17 Dec 2026: marking a topic taught had no door) and the Question bank (ADR 0249) joined the three
+  await expect(tabs.locator(".b-tab")).toHaveText([/^Map/, /^Sign-off/, /^Not taught yet/, /^Studio/, /^Question bank/]);
   await expect(tabs.locator('[data-action="upload"]')).toHaveText("Upload");
   await page.goto("/setup/curriculum?view=review");
   await expect(tabs.locator('[aria-current="page"]')).toHaveText(/^Sign-off/);

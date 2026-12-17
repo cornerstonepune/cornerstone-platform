@@ -97,22 +97,25 @@ export const classWords = () => sql`
  *  school's (`skill.taught`), else not taught: `skill_taught_in`'s rule, as an expression. */
 export const skillIsTaught = () => sql`coalesce((cls.taught -> s.code ->> 'taught')::boolean, s.taught, false)`;
 
-/** The topics that some class of the scope has not been taught, each with those classes: all the menu's count needs of
+/** The topics that some class of the scope has not been taught (of its own grade's skills), each with those classes: all the menu's count needs of
  *  `topics` (`tasksFor`, on every page). A topic with no skill is taught in no class. */
 export async function untaughtTopics(scope: Scope = EVERY_CLASS): Promise<{ code: string; name: string; subject: string; sections: string[] }[]> {
   const classes = await classesOf(scope);
   return sql<{ code: string; name: string; subject: string; sections: string[] }[]>`
     with cls as (${classWords()}),
     k as (
-      select tn.tenant_id, c.section
+      select tn.tenant_id, c.section, class_band(tn.tenant_id, c.section) as band
       from (select distinct tenant_id from topic) tn, unnest(${classes}::text[]) as c(section))
     select t.code, t.name, t.subject_code as subject, array_agg(k.section order by k.section) as sections
     from topic t
     join k on k.tenant_id = t.tenant_id
     left join cls on cls.tenant_id = k.tenant_id and cls.section = k.section
-    where not exists (
+    -- a class is asked only of its own grade's skills (17 Dec 2026: the youngest classes were asked of every topic of every grade,
+    -- ADR 0253): a topic with a skill of the class's grade, none of them taught yet
+    where exists (select 1 from skill s where s.tenant_id = t.tenant_id and s.topic_code = t.code and s.grade = k.band)
+      and not exists (
       select 1 from skill s
-      where s.tenant_id = t.tenant_id and s.topic_code = t.code and ${skillIsTaught()})
+      where s.tenant_id = t.tenant_id and s.topic_code = t.code and s.grade = k.band and ${skillIsTaught()})
     group by t.code, t.name, t.subject_code, t.ord
     order by t.ord`;
 }

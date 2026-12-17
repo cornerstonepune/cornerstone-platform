@@ -15,39 +15,45 @@ test.beforeAll(async () => {
 });
 test.afterAll(async () => sql.end());
 
-test("the bank says in plain words what it is, with the database's own numbers", async ({ page }) => {
-  // the bank, and its part of skills taught in a class (goals/ux2-one-count-one-thing.yaml)
-  const [{ bank, active, skills }] = await sql<{ bank: number; active: number; skills: number }[]>`
+// Rebuilt 17 Dec 2026 (Nimish: "these questions ideally should have a subject, topic ... so someone can filter"; "this any kind filter is
+// absolutely not making any sense"; the "ready to print, of the bank's" line removed): the bank is chosen by grade, subject, topic, skill
+// and level, each counted, and shows no worksheet or skill codes.
+const CODE = /\b[RMX]\d{1,2}-[EMHA]\d{2,3}\b|\b[A-Z]{2,}\.[A-Z0-9_.]+\b/;
+
+test("the bank counts what the database holds, and a skill's level count opens those questions", async ({ page }) => {
+  const [{ total, n, name }] = await sql<{ total: number; n: number; name: string }[]>`
     select (select count(*)::int from item i join skill s on s.code = i.skill_set_code
-             where i.status = 'active' and i.source = 'generated' and s.difficulty ? i.difficulty) as bank,
-           (select count(*)::int from item i join skill s on s.code = i.skill_set_code where i.status = 'active' and i.source = 'generated'
-              and s.difficulty ? i.difficulty
-              and exists (select 1 from child_now k where k.tenant_id = s.tenant_id and k.active and skill_taught_in(s.tenant_id, s.code, k.section))) as active,
-           (select count(*)::int from skill s where exists (select 1 from child_now k where k.tenant_id = s.tenant_id and k.active and skill_taught_in(s.tenant_id, s.code, k.section))) as skills`;
-  // what the bank is, is said on its By skill view (one list a view, P6)
-  await page.goto("/library?view=skills");
-  const about = page.getByRole("region", { name: "What the bank is" }).or(page.locator("section[data-card]", { hasText: "What the bank is" }));
-  await expect(about.first()).toContainText(`${bank.toLocaleString("en-IN")} today`);
-  await expect(about.first()).toContainText(`${active.toLocaleString("en-IN")} of them are of the ${skills} skills taught in a class`);
-  await expect(about.first()).toContainText("a computer checks every answer");
-  await expect(about.first()).toContainText("sits on at least one numbered worksheet");
+             where i.status = 'active' and i.source = 'generated' and i.difficulty in (select code from difficulty)
+               and exists (select 1 from child_now k where k.tenant_id = s.tenant_id and k.active and skill_taught_in(s.tenant_id, s.code, k.section))) as total,
+           (select count(*)::int from item where status = 'active' and source = 'generated' and skill_set_code = 'SUB.2D2D' and difficulty = 'Hard') as n,
+           (select name from skill where code = 'SUB.2D2D') as name`;
+  await page.goto("/library?grade=all");
+  await expect(page.locator("#questions")).toContainText(`${total.toLocaleString("en-IN")} questions`);
+  for (const choice of ["Grade", "Subject", "Topic", "Skill"]) await expect(page.getByRole("combobox", { name: choice }).or(page.getByLabel(choice)).first()).toBeVisible();
+  await expect(page.getByLabel("Kind")).toHaveCount(0);
+  await expect(page.getByLabel("Shows")).toHaveCount(0);
+  const cell = page.getByRole("link", { name: `${name}, Hard: ${n} questions` });
+  await expect(cell).toHaveText(n.toLocaleString("en-IN"));
+  await cell.click();
+  await expect(page).toHaveURL(/set=SUB\.2D2D/);
+  await expect(page.locator("#questions tbody tr")).toHaveCount(Math.min(n, 200));
 });
 
-test("every question shows its skill, level, kind and worksheets, and every link on the page opens", async ({ page }) => {
-  await page.goto("/library");
+test("every question shows its level, kind and skill, no code, and every link on the page opens", async ({ page }) => {
+  await page.goto("/library?grade=all&set=SUB.2D2D");
   const rows = page.locator("#questions table tbody tr");
   await expect(rows.first()).toBeVisible();
   for (const row of (await rows.all()).slice(0, 20)) {
-    await expect(row.locator("td").first().locator(".note")).toContainText(/Easy|Medium|Hard|Advance/);
-    await expect(row.locator("td").nth(2)).not.toBeEmpty();
-    await expect(row.locator("td").nth(3).getByRole("link").first()).toHaveAttribute("href", /^\/worksheets\/[RMX]\d{1,2}-[EMHA]\d{2,3}$/);
+    await expect(row.locator("td").first().locator(".note")).not.toBeEmpty();
+    await expect(row.locator("td").nth(2)).toHaveText(/Easy|Medium|Hard|Advance/);
+    await expect(row.locator("td").nth(3)).not.toBeEmpty();
   }
+  expect(await page.locator("#questions table").innerText()).not.toMatch(CODE);
   const hrefs = await page
     .getByRole("main")
     .locator("a[href]")
     .evaluateAll((as) => [...new Set(as.map((a) => (a as HTMLAnchorElement).getAttribute("href")!.split("#")[0]))]);
-  expect(hrefs.length).toBeGreaterThan(20); // eight questions a view (P6), each with its page and worksheets, and the filters
-  // one link of each kind: a question's page, a worksheet, a filter — each shape once, not every question twice over
+  expect(hrefs.length).toBeGreaterThan(5);
   const seen = new Set<string>();
   const sample = hrefs.filter((h) => {
     const kind = h.replace(/\/[^/?]*[0-9][^/?]*$/, "/:x").replace(/=[^&]*/g, "=");
@@ -59,15 +65,4 @@ test("every question shows its skill, level, kind and worksheets, and every link
     const res = await page.request.get(href);
     expect(res.status(), href).toBe(200);
   }
-});
-
-test("a question's worksheet opens and holds that question", async ({ page }) => {
-  await page.goto("/library");
-  const row = page.locator("#questions table tbody tr").first();
-  const key = (await row.locator("td").first().getByRole("link").getAttribute("href"))!.replace("/setup/question-bank/", "");
-  await row.locator("td").nth(3).getByRole("link").first().click();
-  // named by its skill, level and number, its code beneath (goals/ux8b-papers-named.yaml)
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/ · sheet \d+$/);
-  await expect(page.getByText(/^Worksheet [RMX]\d{1,2}-[EMHA]\d{2,3}\./)).toBeVisible();
-  await expect(page.locator(`a[href="/setup/question-bank/${key}"]`)).toBeVisible();
 });

@@ -1,3 +1,4 @@
+import { CurriculumTabs } from "@/components/curriculum-tabs";
 import { needRight } from "@/lib/rights";
 import Link from "@/components/link";
 import { ActionLink } from "@/components/ui/action";
@@ -75,6 +76,8 @@ export default async function CurriculumPage({ searchParams }: Props) {
   const shown = chosen(lines, { ...q, topic });
 
   return (
+    <>
+    <CurriculumTabs />
     <Screen
       stage=""
       title="Skills and levels"
@@ -184,5 +187,6 @@ export default async function CurriculumPage({ searchParams }: Props) {
         </>
       )}
     </Screen>
+    </>
   );
 }
