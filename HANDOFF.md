@@ -28,6 +28,8 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 - Live 17 Dec 05:40 UTC: levels stacked one chip per line and Progress was cut off; follow-up PR puts levels on one line, Progress wraps.
 - Live 17 Dec 06:30 UTC: after PR 1661, three level chips spilled into Type and Next was cut (table 22px wider than its card).
   Every column now has a fixed width (Topic 12rem wraps, Levels 15rem wraps to 2 lines at most), tried on the live page first.
+- 17 Dec 07:10 UTC: Skills column lists every skill (2 lines) so papers of one topic read apart; /library no longer runs the
+  curriculum tab counts (CurriculumTabs counts={false}). Cold first opens can still hit the 8 s DatabaseSlow page (digest 380147228).
 - Files read lately moved to the Upload papers page. Local: u186 #3 (rewrite refusal) times out here only (no model reachable).
 
 ## 17 Dec 2026: daycare and clubs ready for real parents (ADR 0248, branch plan/daycare-go-live)
