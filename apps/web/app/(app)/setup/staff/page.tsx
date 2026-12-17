@@ -128,15 +128,15 @@ export default async function StaffPage({ searchParams }: Props) {
       {/* one list a view: the grant changes are one link away, not a second list under the staff */}
       {q.changes === "1" ? (
         <section aria-labelledby="grant-changes" className="mt-[var(--space-6)] grid gap-[var(--space-2)]">
-          <h2 id="grant-changes" className="text-[length:var(--text-title-section)] font-semibold">Last changes to grants</h2>
+          <h2 id="grant-changes" className="text-[length:var(--text-title-section)] font-semibold">Last changes to classes and roles</h2>
           {changes.length ? (
-            <DataTable label="Last changes to grants" columns={changeColumns} rows={changes} rowKey={(c) => c.id} more={{ page: 1, href: () => HERE }} />
+            <DataTable label="Last changes to classes and roles" columns={changeColumns} rows={changes} rowKey={(c) => c.id} more={{ page: 1, href: () => HERE }} />
           ) : (
             <p className="text-[length:var(--text-label)] text-[var(--ink-muted)]">No grant has been added or ended yet.</p>
           )}
         </section>
       ) : (
-        <Link href={`${HERE}?changes=1`} className="inline-flex min-h-[var(--tap)] items-center" data-grant-changes>Last changes to grants</Link>
+        <Link href={`${HERE}?changes=1`} className="inline-flex min-h-[var(--tap)] items-center" data-grant-changes>Last changes to classes and roles</Link>
       )}
     </Screen>
   );

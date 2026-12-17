@@ -7,7 +7,7 @@ import type { Grant, StaffLine } from "@/lib/queries-coordinator";
 import { AddGrant, EndGrant } from "./grant-forms";
 
 // One member of staff in the detail panel of Staff (page charter Part C, "Staff · Classes: keep, Workspace"): tabs Grants (every grant they
-// were given, open or ended, with End on an open one and Add a grant under them) · Roles (what they hold today, and the three whole counts
+// were given, open or ended, with End on an open one and Add a class or role under them) · Roles (what they hold today, and the three whole counts
 // the database stands behind, never ranked). The name is the staff list's, which the page reads only for a viewer who may see names.
 
 export function personOpened(
@@ -34,9 +34,9 @@ export function personOpened(
           ))}
         </ul>
       ) : (
-        <EmptyState>No grant yet: this person holds no class.</EmptyState>
+        <EmptyState>No class or role yet.</EmptyState>
       )}
-      {o.options ? <AddGrant key={p.id} staffId={p.id} options={o.options} /> : <p className="b-caption">Changing a grant is not available right now.</p>}
+      {o.options ? <AddGrant key={p.id} staffId={p.id} options={o.options} /> : <p className="b-caption">Changing classes and roles is not available right now.</p>}
     </div>
   );
   const roles = (
@@ -51,7 +51,7 @@ export function personOpened(
           ))}
         </ul>
       ) : (
-        <p className="b-caption">Holds no grant open today.</p>
+        <p className="b-caption">Holds no class or role today.</p>
       )}
       <KeyValue
         rows={[

@@ -84,7 +84,7 @@
       "title": "Stop a person holding a class",
       "steps": [
         "Press the person's name, find the grant, and press [[End a grant]].",
-        "It ends today. The grant stays on the list with its dates, marked Ended, and nothing is deleted."
+        "It ends today. It stays on the list with its dates, marked Ended, and nothing is deleted."
       ]
     },
     {

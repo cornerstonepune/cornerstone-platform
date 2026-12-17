@@ -1,7 +1,7 @@
 /**
  * U74 (UI-5) — a coordinator gives and ends a grant on Staff and classes (/setup/staff), against the engine's routes
  * (POST /staff/grants, /give, /end; backend #616). One test for each "Done when" line of the grants slice that the inventory test
- * (u70-inventory: Add a grant opens its form, End a grant ends the inventory's grant) does not already prove:
+ * (u70-inventory: Add a class or role opens its form, End a class or role ends the inventory's grant) does not already prove:
  *   1 a grant is given from today and listed, and nothing else of the person changes        5 a class that is not on the list is refused, nothing changes
  *   2 a subject role asks for a subject, a class role does not                                6 an educator cannot change grants
  *   3 a clash is answered in the table's own words and stands only with a reason              7 no name or email is in the address
@@ -53,10 +53,10 @@ const logged = async (grantId: string, op: string) =>
   (await sql<{ n: number }[]>`select count(*)::int as n from change_log where table_name = 'staff_role_grant' and op = ${op} and row_id = ${grantId}`)[0].n;
 
 async function openAdd(page: Page, staff: string) {
-  // the person opens on the right, with their grants and Add a grant (page charter Part C)
+  // the person opens on the right, with their grants and Add a class or role (page charter Part C)
   await page.goto(`/setup/staff?open=person:${staff}`, { waitUntil: "networkidle" });
-  await page.getByRole("button", { name: "Add a grant" }).click();
-  return page.getByRole("form", { name: "Add a grant" });
+  await page.getByRole("button", { name: "Add a class or role" }).click();
+  return page.getByRole("form", { name: "Add a class or role" });
 }
 const save = async (form: ReturnType<Page["getByRole"]>) => form.getByRole("button", { name: "Save the grant" }).click();
 
@@ -118,9 +118,9 @@ test("4. ending keeps the row, marks it Ended, logs it, and the button goes", as
   const [open] = (await grantsOf(one)).filter((g) => g.role_code === "assistant" && !g.valid_to);
   const before = (await grantsOf(one)).length;
   const row = page.locator("li", { hasText: `${CLASS_A} · every subject` }).filter({ hasText: "Assistant" });
-  await row.getByRole("button", { name: /End a grant/ }).click();
+  await row.getByRole("button", { name: /End a class or role/ }).click();
   await expect(row).toContainText("Ended");
-  await expect(row.getByRole("button", { name: /End a grant/ })).toHaveCount(0);
+  await expect(row.getByRole("button", { name: /End a class or role/ })).toHaveCount(0);
   const rows = await grantsOf(one);
   expect(rows, "nothing deleted").toHaveLength(before);
   expect(rows.find((g) => g.id === open.id)).toMatchObject({ valid_to: await today() });
@@ -146,7 +146,7 @@ test("6. an educator sees no way to change a grant", async ({ browser }) => {
   const context = await signedInAs(browser, "educator", { width: 1280, height: 900 });
   const page = await context.newPage();
   await page.goto(`/setup/staff?person=${one}`, { waitUntil: "networkidle" });
-  await expect(page.getByRole("button", { name: /Add a grant|End a grant/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /Add a class or role|End a class or role/ })).toHaveCount(0);
   await context.close();
 });
 

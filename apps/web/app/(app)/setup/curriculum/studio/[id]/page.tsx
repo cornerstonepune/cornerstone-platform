@@ -56,7 +56,7 @@ export default async function StudioRunPage({ params, searchParams }: { params: 
     >
       <div className="grid items-start gap-[var(--space-4)] lg:grid-cols-[minmax(0,1fr)_minmax(0,3fr)]">
         <Card>
-          <ol aria-label="The chain: steps and gates" data-block="StepList" className="b-steplist">
+          <ol aria-label="The steps, and where each is signed" data-block="StepList" className="b-steplist">
             {found.steps.map((s, i) => (
               <li key={s.key} data-step={s.key} data-gate={s.kind === "gate" ? "" : undefined} aria-current={s.key === step.key ? "step" : undefined}>
                 <StepDot state={where.states[i]} n={s.kind === "gate" ? undefined : found.steps.slice(0, i + 1).filter((x) => x.kind !== "gate").length} />
@@ -321,7 +321,7 @@ function Answers({ run, step, back, page, href, runnable }: View) {
   const table = { more: { page, href } };
   if (!rows.length)
     return step.kind === "gate" ? (
-      <EmptyState next={{ href: "/setup/curriculum/sign-off", label: "Open sign-off" }}>Nothing is signed at this gate yet. Sign the grade&apos;s rows on Curriculum › Sign-off.</EmptyState>
+      <EmptyState next={{ href: "/setup/curriculum/sign-off", label: "Open sign-off" }}>Nothing is signed at this step yet. Sign the grade&apos;s rows on Curriculum › Sign-off.</EmptyState>
     ) : (
       <EmptyState>{runnable ? "This step has written nothing yet. Press Start above to run it." : "This step shows no answers of its own; its work shows on the next step's tabs."}</EmptyState>
     );

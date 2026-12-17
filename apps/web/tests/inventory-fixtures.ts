@@ -282,7 +282,7 @@ CHECKS["typed-note-written"] = () => typedNoteWritten(aside, SECTION);
 CHECKS["mark-corrected"] = () => markCorrected(aside);
 
 /** Staff and classes with a person's grants open (`when: "@grants"`): a person of the inventory's own, with one open class grant for a role this page
- *  gives, so Add a grant and End a grant both have a person to act on. Made if it is not there; nobody else's reach changes. → the person's id. */
+ *  gives, so Add a class or role and End a class or role both have a person to act on. Made if it is not there; nobody else's reach changes. → the person's id. */
 const GRANT_PERSON = { email: "inventory.grants@cornerstone.test", name: "Grants Fixture", role: "educator", classes: [] as string[] };
 /** Today on the school's clock (config `school.time_zone`), as Staff reads it when it ends a grant: never the database's UTC date, which is
  *  a day behind the school's from 18:30 to midnight UTC (the school in India). */
@@ -316,7 +316,7 @@ ADDRESSES["skill-open"] = () =>
 /** The Question bank with the inventory's question open in the panel (every grade, so the question's own grade is never filtered away). */
 ADDRESSES["bank-question"] = () => aside(async (sql) => `/setup/question-bank?grade=all&open=question:${await questionKey(sql)}`);
 FIXTURES["grant-to-end"] = async () => void (await personWithAGrant());
-/** End a grant: the grant is ended today and its row is still there, with its dates; nothing was deleted. */
+/** End a class or role: the grant is ended today and its row is still there, with its dates; nothing was deleted. */
 CHECKS["grant-ended"] = () =>
   aside(async (sql) => {
     const rows = await sql<{ valid_to: string | null }[]>`select g.valid_to::text from staff_role_grant g join pii.staff p on p.staff_id = g.staff_id
