@@ -66,7 +66,8 @@ def test_staging_takes_only_a_commit_ci_passed_on():
     )
 
 
-def test_nothing_reaches_live_before_staging_passes_on_that_commit():
+def test_nothing_reaches_live_before_ci_passes_on_that_commit():
+    # ADR 0249: live waits for `staging`, which itself waits for CI and fails on a red one (the test above)
     for name in LIVE:
         spec = _load(WORKFLOWS / name)
         on = _on(spec)
