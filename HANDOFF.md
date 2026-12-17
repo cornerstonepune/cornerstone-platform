@@ -74,7 +74,7 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 - Why: on the live server v1 (claude-sonnet-5-5, effort low) takes ~2 min a call (engine-eval run 50150075278: 13 min for 6,
   5/6: "no-code" returned the same words). Live asks timed out at 90 s. v1 also cut "within 100" to "up to 20".
 - v2: same rules + keep every number/range unless asked; an undoable ask still returns plainer words. New gold case "range".
-- Next: after merge, run engine-eval objective_suggest version 2; if 7/7, switch v2 active and v1 inactive in prompts.json.
+- v2 scored 7/7 on the server (engine-eval run 50158653624, 21:20 UTC) and is ACTIVE; v1 inactive.
 
 ## 17 Dec 2026: Ask AI waits up to 90 s and keeps the ask
 - Live ~20:10 UTC: asks gave up at the engine's usual 30 s ("did not answer in time"); ask-ai.ts now waits 90 s.
