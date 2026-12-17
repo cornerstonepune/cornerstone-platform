@@ -66,7 +66,8 @@ jobs:
           OUTCOME: "${{ steps.sweep.outcome }}"
           RUN: "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
         run: |
-          open=$(gh issue list --label layout-breaks --state open --json number --jq '.[0].number // empty')
+          # one issue per site: the live sweep (layout-live.yml) keeps "Layout breaks on live"
+          open=$(gh issue list --label layout-breaks --state open --json number,title --jq '[.[] | select(.title == "Layout breaks on staging")][0].number // empty')
           if [ "$OUTCOME" = success ]; then
             [ -z "$open" ] || gh issue close "$open" --comment "No layout breaks on staging at $(date -u '+%d %b %H:%M') UTC: $RUN"
             exit 0

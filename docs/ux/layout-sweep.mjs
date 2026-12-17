@@ -2,8 +2,8 @@
 // The layout sweep (ADR 0251): sign in, open every console page at 1440 px and 390 px, run docs/ux/layout-check.js on it,
 // and fail on any break a person would see (overlap, clipped or spilling text, a page or table wider than its box, a number,
 // date or header wrapped). Then "See as parent" on one family and the same for every parent page.
-// Reads only, except the one See-as-parent press (a read-only parent view, ADR 0172). Never point it at live with a
-// writing account: it is made for staging (deploy/staging, a made-up school). Run from apps/web (it uses its Playwright):
+// Reads only, except the one See-as-parent press (a read-only parent view, ADR 0172). On live pass --live: no See-as-parent
+// press (GET only after the sign-in), one page at a time with a pause between, one page per route. Run from apps/web:
 //   cd apps/web && LAYOUT_EMAIL=… LAYOUT_PASSWORD=… node ../../docs/ux/layout-sweep.mjs --base https://<staging> [--routes /fees,/my-day] [--out <dir>]
 // Writes <out>/layout.json and, for each page with a break, <out>/<route>-<width>.png with the breaks outlined. Exit 1 on any break.
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, statSync } from "node:fs";
@@ -19,6 +19,8 @@ const email = arg("--email", process.env.LAYOUT_EMAIL ?? "");
 const password = process.env.LAYOUT_PASSWORD ?? "";
 const out = path.resolve(arg("--out", "layout-out"));
 const widths = arg("--widths", "1440,390").split(",").map(Number);
+// live: the school's own database (Supabase, disk IO budget): nothing but page reads, spaced out (button-sweep note, 11 Dec)
+const live = process.argv.includes("--live");
 const check = readFileSync(path.join(here, "layout-check.js"), "utf8");
 mkdirSync(out, { recursive: true });
 
@@ -53,6 +55,7 @@ if (email) {
 const seen = new Set();
 /** Open a page and wait until it stops changing (a streamed page fills in after its title). */
 async function settle(url) {
+  if (live) await page.waitForTimeout(1500);
   const res = await page.goto(base + url, { waitUntil: "domcontentloaded", timeout: 60000 });
   await page.waitForSelector("h1", { timeout: 30000 }).catch(() => {});
   let last = -1;
@@ -104,7 +107,7 @@ async function sweep(routes) {
 await sweep(staffRoutes);
 
 // the parent pages, as one family sees them (Families › family › See as parent: read-only, ends with Stop viewing)
-if (parentRoutes.length) {
+if (parentRoutes.length && !live) {
   // a family's own page (Families names each family by its open key, family:<id>)
   await settle("/setup/families");
   const key = await page.locator('[data-open-key^="family:"]').first().getAttribute("data-open-key").catch(() => null);
