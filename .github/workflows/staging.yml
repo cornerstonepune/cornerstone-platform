@@ -43,10 +43,10 @@ jobs:
           echo "::error::CI on ${SHA::7} ended '$CONCLUSION': nothing goes to staging or live"; exit 1
       - name: is there a staging server
         id: host
-        env: { HOST: "${{ secrets.STAGING_HOST }}" }
+        env: { HOST: "${{ secrets.STAGING_HOST }}", PASSWORD: "${{ secrets.STAGING_PASSWORD }}" }
         run: |
-          if [ -z "$HOST" ]; then
-            echo "::notice::no STAGING_HOST secret yet: staging is skipped and live releases go on as before"
+          if [ -z "$HOST" ] || [ -z "$PASSWORD" ]; then
+            echo "::notice::STAGING_HOST or STAGING_PASSWORD is not set yet: staging is skipped and live releases go on as before"
             echo "go=no" >> "$GITHUB_OUTPUT"
           else
             echo "go=yes" >> "$GITHUB_OUTPUT"
