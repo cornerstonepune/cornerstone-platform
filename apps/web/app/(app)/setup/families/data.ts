@@ -169,6 +169,7 @@ export async function familyList(q: string, next: Next | null, plans: Plan[], ti
       where fc.family_id in ${sql(ids)} and b.status = 'booked'
         -- this month's booking, else next month's once booked (ADR 0248 item 6: January's bookings show in late December)
         and b.month = coalesce((select min(y.month) from care_booking y where y.child_id = b.child_id and y.status = 'booked'
+                                  and y.version = (select max(version) from care_booking z where z.child_id = y.child_id and z.month = y.month)
                                   and y.month in (date_trunc('month', ${today()})::date, (date_trunc('month', ${today()}) + interval '1 month')::date)), date_trunc('month', ${today()})::date)
         and b.version = (select max(version) from care_booking x where x.child_id = b.child_id and x.month = b.month)`,
     sql<{ family: string; name: string }[]>`
