@@ -21,7 +21,8 @@
 //     "₹7,200 = 3.6 × ₹2,000" from `rate` (to the nearest rupee once, as `care_book` does); a week that is one range from
 //     opening to closing every weekday adds " less 5% for a full day" (ADR 0173; the percent is config care.full_day_discount); with the age words of the rate
 //     row ("<first> is over 3: ₹2,000 a month per daily hour. A flat monthly fee: holidays do not change it."); no rate (no
-//     birthday on record) → "The office needs <first>'s birthday before the fee can be shown." and no fee;
+//     birthday on record) → "The office needs <first>'s birthday before the fee can be shown." and no fee; with no live booking
+//     the week is not shown at all, only the notice asking for the date of birth (ADR 0248 item 2);
 //   * the one primary button "Book <Month>" (submits `bookCare`); with a live booking also "Cancel <Month>" (quiet; submits
 //     the empty week);
 //   * after `?done=booked`: Notice "Booked. You can still change it until <closes>. The fee moves with it."; `?done=cancelled`:
@@ -152,6 +153,11 @@ export default async function BookCarePage({ params, searchParams }: Props) {
       ) : null}
       {row.open && officeSet ? (
         <p>This month&apos;s booking was set up by the office. To change it, message the school on WhatsApp.</p>
+      ) : row.open && rate === null && !live ? (
+        // ADR 0248 item 2: without a birthday there is no rate, and the database refuses the booking: say so before the week is filled in
+        <Notice tone="bamboo">
+          Before you can book, the school needs {kid.first_name}&apos;s date of birth: the fee depends on age. Send it to the school on WhatsApp; once the office adds it, this page opens for booking.
+        </Notice>
       ) : row.open ? (
         <>
           <p className="mb-2">

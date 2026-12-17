@@ -20,6 +20,8 @@ export type Stats = { families: number; children: number; siblings: number; dayc
 export type Child = {
   id: string; first: string; last: string; ng: string | null; nc: string | null; nd: boolean; joinedOn: string | null; intake: string | null;
   xg: string | null; xgCode: string | null; xcId: string | null; xc: string | null; xd: boolean; xs: string | null; xnote: string | null;
+  /** a birthday is on record (pii.child_birthday_known): without one the child has no daycare rate (ADR 0248) */
+  born: boolean;
 };
 export type Parent = { id: string; relation: string; first: string; last: string; phone: string | null; email: string | null; consent: boolean };
 
@@ -45,7 +47,7 @@ export async function oneFamily(id: string, next: Next | null, actor: string): P
     )
     select k.child_id::text as id, k.first_name as first, k.last_name as last, ag.name as ng, ac.name as nc, coalesce(a.daycare, false) as nd,
            a.joined_on::text as "joinedOn", a.intake, bg.name as xg, b.grade_code as "xgCode", b.campus_id::text as "xcId", bc.name as xc, coalesce(b.daycare, false) as xd,
-           b.set_by as xs, b.note as xnote
+           b.set_by as xs, b.note as xnote, pii.child_birthday_known(${school()}, k.child_id) as born
     from kids k
     left join year_programme a on a.child_id = k.child_id and a.academic_year_id = (select id from this_year)
     left join grade ag on ag.tenant_id = a.tenant_id and ag.code = a.grade_code
@@ -109,7 +111,7 @@ export async function familyStats(plans: Plan[], tickets: Ticket[]): Promise<Sta
     select (select count(*)::int from family where tenant_id = ${school()}) as families,
            (select count(*)::int from family_child where tenant_id = ${school()}) as children,
            (select count(*)::int from (select 1 from family_child where tenant_id = ${school()} group by family_id having count(*) > 1) s) as siblings,
-           (select count(distinct child_id)::int from care_booking b where b.tenant_id = ${school()} and b.month = date_trunc('month', ${today()})::date and b.status = 'booked'
+           (select count(distinct child_id)::int from care_booking b where b.tenant_id = ${school()} and b.month in (date_trunc('month', ${today()})::date, (date_trunc('month', ${today()}) + interval '1 month')::date) and b.status = 'booked'
               and b.version = (select max(version) from care_booking x where x.child_id = b.child_id and x.month = b.month)) as daycare`;
   const sums = ids.length
     ? await sql<{ id: string; owed: string; paid: string; balance: string }[]>`
@@ -164,11 +166,15 @@ export async function familyList(q: string, next: Next | null, plans: Plan[], ti
     sql<{ family: string; first: string; hours: string }[]>`
       select fc.family_id::text as family, n.first_name as first, b.hours_a_day::text as hours
       from care_booking b join family_child fc on fc.child_id = b.child_id cross join lateral pii.read_child(fc.child_id, ${actor}) n
-      where fc.family_id in ${sql(ids)} and b.month = date_trunc('month', ${today()})::date and b.status = 'booked'
+      where fc.family_id in ${sql(ids)} and b.status = 'booked'
+        -- this month's booking, else next month's once booked (ADR 0248 item 6: January's bookings show in late December)
+        and b.month = coalesce((select min(y.month) from care_booking y where y.child_id = b.child_id and y.status = 'booked'
+                                  and y.version = (select max(version) from care_booking z where z.child_id = y.child_id and z.month = y.month)
+                                  and y.month in (date_trunc('month', ${today()})::date, (date_trunc('month', ${today()}) + interval '1 month')::date)), date_trunc('month', ${today()})::date)
         and b.version = (select max(version) from care_booking x where x.child_id = b.child_id and x.month = b.month)`,
     sql<{ family: string; name: string }[]>`
       select fc.family_id::text as family, c.name from club_place cp join club c on c.id = cp.club_id join family_child fc on fc.child_id = cp.child_id
-      where fc.family_id in ${sql(ids)} and cp.from_month <= date_trunc('month', ${today()})::date and (cp.to_month is null or cp.to_month >= date_trunc('month', ${today()})::date)`,
+      where fc.family_id in ${sql(ids)} and cp.from_month <= (date_trunc('month', ${today()}) + interval '1 month')::date and (cp.to_month is null or cp.to_month >= date_trunc('month', ${today()})::date)`,
   ]);
   const by = <T extends { family: string }>(rows: T[]) => Map.groupBy(rows, (r) => r.family);
   const [K, O, D, C, T, P] = [by(kids), by(only), by(daycare), by(clubs), by(tickets), by(parents)];

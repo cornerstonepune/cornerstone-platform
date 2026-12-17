@@ -6,6 +6,7 @@ import type { Column } from "@/lib/ux-rules";
 import { dateWords } from "@/lib/week";
 import { choices, nextYear, oneFamily, type Child, type Parent } from "../data";
 import { seeAsParent } from "./actions";
+import { AddBirthday } from "./add-birthday";
 import { Correct } from "./correct";
 import { SignInLink } from "./sign-in-link";
 
@@ -44,6 +45,13 @@ export async function FamilyView({ id, family, next }: { id: string; family: Fam
       ),
     },
     { key: "now", label: "This year", keep: true, value: (c) => programme(c.ng, c.nc, c.nd) },
+    {
+      key: "born",
+      label: "Birthday",
+      keep: true,
+      value: (c) => (c.born ? "on record" : "missing"),
+      cell: (c) => (c.born ? <StatusChip state="done" words="on record" compact /> : <AddBirthday child={c.id} first={c.first} />),
+    },
     {
       key: "joined",
       label: "Joined",
