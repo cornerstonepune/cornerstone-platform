@@ -140,7 +140,7 @@ const statement = (code: Row[string]) => (
 );
 const OBJECTIVE: Column<Row> = { key: "lo", label: "Objective", width: "9rem", value: (r) => text(r.lo), cell: (r) => lo(r.lo) };
 const WORDING: Column<Row> = { key: "wording", label: "Wording", value: (r) => text(r.wording), cell: (r) => <span data-wording>{text(r.wording)}</span> };
-const OLD: Column<Row> = { key: "old", label: "Was called (what educators taught)", keep: true, value: (r) => words(r, "old_names").join(", "), cell: (r) => <OldName r={r} /> };
+const OLD: Column<Row> = { key: "old", label: "Was called", tip: "What educators taught it as.", keep: true, value: (r) => words(r, "old_names").join(", "), cell: (r) => <OldName r={r} /> };
 
 /** Step 4's links (objective ↔ statement, with fit) and step 5's places (objective → unit), each fixed in place behind a Save. */
 function Mappings({ run, step, back, page, href }: View) {
