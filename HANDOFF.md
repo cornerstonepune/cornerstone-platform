@@ -70,6 +70,11 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
   Drawer reads now run together: oneAccount in 2 parallel rounds (was ~10 serial), and the page starts oneAccount + the engine
   reminder beside the list's reads (`early` prop). Live 17 Dec before: cold 12-26 s (DB stalls, stability thread), warm 1.2 s.
 
+## 17 Dec 2026: why model calls are slow on live: every Claude call falls through to Gemini
+- flow_run (live, last 3 days): no row answered by a claude-* model; all by gemini-3.5/3.6/3.7-flash
+  (llm.fallback_models), so each call first waits on the failing Claude model(s) (SDK max_retries=6, 180 s timeout).
+- llm.generate now keeps each passed-over model on the row: result.skipped = [{model, secs, why}]. Read it after one ask.
+
 ## 17 Dec 2026: Ask AI v2 (claude-haiku-4-5, keeps numbers), seeded INACTIVE
 - Why: on the live server v1 (claude-sonnet-5-5, effort low) takes ~2 min a call (engine-eval run 50150075278: 13 min for 6,
   5/6: "no-code" returned the same words). Live asks timed out at 90 s. v1 also cut "within 100" to "up to 20".

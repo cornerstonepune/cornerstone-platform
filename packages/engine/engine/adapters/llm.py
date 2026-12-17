@@ -11,10 +11,11 @@ import base64
 import json
 import re
 import ssl
+import threading
 import time
 import urllib.error
 import urllib.request
-from typing import Literal, get_args
+from typing import Any, Literal, get_args
 
 import anthropic
 import certifi
@@ -148,6 +149,9 @@ def generate(
         None  # (model, tokens, tokens in, tokens out) once a model has answered: a paid call, right or not
     )
     out = None  # what it said, kept on the row whether it is accepted or refused (a paid reply is never lost)
+    # the models passed over before one answered, kept on the row: a slow call says where its time went
+    skipped: list[dict[str, Any]] = []
+    _passed_over.items = skipped
     try:
         out, model, tokens, tokens_in, tokens_out = _dispatch(
             models, text, images, row["json_schema"], row.get("effort"), structured
@@ -168,7 +172,11 @@ def generate(
                 "error",
                 str(e),
                 *paid,
-                Json({"reply": out, "outcome": "refused", "reason": str(e)} if answered else {}),
+                Json(
+                    {"reply": out, "outcome": "refused", "reason": str(e)}
+                    if answered
+                    else {"skipped": skipped}
+                ),
                 run,
             ),
         )
@@ -178,7 +186,16 @@ def generate(
     conn.execute(
         "update flow_run set finished_at = clock_timestamp(), status = %s, model = %s,"
         " tokens = %s, tokens_in = %s, tokens_out = %s, cost_inr = %s, result = %s where id = %s",
-        ("ok", model, tokens, tokens_in, tokens_out, cost, Json({"reply": out, "outcome": "accepted"}), run),
+        (
+            "ok",
+            model,
+            tokens,
+            tokens_in,
+            tokens_out,
+            cost,
+            Json({"reply": out, "outcome": "accepted", **({"skipped": skipped} if skipped else {})}),
+            run,
+        ),
     )
     if meta is not None:
         meta.update(prompt_id=row["id"], model=model, flow_run_id=run, cost_inr=cost)
@@ -193,6 +210,10 @@ def _cost_inr(conn, model, tokens_in, tokens_out):
     return round((tokens_in * rate.get("in", 0) + tokens_out * rate.get("out", 0)) / 1_000_000, 4)
 
 
+# Per thread (the API serves sync routes from a pool): the list generate() gives _dispatch to note each model it passed over.
+_passed_over = threading.local()
+
+
 def _dispatch(models, text, images, schema, effort=None, structured=False):
     """Walk the model list in order, each vendor by its own transport. A model that cannot serve
     — quota gone, no key, no credit, transient errors exhausted — hands on to the next, and the
@@ -204,6 +225,7 @@ def _dispatch(models, text, images, schema, effort=None, structured=False):
     # list where an object was wanted, and the validation after this would refuse the whole page.
     with_schema = f"{text}\n\nThe JSON schema to match exactly:\n{json.dumps(schema)}"
     for model in models:
+        began = time.monotonic()
         try:
             if model.startswith("claude-"):
                 # Held by the vendor, the schema is not also pasted into the prompt: a model shown it in words copied
@@ -237,6 +259,12 @@ def _dispatch(models, text, images, schema, effort=None, structured=False):
             errors.append(str(e).split("; ", 1)[-1])  # _call's own summary line is repeated here
         except RuntimeError as e:  # a missing key for this vendor: skip it, say so
             errors.append(f"{model}: {e}")
+        # each model passed over, how long it held the call and why, into generate's list for this call (this thread)
+        skipped = getattr(_passed_over, "items", None)
+        if skipped is not None:
+            skipped.append(
+                {"model": model, "secs": round(time.monotonic() - began, 1), "why": errors[-1][:300]}
+            )
     raise LLMError(f"all models unavailable: {', '.join(models)}; " + " | ".join(errors))
 
 
