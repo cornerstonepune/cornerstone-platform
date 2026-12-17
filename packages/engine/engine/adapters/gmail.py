@@ -13,6 +13,8 @@ from dataclasses import dataclass, field
 
 import httpx
 
+from engine.adapters import mail
+
 TOKEN_URL = "https://oauth2.googleapis.com/token"
 API = "https://gmail.googleapis.com/gmail/v1/users/me"
 TIMEOUT_S = 20
@@ -22,10 +24,12 @@ ENV = ("ALERTS_GMAIL_CLIENT_ID", "ALERTS_GMAIL_CLIENT_SECRET", "ALERTS_GMAIL_TOK
 
 @dataclass
 class Gmail:
-    client_id: str
-    client_secret: str
-    refresh_token: str
+    client_id: str = ""
+    client_secret: str = ""
+    refresh_token: str = ""
     client: httpx.Client | None = None
+    account: dict | None = field(default=None, repr=False, kw_only=True)
+    mailbox: str | None = field(default=None, kw_only=True)
     _token: str | None = field(default=None, init=False, repr=False)
     _expires: float = field(default=0.0, init=False, repr=False)
 
@@ -69,18 +73,22 @@ class Gmail:
     def _access(self, client: httpx.Client) -> str:
         if self._token and time.monotonic() < self._expires - 60:
             return self._token
-        got = self._send(
-            client,
-            "POST",
-            TOKEN_URL,
-            "the sign-in",
-            data={
+        if self.account and self.mailbox:
+            try:
+                signed = mail.assertion(self.account, self.mailbox, time.time(), scope=DELEGATED_SCOPE)
+            except Exception:
+                raise GmailError("the service account's key could not sign") from None
+            url = self.account.get("token_uri") or TOKEN_URL
+            form = {"grant_type": "urn:ietf:params:oauth:grant-type:jwt-bearer", "assertion": signed}
+        else:
+            url = TOKEN_URL
+            form = {
                 "client_id": self.client_id,
                 "client_secret": self.client_secret,
                 "refresh_token": self.refresh_token,
                 "grant_type": "refresh_token",
-            },
-        )
+            }
+        got = self._send(client, "POST", url, "the sign-in", data=form)
         token = got.get("access_token")
         if not token:
             raise GmailError("gmail's sign-in gave no access token")
@@ -109,6 +117,10 @@ def from_env(env: Mapping[str, str] = os.environ, mailbox: str | None = None) ->
     JSON or its base64) acting as `mailbox` (config `fees.alerts.mailbox`): its sign-in posts a JWT from
     `mail.assertion` with `sub` = mailbox and scope `DELEGATED_SCOPE` (grant type jwt-bearer) to the key's token URI,
     once per object, as the token path does; a refusal raises `GmailError` naming the step and status only. No usable
-    key, or a blank mailbox → None. TO BUILD: the service-account path (#1655)."""
+    key, or a blank mailbox → None."""
     cid, secret, token = (env.get(n, "").strip() for n in ENV)
-    return Gmail(cid, secret, token) if cid and secret and token else None
+    if cid and secret and token:
+        return Gmail(cid, secret, token)
+    account = mail.account_from(env.get("GOOGLE_SERVICE_ACCOUNT_JSON"))
+    box = (mailbox or "").strip()
+    return Gmail(account=account, mailbox=box) if account and box else None
