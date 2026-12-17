@@ -84,18 +84,19 @@ test("each topic is a tag with its count, and choosing it keeps only its papers,
   await expect(page.locator("[data-filterbar]")).toContainText("Class");
 });
 
-test("a stage tag and a class narrow the table, a stage with nothing is not offered, and a stage with nothing in it says so", async ({ page }) => {
+test("a stage tag and a class narrow the table, every one of the four stages is offered, and a stage with nothing in it says so", async ({ page }) => {
   await page.goto(LIST);
   const stages = page.getByRole("group", { name: "Stage" });
-  await expect(stages.locator('[data-seg="upload"]')).toHaveText(/^With the children\s*14$/);
+  await expect(stages.locator('[data-seg="upload"]')).toHaveText(/^Upload\s*14$/);
   await stages.locator('[data-seg="upload"]').click();
   await expect(page).toHaveURL(/status=upload/);
   await expect(rowsOf(page)).toHaveCount(10);
   await expect(page.locator("[data-hidden-rows]")).toHaveAttribute("data-hidden-rows", "4");
-  await expect(stages.locator('[data-seg="check"]')).toHaveCount(0);
+  // the four stages are always offered, in the order a paper goes (ADR 0249): an empty one says 0
+  await expect(stages.locator('[data-seg="check"]')).toHaveText(/^Check(\s*0)?$/);
   await page.goto(`${LIST}&status=check`);
   await expect(table(page)).toHaveCount(0);
-  await expect(page.getByText("Nothing matches")).toBeVisible();
+  await expect(page.getByText(/is at Check|Nothing matches/)).toBeVisible();
   await expect(page.locator("[data-filterbar] select[name=class]")).toHaveValue(SECTION);
 });
 

@@ -1,6 +1,11 @@
 # HANDOFF
-**Updated:** 2026-12-17 · **By:** screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
+**Updated:** 2026-12-17 · **By:** assessments four-stages thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
+
+## 17 Dec 2026: Assessments in four stages (ADR 0249, branch claude/project-thread-k6bzmw)
+- One page, no tabs: Make an assessment (asks the type: class / home / evaluation / practice) + Upload papers. Stage tags All, Make,
+  Upload, Check, Publish (show.ts STAGE_OF). Publish rows with unsigned notes say "Sign N notes" (notesToSign). Question bank = Curriculum tab.
+- Next: "Name on paper" (custom title printed at the top), engine heading() + maker field, second PR.
 
 ## 17 Dec 2026: Evaluation, a fourth kind of paper (ADR 0247, branch plan/evaluation-kind)
 - Kind `evaluation` ("Evaluation") beside practice / class assessment / home; behaves as a class assessment everywhere

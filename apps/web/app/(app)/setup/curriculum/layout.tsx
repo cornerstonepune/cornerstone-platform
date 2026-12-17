@@ -1,46 +1,11 @@
-import { Suspense, type ReactNode } from "react";
-import { SectionTabs, type SectionTab } from "@/components/section-tabs";
-import { ActionLink } from "@/components/ui/action";
-import { requireStaff } from "@/lib/auth";
-import { reviewCount, studioCount } from "@/lib/curriculum-tab-counts";
-import { requireRight } from "@/lib/rights";
+import type { ReactNode } from "react";
+import { CurriculumTabs } from "@/components/curriculum-tabs";
 
-// Curriculum is one place (Nimish, 2026-12-10: "the curriculum page itself should have sub sections, and the builder should be a part of it"),
-// and three tabs (Nimish, 13 Dec 2026: "you tell me what should be the proper sub menu of curriculum"; "skills and levels - what do we want
-// the user to do here?"): the Map, which follows a subject down its chain and is where everything is found; Sign-off, the one queue of what
-// waits for a person (the signer's page, and To review: offers, questions, lessons, skills to approve); the Studio, which builds a subject
-// (its Upload too). The old addresses stay and light their tab: To review, Check this week and Skills to approve light Sign-off; the full
-// lists (?view=appendix) and Skills and levels are reached from the Map. Upload is a typed action at the row's end, not a tab.
-// Each page still checks who is asking on its own. What waits on the person streams in after the page: the tabs show at once, their numbers when they come.
-const TABS: readonly SectionTab[] = [
-  { href: "/setup/curriculum", label: "Map" },
-  { href: "/setup/curriculum/sign-off", label: "Sign-off", also: ["/setup/curriculum?view=review", "/setup/curriculum?approve=1", "/setup/curriculum/check"] },
-  { href: "/setup/curriculum/studio", label: "Studio", also: ["/setup/curriculum/upload"] },
-];
-const UPLOAD = (
-  <ActionLink kind="upload" small href="/setup/curriculum/upload">
-    Upload
-  </ActionLink>
-);
-
-const row = (tabs: readonly SectionTab[]) => <SectionTabs part="curriculum" label="Curriculum" tabs={tabs} extra={UPLOAD} />;
-
-async function Counted() {
-  const me = await requireStaff();
-  if (!(await requireRight("curriculum"))) return row(TABS);
-  const [review, studio] = await Promise.all([reviewCount(me.email), studioCount(me.email)]);
-  const count: Record<string, number | undefined> = { "/setup/curriculum/sign-off": review, "/setup/curriculum/studio": studio };
-  return row(TABS.map((t) => ({ ...t, count: count[t.href] })));
-}
-
+// Curriculum is one place: its tabs (components/curriculum-tabs.tsx) on every page under it, and on its Questions (/library).
 export default function CurriculumLayout({ children }: { children: ReactNode }) {
   return (
     <>
-      <div className="px-[var(--space-3)] pt-[var(--space-2)] md:px-[var(--space-4)]">
-        <Suspense fallback={row(TABS)}>
-          <Counted />
-        </Suspense>
-      </div>
+      <CurriculumTabs />
       {children}
     </>
   );

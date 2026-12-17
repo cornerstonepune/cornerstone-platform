@@ -1,12 +1,6 @@
 import type { ReactNode } from "react";
-import { AssessmentTabs } from "@/components/assessment-tabs";
 
-// Home assessments is a part of Assessments (its menu line): the part's row of tabs on every page under /make.
+// Home assessments is reached from Make an assessment (ADR 0249: Assessments has no tabs; a home assessment is a type of paper).
 export default function MakeLayout({ children }: { children: ReactNode }) {
-  return (
-    <>
-      <AssessmentTabs />
-      {children}
-    </>
-  );
+  return children;
 }
