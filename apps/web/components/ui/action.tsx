@@ -22,13 +22,14 @@ const DRAWING: Record<ActionKind, IconName> = {
   pay: "money",
 };
 
-type Common = { kind: ActionKind; children: ReactNode; primary?: boolean; small?: boolean };
+/** `icon`: the channel's own drawing in place of the kind's, for a send by WhatsApp or by email (the colour stays the kind's). */
+type Common = { kind: ActionKind; children: ReactNode; primary?: boolean; small?: boolean; icon?: IconName };
 
 /** A link that does the action (it opens the page where it is done). */
-export function ActionLink({ kind, children, primary, small, href, className, ...rest }: Common & Omit<ComponentProps<typeof Link>, "children">) {
+export function ActionLink({ kind, children, primary, small, icon, href, className, ...rest }: Common & Omit<ComponentProps<typeof Link>, "children">) {
   return (
     <Link href={href} data-action={kind} data-block="Action" className={cls(primary, small, className)} {...rest}>
-      <Drawing kind={kind} small={small} />
+      <Drawing kind={kind} small={small} icon={icon} />
       {children}
     </Link>
   );
@@ -36,30 +37,30 @@ export function ActionLink({ kind, children, primary, small, href, className, ..
 
 /** A link that leaves the site to do the action (a `upi://` pay link opens the parent's UPI app): a plain anchor, since
  *  Next's Link is for the site's own pages. */
-export function ActionAnchor({ kind, children, primary, small, className, ...rest }: Common & Omit<ComponentProps<"a">, "children">) {
+export function ActionAnchor({ kind, children, primary, small, icon, className, ...rest }: Common & Omit<ComponentProps<"a">, "children">) {
   return (
     <a data-action={kind} data-block="Action" className={cls(primary, small, className)} {...rest}>
-      <Drawing kind={kind} small={small} />
+      <Drawing kind={kind} small={small} icon={icon} />
       {children}
     </a>
   );
 }
 
 /** A button that does the action here (a form's submit, a client handler). */
-export function ActionButton({ kind, children, primary, small, type = "submit", className, ...rest }: Common & Omit<ComponentProps<"button">, "children">) {
+export function ActionButton({ kind, children, primary, small, icon, type = "submit", className, ...rest }: Common & Omit<ComponentProps<"button">, "children">) {
   return (
     <button type={type} data-action={kind} data-block="Action" className={cls(primary, small, className)} {...rest}>
-      <Drawing kind={kind} small={small} />
+      <Drawing kind={kind} small={small} icon={icon} />
       {children}
     </button>
   );
 }
 
 /** The face of a disclosure that does the action (a `<details>` whose body offers the ways to do it: Make an assessment's four ways). */
-export function ActionSummary({ kind, children, primary, small, ...rest }: Common & Omit<ComponentProps<"summary">, "children">) {
+export function ActionSummary({ kind, children, primary, small, icon, ...rest }: Common & Omit<ComponentProps<"summary">, "children">) {
   return (
     <summary data-action={kind} data-block="Action" className={`${cls(primary, small)} cursor-pointer list-none`} {...rest}>
-      <Drawing kind={kind} small={small} />
+      <Drawing kind={kind} small={small} icon={icon} />
       {children}
     </summary>
   );
@@ -69,10 +70,10 @@ function cls(primary?: boolean, small?: boolean, more?: string) {
   return `b-act${primary ? " b-act-primary" : ""}${small ? " b-act-sm" : ""}${more ? ` ${more}` : ""}`;
 }
 
-function Drawing({ kind, small }: { kind: ActionKind; small?: boolean }) {
+function Drawing({ kind, small, icon }: { kind: ActionKind; small?: boolean; icon?: IconName }) {
   return (
     <span className="b-act-i" aria-hidden="true">
-      <Icon name={DRAWING[kind]} size={small ? ICON_SIZE.table - 2 : ICON_SIZE.table} />
+      <Icon name={icon ?? DRAWING[kind]} size={small ? ICON_SIZE.table - 2 : ICON_SIZE.table} />
     </span>
   );
 }

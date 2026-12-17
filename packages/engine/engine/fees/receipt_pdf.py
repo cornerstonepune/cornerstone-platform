@@ -1,13 +1,17 @@
 """A fee receipt as an A5 PDF (ADR 0252): the file a parent gets by email, the same words as the console's receipt.
 
-Every figure and word comes from the receipt's row (the view `fee_receipt`, written by the database); this only lays them
-out. No model, no network: PyMuPDF's HTML story, built in memory."""
+An official receipt (Nimish 17 Dec): the school's logo and letterhead (config `fees.receipt_header`), and the authorised
+signatory's signature (config `fees.receipt_signature`, a transparent PNG kept in the database, never in git or on the
+public site). Every figure and word comes from the receipt's row (the view `fee_receipt`, written by the database); this
+only lays them out. No model, no network: PyMuPDF's HTML story, built in memory."""
 
+import functools
 import html
 import io
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
+from pathlib import Path
 
 import pymupdf
 
@@ -16,19 +20,27 @@ MARGIN = 36  # points: half an inch
 
 BASIS_WORDS = "As per school records"  # an earlier payment the school's sheet holds with no date or reference (ADR 0252)
 
+LOGO = Path(__file__).with_name(
+    "receipt_logo.svg"
+)  # the brand lockup (docs/brand/cornerstone-logo), never recoloured
+
 CSS = """
-* { font-family: sans-serif; color: #000; }
-body { font-size: 10pt; }
-h1 { font-size: 15pt; margin: 0; }
-.kind { font-weight: bold; margin: 4pt 0 0 0; }
-.big { font-size: 16pt; font-weight: bold; margin: 0; }
-.box { border: 1.5pt solid #000; padding: 6pt; margin: 6pt 0; }
-td { padding: 1.5pt 0; }
+* { font-family: sans-serif; color: #26241F; }
+body { font-size: 9.5pt; }
+.head td { vertical-align: top; padding: 0; }
+.letter { font-size: 8pt; color: #555; margin: 2pt 0 0 0; }
+.kind { font-size: 13pt; font-weight: bold; letter-spacing: 1pt; color: #B8562F; margin: 0; text-align: right; }
+.meta { text-align: right; margin: 2pt 0 0 0; }
+.rule { border-top: 1.5pt solid #B8562F; margin: 6pt 0 8pt 0; }
+.big { font-size: 15pt; font-weight: bold; margin: 0; }
+.box { border: 1pt solid #26241F; padding: 6pt; margin: 6pt 0; }
+.lines td { padding: 2pt 0; border-bottom: 0.5pt solid #ccc; }
 .num { text-align: right; }
-.total td { border-top: 1pt solid #000; font-weight: bold; padding-top: 3pt; }
-.note { font-size: 8.5pt; }
-.sign { text-align: right; margin-top: 18pt; }
-"""  # loop-allow-color: a printed receipt is black on white, not a screen of the console
+.total td { border-top: 1pt solid #26241F; border-bottom: none; font-weight: bold; padding-top: 3pt; }
+.note { font-size: 8pt; color: #555; }
+.sign td { vertical-align: bottom; padding: 0; }
+.signed { text-align: right; }
+"""  # loop-allow-color: a printed receipt in the brand's own two colours (terracotta, basalt), not a screen of the console
 
 
 @dataclass(frozen=True)
@@ -54,6 +66,11 @@ class Receipt:
         None  # for BASIS_WORDS: the day the school's records held the payment (paid on or before it)
     )
     cancelled: str | None = None  # "reversed 9 Dec 2026", when the receipt no longer stands
+    letterhead: tuple[
+        str, ...
+    ] = ()  # the issuer's legal name, address, PAN...: only what config holds, never made up
+    signature: bytes | None = None  # the signatory's PNG
+    signatory: str | None = None  # the signatory's name, shown above "Authorised signatory"
 
 
 def rupees(n: Decimal) -> str:
@@ -88,10 +105,12 @@ def body(r: Receipt) -> str:
         else f"Received on {day(r.paid_on)}"
     )
     rows = "".join(
-        f'<tr><td style="width:75%">{e(x.label)}</td><td class="num" style="width:25%">{rupees(x.amount)}</td></tr>'
+        f'<tr><td style="width:70%">{e(x.label)}</td><td class="num" style="width:30%">{rupees(x.amount)}</td></tr>'
         for x in r.lines
     )
-    who = f"Received from {_names(r.received_from)}" if r.received_from else "Received"
+    who = (
+        f"Received with thanks from {_names(r.received_from)}" if r.received_from else "Received with thanks"
+    )
     kids = f" for {_names(r.children)}" if r.children else ""
     late = (
         f'<p class="note">Issued on {day(r.issued_on)} for a payment made before the school began numbering receipts.'
@@ -101,24 +120,43 @@ def body(r: Receipt) -> str:
         else ""
     )
     stamp = f'<p class="big">CANCELLED · {e(r.cancelled)}</p>' if r.cancelled else ""
+    letter = "".join(f'<p class="letter">{e(x)}</p>' for x in r.letterhead)
+    issuer = r.letterhead[0] if r.letterhead else r.school
+    sign = '<img src="signature.png" width="80"/>' if r.signature else '<p style="height:40pt"></p>'
+    who_signs = f"<p>{e(r.signatory)}</p>" if r.signatory else ""
     return f"""
-<h1>{e(r.school)}</h1>
-<p class="kind">FEE RECEIPT {e(r.no)}</p>
-<p>{e(when)}</p>
+<table class="head" style="width:100%"><tr>
+<td style="width:58%"><img src="logo.png" width="150"/>{letter}</td>
+<td style="width:42%"><p class="kind">FEE RECEIPT</p><p class="meta"><b>{e(r.no)}</b></p><p class="meta">{e(when)}</p></td>
+</tr></table>
+<div class="rule"></div>
 {stamp}
 <p>{who}{kids}</p>
 <div class="box"><p class="big">{rupees(r.amount)}</p><p>{e(r.words)}</p></div>
-<p>{e(r.mode)}</p>
-<table style="width:100%">{rows}<tr class="total"><td>Total</td><td class="num">{rupees(r.amount)}</td></tr></table>
+<p>Paid by: {e(r.mode)}</p>
+<table class="lines" style="width:100%">{rows}<tr class="total"><td style="width:70%">Total</td><td class="num">{rupees(r.amount)}</td></tr></table>
 {late}
-<p class="sign">For {e(r.school)}</p>
-<p class="note sign">This is a computer-made receipt and needs no signature.</p>
+<table class="sign" style="width:100%"><tr>
+<td style="width:40%"></td>
+<td style="width:60%" class="signed">{sign}{who_signs}<p><b>Authorised signatory</b></p><p class="note">For {e(issuer)}</p></td>
+</tr></table>
 """
+
+
+@functools.cache
+def _logo() -> bytes:
+    """The lockup drawn once as a transparent PNG (MuPDF reads the SVG)."""
+    with pymupdf.open("svg", LOGO.read_bytes()) as d:
+        return d[0].get_pixmap(dpi=200, alpha=True).tobytes("png")
 
 
 def pdf(r: Receipt) -> bytes:
     """One A5 page (more only if the lines run over), as bytes."""
-    story = pymupdf.Story(body(r), user_css=CSS)
+    files = pymupdf.Archive()
+    files.add(_logo(), "logo.png")
+    if r.signature:
+        files.add(r.signature, "signature.png")
+    story = pymupdf.Story(body(r), user_css=CSS, archive=files)
     buf = io.BytesIO()
     writer = pymupdf.DocumentWriter(buf)
     where = A5 + (MARGIN, MARGIN, -MARGIN, -MARGIN)

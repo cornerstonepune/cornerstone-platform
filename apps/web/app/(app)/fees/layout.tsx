@@ -7,7 +7,6 @@ const TABS = [
   { href: "/fees", label: "Fee list" }, // not "Families": that is the menu line /setup/families (10 Dec 2026: one name, one page)
   { href: "/fees/bank", label: "Bank tally" },
   { href: "/fees/upload", label: "Upload payments" },
-  { href: "/fees/receipts", label: "Receipts" },
   { href: "/fees/care", label: "Daycare and clubs" },
 ] as const;
 

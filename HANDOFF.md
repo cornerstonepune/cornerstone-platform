@@ -9,6 +9,23 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
   2 Run it, 3 Watch for, 4 How to mark; each Edit is a quiet text link (tests pin one Edit per part: u109/u73/u100/u129).
 - Why topic, not objective: an early-years objective belongs to one activity (LO-K2-0139-1), and lessons (table `lesson`) are maths
   only and not linked to activities. Specs u100/u109/u129/u73/m1-09/u125/m1-13c/u94 pass locally (47/47).
+## 17 Dec 18:15-18:30 UTC: live pages failed with an idle database (pooler connections leaked)
+- A page gives up at 8 s (DatabaseSlow), but its statement limit was 15 s. The function answered and stopped with the
+  statement still running; when the server cancelled it, nobody rolled back, and the session sat "idle in transaction
+  (aborted)" for minutes holding a pooler connection. A sweep plus a crawl leaked enough to fill the pooler.
+- lib/db.ts: statement limit 7 s (under the page's 8 s); a slow connection wait or query is logged (times + first words).
+- docs/ux/layout-sweep.mjs --live: 2 s between pages, 30 s after a failed page, stops after three in a row.
+- Open (Nimish's OK needed, live DB): a role-level idle_in_transaction_session_timeout (the per-transaction 10 s did
+  not end the aborted sessions); terminating stuck sessions was blocked by auto mode.
+
+## 17 Dec 2026: receipts at family level + official receipt PDF (ADR 0252 amendment, branch plan/receipts-family)
+- Fees list: Receipt column (newest receipt, +N, WhatsApp + Email); Details › Payments same; ticked families "Email receipts".
+- Removed the Receipts list and Send pages; /fees/receipts?r= opens one receipt, anything else redirects to /fees.
+- PDF: logo, letterhead (config fees.receipt_header), signature (config fees.receipt_signature, live DB only). Open: legal
+  name, full address, PAN from Nimish. Pre-existing local reds: u13 (/library section, parent-notes, question-bank/[key]),
+  u187 (drawer "subtotal" names), test_settings eval threshold on an old local DB.
+
+
 
 ## 17 Dec: Live health page and the engine's one-minute pulse (ADR 0256)
 - engine/checks/pulse.py: a thread in the serving engine samples live every 60 s (website /health time from the engine box,

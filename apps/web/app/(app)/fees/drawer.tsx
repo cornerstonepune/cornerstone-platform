@@ -9,7 +9,7 @@ import { Notice } from "@/components/parts";
 import { PaidSplit } from "@/components/share-bar";
 import { StatusChip, type State } from "@/components/status-chip";
 import { Button } from "@/components/ui/button";
-import { ActionButton, ActionLink } from "@/components/ui/action";
+import { ActionButton, ActionLink, ActionAnchor } from "@/components/ui/action";
 import { recordPayment } from "./actions";
 import { agreeFee, correctCharge, correctPayment, reversePayment, settleCheck } from "./[family]/actions";
 import { ROUTE, dmy, reminder, rs, waHref, type Option, type Recorded, type Year } from "./data";
@@ -19,6 +19,7 @@ import { requireRight } from "@/lib/rights";
 import { FixPayment } from "./fix-payment";
 import { ChangeLine } from "./change-line";
 import { whatsapp } from "./receipts/data";
+import { ReceiptSend } from "./receipts/send-icons";
 
 const WHY: Record<string, string> = {
   family: "Choose the family.",
@@ -46,7 +47,7 @@ const ROW = "flex flex-wrap items-baseline justify-between gap-[var(--space-2)]"
 /** One WhatsApp link per parent with a mobile; the site sends nothing. */
 const sendLinks = (family: string, send: Recorded["send"], no: string, amount: number, paidOn: string) =>
   send.parents.map((q) => (
-    <a key={q.id} className="mr-[var(--space-2)]" href={whatsapp(q.phone, q.first, { no, amount, paidOn, applied: [] }, send.school)} target="_blank" rel="noopener">WhatsApp <EntityLink kind="family" id={family} inside>{q.first}</EntityLink></a>
+    <ActionAnchor key={q.id} kind="send" icon="whatsapp" small href={whatsapp(q.phone, q.first, { no, amount, paidOn, applied: [] }, send.school)} target="_blank" rel="noopener">WhatsApp <EntityLink kind="family" id={family} inside>{q.first}</EntityLink></ActionAnchor>
   ));
 const days = (from: string, to: string) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
 const cents = (n: number) => Math.round(n * 100) / 100;
@@ -259,10 +260,11 @@ export async function FeeDrawer({ id, early, plan, families, years, actor, keep,
                   {p.receipt ? <Link href={`/fees/receipts?r=${encodeURIComponent(p.receipt)}`}>{p.receipt}</Link> : p.route === "brought_forward" ? "Brought forward, no receipt" : "No receipt"}
                 </span>
                 {p.receipt ? (
-                  <span className={`${MUTED} flex flex-wrap gap-[var(--space-2)]`}>
+                  <span className={`${MUTED} flex flex-wrap items-center gap-[var(--space-2)]`}>
                     <Link href={`/fees/receipts/print?r=${encodeURIComponent(p.receipt)}`}>Print</Link>
-                    {/* a fee-sheet receipt has no date of its own: its words are on the receipt's page (ADR 0252) */}
-                    {p.route === "brought_forward" ? <Link href={`/fees/receipts?r=${encodeURIComponent(p.receipt)}`}>Send</Link> : sendLinks(id, a.send, p.receipt, p.amount, p.paidOn)}
+                    {/* a fee-sheet receipt has no date of its own: its WhatsApp words come from the receipt (ADR 0252), through the route */}
+                    {p.route === "brought_forward" ? null : sendLinks(id, a.send, p.receipt, p.amount, p.paidOn)}
+                    <ReceiptSend no={p.receipt} wa={p.route === "brought_forward" ? a.send.parents : []} email={a.send.emailable} back={`${here}&tab=payments`} />
                   </span>
                 ) : null}
               </span>
