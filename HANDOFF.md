@@ -30,6 +30,8 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
   Every column now has a fixed width (Topic 12rem wraps, Levels 15rem wraps to 2 lines at most), tried on the live page first.
 - 17 Dec 07:10 UTC: Skills column lists every skill (2 lines) so papers of one topic read apart; /library no longer runs the
   curriculum tab counts (CurriculumTabs counts={false}). Cold first opens can still hit the 8 s DatabaseSlow page (digest 380147228).
+- 17 Dec 07:40 UTC: /library slow cause = items() planner asked skill_taught_in per question (5,397 x 12 classes): 5.0 s on live.
+  `offset 0` fence in queries-bank ofTaughtSkill: 0.33 s (EXPLAIN ANALYZE on live).
 - Files read lately moved to the Upload papers page. Local: u186 #3 (rewrite refusal) times out here only (no model reachable).
 
 ## 17 Dec 2026: daycare and clubs ready for real parents (ADR 0248, branch plan/daycare-go-live)
