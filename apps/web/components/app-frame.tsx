@@ -59,8 +59,10 @@ export async function AppFrame({ me, waiting, tickets, children }: { me: Session
         <div className="flex min-w-0 flex-1 flex-col">
         <header data-bar className="relative z-30 border-b border-[var(--line)] bg-[var(--bar)] text-[var(--bar-ink)] print:hidden">
           <div className="flex h-[72px] w-full items-center gap-[var(--space-3)] px-[var(--space-3)] min-[701px]:gap-[var(--space-4)] md:px-[var(--space-4)]">
-            {/* under 901 px the logo is here; from there it is the rail's head */}
-            <Link href="/my-day" prefetch data-bar-logo className="flex shrink-0 items-center rounded-[var(--radius-control)] no-underline focus-visible:outline-[var(--bar-ink)]">
+            {/* under 901 px the logo is here; from there it is the rail's head. It does not load My day in advance: a full
+                prefetch of a dynamic page is the whole page built, and it was built again after every click on every screen
+                (live, 16-17 Dec 2026: 790 builds of My day in 38 hours, 5 s each at the median, 45 s at the worst 5%). */}
+            <Link href="/my-day" data-bar-logo className="flex shrink-0 items-center rounded-[var(--radius-control)] no-underline focus-visible:outline-[var(--bar-ink)]">
               <BrandMark />
             </Link>
             <div className="ml-auto flex min-w-0 items-center gap-[var(--space-2)] max-[700px]:flex-1 max-[700px]:justify-end">

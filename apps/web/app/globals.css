@@ -521,6 +521,23 @@ table.grid.steady tr.under td {
   opacity: 0.45;
   cursor: default;
 }
+/* A pressed action whose answer has not come yet (components/submit-guard.tsx): it shows it is working, and a second
+   press is dropped. */
+[data-busy] {
+  cursor: progress;
+  animation: busy-pulse 1s ease-in-out infinite;
+}
+@keyframes busy-pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-busy] {
+    animation: none;
+    opacity: 0.55;
+  }
+}
 
 /* On a phone every action is big enough for a thumb (goals/ux8d-phone-and-one-action.yaml): a button or chip 44 px tall,
    as a phone's own controls are; any other action, a toggle or a table's one link, 24 px (WCAG 2.2 AA, 2.5.8). */
