@@ -44,6 +44,8 @@ def test_staging_takes_only_a_commit_ci_passed_on():
     assert on["workflow_run"] == {"workflows": ["ci"], "types": ["completed"], "branches": ["main"]}
     job = spec["jobs"]["deploy"]
     assert "workflow_run.head_sha" in job["env"]["SHA"]
+    # a broken staging never holds a green commit from live; only a red CI does (17 Dec)
+    assert job["continue-on-error"] == "${{ github.event.workflow_run.conclusion == 'success' }}"
     first = job["steps"][0]
     assert "github.event.workflow_run.conclusion" in str(first["env"]) and "exit 1" in first["run"], (
         "a red CI must fail staging's run, or live would follow it"

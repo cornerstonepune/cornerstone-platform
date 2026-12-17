@@ -2,6 +2,10 @@
 **Updated:** 2026-12-17 · **By:** staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
+## 17 Dec 2026: staging never blocks live (branch plan/staging-never-blocks)
+- staging.yml deploy job: continue-on-error when CI was green, so a staging failure ends the run green and live follows;
+  the staging-held issue alerts. Red CI still fails staging and holds live. Pinned in test_deploy.py. ADR 0250.
+
 ## 17 Dec 2026: staging never holds live quietly (branch plan/staging-alert)
 - staging.yml's last step opens/updates an issue `staging-held` (mentions Nimish, run link, by-hand release) when a green
   commit fails staging; closes it on the next green run. Red CI and cancelled runs open nothing. ADR 0250 Consequences.
