@@ -8,6 +8,14 @@ import { saveObjective } from "@/app/(app)/setup/curriculum/actions";
 // should change, reads the proposal next to the words as they stand, and either uses it (saved as a hand edit) or asks again.
 type Lo = { code: string; title: string; unit: string; subjectCode: string | null };
 
+// A number in the objective that the proposal drops or changes changes what the child must reach (live, 17 Dec: "within 100"
+// became "up to 20" for "make it simpler"). It is said under the proposal, so nobody saves it without seeing it.
+const numbers = (s: string): string[] => s.match(/\d+/g) ?? [];
+export function numbersChanged(before: string, after: string): string[] {
+  const now = numbers(after);
+  return numbers(before).filter((n) => !now.includes(n));
+}
+
 export function ObjectiveAsk({ lo, back }: { lo: Lo; back: string }) {
   const [got, ask, asking] = useActionState<Asked, FormData>(askObjective, null);
   return (
@@ -39,6 +47,11 @@ export function ObjectiveAsk({ lo, back }: { lo: Lo; back: string }) {
             <span>AI suggests</span> {got.title}
           </p>
           {got.why ? <p className="b-cmap-why-ai">{got.why}</p> : null}
+          {numbersChanged(got.before || lo.title, got.title).length ? (
+            <p className="b-cmap-gap" data-state="wait" data-numbers-changed>
+              Check this: it no longer says {numbersChanged(got.before || lo.title, got.title).join(", ")}, so it changes what the child must reach.
+            </p>
+          ) : null}
           <form action={saveObjective}>
             <input type="hidden" name="code" value={lo.code} />
             <input type="hidden" name="back" value={back} />

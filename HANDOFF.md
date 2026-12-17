@@ -70,6 +70,10 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
   Drawer reads now run together: oneAccount in 2 parallel rounds (was ~10 serial), and the page starts oneAccount + the engine
   reminder beside the list's reads (`early` prop). Live 17 Dec before: cold 12-26 s (DB stalls, stability thread), warm 1.2 s.
 
+## 17 Dec 2026: Ask AI works on live; numbers it drops are flagged
+- Checked live 18:58 UTC (LO-G1-0001): proposal shown. It turned "within 100" into "up to 20" for "make it simpler":
+  objective-ask.tsx now says under the proposal which numbers it no longer has. Prompt v2 (keep ranges unless asked) not done.
+
 ## 17 Dec 2026: Ask AI said "engine could not be reached" on live
 - lib/engine.ts reached(): an engine 503 WITH a JSON {detail} (MissingSetting handler, app.py) is now the engine's answer, not "restarting".
 - ask-ai.ts shows the EngineDown words instead of one fixed line. Next: read the real reason on live and fix it.
