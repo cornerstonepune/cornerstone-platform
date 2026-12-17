@@ -9,7 +9,8 @@ export type Exception = { id: string; sourceRow: number | null; first: string; l
 export type Kid = { id: string; first: string | null; ng: string | null; ngc: string | null; nc: string | null; xg: string | null; xgc: string | null; xc: string | null; xs: string | null; dayOnly?: boolean };
 export type Who = { relation: string | null; first: string | null; last: string | null; phone: string | null };
 /** A fee year of one family: what is billed, paid and left, and the date of the oldest step already past its date and unpaid (ISO), or null. */
-export type Money = { owed: number; paid: number; balance: number; lateSince: string | null };
+/** One family's fee year: `late` is what is unpaid on steps already due (a part of `balance`; the rest falls due later). */
+export type Money = { owed: number; paid: number; balance: number; late: number; lateSince: string | null };
 export type Plan = { id: string; label: string };
 export type FamilyLine = {
   id: string; parents: Who[]; kids: Kid[]; only: string[]; money: Record<string, Money>; daycare: { first: string; hours: number }[]; clubs: string[]; tickets: Record<string, number>;
@@ -162,10 +163,16 @@ export async function familyList(q: string, next: Next | null, plans: Plan[], ti
       select family_id::text as family, first_name as first from pii.family_exception
       where tenant_id = ${school()} and reason = 'daycare_only' and family_id in ${sql(ids)} order by source_row nulls last, created_at`,
     planIds.length
-      ? sql<{ family: string; plan: string; owed: string; paid: string; balance: string; lateSince: string | null }[]>`
+      ? sql<{ family: string; plan: string; owed: string; paid: string; balance: string; late: string; lateSince: string | null }[]>`
           select a.family_id::text as family, a.plan_id::text as plan, a.owed::text, a.paid::text, a.balance::text,
-                 (select min(s.due_on)::text from fee_due_step s where s.family_id = a.family_id and s.plan_id = a.plan_id and s.due_on <= ${today()} and s.amount > s.paid) as "lateSince"
-          from fee_year_account a where a.family_id in ${sql(ids)} and a.plan_id in ${sql(planIds)}`
+                 coalesce(l.late, 0)::text as late, l.since::text as "lateSince"
+          from fee_year_account a
+          left join lateral (
+            -- the steps already due and not fully paid: how much is late, and since when (the oldest such step)
+            select sum(s.amount - s.paid) as late, min(s.due_on) as since from fee_due_step s
+            where s.family_id = a.family_id and s.plan_id = a.plan_id and s.due_on <= ${today()} and s.amount > s.paid
+          ) l on true
+          where a.family_id in ${sql(ids)} and a.plan_id in ${sql(planIds)}`
       : Promise.resolve([]),
     sql<{ family: string; first: string; hours: string }[]>`
       select fc.family_id::text as family, n.first_name as first, b.hours_a_day::text as hours
@@ -194,7 +201,7 @@ export async function familyList(q: string, next: Next | null, plans: Plan[], ti
         const held = new Set(kids.map((k) => (k.first ?? "").trim().toLowerCase()));
         return { kids, only: (O.get(id) ?? []).map((o) => o.first).filter((n) => !held.has(n.trim().toLowerCase())) };
       })(),
-      money: Object.fromEntries(money.filter((m) => m.family === id).map((m) => [m.plan, { owed: Number(m.owed), paid: Number(m.paid), balance: Number(m.balance), lateSince: m.lateSince }])),
+      money: Object.fromEntries(money.filter((m) => m.family === id).map((m) => [m.plan, { owed: Number(m.owed), paid: Number(m.paid), balance: Number(m.balance), late: Number(m.late), lateSince: m.lateSince }])),
       daycare: (D.get(id) ?? []).map((d) => ({ first: d.first, hours: Number(d.hours) })),
       clubs: (C.get(id) ?? []).map((c) => c.name),
       tickets: Object.fromEntries((T.get(id) ?? []).map((t) => [t.kind, t.n])),

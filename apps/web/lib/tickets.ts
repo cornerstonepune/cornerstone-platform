@@ -2,7 +2,7 @@
 // page says them in. The doors keep to the caller's classes (a ticket is read and changed only through them), so a query here
 // carries no check of its own. Never a name, a phone or a parent's words: a ticket has none.
 import { sql } from "@/lib/db";
-import type { Desk } from "@/lib/desk";
+import type { Desk, DeskRow } from "@/lib/desk";
 import type { State } from "@/components/status-chip";
 import { BELL_ROWS, type Waiting } from "@/lib/ticket-words";
 
@@ -172,4 +172,12 @@ export async function ticketDashboard(days: number, group: Group): Promise<DashR
 export async function ticketTotals(days: number): Promise<DashTotals | null> {
   const [row] = await sql<DashTotals[]>`select tickets, open_now, late_now, median_first_reply_minutes::float8, missed_pct::float8 from public.ticket_dashboard_totals(${days})`;
   return row ?? null;
+}
+
+/** A chat's row with its ticket. An open ticket says whether the parent waits (ADR 0236: the bell, the Parents badge and the
+ *  deadlines all count open tickets with no reply), so the page and the badge never disagree; a chat with no open ticket keeps
+ *  the desk's own state (last message the parent's, chat not resolved). */
+export function withTicket(r: DeskRow, ticket: Ticket | undefined): DeskRow & { ticket?: Ticket } {
+  if (!ticket || ticket.state !== "open") return { ...r, ticket };
+  return { ...r, ticket, state: ticket.replied_at ? "answered" : "waiting" };
 }

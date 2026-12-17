@@ -26,7 +26,7 @@ import { myDesk, type Desk, type DeskRow, type DeskTicket } from "@/lib/desk";
 import { EngineDown, engineGet } from "@/lib/engine";
 import { Icon } from "@/lib/icons";
 import { classWords } from "@/lib/ticket-words";
-import { byType, dueWords, levelState, levelWords, myTickets, ticketStory, TICKET_ID, type Ticket } from "@/lib/tickets";
+import { byType, withTicket, dueWords, levelState, levelWords, myTickets, ticketStory, TICKET_ID, type Ticket } from "@/lib/tickets";
 import { schoolZone } from "@/lib/school-clock";
 import type { Column } from "@/lib/ux-rules";
 import { answerTicket, closeTicket, putInClass } from "./actions";
@@ -136,7 +136,7 @@ async function desk(q: Q): Promise<{ body: ReactNode; panel?: ReactNode }> {
     const own = me.every || me.classes.length ? (lists.shift() ?? []) : [];
     const seen = new Set(own.map((r) => r.id));
     const extra = (lists[0] ?? []).filter((r) => typed.has(r.id) && !seen.has(r.id));
-    rows = [...own, ...extra].map((r) => ({ ...r, ticket: byChat.get(r.id) }));
+    rows = [...own, ...extra].map((r) => withTicket(r, byChat.get(r.id)));
   } catch (e) {
     if (e instanceof EngineDown) return { body: <EmptyState>{e.message}</EmptyState> };
     throw e;
