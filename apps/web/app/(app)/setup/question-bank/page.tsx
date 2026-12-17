@@ -115,7 +115,8 @@ export default async function QuestionBank({ searchParams }: { searchParams: Pro
       value: (it) => it.responses.map((r) => r.answer).filter(Boolean).join(" "),
       // a plain number (most answers) reads like every number: one line, on the right; words or parts keep the full drawing
       num: true,
-      cell: (it) => (plain(it) ? <span className="num whitespace-nowrap">{it.responses.map((r) => r.answer).join(" · ")}</span> : <Answers it={it} />),
+      // words wrap inside the column (a number cell keeps its line): "in words · a teacher reads it" ran 100 px into Level (layout sweep 17 Dec)
+      cell: (it) => (plain(it) ? <span className="num whitespace-nowrap">{it.responses.map((r) => r.answer).join(" · ")}</span> : <span className="block whitespace-normal">{<Answers it={it} />}</span>),
       width: "7rem",
     },
     { key: "level", label: "Level", value: (it) => it.difficulty ?? "", width: "6rem" },

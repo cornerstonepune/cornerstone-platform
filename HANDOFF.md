@@ -1,6 +1,14 @@
 # HANDOFF
-**Updated:** 2026-12-17 · **By:** staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
+**Updated:** 2026-12-17 · **By:** layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
+
+## 17 Dec 2026: layout sweep, every page at 1440 + 390 (ADR 0251, branch plan/layout-check)
+- docs/ux/layout-check.js (geometry: overlap, spill, clipped, page/table wider than its box, wrapped numbers/headers) +
+  docs/ux/layout-sweep.mjs (sign in, every route, See as parent, screenshots) + layout.yml on staging (after deploy, 03:15 IST).
+- First run: Families (table 326 px past its card, Onboarding/Daycare cells spilling), every phone card with a tick (a value fell
+  into the 44 px tick column: /fees "₹26,0/00"), /setup/tickets (242 px wide), question bank Answer column over Level, studio
+  label, how-it-works chip, bars' numbers. All fixed; local sweep of 89 routes + 10 parent pages green. Live demo family hidden.
+- Run it: cd apps/web && LAYOUT_EMAIL=… LAYOUT_PASSWORD=… node ../../docs/ux/layout-sweep.mjs --base <site> [--routes …].
 
 ## 17 Dec 2026: staging never blocks live (branch plan/staging-never-blocks)
 - staging.yml deploy job: continue-on-error when CI was green, so a staging failure ends the run green and live follows;

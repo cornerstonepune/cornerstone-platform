@@ -132,7 +132,7 @@ export default async function FamiliesPage({ searchParams }: Props) {
   // whole bill and the late date sit in the bar's label and the line's title, so two years fit beside each other at 1440)
   const feeCells = (p: Plan): Column<FamilyLine>[] => [
     {
-      key: `fees-${p.id}`, label: `${p.label} fees`, keep: true, num: true, width: "9rem",
+      key: `fees-${p.id}`, label: `${p.label} fees`, keep: true, num: true, width: "8.5rem",
       tone: (f) => { const m: Money | undefined = f.money[p.id]; return !m ? undefined : m.balance > 0 && m.lateSince ? "act" : undefined; },
       value: (f) => (f.money[p.id] ? f.money[p.id].balance : null),
       cell: (f) => {
@@ -157,40 +157,32 @@ export default async function FamiliesPage({ searchParams }: Props) {
   const familyName = (f: FamilyLine) => f.parents[0]?.last || f.parents[0]?.first || "Family";
   const familyColumns: Column<FamilyLine>[] = [
     {
-      key: "family", label: "Family", keep: true, width: "7.5rem",
+      key: "family", label: "Family", keep: true, width: "6.5rem",
       value: (f) => familyName(f),
       cell: (f) => (
         <div className="fam-lines">
-          <PlaceLink className="fam-name fam-ln" href={keepQ({ open: `family:${f.id}` })} data-open-key={`family:${f.id}`}><EntityLink kind="family" id={f.id} inside>{familyName(f)}</EntityLink></PlaceLink>
+          <PlaceLink className="fam-name fam-wrap" href={keepQ({ open: `family:${f.id}` })} data-open-key={`family:${f.id}`}><EntityLink kind="family" id={f.id} inside>{familyName(f)}</EntityLink></PlaceLink>
         </div>
       ),
     },
     {
-      // one parent a line, beside their phone
-      key: "parents", label: "Parents", keep: true, width: "11rem",
-      value: (f) => f.parents.map((p) => person(p.first, p.last)).join(" "),
+      // one parent a block: the name (with how they are related), their phone under it; the phone search still finds them
+      key: "parents", label: "Parents", keep: true, width: "9.5rem",
+      value: (f) => f.parents.map((p) => `${person(p.first, p.last)} ${p.phone ?? ""}`).join(" "),
       cell: (f) => (
-        <div className="fam-lines">
+        <div className="fam-people">
           {f.parents.map((p, i) => (
-            <div key={i} className="fam-ln">
-              {p.last && p.last !== f.parents[0]?.last ? person(p.first, p.last) : p.first}
-              {p.relation ? <span className="fam-faint">{p.relation}</span> : null}
+            <div key={i} className="fam-person">
+              <span>{p.last && p.last !== f.parents[0]?.last ? person(p.first, p.last) : p.first}{p.relation ? <span className="fam-faint"> {p.relation}</span> : null}</span>
+              <span className="num fam-faint">{p.phone ?? "no phone"}</span>
             </div>
           ))}
         </div>
       ),
     },
     {
-      key: "phone", width: "7rem", label: "Phone", keep: true, value: (f) => f.parents.map((p) => p.phone).join(" "),
-      cell: (f) => (
-        <div className="fam-lines">
-          {f.parents.map((p, i) => <div key={i} className={`num fam-ln${i ? " fam-faint" : ""}`}>{p.phone ?? "—"}</div>)}
-        </div>
-      ),
-    },
-    {
       // each child is a line of its own, and Class now and Next year draw the same lines at the same height, so a child reads across
-      key: "child", label: "Child", keep: true, width: "7rem",
+      key: "child", label: "Child", keep: true, width: "6.5rem",
       value: (f) => f.kids.length + f.only.length,
       cell: (f) => (
         <div className="fam-lines">
@@ -200,7 +192,7 @@ export default async function FamiliesPage({ searchParams }: Props) {
       ),
     },
     {
-      key: "now", label: "Class now", keep: true, width: "9rem",
+      key: "now", label: "Class now", keep: true, width: "8.5rem",
       value: (f) => f.kids.map((k) => words(k.ng, k.nc)).join(" "),
       cell: (f) => (
         <div className="fam-lines">
@@ -210,7 +202,7 @@ export default async function FamiliesPage({ searchParams }: Props) {
       ),
     },
     {
-      key: "next", label: "Next year", keep: true, width: "8.5rem",
+      key: "next", label: "Next year", width: "8.5rem",
       value: (f) => f.kids.map((k) => words(k.xg, k.xc)).join(" "),
       cell: (f) => (
         <div className="fam-lines">
@@ -219,7 +211,7 @@ export default async function FamiliesPage({ searchParams }: Props) {
               {k.xg && k.xgc ? (
                 <>
                   <Class code={k.xgc} grade={k.xg} campus={k.xc} />
-                  {k.xs === "office" ? <StatusChip state="approved" words="set by office" compact /> : null}
+                  {k.xs === "office" ? <span className="fam-faint" title="Set by the office">· office</span> : null}
                 </>
               ) : k.dayOnly ? (
                 <span className="fam-faint">—</span>
@@ -236,18 +228,19 @@ export default async function FamiliesPage({ searchParams }: Props) {
     },
     {
       // the joining form (ADR 0234): per child, signed, how far, or not asked yet; the office opens the parent's WhatsApp with the link
-      key: "joining", label: "Onboarding form", keep: true, width: "16rem",
-      value: (f) => f.kids.filter((k) => JOINING.get(k.id)?.signed_at).length,
+      key: "joining", label: "Onboarding form", width: "11.25rem",
+      // never an empty column: a family with no form asked yet still has its Send (sorting reads the signed count first)
+      value: (f) => `${f.kids.filter((k) => JOINING.get(k.id)?.signed_at).length} of ${f.kids.length}`,
       cell: (f) => <JoiningCell f={f} joining={JOINING} here={HERE} dayMon={dayMon} />,
     },
     ...plans.flatMap(feeCells),
     {
-      key: "care", label: "Daycare · tickets", keep: true, width: "7.5rem",
+      key: "care", label: "Daycare · tickets", width: "8rem",
       value: (f) => f.daycare.length + unbooked(f).length + f.clubs.length + Object.keys(f.tickets).length,
       cell: (f) =>
         f.daycare.length || unbooked(f).length || f.clubs.length || Object.keys(f.tickets).length ? (
           <span className="fam-chips">
-            {f.daycare.map((d, i) => <ServiceChip key={`d${i}`} service="daycare" label={`${d.first} · Daycare ${d.hours} h`} />)}
+            {f.daycare.map((d, i) => <ServiceChip key={`d${i}`} service="daycare" label={`${d.first} ${d.hours} h`} />)}
             {unbooked(f).length ? <span className="fam-faint whitespace-nowrap" title={`Daycare only, with no daycare booked this month: ${unbooked(f).join(", ")}`}>none booked</span> : null}
             {[...new Set(f.clubs)].map((c) => <ServiceChip key={c} service="club" label={c} />)}
             {Object.entries(f.tickets).map(([k, n]) => (
