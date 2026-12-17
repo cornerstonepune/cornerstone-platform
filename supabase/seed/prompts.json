@@ -4212,6 +4212,30 @@
           }
         }
       }
+    },
+    {
+      "purpose": "objective_suggest",
+      "version": 1,
+      "model": "claude-sonnet-5-5",
+      "active": false,
+      "text_file": "prompts/objective_suggest.v1.txt",
+      "effort": "low",
+      "json_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "title",
+          "why"
+        ],
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "why": {
+            "type": "string"
+          }
+        }
+      }
     }
   ]
 }

@@ -2,6 +2,7 @@ import Link from "@/components/link";
 import { ActionLink } from "@/components/ui/action";
 import type { ObjectiveDetail, ObjectiveLine } from "@/lib/curriculum-map";
 import { ObjectiveEdit } from "./objective-edit";
+import { ObjectiveAsk } from "./objective-ask";
 import { requireStaff } from "@/lib/auth";
 import { gateFor } from "@/lib/curriculum-screens";
 import { curriculumTree } from "@/lib/curriculum-cache";
@@ -159,7 +160,8 @@ export function ObjectiveDetailColumn({ d, lo, grade, edit }: { d: ObjectiveDeta
   );
 }
 
-/** Edit objective, in the map's own column (17 Dec 2026: it used to open the old tree's side panel): its words, subject, unit and grades.
+/** Edit objective, in the map's own column (17 Dec 2026: it used to open the old tree's side panel): the objective as it stands, Ask AI to
+ *  change it (ADR 0254), then its words, subject, unit and grades by hand.
  *  Only a reviewer edits (the engine checks again); anyone else is told so. Done goes back to the objective. */
 export async function ObjectiveEditColumn({ code, done }: { code: string; done: string }) {
   const me = await requireStaff();
@@ -175,7 +177,14 @@ export async function ObjectiveEditColumn({ code, done }: { code: string; done: 
       {!lo ? (
         <p className="b-cmap-empty">This objective could not be read.</p>
       ) : gate?.reviews ? (
-        <ObjectiveEdit lo={lo} subjects={await subjectList()} grades={(await curriculumTree()).map((g) => ({ code: g.code, name: g.name }))} back={done} />
+        <>
+          <p className="b-cmap-lo">{lo.title}</p>
+          <ObjectiveAsk lo={lo} back={done} />
+          <div className="b-cmap-blk" data-part="by-hand">
+            <h3>Or change it by hand</h3>
+            <ObjectiveEdit lo={lo} subjects={await subjectList()} grades={(await curriculumTree()).map((g) => ({ code: g.code, name: g.name }))} back={done} />
+          </div>
+        </>
       ) : (
         <p className="b-cmap-empty">Only a curriculum reviewer can change an objective.</p>
       )}

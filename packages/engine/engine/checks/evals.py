@@ -16,6 +16,7 @@ from engine.w1_bank import (
     cli_stmt_match,
     generate,
     lo_match,
+    objective_suggest,
     stmt_match,
     story_eval,
     story_shape,
@@ -203,8 +204,28 @@ def _eval_gold(purpose: str, run, version: int) -> None:
 
 
 # the scorers `engine eval` hands (version, dev, validate_version); most use only the version they score
+def _eval_objective_suggest(version: int, *_: object) -> None:
+    """objective_suggest: the fixed cases answered once each; a case passes every check by code and holds a word it must."""
+    with db.connect() as conn:
+        try:
+            r = objective_suggest.evaluate(conn, version or None)
+        except LLMError as e:
+            conn.commit()
+            typer.echo(f"MODEL  {e}", err=True)
+            raise typer.Exit(1)
+        conn.commit()  # the flow_run rows: what the eval spent; nothing else is written
+    for row in r["rows"]:
+        typer.echo(
+            f"  {'OK' if not row['problems'] else 'MISS':<5}{row['case']:<10}{row['title']}"
+            + (f"  ({'; '.join(row['problems'])})" if row["problems"] else "")
+        )
+    typer.echo(f"objective_suggest v{version or 'active'}: {r['passed']}/{r['n']} passed")
+    return held(objective_suggest.PURPOSE, {"passed": of(r["passed"], r["n"])})
+
+
 BY_VERSION = {
     generate.PURPOSE: _eval_english_generate,
+    objective_suggest.PURPOSE: _eval_objective_suggest,
     story_shape.PURPOSE: _eval_story_shape,
     assessment_note.PURPOSE: _eval_assessment_note,
     cli_map.PURPOSE: _eval_curriculum_map,

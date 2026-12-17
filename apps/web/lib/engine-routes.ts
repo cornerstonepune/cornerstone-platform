@@ -88,6 +88,7 @@ export type EngineRoutes = {
   "POST /curriculum/edit/history": { actor: string; reason?: string | null; kind: string; code: string };
   "POST /curriculum/edit/link": { actor: string; reason?: string | null; table: string; one: string; other: string };
   "POST /curriculum/edit/objective": { actor: string; reason?: string | null; code: string; changes: Record<string, string> };
+  "POST /curriculum/edit/objective/suggest": { actor: string; reason?: string | null; code: string; ask: string };
   "POST /curriculum/edit/undo": { actor: string; reason?: string | null; change_id: string };
   "POST /curriculum/edit/unlink": { actor: string; reason?: string | null; table: string; one: string; other: string };
   "POST /curriculum/level-words": { actor: string; skill: string; level: string; words: string; reason?: string | null };
