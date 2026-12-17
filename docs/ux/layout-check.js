@@ -66,9 +66,10 @@
       return false;
     };
     // the box an element is clipped to by its scrolling / hidden-overflow ancestors (what is really on the screen)
-    const clipOf = (el) => {
+    // `self`: the element's own overflow clips too (a text's own box: line-clamp hides its third line inside the span itself)
+    const clipOf = (el, self = false) => {
       let l = -Infinity, t = -Infinity, r = Infinity, b = Infinity;
-      for (let e = el.parentElement; e && e !== doc.body; e = e.parentElement) {
+      for (let e = self ? el : el.parentElement; e && e !== doc.body; e = e.parentElement) {
         const s = css(e);
         if (s.position === "fixed") break;
         if (s.overflowX !== "visible" || s.overflowY !== "visible") {
@@ -165,7 +166,7 @@
       if (!shown(el) || screenReaderOnly(el) || inFixed(el)) continue;
       const range = doc.createRange();
       range.selectNodeContents(n);
-      const c = clipOf(el);
+      const c = clipOf(el, true);
       for (const q of range.getClientRects()) {
         const box = { l: Math.max(q.left, c.l), t: Math.max(q.top, c.t), r: Math.min(q.right, c.r), b: Math.min(q.bottom, c.b) };
         if (box.r - box.l < 2 || box.b - box.t < 2) continue;

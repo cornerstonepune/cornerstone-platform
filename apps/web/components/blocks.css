@@ -749,6 +749,5 @@
     .b-cmap-finder { grid-template-columns: 1fr; }
     .b-cmap-col { max-height: 50vh; border-right: 0; border-bottom: 1px solid var(--line); }
     .b-cmap-detail { max-height: none; }
-    .b-cmap-grid { display: block; overflow-x: auto; }
   }
 }

@@ -53,7 +53,7 @@ export default async function DocumentsPage({ searchParams }: { searchParams: Pr
     { key: "file", label: "File", width: "8rem", value: (d) => `${KIND(d.mime)} · ${SIZE(d.size_bytes)}`, cell: (d) => <span className="whitespace-nowrap">{`${KIND(d.mime)} · ${SIZE(d.size_bytes)}`}</span> },
     { key: "version", label: "Version", width: "6rem", num: true, value: (d) => d.versions, cell: (d) => <span className="whitespace-nowrap">v{d.versions}</span> },
     { key: "updated", label: "Updated", width: "8rem", value: (d) => DAY(d.added_at), cell: (d) => <span className="whitespace-nowrap">{DAY(d.added_at)}</span> },
-    { key: "by", label: "By", width: "10rem", value: (d) => d.added_by },
+    { key: "by", label: "By", width: "8.5rem", value: (d) => d.added_by },
     { key: "who", label: "Who opens it", width: "11rem", keep: true, value: (d) => seenBy(d) },
     {
       key: "details",
