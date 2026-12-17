@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Card } from "@/components/cards";
-import { scanTicket } from "./actions";
+import { readingNow, scanTicket } from "./actions";
 
 // Scans put in on this page (goals/n8-upload-on-marking.yaml, ADR 0092): a PDF, or phone photos, chosen or dropped. Each
 // PDF is sent on its own and every photo chosen together as one paper, its pages in the order the phone took them. The
@@ -47,11 +47,35 @@ export function UploadScans({ reading, hint }: { reading: boolean; hint?: string
   const input = useRef<HTMLInputElement>(null);
   const busy = sent.some((s) => s.ok === null);
 
-  // while a file is sent or read, the runs below are refreshed: the reading takes a minute or two
+  // while a file is sent or read, the runs below are kept current: the reading takes a minute or two. Every five seconds the page asks
+  // only whether a reading moved on (`readingNow`, one small row read) and is drawn again when one did; drawing the whole page every five
+  // seconds read the whole Assessments board each time, and stalled the database for every page (live, 17 Dec 2026). A hidden tab asks
+  // nothing until it is looked at again.
   useEffect(() => {
     if (!busy && !reading) return;
-    const t = setInterval(() => router.refresh(), 5000);
-    return () => clearInterval(t);
+    let last: string | null = null;
+    let asking = false;
+    const tick = async () => {
+      if (asking || document.hidden) return;
+      asking = true;
+      try {
+        const now = await readingNow();
+        // the first answer is where this page stands, unless the reading it was drawn with has already ended
+        if (last === null ? reading && !now.running : now.stamp !== last) router.refresh();
+        last = now.stamp;
+      } catch {
+        // asked again at the next tick
+      } finally {
+        asking = false;
+      }
+    };
+    void tick();
+    const t = setInterval(() => void tick(), 5000);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      clearInterval(t);
+      document.removeEventListener("visibilitychange", tick);
+    };
   }, [busy, reading, router]);
 
   async function put(files: File[]) {

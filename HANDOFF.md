@@ -6,6 +6,15 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 - Units and objectives no longer show C L Q A initials (Nimish: meaningless). Under each title: green "✓ Cambridge link, lesson…" for
   done steps, one tag per missing step ("No lesson for 2 of 7", "Short of questions", "Not assessed yet"), same words as the filters.
 
+## 17 Dec 2026: pages stalled by a 5-second redraw (assessments four-stages thread)
+- Live stalls 05:48 + 06:17 UTC: one open Upload tab redrew the whole Assessments board every 5 s while a read-scan was
+  "running" (one stuck 14 -> 17 Dec). UploadScans now asks `readingNow` (flow_run stamp) and redraws only on change;
+  Refresh and UploadScans skip hidden tabs. Next: why read-scan 9b22937d stayed running 3 days (engine).
+
+## 17 Dec 2026: question bank by grade/subject/topic/skill/level; taught per grade (ADR 0253, branch plan/taught-and-bank-topic)
+- /library rebuilt (Nimish): counted dropdowns, skills table until a skill is chosen, newest 200 questions; Kind/Shows/codes/paging gone.
+- untaughtTopics asks a class only of its grade's skills; Curriculum tab "Not taught yet". Open: say_taught by topic marks all grades.
+
 ## 17 Dec 2026: receipts for earlier payments + receipts by email (ADR 0252, branch plan/receipts-earlier)
 - New book fee_receipt_earlier (CS/26-27/E0001…): one per payment made before receipts began (fee-sheet brought-forward lines,
   "as per school records", no date/UTR invented; older transfers with their own date/UTR). `engine fees receipts-earlier [--write]`.
