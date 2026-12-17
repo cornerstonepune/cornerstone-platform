@@ -52,9 +52,18 @@ def test_staging_takes_only_a_commit_ci_passed_on():
     assert checkout["with"]["ref"] == "${{ env.SHA }}"
     for name in ("seed_demo.py", "deploy.sh"):  # nothing on staging can message a parent
         text = (WORKFLOWS.parents[1] / "deploy" / "staging" / name).read_text()
-        for key in ("WHATSAPP_TOKEN", "CHATWOOT", "GOOGLE_SERVICE_ACCOUNT", "ALERTS_GMAIL", "VAPID_PRIVATE", "SMTP_"):
+        for key in (
+            "WHATSAPP_TOKEN",
+            "CHATWOOT",
+            "GOOGLE_SERVICE_ACCOUNT",
+            "ALERTS_GMAIL",
+            "VAPID_PRIVATE",
+            "SMTP_",
+        ):
             assert key not in text, f"{name} names {key}"
-    assert not any(k in (WORKFLOWS / "staging.yml").read_text() for k in ("WHATSAPP_TOKEN", "CHATWOOT_API_TOKEN"))
+    assert not any(
+        k in (WORKFLOWS / "staging.yml").read_text() for k in ("WHATSAPP_TOKEN", "CHATWOOT_API_TOKEN")
+    )
 
 
 def test_nothing_reaches_live_before_staging_passes_on_that_commit():
@@ -62,7 +71,11 @@ def test_nothing_reaches_live_before_staging_passes_on_that_commit():
         spec = _load(WORKFLOWS / name)
         on = _on(spec)
         assert "push" not in on, f"{name} starts on a push, beside CI"
-        assert on["workflow_run"] == {"workflows": ["staging"], "types": ["completed"], "branches": ["main"]}, name
+        assert on["workflow_run"] == {
+            "workflows": ["staging"],
+            "types": ["completed"],
+            "branches": ["main"],
+        }, name
         job = _the_job(spec)
         assert "github.event.workflow_run.conclusion == 'success'" in job["if"], f"{name} runs on a red CI"
         assert "workflow_run.head_sha" in job["env"]["SHA"], f"{name} does not take the commit CI passed on"
