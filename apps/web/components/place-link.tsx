@@ -1,6 +1,7 @@
 "use client";
 
-import { useLayoutEffect, type ComponentProps } from "react";
+import { useLayoutEffect, type ComponentProps, type ReactNode } from "react";
+import { useLinkStatus } from "next/link";
 import Link from "@/components/link";
 
 // Opening or closing a window (a row's Details) is a new page entry, and a new entry starts at the top of the document. The reader's place is
@@ -29,8 +30,15 @@ export function restorePlace() {
   }
 }
 
-/** A link that keeps the reader's place across the page entry it opens. */
-export default function PlaceLink({ onClick, ...props }: ComponentProps<typeof Link>) {
+// The window's page is drawn on the server and can take seconds on a cold open (17 Dec: Fees Details ~6 s with nothing moving, read as
+// "Details opens nothing"). The clicked link says so at once: its words pulse and the pointer waits until the window draws.
+function Opening({ children }: { children: ReactNode }) {
+  const { pending } = useLinkStatus();
+  return <span className="place-link" data-pending={pending || undefined} aria-busy={pending || undefined}>{children}</span>;
+}
+
+/** A link that keeps the reader's place across the page entry it opens, and shows it is opening while that entry loads. */
+export default function PlaceLink({ onClick, children, ...props }: ComponentProps<typeof Link>) {
   useLayoutEffect(restorePlace, []);
-  return <Link scroll={false} {...props} onClick={(e) => { savePlace(); onClick?.(e); }} />;
+  return <Link scroll={false} {...props} onClick={(e) => { savePlace(); onClick?.(e); }}><Opening>{children}</Opening></Link>;
 }

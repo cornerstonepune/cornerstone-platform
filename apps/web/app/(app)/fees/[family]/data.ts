@@ -41,21 +41,38 @@ export type Check = { id: string; child: string; childId: string; reason: string
 
 /** One family's account for the plan asked for (`year`), else the plan of its oldest open check, else the newest; null when the family is not this school's. */
 export async function oneAccount(id: string, actor: string, year?: string): Promise<Account | null> {
-  const [f] = await sql<{ id: string }[]>`select id::text from family where id = ${id} and tenant_id = ${school()}`;
-  if (!f) return null;
-  const plans = await sql<{ id: string; year: string }[]>`select id::text, year_label as year from fee_plan where tenant_id = ${school()} order by starts_on desc`;
-  const checks = await sql<Check[]>`
+  // the reads that need no year run together (17 Dec: the drawer waited on ten reads one after another)
+  const [[f], plans, checks, [who], payments, send] = await Promise.all([
+    sql<{ id: string }[]>`select id::text from family where id = ${id} and tenant_id = ${school()}`,
+    sql<{ id: string; year: string }[]>`select id::text, year_label as year from fee_plan where tenant_id = ${school()} order by starts_on desc`,
+    sql<Check[]>`
     select k.id::text, n.first_name as child, k.child_id::text as "childId", k.reason, k.raised_at::text as "raisedAt", p.year_label as year
     from fee_check k join fee_plan p on p.id = k.plan_id cross join lateral pii.read_child(k.child_id, ${actor}) n
     where k.family_id = ${id} and k.tenant_id = ${school()} and k.settled_at is null
-    order by k.raised_at, k.id`;
+    order by k.raised_at, k.id`,
+    sql<{ last: string | null }[]>`
+    select (select pp.last_name from parent p join pii.parent pp on pp.parent_id = p.id where p.family_id = ${id} order by p.created_at, p.id limit 1) as last`,
+    sql<(Omit<Pay, "twin"> & { twinLast: string | null; twinAmount: number | null; twinOn: string | null })[]>`
+    select p.id::text, p.paid_on::text as "paidOn", p.route, p.reference, p.bank, p.amount::float8 as amount, p.reverses::text, p.note,
+           e.event, r.id::text as "reversedBy", r.note as "reversedNote",
+           coalesce(p.receipt_no, (select x.receipt_no from fee_receipt_earlier x where x.payment_id = p.id)) as receipt, y.year_label as "forYear",
+           t.last as "twinLast", t.amount as "twinAmount", t.on as "twinOn"
+    from fee_payment p
+    left join fee_cheque_event e on e.payment_id = p.id
+    left join fee_payment r on r.reverses = p.id
+    left join fee_plan y on y.id = p.plan_id
+    ${twinJoin()}
+    where p.family_id = ${id} and p.tenant_id = ${school()}
+    order by p.paid_on, p.created_at, p.id`,
+    sendTo(id),
+  ]);
+  if (!f) return null;
   const plan = plans.find((p) => p.year === year) ?? plans.find((p) => p.year === checks[0]?.year) ?? plans[0];
-  const [acc] = await sql<{ owed: string; paid: string; balance: string; today: string }[]>`
+  const [[acc], charges, elsewhere, steps] = await Promise.all([
+    sql<{ owed: string; paid: string; balance: string; today: string }[]>`
     select coalesce(y.owed, 0)::text as owed, coalesce(y.paid, 0)::text as paid, coalesce(y.balance, 0)::text as balance, ${today()}::text as today
-    from (select 1) one left join fee_year_account y on y.family_id = ${id} and y.tenant_id = ${school()} and y.plan_id = ${plan?.id ?? null}::uuid`;
-  const [who] = await sql<{ last: string | null }[]>`
-    select (select pp.last_name from parent p join pii.parent pp on pp.parent_id = p.id where p.family_id = ${id} order by p.created_at, p.id limit 1) as last`;
-  const charges = await sql<Line[]>`
+    from (select 1) one left join fee_year_account y on y.family_id = ${id} and y.tenant_id = ${school()} and y.plan_id = ${plan?.id ?? null}::uuid`,
+    sql<Line[]>`
     with kids as (
       select fc.child_id, n.first_name from family_child fc cross join lateral pii.read_child(fc.child_id, ${actor}) n
       where fc.family_id = ${id} and fc.tenant_id = ${school()}
@@ -70,34 +87,23 @@ export async function oneAccount(id: string, actor: string, year?: string): Prom
     left join grade g on g.tenant_id = yp.tenant_id and g.code = yp.grade_code
     left join fee_charge r on r.reverses = c.id
     where c.family_id = ${id} and c.tenant_id = ${school()} and c.plan_id = ${plan?.id ?? null}::uuid
-    order by k.first_name nulls last, c.due_on, c.created_at, c.id`;
-  const payments = (await sql<(Omit<Pay, "twin"> & { twinLast: string | null; twinAmount: number | null; twinOn: string | null })[]>`
-    select p.id::text, p.paid_on::text as "paidOn", p.route, p.reference, p.bank, p.amount::float8 as amount, p.reverses::text, p.note,
-           e.event, r.id::text as "reversedBy", r.note as "reversedNote",
-           coalesce(p.receipt_no, (select x.receipt_no from fee_receipt_earlier x where x.payment_id = p.id)) as receipt, y.year_label as "forYear",
-           t.last as "twinLast", t.amount as "twinAmount", t.on as "twinOn"
-    from fee_payment p
-    left join fee_cheque_event e on e.payment_id = p.id
-    left join fee_payment r on r.reverses = p.id
-    left join fee_plan y on y.id = p.plan_id
-    ${twinJoin()}
-    where p.family_id = ${id} and p.tenant_id = ${school()}
-    order by p.paid_on, p.created_at, p.id`).map(({ twinLast, twinAmount, twinOn, ...p }) => ({ ...p, twin: twinOf({ twinLast, twinAmount, twinOn }) }));
-  const elsewhere = await sql<{ year: string; balance: number }[]>`
+    order by k.first_name nulls last, c.due_on, c.created_at, c.id`,
+    sql<{ year: string; balance: number }[]>`
     select p.year_label as year, y.balance::float8 as balance from fee_year_account y join fee_plan p on p.id = y.plan_id
-    where y.family_id = ${id} and y.tenant_id = ${school()} and y.plan_id is distinct from ${plan?.id ?? null}::uuid and y.balance > 0 order by p.starts_on desc`;
+    where y.family_id = ${id} and y.tenant_id = ${school()} and y.plan_id is distinct from ${plan?.id ?? null}::uuid and y.balance > 0 order by p.starts_on desc`,
+    sql<{ d: string; amount: number; paid: number }[]>`
+    select due_on::text as d, amount::float8 as amount, paid::float8 as paid from fee_due_step
+    where family_id = ${id} and tenant_id = ${school()} and plan_id = ${plan?.id ?? null}::uuid order by due_on`,
+  ]);
   // cum: what this year's steps add up to by each due date; overdue: what is left unpaid on the steps due by today; since: the first such date
   const day = acc?.today ?? "";
-  const steps = await sql<{ d: string; amount: number; paid: number }[]>`
-    select due_on::text as d, amount::float8 as amount, paid::float8 as paid from fee_due_step
-    where family_id = ${id} and tenant_id = ${school()} and plan_id = ${plan?.id ?? null}::uuid order by due_on`;
   let run = 0;
   const cum = new Map(steps.map((r) => [r.d, (run += r.amount)] as const));
   const late = steps.filter((r) => r.d <= day && r.amount > r.paid);
   const paid = Number(acc?.paid ?? 0);
   return {
     last: who?.last ?? "", year: plan?.year ?? "", owed: Number(acc?.owed ?? 0), paid, balance: Number(acc?.balance ?? 0), today: day,
-    charges, payments, overdue: late.reduce((t, r) => t + Math.max(0, r.amount - r.paid), 0), since: late[0]?.d ?? null, cum, plans: plans.map((p) => p.year), checks, send: await sendTo(id), elsewhere,
+    charges, payments: payments.map(({ twinLast, twinAmount, twinOn, ...p }) => ({ ...p, twin: twinOf({ twinLast, twinAmount, twinOn }) })), overdue: late.reduce((t, r) => t + Math.max(0, r.amount - r.paid), 0), since: late[0]?.d ?? null, cum, plans: plans.map((p) => p.year), checks, send, elsewhere,
   };
 }
 

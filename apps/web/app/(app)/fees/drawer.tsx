@@ -57,14 +57,14 @@ const sameRef = (t: Twin) => `Same reference as the ${t.last || "unnamed"} famil
 type Keep = { q?: string; status?: string; year?: string; page?: string; grade?: string; class?: string; age?: string };
 
 /** The family's drawer (SO-fee-desk v2): what is open to check, the year's exact calculation (each child's lines, owed, each payment, paid, balance, due now), the instalments, then the payment form. `id` is a family, or "new" to choose one. `here` is this drawer's address, where a correction or a check comes back to. */
-export async function FeeDrawer({ id, plan, families, years, actor, keep, closeHref, here, day, refused, said, done, tab }: {
-  id: string; tab?: string; plan: Year; families: Option[]; years: string[]; actor: string; keep: Keep; closeHref: string; here: string; day: string; refused?: string; said?: string; done: Recorded | null;
+export async function FeeDrawer({ id, early, plan, families, years, actor, keep, closeHref, here, day, refused, said, done, tab }: {
+  id: string; early?: Promise<readonly [Awaited<ReturnType<typeof oneAccount>>, Awaited<ReturnType<typeof reminder>>]>; tab?: string; plan: Year; families: Option[]; years: string[]; actor: string; keep: Keep; closeHref: string; here: string; day: string; refused?: string; said?: string; done: Recorded | null;
 }) {
-  const a = id === "new" ? null : await oneAccount(id, actor, plan.label);
+  // the account, the parents' reminder (the engine) and the right to agree a fee are read together (17 Dec: one after another made a cold open slow)
+  const [a, wa, mayAgree] = id === "new" ? [null, null, false] : await Promise.all([early ?? Promise.all([oneAccount(id, actor, plan.label), reminder(id, actor)]), requireRight("fee_terms")]).then(([[acc, rem], may]) => [acc, rem, may] as const);
   if (id !== "new" && !a) return null;
-  const wa = a ? await reminder(id, actor) : null;
-  // agreed fees (ADR 0228): who may set one, and the year's agreements (each child's history, newest first)
-  const [terms, mayAgree] = a ? await Promise.all([agreements(id, a.year), requireRight("fee_terms")]) : [{ computed: false, list: [] as Agreement[] }, false];
+  // agreed fees (ADR 0228): the year's agreements (each child's history, newest first)
+  const terms = a ? await agreements(id, a.year) : { computed: false, list: [] as Agreement[] };
   const name = families.find((f) => f.id === id)?.name ?? "";
   const byChild = a ? [...Map.groupBy(a.charges, (c) => c.child)] : [];
   const sum = (ls: Line[]) => cents(ls.reduce((t, c) => t + c.amount, 0));
