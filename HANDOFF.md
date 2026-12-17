@@ -2,6 +2,11 @@
 **Updated:** 2026-12-17 · **By:** layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
+## 17 Dec 2026: engine deploys reload data only when it changed (branch plan/deploy-reload-on-change)
+- deploy-engine.yml plan step sets settings/papers/marks outputs from `git diff <server's commit> <SHA>`: settings on
+  supabase/seed or engine/core; papers on seed/papers, w3_read, core; marks adds assess. Dispatch or unknown commit loads all.
+  17 Dec: 12 engine deploys, 1 touched seed/core; the 15:35 UTC one ran 16 min inside a DB CPU stall.
+
 ## 17 Dec 2026: Details says it is opening (layout sweep thread, branch claude/fees-details-instant)
 - Nimish: Fees "Details opens nothing". It opened, but a cold open of the drawer took ~6 s (the whole /fees page redraws on the
   server) with nothing moving. PlaceLink now wraps its words in useLinkStatus: pulse + progress pointer while loading (.place-link).
