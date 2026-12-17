@@ -6,6 +6,9 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 - staging.yml's last step opens/updates an issue `staging-held` (mentions Nimish, run link, by-hand release) when a green
   commit fails staging; closes it on the next green run. Red CI and cancelled runs open nothing. ADR 0250 Consequences.
 
+## 17 Dec 2026: staging seed used Postgres 16's pg_dumpall (branch plan/staging-pg17-dump)
+- Every staging run failed (server version mismatch), so live releases were skipped after PR 1653. build-seed.sh puts 17's bin first.
+
 ## 17 Dec 2026: staging server before live (ADR 0250, branch plan/staging-site)
 - New `staging` workflow: CI green on main -> deploy to one Lightsail box (own Postgres 17 + engine + `next start`, Caddy,
   <ip>.sslip.io) -> smoke -> only then `migrate live` / `deploy engine` (their workflow_run now names `staging`). Without the

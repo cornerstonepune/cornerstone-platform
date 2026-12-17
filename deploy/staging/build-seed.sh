@@ -4,6 +4,8 @@
 # and <dir>/roles.sql for deploy/staging/deploy.sh to restore.
 #   STAGING_PASSWORD=… deploy/staging/build-seed.sh postgresql://postgres:postgres@127.0.0.1:5432/postgres <dir>
 set -euo pipefail
+# the runner's own pg_dump is 16 and refuses a 17 server ("server version mismatch", staging runs of 17 Dec): use 17's
+[ -d /usr/lib/postgresql/17/bin ] && PATH="/usr/lib/postgresql/17/bin:$PATH"
 url="$1" dir="$2"
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
 mkdir -p "$dir"
