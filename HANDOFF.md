@@ -6,6 +6,7 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 - Re-measured every live page in Nimish's Chrome (menu folded, as he keeps it). Breaks only real rows show: Assessments table 12 px
   and Documents table 18 px past their card at 1440 (Skills 12 -> 10.5rem, By 10 -> 8.5rem); My day step strip "Attendance" 6 px out
   at 390 (steps sized to their words on a phone); Curriculum grades grid 856 px past a 390 screen (now scrolls in a .data-table box).
+- Skill sets: "Approved · name · date" pill ran over the next level card; a pill now wraps inside its box (globals .pill).
 - Checker: a line-clamp's hidden lines no longer count as overlap (clipOf includes the element itself).
 - Open: with the menu OPEN at 1440, Families/Fees (128 px), Studio (122), Tickets (90) tables scroll inside their card; not fixed.
 
