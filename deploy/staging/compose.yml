@@ -1,4 +1,4 @@
-# The staging server (ADR 0249): the whole platform on one small box, with its own database and made-up data only.
+# The staging server (ADR 0250): the whole platform on one small box, with its own database and made-up data only.
 # deploy/staging/deploy.sh starts it from ~/staging on the server; .github/workflows/staging.yml runs that on every green
 # merge. Nothing here can reach a parent: the engine's .env never holds the WhatsApp, Chatwoot, Gmail or push keys.
 #

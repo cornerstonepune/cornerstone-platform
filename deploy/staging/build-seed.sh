@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The staging server's demo database, built on a CI runner (ADR 0249): every migration, the seed, the question bank and
+# The staging server's demo database, built on a CI runner (ADR 0250): every migration, the seed, the question bank and
 # the library (`bin/testdb fresh`, as CI's test database), then the made-up school (seed_demo.py). Writes <dir>/db.dump
 # and <dir>/roles.sql for deploy/staging/deploy.sh to restore.
 #   STAGING_PASSWORD=… deploy/staging/build-seed.sh postgresql://postgres:postgres@127.0.0.1:5432/postgres <dir>

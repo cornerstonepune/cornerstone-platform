@@ -1,4 +1,4 @@
-# The staging server (ADR 0249): every green merge to main goes here first, and live follows only once it is up here.
+# The staging server (ADR 0250): every green merge to main goes here first, and live follows only once it is up here.
 # `migrate live` and `deploy engine` start when this run succeeds (their `workflow_run` names it), never on CI alone.
 #
 # The server is one small Lightsail box in Mumbai that holds everything: its own Postgres with a made-up school

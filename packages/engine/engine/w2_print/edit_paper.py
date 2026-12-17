@@ -166,7 +166,7 @@ def _edit(conn, qr: str, by: str, ids: list, removed=(), added=(), at=None, foll
     key = p["key"] or {}
     made = focus_paper.print_paper(
         conn, str(p["child_id"]), p["week"], by, p["kind"], {"areas": covers(qs)},
-        key.get("how") or focus_paper.HOW["custom"], pw, ids=ids, waiting=True, section=p["section"],
+        key.get("how") or focus_paper.HOW["custom"], pw, ids=ids, waiting=True, section=p["section"], title=key.get("title"),
     )  # fmt: skip
     _keep_set(conn, p, made["qr"])
     conn.execute(

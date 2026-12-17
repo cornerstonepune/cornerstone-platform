@@ -38,16 +38,16 @@ test.afterAll(async () => {
   await sql.end();
 });
 
-test("Assessments opens on four ways to make one, each opening the maker ready for its use", async ({ page }) => {
+test("Make an assessment asks the type first, each opening the maker ready for its use (ADR 0249)", async ({ page }) => {
   await page.goto("/children/assessments");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Assessments");
-  // the page's one primary action opens the four ways (page charter B6)
+  // the page's one primary action asks what the paper is: what prints at its top
   await page.locator("[data-make-open]").click();
   const make = page.getByRole("region", { name: "Make an assessment", exact: true });
-  await expect(make.getByRole("button")).toHaveText([/^For a class/, /^For each child/, /^For one child/, /^A ready-made worksheet/]);
+  await expect(make.locator("[data-make-type]")).toHaveText([/^Class assessment/, /^Home assessment/, /^Evaluation/, /^Class practice/]);
 
-  // for a class: one assessment for every child, the class still to choose
-  await make.getByRole("button", { name: /^For a class/ }).click();
+  // a class assessment: one paper for every child, the class still to choose
+  await make.getByRole("button", { name: "Choose the class" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Make papers");
   await page.getByRole("form", { name: "Choose the papers" }).getByLabel("Class").selectOption({ value: SECTION });
   await page.getByRole("button", { name: "Show the class" }).click();
@@ -55,19 +55,18 @@ test("Assessments opens on four ways to make one, each opening the maker ready f
   await expect(page.getByRole("radio", { name: /One paper for all/ })).toBeChecked();
   for (const box of await page.getByRole("checkbox").all()) await expect(box).toBeChecked();
 
-  // for one child: the same maker, no child ticked until the educator ticks one
-  await page.goto("/children/assessments");
-  await page.locator("[data-make-open]").click();
-  await make.getByRole("button", { name: /^For one child/ }).click();
+  // for one child (its old address still opens it): the same maker, no child ticked until the educator ticks one
+  await page.goto("/children/assessments?make=one");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Make papers");
   await page.getByRole("form", { name: "Choose the papers" }).getByLabel("Class").selectOption({ value: SECTION });
   await page.getByRole("button", { name: "Show the class" }).click();
   await expect(page.getByRole("checkbox", { checked: true })).toHaveCount(0);
 
-  // for each child: this week's home assessments, one per child from their record; a worksheet: the library
+  // a home assessment: one per child from their record; a worksheet: the library
   await page.goto("/children/assessments");
   await page.locator("[data-make-open]").click();
-  await make.getByRole("button", { name: /^For each child/ }).click();
+  await make.locator("[data-make-type]").filter({ hasText: /^Home assessment/ }).getByRole("radio").check();
+  await make.getByRole("button", { name: "Choose the class" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Make papers");
   await page.getByRole("form", { name: "Choose the papers" }).getByLabel("Class").selectOption({ value: SECTION });
   await page.getByRole("button", { name: "Show the class" }).click();
@@ -75,7 +74,7 @@ test("Assessments opens on four ways to make one, each opening the maker ready f
   await expect(page.getByRole("radio", { name: /Each child's own next step/ })).toBeChecked();
   await page.goto("/children/assessments");
   await page.locator("[data-make-open]").click();
-  await make.getByRole("button", { name: /^A ready-made worksheet/ }).click();
+  await make.getByRole("link", { name: /ready-made worksheet/ }).click();
   await expect(page).toHaveURL(/make=sheet/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Make papers");
 });
@@ -114,10 +113,10 @@ test("every assessment's stage, class and week are said in words", async ({ page
   await page.goto(`/children/assessments?class=${SECTION}&view=table`);
   // the stage is where the paper stands, in words: a tag each, with its count (Nimish, 10 Dec 2026: summaries are filter tags with counts)
   const tags = await page.getByRole("group", { name: "Stage" }).getByRole("link").allInnerTexts();
-  for (const o of tags) expect(o.replace(/\s*[\d,]+$/, "")).toMatch(/^(Needs you|To check|To sign off|To approve|Waits for print|With the children|Being read|Results in|Every paper)$/);
+  for (const o of tags) expect(o.replace(/\s*[\d,]+$/, "")).toMatch(/^(All|Make|Upload|Check|Publish)$/);
   // its day said in words in its name, its kind and class beside it, never an ISO week code
   const line = page.locator("tr[data-assessment]").filter({ hasText: "U16 paper" });
-  await expect(line.locator('td[data-label="Kind"]')).toHaveText("Earlier");
+  await expect(line.locator('td[data-label="Type"]')).toHaveText("Earlier paper");
   // one fact per column (ADR 0213 batch B2): the grade is the switch over the table; one class chosen, its column would say the same on every row
   expect(await page.getByRole("main").innerText(), "an ISO week code in the list").not.toMatch(/\b\d{4}-W\d{2}\b/);
   // the child's copy on the assessment's own screen: the answers to check, said once

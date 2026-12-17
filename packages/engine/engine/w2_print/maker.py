@@ -113,12 +113,26 @@ def _plan(conn, kids, section, week, kind, way, ask, changed, draw=0) -> dict:
 
 
 def make(
-    conn, section, children, week, kind, way, by, ask=None, changed=None, draw=0, seen=None, approve=True
+    conn,
+    section,
+    children,
+    week,
+    kind,
+    way,
+    by,
+    ask=None,
+    changed=None,
+    draw=0,
+    seen=None,
+    approve=True,
+    title=None,
 ) -> dict:
     """`by` approves every paper `plan` shows, and each prints with its own code. Refused whole, naming each child
     whose paper cannot be made, rather than printing some of the class, or when the papers are no longer the `draw`
     the educator saw (`seen`, `seen.check`). With `approve` false the papers are made and wait: approved by no one,
-    given to no one, until `edit_paper.approve`."""
+    given to no one, until `edit_paper.approve`. `title`: the educator's own name, printed at the top of every paper in
+    place of the kind's (ADR 0249)."""
+    title = focus_paper.own_title(title)
     if not by:
         raise ValueError("a paper is approved in a person's name")
     # one batch at a time for a child: two educators' clicks together cannot print a child's paper at the same instant
@@ -130,7 +144,7 @@ def make(
     with sync_playwright() as pw:
         made = [
             focus_paper.print_paper(
-                conn, x["child_id"], week, by, kind, x, HOW[x["chosen"]], pw, waiting=not approve
+                conn, x["child_id"], week, by, kind, x, HOW[x["chosen"]], pw, waiting=not approve, title=title
             )
             for x in p["papers"]
         ]

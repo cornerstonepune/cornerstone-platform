@@ -1,4 +1,4 @@
-# Staging server (ADR 0249)
+# Staging server (ADR 0250)
 
 What: one Lightsail box (Mumbai, 2 GB) running Postgres + engine + website with a made-up school. Every green merge lands
 there first (`.github/workflows/staging.yml`); live's migrate and engine deploy start only when that run is green.

@@ -9,7 +9,7 @@ import { menu, sectionNames, SECTIONS } from "./menu";
 const ROUTES: [string, string][] = [
   ["/today", "My day"],
   ["/setup/curriculum/skills", "Skills and levels"],
-  ["/library", "Assessments"],
+  ["/library", "Question bank"],
   ["/children/assessments", "Assessments"],
   // Class results are the By topic tab of the class picture (UI-3i, #684); `:class` is the test's own class
   ["/children/:class?view=topic", "Class picture"],
@@ -87,11 +87,12 @@ test("a menu item stays readable while the pointer is on it", async ({ page }) =
 });
 
 test("the menu marks where you are", async ({ page }) => {
-  // the question bank is a page of Assessments: the section is lit and its page is marked, at its old address too
+  // the question bank is a page of Curriculum (ADR 0249: every question lives in the curriculum): the section is lit and its page is
+  // marked, at its old address too
   for (const at of ["/setup/question-bank", "/library"]) {
     await page.goto(at);
-    await expect(page.locator("nav[data-rail] [data-section-group=assessments]")).toHaveAttribute("data-lit", "");
-    await expect((await menu(page)).getByRole("link", { name: /^Assessments/ }), at).toHaveAttribute("aria-current", "page");
+    await expect(page.locator("nav[data-rail] [data-section-group=curriculum]")).toHaveAttribute("data-lit", "");
+    await expect((await menu(page)).getByRole("link", { name: /^Curriculum/ }), at).toHaveAttribute("aria-current", "page");
   }
 });
 

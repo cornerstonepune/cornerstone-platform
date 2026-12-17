@@ -1,4 +1,4 @@
-# ADR 0249: A staging server with a made-up school, before live
+# ADR 0250: A staging server with a made-up school, before live
 
 Status: accepted (Nimish, 17 Dec 2026 09:32 IST, project thread "Set up a staging and demo site": "create a small server ...
 the whole demo aspect separately ... So we have like a staging or a demo, and then we have a prod version ... do that ASAP")

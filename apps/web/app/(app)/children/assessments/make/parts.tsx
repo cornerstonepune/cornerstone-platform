@@ -126,6 +126,7 @@ export function ThePapers({ plan, batch, roll, sets, band, once }: {
         <input type="hidden" name="week" value={batch.week} />
         <input type="hidden" name="once" value={once} />
         <input type="hidden" name="draw" value={batch.draw} />
+        {batch.title ? <input type="hidden" name="title" value={batch.title} /> : null}
         <input type="hidden" name="seen" value={plan.seen} />
         <input type="hidden" name="approve" value="0" />
         {batch.children.map((c) => (

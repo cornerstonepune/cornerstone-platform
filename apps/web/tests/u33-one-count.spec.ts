@@ -66,9 +66,9 @@ test("the class papers Today counts are the copies the pages it opens show waiti
   await expect(ours(page)).toHaveCount(1);
   await expect(ours(page).locator("[data-assessment-next]")).toHaveAttribute("data-stage", "print");
   await expect(ours(page).locator("[data-assessment-next]")).toHaveText("Print");
-  // the stage "Approved, to print" holds the class's one assessment
-  await page.goto(`/children/assessments?class=${CLASS}&view=table&status=print`);
-  await expect(page.getByRole("group", { name: "Stage" }).locator('[data-seg="print"]')).toHaveText(/^Waits for print\s*1$/);
+  // the stage Make (made, approved, to print; ADR 0249) holds the class's one assessment
+  await page.goto(`/children/assessments?class=${CLASS}&view=table&status=make`);
+  await expect(page.getByRole("group", { name: "Stage" }).locator('[data-seg="make"]')).toHaveText(/^Make\s*1$/);
   await expect(ours(page), "the class's assessment waiting to be printed").toHaveCount(1);
 
   // the papers Today's line opens, and the assessment's own screen: two copies to approve, the spare among the spare

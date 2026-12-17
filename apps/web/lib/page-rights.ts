@@ -24,6 +24,9 @@ const OWN: readonly (readonly [string, string])[] = [
   ["/setup/staff", "families"],
   ["/setup/classes", "families"],
   ["/educator/materials", "timetable"], // the materials of the week's lessons, reached from the Timetable
+  // the question bank sits under Curriculum in the menu (ADR 0249) but is still opened by whoever makes assessments: educators pick from it
+  ["/library", "assessments"],
+  ["/setup/question-bank", "assessments"],
   ["/topic-actions", "curriculum"], // "taught / not yet" said of a topic, from My day or Curriculum
   ["/voice", "today"], // a voice note, recorded from My day
   // Fees' own tabs with rights of their own (10 Dec 2026: they are tabs of the Fees line, no longer lines of the menu)

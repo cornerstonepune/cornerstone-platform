@@ -1,6 +1,7 @@
 "use server";
 
 import { mustHold } from "@/lib/rights";
+import { EngineDown, engineSend } from "@/lib/engine";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { sql } from "@/lib/db";
@@ -41,7 +42,15 @@ export async function makePapers(formData: FormData): Promise<void> {
   if (out.made.qrs[0]) {
     const [r] = await sql<{ kind: string; section: string | null; week: string | null; set_key: string | null }[]>`
       with ${papersCte()} select kind, section, week, set_key from papers where qr = ${out.made.qrs[0]} limit 1`;
-    if (r) redirect(assessmentHref([r.kind, r.section ?? "", r.week ?? "", r.set_key ?? ""].join("~")));
+    if (r) {
+      const key = [r.kind, r.section ?? "", r.week ?? "", r.set_key ?? ""].join("~");
+      // a paper made with its own name is listed by it too (ADR 0249): the name is the assessment's, as Name this assessment gives it
+      if (batch.title)
+        await engineSend("/assessment/name", { key, name: batch.title, by: me.email }).catch((e) => {
+          if (!(e instanceof EngineDown)) throw e;
+        });
+      redirect(assessmentHref(key));
+    }
   }
   redirect(`/children/assessments?class=${encodeURIComponent(batch.section)}`);
 }

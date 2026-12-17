@@ -72,16 +72,22 @@ const table = (page: Page) => page.getByRole("table", { name: "Every assessment"
 /** The class's row for the next step it waits on: one each (see the fixture above). */
 const rowFor = (page: Page, next: RegExp) => table(page).locator("tr[data-assessment]").filter({ has: page.locator("[data-assessment-next]", { hasText: next }) });
 
-test("the one primary action: Make an assessment, typed `make`, opens the four ways in", async ({ page }) => {
+test("the one primary action: Make an assessment, typed `make`, asks the paper's type first (ADR 0249)", async ({ page }) => {
   await page.goto(LIST);
   const make = page.locator('main [data-ux=action] summary[data-action="make"]');
   await expect(make).toHaveText("Make an assessment");
   await expect(page.locator("main [data-ux=action] [data-action=upload]")).toHaveText("Upload papers");
+  // no generic parent-notes button: the notes are signed on each assessment's own row (Publish)
+  await expect(page.locator("main [data-ux=action] [data-action=sign]")).toHaveCount(0);
   await make.click();
-  const ways = page.getByRole("region", { name: "Make an assessment" }).getByRole("button");
-  await expect(ways).toHaveText([/For a class/, /For each child/, /For one child/, /A ready-made worksheet/]);
-  await ways.first().click();
+  const types = page.getByRole("region", { name: "Make an assessment" }).locator("[data-make-type]");
+  // a name of the educator's own prints in place of the type (ADR 0249)
+  await expect(page.getByRole("region", { name: "Make an assessment" }).locator('input[name="title"]')).toBeVisible();
+  await expect(types).toHaveText([/^Class assessment/, /^Home assessment/, /^Evaluation/, /^Class practice/]);
+  await types.filter({ hasText: /^Evaluation/ }).getByRole("radio").check();
+  await page.getByRole("region", { name: "Make an assessment" }).getByRole("button", { name: "Choose the class" }).click();
   await expect(page).toHaveURL(/make=class/);
+  await expect(page).toHaveURL(/kind=evaluation/);
 });
 
 test("one flat table: a grade switch with no every-grade, stage and topic tags with counts, and no group rows inside the table", async ({ page }) => {
@@ -93,11 +99,10 @@ test("one flat table: a grade switch with no every-grade, stage and topic tags w
   const grades = page.getByRole("group", { name: "Grade" });
   await expect(grades.getByRole("link", { name: /^Every grade/ })).toHaveCount(0);
   await expect(grades.locator("[aria-current=true]")).toHaveCount(1);
-  // the page opens on what needs the educator: the stage tag "Needs you", with its count
+  // four stages and every paper (Nimish, 17 Dec 2026: "there are just four stages"); the page opens on All, most urgent first
   const stages = page.getByRole("group", { name: "Stage" });
-  await expect(stages.locator("[aria-current=true]")).toHaveText(/^Needs you\s*\d+$/);
-  for (const k of await table(page).locator("[data-assessment-next]").evaluateAll((es) => es.map((e) => e.getAttribute("data-stage"))))
-    expect(["check", "signoff", "approve"]).toContain(k);
+  await expect(stages.locator("[data-seg]")).toHaveText([/^All\s*\d+$/, /^Make\s*\d+$/, /^Upload\s*\d+$/, /^Check\s*\d+$/, /^Publish\s*\d+$/]);
+  await expect(stages.locator("[aria-current=true]")).toHaveText(/^All\s*\d+$/);
   // never longer than the page's limit
   expect(await table(page).locator("tr[data-assessment]").count()).toBeLessThanOrEqual(10);
   // Grade 2, every paper: the tag's count is the rows shown (or the rows shown and the rest said under the table)
@@ -109,16 +114,17 @@ test("one flat table: a grade switch with no every-grade, stage and topic tags w
   expect(shown + rest).toBe(n);
 });
 
-test("a row: the paper, its class and day, papers back, checked, signed off, one chip, and the next step as a typed action", async ({ page }) => {
+test("a row: the topic, skills, levels, type, day, one progress cell, and the next step as a typed action", async ({ page }) => {
   await page.goto(LIST);
   await expect(table(page).locator("tr[data-assessment]").first()).toBeVisible(); // the page streams: its head is read once its rows are there
   const heads = (await table(page).locator("thead th").allInnerTexts()).map((h) => h.trim());
   // the next step is the row's state: no "Waits for" column saying it twice
-  expect(heads).toEqual(["", "Paper", "Day", "Kind", "Back", "Checked", "Signed off", "Next"]);
+  // one class: no Class column (the grade switch says where the papers come from)
+  expect(heads).toEqual(["", "Topic", "Skills", "Levels", "Type", "Day", "Progress", "Next"]);
   const row = rowFor(page, /^Check 1 answer$/);
   await expect(row).toHaveCount(1);
-  await expect(row.locator('td[data-label="Back"]')).toHaveText("2 of 3");
-  await expect(row.locator('td[data-label="Signed off"]')).toHaveText("1");
+  await expect(row.locator('td[data-label="Type"]')).toHaveText("Class assessment");
+  await expect(row.locator('td[data-label="Progress"]')).toHaveText("2 of 3 back · 1 checked · 1 signed off");
   const next = row.locator("[data-assessment-next]");
   await expect(next).toHaveAttribute("data-action", "check");
   // checking happens on a child's paper itself: the action lands on the first paper waiting for a person
@@ -183,9 +189,9 @@ test("the counts are filter tags, not boxes: each stage tag's number is its rows
   const n = async (k: string) => Number(await stages.locator(`[data-seg="${k}"] b`).innerText());
   // the class's own rows (see the fixture): this week's class paper to check, the home paper to approve, another week's with the children
   expect(await n("check")).toBe(1);
-  expect(await n("approve")).toBe(1);
-  expect(await n("needs")).toBe(2);
+  expect(await n("make")).toBe(1); // the home paper to approve
   expect(await n("upload")).toBe(1);
+  expect(await n("publish")).toBe(1); // the practice paper, signed off: its results are in
   await stages.locator('[data-seg="check"]').click();
   await expect(page).toHaveURL(/status=check/);
   await expect(table(page).locator("tr[data-assessment]")).toHaveCount(1);
@@ -200,10 +206,9 @@ test("the counts are filter tags, not boxes: each stage tag's number is its rows
   await expect(page.locator("[data-overdue] a")).toHaveAttribute("href", "/across");
 });
 
-test("school words carry a tip: Checked and Signed off say what they mean in place", async ({ page }) => {
+test("school words carry a tip: the Progress column says what back, checked and signed off mean in place", async ({ page }) => {
   await page.goto(LIST);
-  await expect(page.getByRole("button", { name: /^What "checked" means$/i })).toBeVisible();
-  await expect(page.getByRole("button", { name: /^What "signed off" means$/i })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^What "progress" means$/i })).toBeVisible();
 });
 
 test("Part C: the Upload papers page is gone: its address answers 308 to the list", async ({ page, request }) => {

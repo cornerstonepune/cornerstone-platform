@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs ON the staging server, as root, from ~ubuntu/staging (ADR 0249). .github/workflows/staging.yml has already put the
+# Runs ON the staging server, as root, from ~ubuntu/staging (ADR 0250). .github/workflows/staging.yml has already put the
 # commit's code (with its built website) in ./app.new and, on a reseed, the demo database in ./seed/{roles.sql,db.dump}.
 #   SITE_HOST=<ip-with-dashes>.sslip.io bash app.new/deploy/staging/deploy.sh [reseed]
 # Order: the database first, then the engine and the website on the new code. Fails loudly; the old code keeps serving

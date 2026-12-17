@@ -36,7 +36,7 @@ def test_the_workflow_waited_for_is_ci():
 
 
 def test_staging_takes_only_a_commit_ci_passed_on():
-    """ADR 0249: staging waits for CI on main, and a red CI fails staging's run, so live (which waits for staging's
+    """ADR 0250: staging waits for CI on main, and a red CI fails staging's run, so live (which waits for staging's
     success) never takes it. While no staging server exists the run succeeds without one, and live goes on."""
     spec = _load(WORKFLOWS / "staging.yml")
     on = _on(spec)
@@ -67,7 +67,7 @@ def test_staging_takes_only_a_commit_ci_passed_on():
 
 
 def test_nothing_reaches_live_before_ci_passes_on_that_commit():
-    # ADR 0249: live waits for `staging`, which itself waits for CI and fails on a red one (the test above)
+    # ADR 0250: live waits for `staging`, which itself waits for CI and fails on a red one (the test above)
     for name in LIVE:
         spec = _load(WORKFLOWS / name)
         on = _on(spec)

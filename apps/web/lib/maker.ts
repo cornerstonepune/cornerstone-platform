@@ -40,11 +40,18 @@ export type Batch = {
   changed: Record<string, Change[]>;
   /** "Different questions": every paper drawn again, making nothing (goals/preview-before-print.yaml); 0 the first */
   draw: number;
+  /** The educator's own name for the papers, printed at their top in place of the kind's (ADR 0249); none prints the kind */
+  title?: string;
 };
 
 /** The batch a form or an address describes — `class`, `kind`, `way`, the children `c`, the areas as whole `a`
  *  (skill~level~n) or as the form's lines `s` (skill~level) and `n`, and each changed child `x` (child~skill~level)
  *  — or null while the class, kind or way is missing. */
+/** The most letters a paper's own name has: one line at the top of the page (the engine's OWN_TITLE_MAX). */
+export const OWN_TITLE_MAX = 60;
+/** A paper's own name as the form gave it, on one line, or undefined. */
+export const ownTitle = (v: string | undefined) => (v ?? "").split(/\s+/).filter(Boolean).join(" ").slice(0, OWN_TITLE_MAX) || undefined;
+
 export function readBatch(get: (k: string) => string[], week: string): Batch | null {
   const section = get("class")[0] ?? "";
   const kind = get("kind")[0] ?? "";
@@ -66,6 +73,7 @@ export function readBatch(get: (k: string) => string[], week: string): Batch | n
     areas: way === "own" ? [] : areas.filter((a): a is Area => !!a),
     changed: way === "own" ? changed : {},
     draw: readDraw(get("draw")[0]),
+    ...(ownTitle(get("title")[0]) ? { title: ownTitle(get("title")[0]) } : {}),
   };
   return forChildren(batch, get("c").filter((c) => UUID.test(c)));
 }
@@ -85,6 +93,7 @@ export function batchQuery(b: Batch): URLSearchParams {
   for (const a of b.areas) q.append("a", `${a.skill_set}~${a.level}~${a.n}`);
   for (const [c, [a]] of Object.entries(b.changed)) q.append("x", `${c}~${a.skill_set}~${a.level}`);
   if (b.draw) q.set("draw", String(b.draw));
+  if (b.title) q.set("title", b.title);
   return q;
 }
 

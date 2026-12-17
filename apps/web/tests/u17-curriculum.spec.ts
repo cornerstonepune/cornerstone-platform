@@ -140,9 +140,9 @@ test("the question bank finds a question by its words, within the choices made",
 
 test("every page says the tab it is under, above its title, and the menu marks that tab", async ({ page }) => {
   const pages: [string, string][] = [
-    ["/setup/curriculum/skills", "Curriculum"], ["/setup/skill-sets/ADD.2D2D", "Curriculum"], ["/library", "Assessments"],
+    ["/setup/curriculum/skills", "Curriculum"], ["/setup/skill-sets/ADD.2D2D", "Curriculum"], ["/library", "Curriculum"], // the question bank is a tab of Curriculum (ADR 0249)
     ["/worksheets/taxonomy", "Question bank"],
-    ["/make", "Home assessments"], // the Assessments section's tab is named Home assessments (its tab row, UX batch B2)
+    ["/make", "Home assessments"], // reached from Make an assessment (ADR 0249: Assessments has no tabs)
   ];
   // the tab is a page of a section of the sidebar (lib/menu.ts): the section is lit, and the page in it is marked
   const group: Record<string, string> = { Curriculum: "Curriculum", "Question bank": "Assessments", Assessments: "Assessments", "Home assessments": "Assessments", "Papers to approve": "Assessments" };
