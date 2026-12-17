@@ -75,15 +75,16 @@ export default async function SendReceipts({ searchParams }: Props) {
         <DataTable
           label="Receipts to send"
           tableClass="words"
-          actionsWidth="16rem"
+          actionsWidth="12rem"
           actions={(r) => (
-            <>
+            // one parent's button under the other (17 Dec live check: side by side, two long first names ran 20-100px out of the cell)
+            <span className="grid justify-items-end gap-[var(--space-1)]">
               {r.parents.filter((p) => p.mobile).map((p) => (
                 <Button key={p.id} asChild variant="outline" size="sm">
-                  <a href={`/fees/receipts/whatsapp?r=${encodeURIComponent(r.no)}&parent=${p.id}`} target="_blank" rel="noopener">WhatsApp {p.first}</a>
+                  <a className="max-w-full whitespace-normal [overflow-wrap:anywhere]" href={`/fees/receipts/whatsapp?r=${encodeURIComponent(r.no)}&parent=${p.id}`} target="_blank" rel="noopener">WhatsApp {p.first}</a>
                 </Button>
               ))}
-            </>
+            </span>
           )}
           columns={columns}
           rows={rows}

@@ -91,7 +91,8 @@ async function measure(route, url) {
     (results[route] ??= { url })[width] = r;
     breaks += r.breaks.length;
     console.log(`${String(width).padStart(4)} ${String(r.breaks.length).padStart(3)} ${url}${r.breaks.length ? "  " + [...new Set(r.breaks.map((x) => x.kind))].join(",") : ""}`);
-    for (const x of r.breaks.slice(0, 8)) console.log(`        ${x.kind}: ${x.where} — ${x.text}`);
+    // on live a break's text can hold a parent's or child's name: the log (kept by Actions) gets the place only, the screenshots keep the rest
+    for (const x of r.breaks.slice(0, 8)) console.log(`        ${x.kind}: ${x.where}${live ? "" : ` — ${x.text}`}`);
   }
 }
 async function sweep(routes) {
