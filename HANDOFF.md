@@ -2,6 +2,11 @@
 **Updated:** 2026-12-17 · **By:** screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
+## 17 Dec 2026: screen audit, batch 3 (branch plan/screen-audit-b3)
+- Wording that tests pinned, tests changed with it: register "came in at the gate (gate report)" (u190); parent Progress shows the
+  year share only when it covers more than this month (u192); "Daycare and after-school clubs are open" once per family (u166).
+  Browser tab adds the open tab when pages share a heading; My day stats drop "waiting on you" (the tab carries it).
+
 ## 17 Dec 2026: screen audit, batch 1 (branch plan/screen-audit-b1)
 - Live crawl of 86 page kinds as owner + See as parent; findings in /mnt/project-files/screen-audit/.
 - Fixed: browser tab named after the page's heading (was "Cornerstone · Assessment" everywhere); ticket dialog puts answer + close
