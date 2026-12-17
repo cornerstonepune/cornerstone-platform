@@ -99,7 +99,8 @@ export async function staffLines(actor: string): Promise<{ lines: StaffLine[]; a
         id: p.id ?? p.email,
         name: p.name,
         email: p.email,
-        roleLabel: first ? `${first.role_label}${subjects.length ? ` (${subjects.join(", ")})` : ""}` : p.role,
+        // no class or role given yet: say so in words, never the bare code ("educator", live review 18 Dec)
+        roleLabel: first ? `${first.role_label}${subjects.length ? ` (${subjects.join(", ")})` : ""}` : `${p.role.charAt(0).toUpperCase()}${p.role.slice(1)}, no class given yet`,
         roleOrd: first?.role_ord ?? 999,
         classes: campus || !mine.length ? null : [...new Set(mine.map((m) => m.class).filter((x): x is string => Boolean(x)))].sort(),
         done: n.get(p.id ?? "")?.done ?? 0,
