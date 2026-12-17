@@ -109,7 +109,7 @@ test("3. Progress counts this month's days in from the newest mark and says it i
   const card = page.getByRole("region", { name: "Attendance" });
   await expect(card).toContainText("1 of 1");
   await expect(card).toContainText("Late once");
-  await expect(card).toContainText("This year, 100% of days in");
+  await expect(card).not.toContainText("This year"); // every mark is in this month: the year would only repeat it
   await expect(card.getByRole("list", { name: "Days this month" }).getByRole("listitem")).toHaveCount(1);
   await ctx.close();
 });

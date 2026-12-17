@@ -8,8 +8,8 @@
  *     "Book <next month>"; "<next month> bookings close on" shows while the window is open
  *   2 a daycare-only family (a child with no band): no School tag anywhere; this month's booking and next month
  *     "Not booked", with "Book <next month>"
- *   3 a school-only family: no Daycare tag and no "Not booked"; one quiet line per child, "Daycare and after-school clubs
- *     are open for <next month>."
+ *   3 a school-only family: no Daycare tag and no "Not booked"; one quiet line for the family (not per child), "Daycare and
+ *     after-school clubs are open for <next month>."
  * Made-up rows only (tests/care-rows.ts, tests/family-rows.ts); the parent's cookie is signed as the site signs it.
  */
 import { expect, test } from "@playwright/test";
@@ -111,7 +111,7 @@ test("2. a daycare-only family: no school tag; this month's booking and next mon
   await context.close();
 });
 
-test("3. a school-only family: no daycare tag, one quiet line per child", async ({ browser }) => {
+test("3. a school-only family: no daycare tag, one quiet line for the family", async ({ browser }) => {
   const next = monthName(d.nextMonth);
   s = await aFamily(sql, `S${TAG}`);
   const context = await parentSignedIn(browser, await motherOf(s), s.phone);
@@ -121,8 +121,10 @@ test("3. a school-only family: no daycare tag, one quiet line per child", async 
   for (const first of [`RiyaS${TAG}`, `ArjunS${TAG}`]) {
     const child = children.getByRole("region", { name: `${first} Testfamily` });
     await expect(child.locator('[data-service="school"]')).toHaveCount(1);
-    await expect(child).toContainText(`Daycare and after-school clubs are open for ${next}.`);
+    await expect(child).not.toContainText("are open for");
   }
+  // said once for the family, under the children (17 Dec audit: the same line under every child)
+  await expect(children.getByText(`Daycare and after-school clubs are open for ${next}.`)).toHaveCount(1);
   await expect(page.locator('[data-service="daycare"]')).toHaveCount(0);
   await expect(page.getByText("Not booked")).toHaveCount(0);
   await context.close();

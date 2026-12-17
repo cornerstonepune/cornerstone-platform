@@ -226,8 +226,6 @@ export default async function ParentHomePage({ searchParams }: Props) {
                       </ul>
                     ) : familyBooks ? (
                       <p className="text-[var(--ink-muted)]">No daycare.</p>
-                    ) : n?.open ? (
-                      <p className="text-[var(--ink-muted)]">Daycare and after-school clubs are open for {nextName}.</p>
                     ) : null}
                     <p className="flex flex-wrap gap-x-[var(--space-3)]">
                       {notPaid ? (
@@ -247,6 +245,8 @@ export default async function ParentHomePage({ searchParams }: Props) {
                   </section>
                 );
               })}
+              {/* said once for the family, not under every child (17 Dec audit) */}
+              {!familyBooks && children.some((c) => nextCare.get(c.child_id)?.open) ? <p className="text-[var(--ink-muted)]">Daycare and after-school clubs are open for {nextName}.</p> : null}
               {closes ? <p className="text-[length:var(--text-secondary)] text-[var(--ink-muted)]">{nextName} bookings close on {plain(closes)}.</p> : null}
             </div>
           </ParentCard>

@@ -15,7 +15,10 @@ export function DocTitle() {
     const name = () => {
       const h1 = document.querySelector("main h1");
       const words = (h1?.textContent ?? "").replace(/\s+/g, " ").trim();
-      const title = words ? `${words.slice(0, 60)} · ${SUFFIX}` : SUFFIX;
+      // pages that share one heading over tabs (Assessments: Home assessments, Question bank...) add the open tab, so two tabs differ
+      const tab = (document.querySelector('main [aria-current="page"], nav[aria-label$="tabs"] [aria-current="page"]')?.textContent ?? "").replace(/\s+/g, " ").trim();
+      const both = tab && words && !words.includes(tab) ? `${tab} · ${words}` : words;
+      const title = both ? `${both.slice(0, 60)} · ${SUFFIX}` : SUFFIX;
       if (document.title !== title) document.title = title;
     };
     name();
