@@ -144,7 +144,7 @@ async function desk(q: Q): Promise<{ body: ReactNode; panel?: ReactNode }> {
   // a parent's form is a ticket too: a row of its own (no chat, no name: the ticket holds none)
   for (const f of tickets.filter((x) => x.source === "form"))
     rows.push({ id: 0, labels: f.class_label ? [f.class_label] : [], topic: f.type_code, who: "A parent's form", child: null, last: "Form", last_from: "parent", since: Math.floor(new Date(f.opened_at).getTime() / 1000), state: f.state === "open" && !f.replied_at ? "waiting" : "answered", ticket: f });
-  // an open WhatsApp ticket whose chat the desk does not list (closed or moved in Chatwoot) still counts on the Parents badge:
+  // an open WhatsApp ticket whose chat the desk does not list (deleted or moved in Chatwoot) still counts on the Parents badge:
   // a row of its own, so it can be seen and closed with a reason (live review 17-18 Dec: badge 4, page "No parent is waiting")
   const listed = new Set(rows.map((r) => r.id));
   const lost = tickets.filter((x) => x.source === "whatsapp" && x.state === "open" && x.conversation != null && !listed.has(x.conversation) && (me.every || typed.has(x.conversation) || me.classes.some((c) => c.label === x.class_label)));

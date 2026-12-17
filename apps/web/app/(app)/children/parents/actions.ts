@@ -151,7 +151,7 @@ export async function setTicketLevel(form: FormData): Promise<void> {
   back(t, "done=level");
 }
 
-/** form: ticket, t, note. `ticket_close`: closes an open WhatsApp ticket whose chat the desk no longer lists (closed or moved in
+/** form: ticket, t, note. `ticket_close`: closes an open WhatsApp ticket whose chat the desk no longer lists (deleted or moved in
  *  Chatwoot), with the person's reason; the page offers it only for such a ticket. A chat on the desk closes through the desk. */
 export async function closeLostTicket(form: FormData): Promise<void> {
   await requireStaff();
@@ -159,6 +159,13 @@ export async function closeLostTicket(form: FormData): Promise<void> {
   const { t, id, signer } = await ticketOf(form);
   const note = String(form.get("note") ?? "").trim();
   if (!note) return back(t, "refused=said&why=" + encodeURIComponent("Say why the ticket closes."));
+  // only a ticket whose chat the desk cannot find: a chat still on the desk (in any class) is answered and closed there
+  const conv = (await myTickets()).find((x) => x.id === id)?.conversation;
+  if (conv != null) {
+    const there = await reach(() => engineGet(`/desk/chats/${conv}?labels=&every=true`));
+    if (!there) return back(t, "refused=down");
+    if (there.ok) return back(t, "refused=said&why=" + encodeURIComponent("This chat is on the WhatsApp desk: answer or close it there."));
+  }
   try {
     await sql`select public.ticket_close(${id}::uuid, ${signer}, ${note})`;
   } catch (e) {

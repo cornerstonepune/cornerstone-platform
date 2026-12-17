@@ -129,7 +129,7 @@ export async function formPanel(tk: Ticket, names: Map<string, string>, zone: st
   };
 }
 
-/** An open WhatsApp ticket whose chat the desk no longer lists (closed or moved in Chatwoot): what is known, its story, and Close
+/** An open WhatsApp ticket whose chat the desk no longer lists (deleted or moved in Chatwoot): what is known, its story, and Close
  *  with a reason (`ticket_close`). Nothing can be sent: there is no chat to send into. */
 export async function lostPanel(tk: Ticket, names: Map<string, string>, zone: string, closeHref: string, types: TType[], now: number) {
   const story = await ticketStory(tk.id);
@@ -146,7 +146,7 @@ export async function lostPanel(tk: Ticket, names: Map<string, string>, zone: st
         body: (
           <div className="grid gap-[var(--space-3)]">
             <p className="m-0 text-[length:var(--text-label)] text-[color:var(--ink-muted)]">
-              {klass ? `${klass} · ` : ""}This chat is no longer on the school&apos;s WhatsApp desk: it was closed or moved in Chatwoot, so it cannot be answered from here. If the parent was answered there, close the ticket and say so.
+              {klass ? `${klass} · ` : ""}This chat is no longer on the school&apos;s WhatsApp desk: it was deleted or moved in Chatwoot, so it cannot be answered from here. If the parent was answered there, close the ticket and say so.
             </p>
             <form action={closeLostTicket} className="flex flex-wrap items-end gap-[var(--space-2)]">
               <input type="hidden" name="t" value={tk.id} />
