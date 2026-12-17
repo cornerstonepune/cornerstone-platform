@@ -5,7 +5,8 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 ## 17 Dec 2026: first live layout run (layout sweep thread, branch claude/live-layout-fixes)
 - Run 50121974802 (18:07-18:22 UTC, robot sign-in works): 118 breaks on 3 of 90 routes. Fixed: Send receipts parents' WhatsApp
   buttons stack (actions 12rem); Messages Written/Sent dates nowrap 8rem; skill-set footer date nowrap. Live sweep log no longer
-  prints break text (names). layout-live.yml DISABLED by hand during the 18:15 UTC live outage: re-enable when live is healthy.
+  prints break text (names). --live: 2.5 s between pages, a failed page (5xx/could not load) waits 30 s, 3 in a row stop the
+  sweep (exit 2). layout-live.yml DISABLED by hand during the 18:15 UTC live outage: re-enable when live is healthy.
 
 ## 17 Dec 2026: Ask AI to change an objective (ADR 0254, branch plan/objective-ai-helper)
 - Map › Edit objective: "Ask AI to change it" box over the hand form; POST /curriculum/edit/objective/suggest (coordinator only)
