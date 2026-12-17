@@ -80,7 +80,7 @@ export default async function LibraryPage({ searchParams }: Props) {
 
   return (
     <>
-    <CurriculumTabs />
+    <CurriculumTabs counts={false} />
     <Screen
       stage="Curriculum · question bank"
       title="Question bank"

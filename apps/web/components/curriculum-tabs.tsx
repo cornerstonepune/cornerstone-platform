@@ -36,13 +36,19 @@ async function Counted() {
   return row(TABS.map((t) => ({ ...t, count: count[t.href] })));
 }
 
-/** Curriculum's one row of tabs, its numbers streaming in after the page. */
-export function CurriculumTabs() {
+/** Curriculum's one row of tabs, its numbers streaming in after the page. `counts={false}` leaves the numbers out: the question bank
+ *  (/library) already reads the whole bank four times, and the tabs' counts (offers, lessons, the Studio's builds) ran beside them on
+ *  every open, which made the bank 4–15 s on live (17 Dec 2026). */
+export function CurriculumTabs({ counts = true }: { counts?: boolean } = {}) {
   return (
     <div className="px-[var(--space-3)] pt-[var(--space-2)] md:px-[var(--space-4)]">
-      <Suspense fallback={row(TABS)}>
-        <Counted />
-      </Suspense>
+      {counts ? (
+        <Suspense fallback={row(TABS)}>
+          <Counted />
+        </Suspense>
+      ) : (
+        row(TABS)
+      )}
     </div>
   );
 }

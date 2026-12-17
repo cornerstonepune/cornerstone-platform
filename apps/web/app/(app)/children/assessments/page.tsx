@@ -161,7 +161,6 @@ export default async function AssessmentsPage({ searchParams }: Props) {
       return [];
     }
   };
-  const SHORT_NAME = 26;
   const fullOf = (r: Row) => {
     const areas = areasOf(r);
     return areas.length ? `${r.a.name}: ${areas.map((x) => `${x.name} (${x.level})`).join(", ")}` : r.a.name;
@@ -176,12 +175,8 @@ export default async function AssessmentsPage({ searchParams }: Props) {
     if (r.a.topics.length) return topicOf(topicKey(r));
     return r.a.title.split(/\s*[·—]\s*/).filter((x) => !/^(Cornerstone( School)?|Grade [\d–-]+)$/i.test(x.trim())).join(" · ") || r.a.title;
   };
-  const skillsOf = (r: Row) => {
-    const areas = areasOf(r);
-    const sk = areas.length ? areas.map((x) => x.name) : r.a.skills;
-    const lead = [...sk].sort((x, y) => x.length - y.length)[0] ?? "";
-    return sk.length === 0 ? "" : sk.length === 1 ? sk[0] : lead.length <= SHORT_NAME ? `${lead} + ${sk.length - 1} more` : `${sk.length} skills`;
-  };
+  // every skill, so two papers of one topic read apart (17 Dec 2026: four rows read "Multiplication · 2-digit × 2-digit + 2 more")
+  const allSkillsOf = (r: Row) => { const areas = areasOf(r); return (areas.length ? areas.map((x) => x.name) : r.a.skills).join(", "); };
   const levelsOf = (r: Row) => { const areas = areasOf(r); return areas.length ? areas.map((x) => x.level) : r.a.levels; };
   // how far the paper has come, in one cell (Nimish, 17 Dec 2026): made and approved papers say their copies; from the children on, how many are
   // back, then how many checked and signed off, each said only once it has begun
@@ -197,11 +192,11 @@ export default async function AssessmentsPage({ searchParams }: Props) {
   };
 
   const columns: Column<Row>[] = [
-    { key: "name", label: "Topic", keep: true, width: "12rem", value: (r) => topicCell(r), cell: (r) => (
+    { key: "name", label: "Topic", keep: true, width: "10rem", value: (r) => topicCell(r), cell: (r) => (
         <Link href={assessmentHref(r.key)} data-assessment-row="" title={fullOf(r)} className="font-semibold">{topicCell(r)}</Link>
       ),
     },
-    { key: "skills", label: "Skills", width: "9rem", value: (r) => skillsOf(r) || null, cell: (r) => <span className="block truncate text-[var(--ink-muted)]" title={skillsOf(r)}>{skillsOf(r)}</span> },
+    { key: "skills", label: "Skills", width: "12rem", value: (r) => allSkillsOf(r) || null, cell: (r) => <span className="line-clamp-2 text-[var(--ink-muted)]" title={allSkillsOf(r)}>{allSkillsOf(r)}</span> },
     { key: "levels", label: "Levels", width: "15rem", value: (r) => [...new Set(levelsOf(r))].join(", ") || null, cell: (r) => <LevelTags levels={levelsOf(r)} /> },
     { key: "kind", label: "Type", width: "9.5rem", value: (r) => TYPE_WORDS[r.a.kind] ?? KIND_WORDS[r.a.kind] ?? r.a.kind, cell: (r) => <span className="whitespace-nowrap">{TYPE_WORDS[r.a.kind] ?? KIND_WORDS[r.a.kind] ?? r.a.kind}</span> },
     ...(oneClass ? [] : [{ key: "class", label: "Class", value: (r: Row) => r.a.section ?? (r.a.band ? g.name(r.a.band) : null), cell: (r: Row) => <span className="whitespace-nowrap">{r.a.section ?? (r.a.band ? g.name(r.a.band) : null)}</span> }]),
