@@ -23,6 +23,8 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 - Migrations 20270501090000 (pii.office_add_birthday, child.birthday_by) and 20270501100000 (club_charge due date; moves the 20
   January club lines by reversal + same line). Test: apps/web/tests/u248-daycare-go-live.spec.ts.
 - Demo data on live (demo family only): fake birthdays, 2 January daycare bookings, 1 Chess place. Clean up after the demo.
+- Live after merge: 20 January club lines due 31 Dec, Clubs tab, Coming up, Birthday column all checked. Follow-up (branch
+  plan/next-payment-not-zero, migration 20270502090000): year card "Next payment ₹0 on 25 December" for 12 families, fixed.
 ## 17 Dec 2026: Evaluation, a fourth kind of paper (ADR 0247, branch plan/evaluation-kind)
 - Kind `evaluation` ("Evaluation") beside practice / class assessment / home; behaves as a class assessment everywhere
   (maker, approve, read, check, reports, notes). Migration 20270430090000 widens both kind checks. Make an assessment shows it.
