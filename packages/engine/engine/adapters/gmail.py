@@ -1,8 +1,8 @@
 """One Gmail mailbox, read only (ADR 0231 item 1): the school's `payments@`, where the bank's credit alerts land.
 
-The engine holds a refresh token for that one mailbox (scope `gmail.readonly`), never a domain-wide key: the token can
-read this mailbox and nothing else. Secrets come from the environment (the engine server's deploy secrets):
-`ALERTS_GMAIL_CLIENT_ID`, `ALERTS_GMAIL_CLIENT_SECRET`, `ALERTS_GMAIL_TOKEN`. Nothing here logs a message, a subject or
+Two ways in (item 1, amended 17 Dec 2026): a refresh token for that one mailbox (`ALERTS_GMAIL_CLIENT_ID`,
+`ALERTS_GMAIL_CLIENT_SECRET`, `ALERTS_GMAIL_TOKEN`), which wins when set; else the school's service account
+(`GOOGLE_SERVICE_ACCOUNT_JSON`) acting as config `fees.alerts.mailbox`. The code only lists and reads messages. Nothing here logs a message, a subject or
 a token."""
 
 import base64
@@ -29,13 +29,13 @@ class Gmail:
     refresh_token: str = ""
     client: httpx.Client | None = None
     account: dict | None = field(default=None, repr=False, kw_only=True)
-    mailbox: str | None = field(default=None, kw_only=True)
+    mailbox: str | None = field(default=None, repr=False, kw_only=True)
     _token: str | None = field(default=None, init=False, repr=False)
     _expires: float = field(default=0.0, init=False, repr=False)
 
     def ids(self, query: str) -> list[str]:
         """Every message id the mailbox's search `query` finds, all pages (Gmail's `messages.list`, `q=query`,
-        `pageToken`). An access token is fetched from `TOKEN_URL` (grant_type=refresh_token) once per `Gmail` object
+        `pageToken`). An access token is fetched from Google's sign-in (refresh token or service account) once per `Gmail` object
         and reused by `ids` and `raw` until it is within a minute of its `expires_in` (one sign-in per run, not one
         per message). Any answer
         that is not 200 raises `GmailError` naming only the step and the status, never the body."""
@@ -122,5 +122,5 @@ def from_env(env: Mapping[str, str] = os.environ, mailbox: str | None = None) ->
     if cid and secret and token:
         return Gmail(cid, secret, token)
     account = mail.account_from(env.get("GOOGLE_SERVICE_ACCOUNT_JSON"))
-    box = (mailbox or "").strip()
+    box = mailbox.strip() if isinstance(mailbox, str) else ""
     return Gmail(account=account, mailbox=box) if account and box else None
