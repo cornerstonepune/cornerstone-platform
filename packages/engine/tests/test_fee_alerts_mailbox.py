@@ -43,7 +43,9 @@ class Google:
             form = dict(httpx.QueryParams(req.content.decode()))
             self.sign_ins.append(form)
             if self.status != 200:
-                return httpx.Response(self.status, json={"error": "unauthorized_client", "key": form.get("assertion")})
+                return httpx.Response(
+                    self.status, json={"error": "unauthorized_client", "key": form.get("assertion")}
+                )
             return httpx.Response(200, json={"access_token": "at", "expires_in": 3600})
         if req.url.path.endswith("/messages"):
             return httpx.Response(200, json={"messages": [{"id": "m1"}]})
