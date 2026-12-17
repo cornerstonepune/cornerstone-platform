@@ -3,6 +3,13 @@
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
 
+## 17 Dec: the activity page reads plainly (thread "Make the curriculum Activities view clear", Screens S36-activity)
+- /setup/activities/<code>: the topic's activities (same grade + strand, lib/teaching.ts activitySiblings) listed beside it, this one lit,
+  12 around it + "All N in the list"; phone gets "Activity i of n in <topic>" with ‹ ›. Parts on one sheet: Builds toward, then 1 Lay out,
+  2 Run it, 3 Watch for, 4 How to mark; each Edit is a quiet text link (tests pin one Edit per part: u109/u73/u100/u129).
+- Why topic, not objective: an early-years objective belongs to one activity (LO-K2-0139-1), and lessons (table `lesson`) are maths
+  only and not linked to activities. Specs u100/u109/u129/u73/m1-09/u125/m1-13c/u94 pass locally (47/47).
+
 ## 17 Dec: Live health page and the engine's one-minute pulse (ADR 0256)
 - engine/checks/pulse.py: a thread in the serving engine samples live every 60 s (website /health time from the engine box,
   DB count time, connections, longest statement, jobs, engine p50/p95). JSON lines in data/pulse/, 15 days. GET /health/pulse.

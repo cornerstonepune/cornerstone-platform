@@ -204,3 +204,19 @@ export async function activityPage(code: string): Promise<ActivityPage | null> {
     where m.activity_code = ${code} order by m.ord`;
   return { code: String(row.code), name: String(row.name), section: String(row.strand), parts, materials: { text: String(row.materials ?? "").trim(), items } };
 }
+
+/** The activities beside this one: the same grade's activities of the same topic (strand), in code order, each saying whether AI's
+ *  draft of it still waits for a person (a drafted part). The activity page lists them beside the activity (Nimish, 17 Dec 2026: "the
+ *  whole activity page, it's so convoluted"); an early-years objective belongs to one activity, so the topic is what groups them. */
+export type Sibling = { code: string; name: string; waits: boolean };
+export async function activitySiblings(code: string): Promise<{ band: string; strand: string; rows: Sibling[] } | null> {
+  const [me] = await sql<{ tenant_id: string; band: string; strand: string }[]>`select tenant_id, band, strand from activity where code = ${code}`;
+  if (!me) return null;
+  const list = await sql<{ code: string; name: string }[]>`
+    select code, name from activity where tenant_id = ${me.tenant_id} and band = ${me.band} and strand = ${me.strand} order by code`;
+  const drafted = await sql<{ code: string }[]>`
+    select distinct activity_code as code from activity_part_source where activity_code = any(${list.map((a) => a.code)}::text[]) and source = 'drafted'`;
+  const waits = new Set(drafted.map((d) => d.code));
+  const rows = list.map((a) => ({ ...a, waits: waits.has(a.code) }));
+  return { band: me.band, strand: me.strand, rows };
+}
