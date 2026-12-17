@@ -85,21 +85,25 @@ def tick_(
         typer.echo("tick: email is off")
 
 
-def alerts_mail():
-    """payments@ from the environment (engine/adapters/gmail.py, ADR 0231): None when its token is missing. Tests
-    replace this."""
+def alerts_mail(mailbox: str | None = None):
+    """payments@ (engine/adapters/gmail.py, ADR 0231 item 1): from the token in the environment, else from the school's
+    service account acting as `mailbox`; None when neither is set. Tests replace this."""
     from engine.adapters.gmail import from_env
 
-    return from_env()
+    return from_env(mailbox=mailbox)
 
 
 @fees_app.command("read-alerts")
 def read_alerts_() -> None:
     """Read the bank's credit alert e-mails from payments@ into the tally (ADR 0231). Counts only. Does nothing, and
-    says why, while config fees.alerts is off or the mailbox token is missing. Here, not in fees/cli.py: it builds the
+    says why, while config fees.alerts is off or the mailbox has neither a token nor the service account and
+    `mailbox` (config fees.alerts.mailbox). Here, not in fees/cli.py: it builds the
     Gmail adapter, which the fee wing may not import."""
+    from engine.core import settings
     from engine.fees import alerts
 
     with db.connect() as conn:
-        for k, v in alerts.run(conn, alerts_mail()).items():
+        cfg = settings.config(conn, "fees.alerts")
+        mailbox = cfg.get("mailbox") if isinstance(cfg, dict) else None
+        for k, v in alerts.run(conn, alerts_mail(mailbox)).items():
             typer.echo(f"  {k}: {v}")

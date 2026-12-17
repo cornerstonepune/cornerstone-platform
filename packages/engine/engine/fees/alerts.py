@@ -115,7 +115,7 @@ def run(
     """Read the mailbox once (the school is `db.tenant_slug()`'s).
 
     Nothing is read, and `skipped` says why, when: config `fees.alerts` is missing, its `on` is not true, its `senders`,
-    its `to` or its `account` is empty, or `mail` is None ("no mailbox token"). Otherwise every id of
+    its `to` or its `account` is empty, or `mail` is None ("no mailbox sign-in"). Otherwise every id of
     `mail.ids(QUERY)`: `signed_by(raw, senders, to, dnsfunc)` (None → `unsigned`), then `reader(raw, account)` (None →
     `unread`). One message never stops the others: whatever `mail.raw`, `signed_by` or `reader` raises for a message
     counts it `failed` and the run goes on (the exception's text is never printed: it can quote a header). The lines found go to
@@ -132,7 +132,7 @@ def run(
         "accepted": 0,
     }
     cfg = settings.config(conn, "fees.alerts")
-    out["skipped"] = _skipped(cfg) or ("no mailbox token" if mail is None else "")
+    out["skipped"] = _skipped(cfg) or ("no mailbox sign-in" if mail is None else "")
     if out["skipped"] or mail is None:
         return out
     senders, to, account = cfg["senders"], cfg["to"], cfg["account"]

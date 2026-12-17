@@ -20,6 +20,13 @@ alerts gives the line within minutes and costs nothing.
    `gmail.readonly`), kept as the engine secret `ALERTS_GMAIL_TOKEN` with the client id and secret beside it. It does
    **not** reuse the admissions portal's domain-wide key: that key can act as every school mailbox, and a second copy on
    the engine server would widen what one leak exposes.
+   **Amended 17 Dec 2026 (#1655).** That reason no longer holds: since ADR 0233 item 9 the engine server already holds
+   the school's domain-wide service account (`GOOGLE_SERVICE_ACCOUNT_JSON`, authorised for `gmail.modify` among
+   others), so a separate token narrows nothing, and it would leave Nimish a manual OAuth step and three secrets to
+   paste. So: when the three `ALERTS_GMAIL_*` values are not set, the engine reads the mailbox named in config
+   `fees.alerts.mailbox` as that service account (a JWT with `sub` = the mailbox, scope `gmail.modify`, the only Gmail
+   read scope the account is authorised for; the code only lists and reads, never changes a message). The token path
+   stays and wins when set. No mailbox in config, or no key, means no mailbox: `read-alerts` reads nothing.
 2. **The bank's own signature decides.** A message counts only when a DKIM signature on it verifies (the engine checks
    it itself, with the bank's published key, never by trusting a header) and its `d=` domain is in config
    `fees.alerts.senders`, **and** that signature covers the `To` header, carries no `l=` (body length) tag, and the
