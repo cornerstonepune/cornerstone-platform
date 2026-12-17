@@ -427,7 +427,10 @@ table.grid.steady tr.under td {
   font-weight: 600;
   border: 1px solid transparent;
   border-radius: var(--radius-pill);
-  white-space: nowrap;
+  /* one line while it fits; a longer one ("Approved · name · date" in a narrow level card) wraps inside its box instead of running
+     over the card beside it (live, /setup/skill-sets, 17 Dec 2026) */
+  max-width: 100%;
+  white-space: normal;
 }
 .pill-neem {
   background: var(--state-ok-bg);
@@ -831,33 +834,35 @@ table.grid tbody tr[data-tone="wait"] td.lead {
   table.grid.list tbody tr:not(.under) > td:not(:first-child):not(.pick + td):not(.state):not(.act):not(.lead):not(.keep):nth-child(n + 6) {
     display: none;
   }
-  /* a row with a tick: the tick is its own narrow column down the card's left, the cell after it is the title */
+  /* a row with a tick: the tick sits at the card's top left, outside the card's two columns, the cell after it is the title.
+     (It was a third grid column spanning three rows: from the fourth row on, a value fell into that 44 px column and its number
+     broke over two lines, "₹26,0/00" on /fees, layout sweep 17 Dec 2026, ADR 0251.) */
   table.grid.list tbody tr:not(.under):has(> td.pick) {
-    grid-template-columns: var(--tap) minmax(0, 1fr) minmax(0, 1fr);
+    position: relative;
+    padding-left: calc(var(--tap) + var(--space-1));
   }
   table.grid.list tbody tr:not(.under) > td.pick {
-    grid-column: 1;
-    grid-row: 1 / span 3;
+    position: absolute;
+    left: 0;
+    top: var(--space-1);
+    width: var(--tap);
     display: flex;
     justify-content: center;
     align-items: flex-start;
   }
-  table.grid.list tbody tr:not(.under):has(> td.pick) > td:not(.pick) {
-    grid-column: auto / span 1;
-  }
   table.grid.list tbody tr:not(.under):has(> td.pick) > td.act {
-    grid-column: 2 / -1;
+    grid-column: 1 / -1;
   }
   table.grid.list tbody tr:not(.under) > td.pick + td {
-    grid-column: 2 / -1;
+    grid-column: 1 / -1;
     order: -2;
     font-weight: 600;
   }
   table.grid.list tbody tr:not(.under):has(> td.state) > td.pick + td {
-    grid-column: 2;
+    grid-column: 1;
   }
   table.grid.list tbody tr:not(.under):has(> td.pick) > td.state {
-    grid-column: 3;
+    grid-column: 2;
   }
   table.grid.list tbody tr:not(.under) > td.pick + td::before {
     display: none;

@@ -52,6 +52,8 @@ WEB_WRITES = {
     "public.fee_payment": {"INSERT"},
     "public.fee_cheque_event": {"INSERT"},
     "public.fee_bank_match": {"INSERT"},
+    # the office opens a receipt's WhatsApp chat or asks for its email (ADR 0252): a log row, never money
+    "public.fee_receipt_send": {"INSERT"},
     "public.parent_link": {
         "INSERT",
         "UPDATE",

@@ -25,16 +25,17 @@ export default async function TicketSetup() {
   const role = (c: string | null) => (c ? (roles.find((r) => r.code === c)?.label ?? c) : "Class educators");
   const groups = [...new Set(ty.map((t) => t.group_label))];
 
+  // every column a fixed width that fits 1440: two free columns ran the table 242 px past its card (layout sweep 17 Dec, ADR 0251)
   const levelCols: Column<Level>[] = [
-    { key: "level", label: "Level", width: "12rem", keep: true, status: true, value: (l) => levelWords(l.level, l.label), cell: (l) => <StatusChip state={levelState(l.level)} words={levelWords(l.level, l.label)} compact /> },
-    { key: "reply", label: "Reply within", width: "9rem", keep: true, num: true, value: (l) => HOURS(l.reply_minutes), cell: (l) => <span className="whitespace-nowrap">{HOURS(l.reply_minutes)}</span> },
-    { key: "clock", label: "Clock", width: "9rem", keep: true, value: (l) => (l.clock === "always" ? "Always" : "School hours") },
-    { key: "owner", label: "Owner", keep: true, value: (l) => role(l.owner_role) },
-    { key: "tell", label: "Told when late", keep: true, value: (l) => (l.escalate_roles.length ? l.escalate_roles.map(role).join(", ") : "Nobody") },
-    { key: "repeat", label: "Repeat every", width: "9rem", keep: true, num: true, value: (l) => (l.repeat_minutes ? HOURS(l.repeat_minutes) : "Never"), cell: (l) => <span className="whitespace-nowrap">{l.repeat_minutes ? HOURS(l.repeat_minutes) : "Never"}</span> },
-    { key: "most", label: "Reminders at most", width: "10rem", keep: true, num: true, value: (l) => (l.repeat_minutes ? String(l.max_reminders) : "1") },
-    { key: "close", label: "Closes itself after", width: "10rem", keep: true, num: true, value: (l) => (l.auto_close_days ? `${l.auto_close_days} d` : "Never"), cell: (l) => <span className="whitespace-nowrap">{l.auto_close_days ? `${l.auto_close_days} d` : "Never"}</span> },
-    { key: "edit", label: "", width: "7rem", keep: true, value: () => "", cell: (l) => <LevelEditor level={l} roles={roles} /> },
+    { key: "level", label: "Level", width: "11rem", keep: true, status: true, value: (l) => levelWords(l.level, l.label), cell: (l) => <StatusChip state={levelState(l.level)} words={levelWords(l.level, l.label)} compact /> },
+    { key: "reply", label: "Reply within", width: "7.5rem", keep: true, num: true, value: (l) => HOURS(l.reply_minutes), cell: (l) => <span className="whitespace-nowrap">{HOURS(l.reply_minutes)}</span> },
+    { key: "clock", label: "Clock", width: "8rem", keep: true, value: (l) => (l.clock === "always" ? "Always" : "School hours") },
+    { key: "owner", label: "Owner", width: "10rem", keep: true, value: (l) => role(l.owner_role) },
+    { key: "tell", label: "Told when late", width: "11rem", keep: true, value: (l) => (l.escalate_roles.length ? l.escalate_roles.map(role).join(", ") : "Nobody") },
+    { key: "repeat", label: "Repeat every", width: "7.5rem", keep: true, num: true, value: (l) => (l.repeat_minutes ? HOURS(l.repeat_minutes) : "Never"), cell: (l) => <span className="whitespace-nowrap">{l.repeat_minutes ? HOURS(l.repeat_minutes) : "Never"}</span> },
+    { key: "most", label: "Reminders", width: "7rem", keep: true, num: true, value: (l) => (l.repeat_minutes ? String(l.max_reminders) : "1") },
+    { key: "close", label: "Closes after", width: "7.5rem", keep: true, num: true, value: (l) => (l.auto_close_days ? `${l.auto_close_days} d` : "Never"), cell: (l) => <span className="whitespace-nowrap">{l.auto_close_days ? `${l.auto_close_days} d` : "Never"}</span> },
+    { key: "edit", label: "", width: "6.5rem", keep: true, value: () => "", cell: (l) => <LevelEditor level={l} roles={roles} /> },
   ];
   const levelOf = new Map(lv.map((l) => [l.level, l.label]));
   const typeCols: Column<TType>[] = [

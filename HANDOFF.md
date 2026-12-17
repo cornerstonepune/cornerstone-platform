@@ -1,11 +1,36 @@
 # HANDOFF
-**Updated:** 2026-12-17 · **By:** staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
+**Updated:** 2026-12-17 · **By:** layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
 ## 17 Dec 2026: pages stalled by a 5-second redraw (assessments four-stages thread)
 - Live stalls 05:48 + 06:17 UTC: one open Upload tab redrew the whole Assessments board every 5 s while a read-scan was
   "running" (one stuck 14 -> 17 Dec). UploadScans now asks `readingNow` (flow_run stamp) and redraws only on change;
   Refresh and UploadScans skip hidden tabs. Next: why read-scan 9b22937d stayed running 3 days (engine).
+
+## 17 Dec 2026: receipts for earlier payments + receipts by email (ADR 0252, branch plan/receipts-earlier)
+- New book fee_receipt_earlier (CS/26-27/E0001…): one per payment made before receipts began (fee-sheet brought-forward lines,
+  "as per school records", no date/UTR invented; older transfers with their own date/UTR). `engine fees receipts-earlier [--write]`.
+- internal.receipt_applied fixed: a reversed charge and its reversal leave together (corrections pushed payments onto later lines).
+- Office: receipt panel WhatsApp per parent (logged), Email to parents, Email me a test; /fees/receipts/send = bulk email + WhatsApp
+  click-list. Emails: engine PDF, config fees.receipt_email.on gates parents (off), workflow `receipt emails` every 10 min.
+
+## 17 Dec 2026: layout sweep on LIVE data (branch claude/layout-check-live)
+- Re-measured every live page in Nimish's Chrome (menu folded, as he keeps it). Breaks only real rows show: Assessments table 12 px
+  and Documents table 18 px past their card at 1440 (Skills 12 -> 10.5rem, By 10 -> 8.5rem); My day step strip "Attendance" 6 px out
+  at 390 (steps sized to their words on a phone); Curriculum grades grid 856 px past a 390 screen (now scrolls in a .data-table box).
+- Studio unit page at 390: phone-card label "Was called (what educators taught)" cut off; now "Was called" + a tip.
+- Skill sets: "Approved · name · date" pill ran over the next level card; a pill now wraps inside its box (globals .pill).
+- Follow-up: the date inside that pill never splits ("16-Dec-" / "2026" on live after the wrap fix).
+- Checker: a line-clamp's hidden lines no longer count as overlap (clipOf includes the element itself).
+- Open: with the menu OPEN at 1440, Families/Fees (128 px), Studio (122), Tickets (90) tables scroll inside their card; not fixed.
+
+## 17 Dec 2026: layout sweep, every page at 1440 + 390 (ADR 0251, branch plan/layout-check)
+- docs/ux/layout-check.js (geometry: overlap, spill, clipped, page/table wider than its box, wrapped numbers/headers) +
+  docs/ux/layout-sweep.mjs (sign in, every route, See as parent, screenshots) + layout.yml on staging (after deploy, 03:15 IST).
+- First run: Families (table 326 px past its card, Onboarding/Daycare cells spilling), every phone card with a tick (a value fell
+  into the 44 px tick column: /fees "₹26,0/00"), /setup/tickets (242 px wide), question bank Answer column over Level, studio
+  label, how-it-works chip, bars' numbers. All fixed; local sweep of 89 routes + 10 parent pages green. Live demo family hidden.
+- Run it: cd apps/web && LAYOUT_EMAIL=… LAYOUT_PASSWORD=… node ../../docs/ux/layout-sweep.mjs --base <site> [--routes …].
 
 ## 17 Dec 2026: staging never blocks live (branch plan/staging-never-blocks)
 - staging.yml deploy job: continue-on-error when CI was green, so a staging failure ends the run green and live follows;

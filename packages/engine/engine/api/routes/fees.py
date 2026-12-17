@@ -5,15 +5,17 @@ writes itself, which the database holds to its rules."""
 
 import base64
 import binascii
+import os
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
 from engine.adapters import ocr
+from engine.adapters.mail import Mail
 from engine.api.deps import get_conn, require_engine_key
 from engine.core import db, signer
-from engine.fees import care, claim_files, remind, reprice, tally
+from engine.fees import care, claim_files, receipts, remind, reprice, tally
 from engine.fees import claim_read as claim_read_mod
 
 keyed = APIRouter(prefix="/fees", dependencies=[Depends(require_engine_key)])
@@ -173,3 +175,41 @@ def claim_screenshot(body: ClaimScreenshot, conn=Depends(get_conn, scope="functi
         claim_files.keep(conn, body.claim_id, data, body.ext)
     except claim_files.Refused as no:
         raise HTTPException(status_code=no.status, detail=str(no)) from no
+
+
+class ReceiptTest(BaseModel):
+    receipt_no: str
+    email: str
+
+
+def _parent_mail() -> Mail:
+    return Mail.from_env(sender_env="PARENT_MAIL_FROM")
+
+
+@keyed.post("/receipts/test")
+def receipt_test(body: ReceiptTest, conn=Depends(get_conn, scope="function")) -> dict:
+    """One receipt emailed as its PDF to a member of staff's own address (ADR 0252), switch or not; the address is not
+    kept. → {"sent": null | why it was not sent}. 404: no such receipt."""
+    tenant = db.one(conn, "select id from tenant where slug = %s", (db.tenant_slug(),))["id"]
+    try:
+        why = receipts.send_test(
+            conn,
+            tenant,
+            body.receipt_no.strip(),
+            body.email.strip(),
+            _parent_mail(),
+            os.getenv("PARENT_MAIL_REPLY_TO") or None,
+        )
+    except LookupError:
+        raise HTTPException(404, "No such receipt.") from None
+    return {"sent": why}
+
+
+@keyed.post("/receipts/send")
+def receipts_send(conn=Depends(get_conn, scope="function")) -> dict:
+    """The next batch of queued receipt emails, now (ADR 0252): the office's press sends the first batch at once and the
+    `receipt emails` job the rest. → {sent, failed}; none while config fees.receipt_email is off."""
+    tenant = db.one(conn, "select id from tenant where slug = %s", (db.tenant_slug(),))["id"]
+    done = receipts.tick(conn, tenant, _parent_mail(), os.getenv("PARENT_MAIL_REPLY_TO") or None)
+    conn.commit()
+    return done

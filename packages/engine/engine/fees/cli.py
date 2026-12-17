@@ -6,7 +6,7 @@ from pathlib import Path
 import typer
 
 from engine.core import db, settings
-from engine.fees import care, carry, carry_paid, charges, check, ledger, remind, tally
+from engine.fees import care, carry, carry_paid, charges, check, ledger, receipts, remind, tally
 
 fees_app = typer.Typer(help="The fee account (School-OS School wing)", no_args_is_help=True)
 BY = typer.Option("engine fees", "--by", help="Who is running it: recorded on every row")
@@ -126,6 +126,24 @@ def carry_paid_(
     _echo(dict(counts), not load)
     for sheet_row, reason in sorted(refused + more):
         typer.echo(f"  sheet row {sheet_row}: {reason}")
+
+
+@fees_app.command("receipts-earlier")
+def receipts_earlier_(
+    write: bool = typer.Option(False, "--write", help="Issue them; without it this is a dry run"),
+    by: str = BY,
+) -> None:
+    """Receipts for the payments made before receipts began (ADR 0252): the fee sheet's brought-forward payments and
+    older transfers, in their own series (CS/26-27/E0001). A dry run unless --write. Counts only, never a name; a
+    payment that cannot have one is listed by id and skipped. A second run adds only new ones."""
+    with db.connect() as conn:
+        tenant = db.one(conn, "select id from tenant where slug = %s", (db.tenant_slug(),))["id"]
+        counts, problems = receipts.earlier(conn, tenant, by, write)
+        if write:
+            conn.commit()
+    _echo(dict(counts), not write)
+    for pid, why in problems:
+        typer.echo(f"  skipped payment {pid}: {why}")
 
 
 @fees_app.command("remind")

@@ -42,7 +42,7 @@ export function EngineMap({ counts, idPrefix = "", builders = false, workflow, b
       ),
     },
     {
-      key: "built", label: "Now", width: "9rem", value: (s) => BUILT[s.built].words,
+      key: "built", label: "Now", width: "10rem", value: (s) => BUILT[s.built].words,
       cell: (s) => (
         <div className="grid justify-items-start gap-[var(--space-0)]">
           <StatusChip state={BUILT[s.built].state} words={BUILT[s.built].words} />

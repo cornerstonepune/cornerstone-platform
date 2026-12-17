@@ -76,7 +76,7 @@ async function Builds({ email, searchParams }: { email: string; searchParams: Pr
     },
     {
       key: "chain",
-      label: "Steps, and where each is signed",
+      label: "Steps and sign-offs",
       width: "15rem",
       value: (b) => b.where.done,
       cell: (b) => (
