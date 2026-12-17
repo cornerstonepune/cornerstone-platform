@@ -235,3 +235,16 @@ export async function uploadWeek(me: Session, assessments: AssessmentRef[]): Pro
     capped,
   };
 }
+
+/** What a page that waits on a reading asks every few seconds (live, 17 Dec 2026): one line naming the files read this week that the
+ *  person sees, each with its state and when it last changed. The page is drawn again only when this line changes; drawn again every
+ *  five seconds, an open Upload tab read the whole Assessments board each time, and a reading left "running" for three days kept
+ *  that up until the database stalled for every page (05:48 and 06:17 UTC). */
+export async function readStamp(me: Session): Promise<{ stamp: string; running: boolean }> {
+  const [r] = await sql<{ stamp: string; running: boolean }[]>`
+    select coalesce(string_agg(r.id::text || ':' || r.status || ':' || r.updated_at::text, ',' order by r.started_at, r.id), '') as stamp,
+           coalesce(bool_or(r.status = 'running'), false) as running
+    from flow_run r
+    where r.flow = 'read-scan' and r.started_at > now() - interval '7 days' and ${seesRun(me, sql`r`)}`;
+  return r ?? { stamp: "", running: false };
+}

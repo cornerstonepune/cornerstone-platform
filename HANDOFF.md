@@ -2,6 +2,11 @@
 **Updated:** 2026-12-17 · **By:** layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
+## 17 Dec 2026: pages stalled by a 5-second redraw (assessments four-stages thread)
+- Live stalls 05:48 + 06:17 UTC: one open Upload tab redrew the whole Assessments board every 5 s while a read-scan was
+  "running" (one stuck 14 -> 17 Dec). UploadScans now asks `readingNow` (flow_run stamp) and redraws only on change;
+  Refresh and UploadScans skip hidden tabs. Next: why read-scan 9b22937d stayed running 3 days (engine).
+
 ## 17 Dec 2026: question bank by grade/subject/topic/skill/level; taught per grade (ADR 0253, branch plan/taught-and-bank-topic)
 - /library rebuilt (Nimish): counted dropdowns, skills table until a skill is chosen, newest 200 questions; Kind/Shows/codes/paging gone.
 - untaughtTopics asks a class only of its grade's skills; Curriculum tab "Not taught yet". Open: say_taught by topic marks all grades.
