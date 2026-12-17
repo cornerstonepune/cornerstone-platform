@@ -28,7 +28,7 @@ def week_prescribe(
     section: str,
     week: str,
     skill_set: str = typer.Option(..., "--set", help="What was taught — the teacher's declaration"),
-    kind: str = typer.Option("practice", "--kind", help="practice | assessment"),
+    kind: str = typer.Option("practice", "--kind", help="practice | assessment | evaluation"),
 ) -> None:
     """Choose each child's difficulty for the week, and say which rule chose it."""
     with db.connect() as conn:
