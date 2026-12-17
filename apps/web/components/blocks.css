@@ -481,6 +481,7 @@
   .b-dpanel-eyebrow { font-size: var(--text-eyebrow); color: var(--ink-faint); }
   .b-dpanel-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--space-2); align-items: start; }
   .b-dpanel-title { font-family: var(--font-sans); font-size: var(--text-title-page); font-weight: 600; line-height: var(--lh-title-page); overflow-wrap: anywhere; }
+  .b-dpanel-title[data-long] { font-size: var(--text-title-small); line-height: var(--lh-title-small); }
   .b-dpanel-title:focus, .b-dpanel-title:focus-visible { outline: none; }
   .b-dpanel-x { display: inline-grid; place-items: center; min-width: var(--tap); min-height: var(--tap); border-radius: var(--radius-control); color: var(--ink); }
   .b-dpanel-x:hover { background: var(--surface); }
@@ -716,17 +717,22 @@
   .b-cmap-gaps a { display: inline-flex; gap: var(--space-1); align-items: center; padding: var(--space-0) var(--space-2); border: 1px solid var(--line-control); border-radius: var(--radius-pill); font-size: var(--text-label); color: var(--ink); text-decoration: none; white-space: nowrap; }
   .b-cmap-gaps a[aria-current] { border-color: var(--action); background: var(--action-soft); color: var(--action-soft-ink); }
   .b-cmap-list { list-style: none; margin: 0; padding: 0; }
-  .b-cmap-list a { display: grid; grid-template-columns: 1.5rem 1fr; gap: var(--space-2); align-items: start; padding: var(--space-2); border-radius: var(--radius-small); color: var(--ink); text-decoration: none; font-size: var(--text-secondary); line-height: var(--lh-secondary); }
+  /* rows read as a tree (Nimish, 17 Dec 2026): a unit is a bold title over a muted count; an objective is a plain sentence in its own ruled
+     row. The picked row carries the action colour and a bar on its left; once one is picked the others fade back, and come forward on hover. */
+  .b-cmap-list a { display: grid; grid-template-columns: 1.5rem 1fr; gap: var(--space-2); align-items: start; padding: var(--space-2); border-left: var(--space-0) solid transparent; border-radius: var(--radius-small); color: var(--ink); text-decoration: none; font-size: var(--text-body); line-height: var(--lh-body); font-weight: 600; transition: opacity var(--motion-fast) var(--motion-ease); }
+  .b-cmap-los a { font-weight: 400; font-size: var(--text-secondary); line-height: var(--lh-secondary); border-radius: 0; }
+  .b-cmap-los li + li a { border-top: 1px solid var(--line); }
   .b-cmap-list a:hover { background: var(--surface); }
-  .b-cmap-list a[aria-current] { background: var(--action-soft); font-weight: 600; }
+  .b-cmap-list[data-picked] a:not([aria-current]) { opacity: 0.55; }
+  .b-cmap-list[data-picked] a:not([aria-current]):hover { opacity: 1; }
+  .b-cmap-list a[aria-current] { background: var(--action-soft); border-left-color: var(--action); color: var(--action-soft-ink); }
+  .b-cmap-los a[aria-current] { font-weight: 600; }
+  .b-cmap-of-unit { color: var(--ink-muted); font-size: var(--text-label); }
+  @media (prefers-reduced-motion: reduce) { .b-cmap-list a { transition: none; } }
   .b-cmap-ord { color: var(--ink-faint); text-align: right; font-variant-numeric: tabular-nums; }
   .b-cmap-t { display: flex; flex-direction: column; gap: var(--space-0); min-width: 0; }
-  .b-cmap-sub { display: block; font-size: var(--text-label); line-height: var(--lh-label); font-weight: 400; color: var(--ink-muted); }
-  /* a unit's or objective's steps in words, under its title: done in green text, each missing step a soft tag in its state */
-  .b-cmap-status { display: flex; flex-wrap: wrap; gap: var(--space-1); margin-top: var(--space-1); font-size: var(--text-label); line-height: var(--lh-label); font-weight: 600; }
-  .b-cmap-status [data-done] { color: var(--c); }
-  .b-cmap-status [data-missing] { padding: 0 var(--space-2); border-radius: var(--radius-pill); background: var(--cb); color: var(--c); white-space: nowrap; }
-  .b-cmap-lo { margin: 0 0 var(--space-3); font-size: var(--text-title-small); line-height: var(--lh-title-small); font-weight: 600; }
+  .b-cmap-sub { display: block; font-size: var(--text-label); line-height: var(--lh-label); font-weight: 400; font-style: italic; color: var(--ink-muted); }
+  .b-cmap-lo { margin: 0 0 var(--space-3); padding-left: var(--space-2); border-left: var(--space-0) solid var(--action); font-size: var(--text-body); line-height: var(--lh-body); font-weight: 600; }
   .b-cmap-edit { margin-left: auto; font-size: var(--text-label); }
   .b-cmap-blk { padding: var(--space-2) 0; border-top: 1px solid var(--line); }
   .b-cmap-blk h3 { display: flex; align-items: center; gap: var(--space-2); margin: 0 0 var(--space-1); font-size: var(--text-label); line-height: var(--lh-label); font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; color: var(--ink-muted); }

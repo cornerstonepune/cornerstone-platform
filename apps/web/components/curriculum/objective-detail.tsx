@@ -1,7 +1,12 @@
 import Link from "@/components/link";
 import { ActionLink } from "@/components/ui/action";
 import type { ObjectiveDetail, ObjectiveLine } from "@/lib/curriculum-map";
-import { treeAt } from "@/app/(app)/setup/curriculum/tree-path";
+import { ObjectiveEdit } from "./objective-edit";
+import { requireStaff } from "@/lib/auth";
+import { gateFor } from "@/lib/curriculum-screens";
+import { curriculumTree } from "@/lib/curriculum-cache";
+import { subjectList } from "@/lib/curriculum-tree";
+import { objectiveOf } from "@/lib/teaching";
 
 // One objective end to end, the map's right-hand column (components/curriculum/chain-map.tsx): its Cambridge lines (with the list a
 // line stores after a colon), its lesson, the answers that reached it and its questions kind by kind and level by level.
@@ -12,15 +17,14 @@ const RELATION: Record<string, string> = { meets: "Meets", partly_meets: "Partly
 const KIND: Record<string, string> = { game: "Game", activity: "Activity", story: "Story", real_task: "Real task" };
 
 /** One objective end to end. Each missing step says so and links to where it is fixed. */
-export function ObjectiveDetailColumn({ d, lo, grade, subject }: { d: ObjectiveDetail; lo: ObjectiveLine; grade: string; subject: string }) {
-  const edit = treeAt({ grade, subject, unit: d.heading || undefined, open: `objective:${d.code}` });
+export function ObjectiveDetailColumn({ d, lo, grade, edit }: { d: ObjectiveDetail; lo: ObjectiveLine; grade: string; edit: string }) {
   const all = d.kinds.reduce((t, k) => t + Object.values(k.at).reduce((a, b) => a + b, 0), 0);
   const short = d.levels.filter((lv) => d.kinds.reduce((t, k) => t + (k.at[lv] ?? 0), 0) < d.perLevel);
   return (
     <>
       <div className="b-cmap-colh">
         <b>The child can</b>
-        <Link href={edit} className="b-cmap-edit" data-edit-objective={d.code}>
+        <Link href={edit} className="b-cmap-edit" data-edit-objective={d.code} scroll={false}>
           Edit objective
         </Link>
       </div>
@@ -152,5 +156,29 @@ export function ObjectiveDetailColumn({ d, lo, grade, subject }: { d: ObjectiveD
         )}
       </div>
     </>
+  );
+}
+
+/** Edit objective, in the map's own column (17 Dec 2026: it used to open the old tree's side panel): its words, subject, unit and grades.
+ *  Only a reviewer edits (the engine checks again); anyone else is told so. Done goes back to the objective. */
+export async function ObjectiveEditColumn({ code, done }: { code: string; done: string }) {
+  const me = await requireStaff();
+  const [lo, gate] = await Promise.all([objectiveOf(me, code), gateFor(me.email)]);
+  return (
+    <div data-objective-editing={code}>
+      <div className="b-cmap-colh">
+        <b>Edit objective</b>
+        <Link href={done} className="b-cmap-edit" scroll={false} data-edit-done>
+          Done
+        </Link>
+      </div>
+      {!lo ? (
+        <p className="b-cmap-empty">This objective could not be read.</p>
+      ) : gate?.reviews ? (
+        <ObjectiveEdit lo={lo} subjects={await subjectList()} grades={(await curriculumTree()).map((g) => ({ code: g.code, name: g.name }))} back={done} />
+      ) : (
+        <p className="b-cmap-empty">Only a curriculum reviewer can change an objective.</p>
+      )}
+    </div>
   );
 }

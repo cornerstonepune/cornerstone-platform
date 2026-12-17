@@ -12,7 +12,7 @@ export function ApproveForm({ kind, code, name, back, words = "Approve" }: { kin
       <button type="submit" className="btn" data-approve>
         {words}<span className="sr-only"> what the machine made for {name}</span>
       </button>
-      <span className="text-[length:var(--text-label)] text-[var(--ink-muted)]">Until then its marks reach no skill the machine linked.</span>
+      <span className="text-[length:var(--text-label)] text-[var(--ink-muted)]">Drafted by AI. Read it, then approve: until then children&rsquo;s marks on it are not counted.</span>
     </form>
   );
 }
