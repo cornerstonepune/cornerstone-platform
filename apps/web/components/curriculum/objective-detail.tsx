@@ -1,6 +1,7 @@
 import Link from "@/components/link";
 import { ActionLink } from "@/components/ui/action";
 import type { ObjectiveDetail, ObjectiveLine } from "@/lib/curriculum-map";
+import type { ObjectiveActivity } from "@/lib/teaching";
 import { ObjectiveEdit } from "./objective-edit";
 import { ObjectiveAsk } from "./objective-ask";
 import { requireStaff } from "@/lib/auth";
@@ -18,7 +19,7 @@ const RELATION: Record<string, string> = { meets: "Meets", partly_meets: "Partly
 const KIND: Record<string, string> = { game: "Game", activity: "Activity", story: "Story", real_task: "Real task" };
 
 /** One objective end to end. Each missing step says so and links to where it is fixed. */
-export function ObjectiveDetailColumn({ d, lo, grade, edit }: { d: ObjectiveDetail; lo: ObjectiveLine; grade: string; edit: string }) {
+export function ObjectiveDetailColumn({ d, lo, grade, edit, activities }: { d: ObjectiveDetail; lo: ObjectiveLine; grade: string; edit: string; activities: ObjectiveActivity[] }) {
   const all = d.kinds.reduce((t, k) => t + Object.values(k.at).reduce((a, b) => a + b, 0), 0);
   const short = d.levels.filter((lv) => d.kinds.reduce((t, k) => t + (k.at[lv] ?? 0), 0) < d.perLevel);
   return (
@@ -73,6 +74,29 @@ export function ObjectiveDetailColumn({ d, lo, grade, edit }: { d: ObjectiveDeta
           <p className="b-cmap-gap" data-state="late">
             No lesson yet. <Link href="/setup/curriculum/studio">Lessons are written in the Studio</Link>
           </p>
+        )}
+      </div>
+
+      {/* the activities that build toward it (Nimish, 17 Dec 2026: objective, then its lessons and activities, then edit), each
+          opening its own page; the old tree's Activities tab is no longer the way in */}
+      <div className="b-cmap-blk" data-part="activities">
+        <h3>Activities</h3>
+        {activities.length ? (
+          <ul className="b-cmap-acts">
+            {activities.map((a) => (
+              <li key={a.code}>
+                <Link href={`/setup/activities/${encodeURIComponent(a.code)}?from=${encodeURIComponent(d.code)}`} data-activity-link={a.code}>
+                  {a.name}
+                </Link>
+                <span className="b-cmap-sub">
+                  {a.last ? `last taught ${day(a.last)}` : "not taught yet"}
+                  {a.origin === "machine" ? " · drafted by AI" : ""}
+                </span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="b-cmap-none">No activity builds toward it yet.</p>
         )}
       </div>
 

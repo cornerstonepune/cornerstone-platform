@@ -5,6 +5,7 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 ## 17 Dec 2026: Ask AI to change an objective (ADR 0254, branch plan/objective-ai-helper)
 - Map › Edit objective: "Ask AI to change it" box over the hand form; POST /curriculum/edit/objective/suggest (coordinator only)
   -> claude-sonnet-5-5 proposal, code-checked (objective_suggest.problems), "Use these words" saves via saveObjective.
+- Map objective column now lists its Activities (link to /setup/activities/<code>) between Lesson and Assessed.
 - Prompt objective_suggest v1 seeded INACTIVE. Next: engine-eval workflow (purpose objective_suggest, version 1) must pass 6/6,
   then a PR sets "active": true. Until then the box says the helper is not switched on yet.
 

@@ -5,6 +5,8 @@ import { GradeChip } from "@/components/grade-chip";
 import { grades as schoolGrades } from "@/lib/queries";
 import { gradesWithObjectives, mapSubjects, objectiveDetail, subjectMap, type Chain, type UnitLine } from "@/lib/curriculum-map";
 import { treeAt } from "@/app/(app)/setup/curriculum/tree-path";
+import { requireStaff } from "@/lib/auth";
+import { objectiveOf } from "@/lib/teaching";
 import { ObjectiveDetailColumn, ObjectiveEditColumn } from "./objective-detail";
 
 type Q = Record<string, string | undefined>;
@@ -69,7 +71,7 @@ export async function ChainMap({ q }: { q: Q }) {
   const unit = units.find((u) => u.code === q.u) ?? units[0];
   const objectives = unit ? map.objectiveLines(unit.code) : [];
   const lo = objectives.find((o) => o.code === q.lo) ?? objectives[0];
-  const detail = lo ? await objectiveDetail(lo.code) : null;
+  const [detail, page] = lo ? await Promise.all([objectiveDetail(lo.code), requireStaff().then((me) => objectiveOf(me, lo.code))]) : [null, null];
   const editing = !!lo && q.open === `objective:${lo.code}`;
 
   const at = (p: { s?: string; g?: string; u?: string; lo?: string; gap?: string }) => {
@@ -228,7 +230,7 @@ export async function ChainMap({ q }: { q: Q }) {
               {detail && lo && editing ? (
                 <ObjectiveEditColumn code={lo.code} done={at({ g: grade.grade, u: unit?.code, lo: lo.code, gap })} />
               ) : detail && lo ? (
-                <ObjectiveDetailColumn d={detail} lo={lo} edit={`${at({ g: grade.grade, u: unit?.code, lo: lo.code, gap })}&open=objective:${encodeURIComponent(lo.code)}`} grade={grade.grade} />
+                <ObjectiveDetailColumn d={detail} lo={lo} activities={page?.activities ?? []} edit={`${at({ g: grade.grade, u: unit?.code, lo: lo.code, gap })}&open=objective:${encodeURIComponent(lo.code)}`} grade={grade.grade} />
               ) : (
                 <p className="b-cmap-empty">Pick an objective.</p>
               )}
