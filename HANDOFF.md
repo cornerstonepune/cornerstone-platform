@@ -2,6 +2,10 @@
 **Updated:** 2026-12-17 · **By:** layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
+## 17 Dec 2026: question bank by grade/subject/topic/skill/level; taught per grade (ADR 0253, branch plan/taught-and-bank-topic)
+- /library rebuilt (Nimish): counted dropdowns, skills table until a skill is chosen, newest 200 questions; Kind/Shows/codes/paging gone.
+- untaughtTopics asks a class only of its grade's skills; Curriculum tab "Not taught yet". Open: say_taught by topic marks all grades.
+
 ## 17 Dec 2026: receipts for earlier payments + receipts by email (ADR 0252, branch plan/receipts-earlier)
 - New book fee_receipt_earlier (CS/26-27/E0001…): one per payment made before receipts began (fee-sheet brought-forward lines,
   "as per school records", no date/UTR invented; older transfers with their own date/UTR). `engine fees receipts-earlier [--write]`.

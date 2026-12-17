@@ -163,6 +163,8 @@ export type BankRow = {
   band: string;
   topic_code: string | null;
   topic_name: string | null;
+  /** The subject of its topic (`topic.subject_code`): the bank's first choice after the grade. */
+  subject: string | null;
   /** The grade each level belongs to (`skill_level.grade`, read by `gradeOf`). */
   level_grade: Partial<Record<Difficulty, string>>;
   fmts: string[];
@@ -179,6 +181,7 @@ export async function bankGrid(scope: Scope = EVERY_CLASS): Promise<BankRow[]> {
     )
     select s.code, s.name, s.grade as band, s.topic_code,
            (select t.name from topic t where t.tenant_id = s.tenant_id and t.code = s.topic_code) as topic_name,
+           (select t.subject_code from topic t where t.tenant_id = s.tenant_id and t.code = s.topic_code) as subject,
            coalesce((select jsonb_object_agg(l.difficulty, l.grade) from skill_level l
                      where l.tenant_id = s.tenant_id and l.skill_code = s.code), '{}'::jsonb) as level_grade,
            coalesce((select array_agg(distinct b.fmt order by b.fmt) from b where b.skill_set_code = s.code), '{}') as fmts,
