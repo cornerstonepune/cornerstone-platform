@@ -24,7 +24,7 @@ January daycare months, changing one and joining Chess showed that booking works
    The page learns only yes/no (`pii.child_birthday_known`), never the date.
 2. The parent's daycare page, for a child with no birthday and no booking, shows only "Before you can book, the school needs
    <first>'s date of birth ..." instead of the week.
-3. Fees (`/parent/pay`): when nothing is due now, the charges falling due in the next 45 days, less money already paid ahead,
+3. Fees (`/parent/pay`): when nothing is due now, the charges falling due by the end of next month, less money already paid ahead,
    show under "Coming up" with "Due by <date>", and How to pay and After you pay show for that total. Front end only: built
    from `pii.parent_statement`, which already holds every charge. The pay link (ADR 0227) is unchanged: it is for what is due.
 4. The desk's Bookings tab gains "Booked": by parent / by office, the day the standing version was made, "changed" when it

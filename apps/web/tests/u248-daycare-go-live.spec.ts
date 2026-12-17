@@ -4,7 +4,8 @@
  *   1 a child with no birthday: the parent's daycare page asks for the date of birth instead of a week that cannot be booked
  *   2 the office adds the missing birthday on the family page; the database keeps who added it; a birthday on record shows
  *     "on record" and no button
- *   3 a parent with nothing due yet but a daycare month booked sees it under "Coming up", with how to pay and the claim form
+ *   3 a daycare month not due yet shows under "Coming up", with how to pay and the claim form (on a month's last day, next
+ *     month's is due today and shows as due now instead)
  *   4 the office's desk: the Bookings tab says a booking was made by the parent; the Clubs tab lists a parent's club place;
  *     the club month is due on the last day of the month before, as daycare is
  * Made-up rows only (tests/club-rows.ts: two families, clubs named with the tag, next month's window held open).
@@ -34,6 +35,14 @@ test.beforeAll(async () => {
   await sql`update pii.child set birthday = (${d.nextMonth}::date - interval '5 years')::date where child_id = ${y.riya}`;
   const week = [1, 2, 3, 4, 5].map((weekday) => ({ weekday, starts_at: "13:30", ends_at: "17:30" }));
   await sql`select pii.parent_book_care(${yMother}, ${y.riya}, ${neev}, ${d.nextMonth}::date, ${sql.json(week)})`;
+  // the month after next, booked by the office: due on next month's last day, so never due today whatever the date
+  await sql`
+    insert into fee_plan (tenant_id, year_label, starts_on, ends_on, sibling_percent, pay_in_full_percent, benefit_cap,
+                          late_fee_per_day, referral_amount, switching_months, match_days, rules)
+    select ${d.tenant}, ${`u248 ${d.nextMonth}`}, (${d.nextMonth}::date + interval '1 month')::date, (${d.nextMonth}::date + interval '13 months')::date, 0, 0, 0, 0, 0, 0, 0, 'copied'
+    where not exists (select 1 from fee_plan where tenant_id = ${d.tenant} and (${d.nextMonth}::date + interval '1 month')::date between starts_on and ends_on)
+    on conflict do nothing`;
+  await sql`select care_book(${d.tenant}, ${y.riya}, ${neev}, (${d.nextMonth}::date + interval '1 month')::date, ${sql.json(week)}, 'a browser test', true)`;
   // the first family's mother joins Taekwondo for Riya
   await sql`select pii.parent_club(${d.mother}, ${d.riya}, ${d.taekwondo}, ${d.nextMonth}::date, true)`;
 });
@@ -72,22 +81,30 @@ test("2. the office adds a missing birthday on the family page, once @core", asy
   await expect(sql`select pii.office_add_birthday(${d.tenant}, ${y.arjun}, '2018-01-01'::date, 'a browser test')`).rejects.toThrow(/already has a birthday/);
 });
 
-test("3. nothing due yet: a booked daycare month shows under Coming up, with how to pay @core", async ({ browser }) => {
-  const [line] = await sql<{ due: boolean }[]>`
-    select due_on <= internal.school_day(tenant_id, now()) as due from fee_charge
-    where family_id = ${y.family} and service = 'daycare' and reverses is null order by created_at desc limit 1`;
-  test.skip(line.due, "the daycare line is already due today (last day of the month): the due-now path covers it");
+test("3. a daycare month not due yet shows under Coming up, with how to pay @core", async ({ browser }) => {
+  // what falls due before today is paid in the due-now card; what is left of the month after next is due on next month's last day
+  const [{ due, upcoming }] = await sql<{ due: number; upcoming: number }[]>`
+    select coalesce(sum(amount) filter (where due_on <= internal.school_day(tenant_id, now())), 0)::float8 as due,
+           coalesce(sum(amount) filter (where due_on > internal.school_day(tenant_id, now())), 0)::float8 as upcoming
+    from fee_charge f where family_id = ${y.family} and not exists (select 1 from fee_charge x where x.reverses = f.id) and reverses is null`;
   const context = await parentSignedIn(browser, yMother, y.phone);
   const page = await context.newPage();
   await page.goto("/parent/pay");
   const main = page.getByRole("main");
-  const coming = main.getByRole("list", { name: "Coming up" });
-  await expect(coming).toContainText(`Riya${y.tag}`);
-  await expect(coming).toContainText("₹8,000");
-  await expect(coming).toContainText("Due by");
-  await expect(main.getByText(/Coming up\s*₹8,000/)).toBeVisible();
-  await expect(main.getByRole("heading", { name: "How to pay" })).toBeVisible();
-  await expect(main.getByLabel("Amount you paid")).toHaveValue("8000");
+  if (due > 0) {
+    // the last day of a month: next month's daycare is due today, so it is the due-now card's; Coming up is not shown
+    await expect(main.getByText(/Due now\s*₹8,000/)).toBeVisible();
+    await expect(main.getByRole("list", { name: "Coming up" })).toHaveCount(0);
+  } else {
+    const coming = main.getByRole("list", { name: "Coming up" });
+    await expect(coming.getByRole("listitem")).toHaveCount(2);
+    await expect(coming).toContainText(`Riya${y.tag}`);
+    await expect(coming).toContainText("Due by");
+    expect(upcoming).toBe(16000);
+    await expect(main.getByText(/Coming up\s*₹16,000/)).toBeVisible();
+    await expect(main.getByRole("heading", { name: "How to pay" })).toBeVisible();
+    await expect(main.getByLabel("Amount you paid")).toHaveValue("16000");
+  }
   await context.close();
 });
 

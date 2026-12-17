@@ -20,8 +20,9 @@ import { dayWords } from "@/lib/money-claims";
 import { namesMayShow } from "@/lib/queries-coordinator";
 import type { Column } from "@/lib/ux-rules";
 import { rs } from "../data";
+import { ClubsTab } from "./clubs-tab";
 import { changeBooking, chargeLateFee, decideClaim, saveRates } from "./actions";
-import { bookings, claim, claimsToCheck, clubPlaces, nextMonth, rates, REFUSED, type Booking, type Claim, type ClubPlace, type Rate } from "./data";
+import { bookings, claim, claimsToCheck, clubPlaces, nextMonth, rates, REFUSED, type Booking, type Claim, type Rate } from "./data";
 import { schoolToday } from "@/lib/school-clock";
 
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
@@ -198,31 +199,6 @@ export default async function CarePage({ searchParams }: Props) {
     { key: "from", label: "From", keep: true, value: (r) => r.from, cell: (r) => monthWords(r.from) },
   ];
 
-  const clubColumns: Column<ClubPlace>[] = [
-    {
-      key: "child", width: "14rem", label: "Child", keep: true, value: (r) => r.name,
-      cell: (r) => (
-        <span className="flex items-center gap-[var(--space-2)]">
-          <Avatar name={r.name} />
-          <EntityLink kind="child" id={r.childId}>{r.name}</EntityLink>
-        </span>
-      ),
-    },
-    { key: "club", width: "12rem", label: "Club", keep: true, value: (r) => r.club, cell: (r) => <span>{r.club}<span className={`${MUTED} block`}>{r.campus}</span></span> },
-    { key: "when", width: "14rem", label: "When", keep: true, value: (r) => r.times, cell: (r) => <WeekStrip days={r.days} words={r.times} said="Meets" /> },
-    { key: "fee", width: "6rem", label: "A month", keep: true, num: true, lead: true, value: (r) => r.fee, cell: (r) => rs(r.fee) },
-    {
-      key: "joined", width: "10rem", label: "Joined", keep: true, value: (r) => `${r.by} ${r.on}`,
-      cell: (r) => (
-        <span className="flex flex-wrap items-center gap-[var(--space-1)]">
-          <StatusChip state={r.by === "parent" ? "spot" : "approved"} words={r.by === "parent" ? "by parent" : "by office"} compact />
-          <span className={`${MUTED} block`}>{dayWords(r.on)}</span>
-        </span>
-      ),
-    },
-    { key: "until", width: "8rem", label: "Until", keep: true, value: (r) => r.until ?? "", cell: (r) => (r.until ? `stops after ${monthWords(r.until)}` : "until stopped") },
-  ];
-
   const rows = month_?.rows ?? [];
   const chosen = parseOpen(q.open);
   const openRow = show === "bookings" && chosen?.kind === "child" ? rows.find((r) => r.childId === chosen.id) : undefined;
@@ -368,18 +344,7 @@ export default async function CarePage({ searchParams }: Props) {
       ) : null}
 
       {show === "clubs" && places ? (
-        <section aria-label="Clubs" className="mb-[var(--space-4)]">
-          <nav aria-label="Month" className={`${MUTED} mb-[var(--space-2)] flex items-center gap-[var(--space-3)]`}>
-            <Link href={keep({ show: "clubs", month: shift(month, -1) })}>Previous month</Link>
-            <strong aria-current="page" className="text-[var(--ink)]">{monthWords(month)}</strong>
-            <Link href={keep({ show: "clubs", month: shift(month, 1) })}>Next month</Link>
-          </nav>
-          {places.length ? (
-            <DataTable label="Clubs" columns={clubColumns} rows={places} rowKey={(r) => `${r.childId}:${r.club}`} more={{ page, href: (n: number) => keep({ show: "clubs", month, page: String(n) }) }} />
-          ) : (
-            <EmptyState>No club place for {monthWords(month)}.</EmptyState>
-          )}
-        </section>
+        <ClubsTab places={places} month={month} page={page} href={(extra) => keep({ show: "clubs", ...extra })} />
       ) : null}
 
       {show === "rates" && card ? (

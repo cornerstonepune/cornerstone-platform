@@ -19,13 +19,13 @@ const VALUE = "flex flex-wrap items-center justify-between gap-x-[var(--space-2)
 /** A charge not due yet that a family may pay ahead (ADR 0248 item 3): what is left of it after money already paid ahead. */
 export type Upcoming = { id: string; label: string; child: string | null; on: string; amount: number };
 
-/** The charges falling due in the next 45 days, oldest first, less what the family has already paid ahead (`rows`: the whole
+/** The charges falling due by the end of next month, oldest first, less what the family has already paid ahead (`rows`: the whole
  *  statement, `pii.parent_statement`; money paid ahead is the credit left after every charge that is due). A daycare month
  *  booked on the 17th is due on the 31st: the family can pay it now. */
 export function upcomingLines(rows: readonly { id: string; on: string; entry: "charge" | "payment"; label: string | null; child: string | null; charged: number; paid: number; due: boolean }[], today: string): Upcoming[] {
-  const until = new Date(`${today}T00:00:00Z`);
-  until.setUTCDate(until.getUTCDate() + 45);
-  const horizon = until.toISOString().slice(0, 10);
+  // up to the last day of next month: a month booked in the window, and the next month's line due on its last day
+  const [y, m] = today.split("-").map(Number);
+  const horizon = new Date(Date.UTC(y, m + 1, 0)).toISOString().slice(0, 10);
   let cents = 0; // what is owed now: due charges less every payment (negative: paid ahead)
   for (const r of rows) if (r.due || r.entry === "payment") cents += Math.round((r.charged - r.paid) * 100);
   let ahead = Math.max(0, -cents);
