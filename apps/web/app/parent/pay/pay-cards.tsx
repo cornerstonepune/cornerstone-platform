@@ -77,8 +77,6 @@ export async function PayCards({ pay, account, today, token, terms = [], upcomin
                   <dl className="grid grid-cols-[auto_1fr] gap-x-[var(--space-4)] gap-y-[var(--space-1)] border-t border-[var(--line)] pt-[var(--space-2)]">
                     <dt className="text-[var(--ink-muted)]">Charged</dt>
                     <dd className="num text-right">{rupees(y.owed)}</dd>
-                    <dt className="text-[var(--ink-muted)]">Paid</dt>
-                    <dd className="num text-right">{rupees(y.paid)}</dd>
                   </dl>
                 </ParentCard>
               ))
