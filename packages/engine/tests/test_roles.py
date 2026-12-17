@@ -99,6 +99,7 @@ WEB_CALLS = {
     "ticket_story",
     "ticket_set_type",
     "ticket_set_level",
+    "ticket_close",  # closes a ticket whose chat left the desk, with a reason (live review 17-18 Dec)
     "ticket_dashboard",  # how the school is doing on tickets, kept to the caller's classes (ADR 0233 item 14)
     "ticket_dashboard_totals",
     "fee_correct_charge",  # the office corrects a fee line: reversal + the same line again (ADR 0158 item 8)
