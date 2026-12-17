@@ -177,12 +177,17 @@ export default async function FeesPage({ searchParams }: Props) {
       key: "next", width: "11.75rem", label: "Next due", keep: true, value: (f) => f.nextOn,
       cell: (f) => {
         if (!f.nextOn) return <span className={MUTED}>Nothing due</span>;
-        const left = between(day, f.nextOn);
+        // late money is said as one figure: everything past its date, from the oldest late date (live review 18 Dec: the oldest
+        // instalment alone, "₹2,20,000 · 18 days late", sat beside a larger overdue balance and read as a second, different late figure)
+        const late = Number(f.overdue) > 0 && f.since;
+        const on = late ? f.since! : f.nextOn;
+        const amt = late ? f.overdue : (f.nextAmt ?? "0");
+        const left = between(day, on);
         const [words, tone] = left < 0 ? [`${daysWord(-left)} late`, "text-[var(--state-late)]"] : left === 0 ? ["today", "text-[var(--state-wait)]"] : [`in ${daysWord(left)}`, left <= plan.soon ? "text-[var(--state-wait)]" : "text-[var(--ink-muted)]"];
         return (
-          <span className="block whitespace-nowrap" title={`${f.nextLabel ?? "Instalment"}, due ${dmy(f.nextOn)}`}>
-            <span className="num">{rs(f.nextAmt ?? "0")}</span> · <span className={tone}>{words}</span>
-            <span className={`${MUTED} block`}>{dmy(f.nextOn)}</span>
+          <span className="block whitespace-nowrap" title={late ? `Everything past its date, the oldest due ${dmy(on)}` : `${f.nextLabel ?? "Instalment"}, due ${dmy(on)}`}>
+            <span className="num">{rs(amt)}</span> · <span className={tone}>{words}</span>
+            <span className={`${MUTED} block`}>{late ? `since ${dmy(on)}` : dmy(on)}</span>
           </span>
         );
       },
