@@ -101,3 +101,27 @@ def test_an_answer_is_given_once_and_the_parent_sees_it(school):
 def test_the_website_cannot_read_the_requests_table_itself(school):
     with pytest.raises(psycopg.errors.InsufficientPrivilege):
         desk.as_web(school, "office", "select count(*) from pii.parent_request")
+
+
+def test_next_payment_skips_a_due_date_that_adds_up_to_nothing(school):
+    """ADR 0248 item 8: a line moved off a date leaves the line and its reversal there; the next payment is the date
+    after it, never Rs 0."""
+    c, t, a = school["c"], school["tenant"], school["a"]
+    with c.cursor() as cur:
+        cur.execute("select id from fee_plan where tenant_id = %s and year_label = '2027-28'", (t,))
+        plan = cur.fetchone()["id"]
+        cur.execute(
+            "insert into fee_charge (tenant_id, plan_id, family_id, child_id, kind, instalment_seq, label, amount,"
+            " due_on, recorded_by) values (%s, %s, %s, %s, 'instalment', 3, 'Instalment', 1500, current_date + 10,"
+            " 'f3 desk') returning id",
+            (t, plan, a["family"], a["child"]),
+        )
+        line = cur.fetchone()["id"]
+        cur.execute(
+            "insert into fee_charge (tenant_id, plan_id, family_id, child_id, kind, label, amount, due_on, reverses,"
+            " note, recorded_by) values (%s, %s, %s, %s, 'reversal', 'Reversal: Instalment', -1500,"
+            " current_date + 10, %s, 'moved', 'f3 desk')",
+            (t, plan, a["family"], a["child"], line),
+        )
+    mine = desk.as_web(school, None, "select next_amount from pii.parent_account(%s)", (a["parent"],))
+    assert mine[0]["next_amount"] == 7000

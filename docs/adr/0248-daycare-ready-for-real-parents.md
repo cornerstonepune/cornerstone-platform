@@ -37,6 +37,10 @@ January daycare months, changing one and joining Chess showed that booking works
    in that case"). `club_charge` changes; the club lines already charged for a month still to come are moved by a reversal
    and the same line again (fee_charge is append-only; a parent's statement shows neither the reversed line nor its reversal).
 
+8. "Next payment" on the parent's year card skips a due date whose lines add up to nothing. Found on live after item 7: the
+   moved line and its reversal both sit on 25 Dec, so twelve families read "Next payment ₹0 on 25 December".
+   `pii.parent_account` keeps its columns; proved by packages/engine/tests/test_parent_desk_access.py.
+
 ## Rejected
 - Letting the parent type the birthday: the age band sets the rate (a younger child pays more), so the record stays the
   office's.
