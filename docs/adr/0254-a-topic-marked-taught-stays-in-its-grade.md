@@ -15,7 +15,6 @@ Goal: none — closes ADR 0253's open item; proved by packages/engine/tests/test
 - A skill with no grade, or a class whose grade is unknown, keeps the old reading.
 
 ## Consequences
-- Words already said stay: classes marked before today keep the higher grades' skills until someone says otherwise.
-  Clearing them would rewrite people's recorded words, so it is not done here.
+- Nothing to clean on live: on 17 Dec only two classes had said any skill taught, none above their grade.
 - Read-scan runs: `finished_at` is now the clock time the reading ended, not the start of its transaction (a run read for
   three minutes looked as if it had run from its first upload, three days earlier).
