@@ -16,7 +16,7 @@ export function ObjectiveEdit({ lo, subjects, grades, back }: { lo: ObjectivePag
         <input type="hidden" name="back" value={back} />
         <div className="b-field">
           <label htmlFor="oe-title">Objective</label>
-          <input id="oe-title" name="title" defaultValue={lo.title} required />
+          <textarea id="oe-title" name="title" defaultValue={lo.title} rows={3} required />
         </div>
         <div className="b-field">
           <label htmlFor="oe-subject">Subject</label>
