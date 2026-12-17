@@ -67,6 +67,7 @@ from engine.api.routes import (
     voice,
     week,
 )
+from engine.checks import pulse
 from engine.core.settings import MissingSetting
 from engine.core.weeks import NotAWeek
 
@@ -83,9 +84,12 @@ async def lifespan(app: FastAPI):
     stop_ticker = (
         ticker.start_ticker()
     )  # ADR 0233 item 8: the parent tickets' escalation tick, not in a standby
+    stop_pulse = pulse.start()  # live's pulse once a minute for the health page (checks/pulse.py)
     yield
     if stop_ticker:
         stop_ticker()
+    if stop_pulse:
+        stop_pulse()
 
 
 # the engine's own lines (engine.request and any engine.* logger) go to the server's output beside uvicorn's

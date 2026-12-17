@@ -23,6 +23,7 @@ export type EngineRoutes = {
   "GET /desk/parent-chats": null;
   "GET /fees/care/{month}": null;
   "GET /health": null;
+  "GET /health/pulse": null;
   "GET /paper/{qr}/bank": null;
   "GET /paper/{qr}/others": null;
   "GET /paper/{qr}/review": null;

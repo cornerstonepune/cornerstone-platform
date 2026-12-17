@@ -3,6 +3,12 @@
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
 
+## 17 Dec: Live health page and the engine's one-minute pulse (ADR 0256)
+- engine/checks/pulse.py: a thread in the serving engine samples live every 60 s (website /health time from the engine box,
+  DB count time, connections, longest statement, jobs, engine p50/p95). JSON lines in data/pulse/, 15 days. GET /health/pulse.
+- /setup/health (right `roles`): stat row, hour-by-hour table, pages that could not load (web_error), costliest statements.
+- Needs Nimish's `loop approve` for the new screen. The website URL comes from PULSE_WEB_URL or DESK_SIGN_IN_URL's origin.
+- Unverified until deployed: the first samples on live; that pg_stat_statements reads from extensions on live (it should).
 ## 17 Dec: the live watch had been silent for five weeks
 - Issue 557 "Live needs a look" opened 10 Nov on a line that is always true (the nightly graph rebuild has never run:
   n8n schedules it and is not running on live). Each later problem only edited the issue, and an edit notifies no one,
