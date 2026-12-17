@@ -80,7 +80,8 @@ export default async function MyDay({ searchParams }: { searchParams: Promise<Re
       panel={
         <DetailPanel
           open={opened}
-          summary={{ title: "My day", stats: [{ id: "lessons", n: list.length, line: list.length === 1 ? "lesson" : "lessons" }, { id: "waiting", n: waitingCount, line: "waiting on you" }, { id: "notes", n: notes, line: notes === 1 ? "note to confirm" : "notes to confirm" }, { id: "done", n: board[3].count, line: "finished" }] }}
+          // "waiting on you" left the stats: the Waiting on you tab already carries the count (17 Dec audit: said twice)
+          summary={{ title: "My day", stats: [{ id: "lessons", n: list.length, line: list.length === 1 ? "lesson" : "lessons" }, { id: "notes", n: notes, line: notes === 1 ? "note to confirm" : "notes to confirm" }, { id: "done", n: board[3].count, line: "finished" }] }}
         />
       }
     >

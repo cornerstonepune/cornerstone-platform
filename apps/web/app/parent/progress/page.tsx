@@ -56,7 +56,8 @@ export default async function ParentProgressPage({ searchParams }: Props) {
                 <ParentMarks days={month} />
               </>
             )}
-            {y.percent !== null ? (
+            {/* the year line only when it covers more than this month: with every mark in this month it repeated the month as "100% this year" (17 Dec audit) */}
+            {y.percent !== null && year.length > month.length ? (
               <ShareBar share={y.percent} amber={y.percent < hope} label={`${y.percent}% of days in since ${dayWords(year[0].from_day)}`}>
                 This year, {y.percent}% of days in
               </ShareBar>

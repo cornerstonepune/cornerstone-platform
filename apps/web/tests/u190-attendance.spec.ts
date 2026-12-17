@@ -144,13 +144,13 @@ test("7. a day with no register taken shows the gate file's counts beside the re
   await page.goto(`/attendance?on=${WEEK[2]}`);
   const classes = page.getByRole("region", { name: "Classes" });
   await expect(classes.getByRole("columnheader", { name: "In at the gate" })).toBeVisible();
-  await expect(classes.getByRole("columnheader", { name: "Absent in the file" })).toBeVisible();
+  await expect(classes.getByRole("columnheader", { name: "Absent on the gate report" })).toBeVisible();
   const row = classes.getByRole("row").filter({ hasText: CLASS });
   const cells = row.getByRole("cell");
   await expect(cells.nth(5)).toHaveText("1");
   await expect(cells.nth(6)).toHaveText("1");
-  await expect(page.getByText("in at the gate, from the file")).toBeVisible();
-  await expect(page.getByText(/the gate file shows \d+ in/)).toBeVisible();
+  await expect(page.getByText("came in at the gate (gate report)")).toBeVisible();
+  await expect(page.getByText(/the gate report shows \d+ came in/)).toBeVisible();
   const silent = page.getByRole("region", { name: "Away, and no parent has told us" });
   await expect(silent).not.toContainText(AWAY);
 });

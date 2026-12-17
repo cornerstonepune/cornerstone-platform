@@ -107,7 +107,7 @@ async function officeView(days: ClassDay[], gate: Map<string, { in: number; abse
     { id: "taken", n: days.filter(taken).length, line: `classes taken, of ${days.length}`, tone: days.every(taken) ? ("ok" as const) : ("wait" as const) },
     { id: "here", n: all.filter((k) => k.mark === "here").length, line: "here" },
     { id: "away", n: all.filter((k) => k.mark === "away").length, line: "away" },
-    { id: "gate", n: days.reduce((n, d) => n + (gate.get(d.id)?.in ?? 0), 0), line: "in at the gate, from the file" },
+    { id: "gate", n: days.reduce((n, d) => n + (gate.get(d.id)?.in ?? 0), 0), line: "came in at the gate (gate report)" },
     { id: "not-told", n: silent.length, line: "away, and not told", tone: silent.length ? ("wait" as const) : undefined },
   ];
   const silentCols: Column<Silent>[] = [
@@ -131,7 +131,7 @@ async function officeView(days: ClassDay[], gate: Map<string, { in: number; abse
     { key: "away", label: "Away", keep: true, num: true, width: "5rem", value: (d) => count(d, "away") },
     { key: "late", label: "Late", keep: true, num: true, width: "5rem", value: (d) => count(d, "late") },
     { key: "gate-in", label: "In at the gate", keep: true, num: true, width: "8rem", value: (d) => gate.get(d.id)?.in ?? 0 },
-    { key: "gate-absent", label: "Absent in the file", keep: true, num: true, width: "9rem", value: (d) => gate.get(d.id)?.absent ?? 0 },
+    { key: "gate-absent", label: "Absent on the gate report", keep: true, num: true, width: "9rem", value: (d) => gate.get(d.id)?.absent ?? 0 },
   ];
   const day = open ? days.find((d) => d.id === open) : null;
   const untaken = days.filter((d) => !taken(d));
@@ -140,7 +140,7 @@ async function officeView(days: ClassDay[], gate: Map<string, { in: number; abse
   const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
   const takeaway = [
     silent.length ? `${plural(silent.length, "child is", "children are")} away and no parent has told us.` : "",
-    missing ? `${plural(missing, "class has", "classes have")} not taken the register${gateIn ? `; the gate file shows ${gateIn} in` : ""}.` : "",
+    missing ? `${plural(missing, "class has", "classes have")} not taken the register${gateIn ? `; the gate report shows ${gateIn} came in` : ""}.` : "",
   ].filter(Boolean).join(" ") || "Every class has taken the register.";
   const ordered = [...days].sort((a, b) => Number(taken(a)) - Number(taken(b)) || a.name.localeCompare(b.name));
   return (
