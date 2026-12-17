@@ -2,6 +2,13 @@
 **Updated:** 2026-12-17 · **By:** layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
+## 17 Dec 2026: receipts for earlier payments + receipts by email (ADR 0252, branch plan/receipts-earlier)
+- New book fee_receipt_earlier (CS/26-27/E0001…): one per payment made before receipts began (fee-sheet brought-forward lines,
+  "as per school records", no date/UTR invented; older transfers with their own date/UTR). `engine fees receipts-earlier [--write]`.
+- internal.receipt_applied fixed: a reversed charge and its reversal leave together (corrections pushed payments onto later lines).
+- Office: receipt panel WhatsApp per parent (logged), Email to parents, Email me a test; /fees/receipts/send = bulk email + WhatsApp
+  click-list. Emails: engine PDF, config fees.receipt_email.on gates parents (off), workflow `receipt emails` every 10 min.
+
 ## 17 Dec 2026: layout sweep on LIVE data (branch claude/layout-check-live)
 - Re-measured every live page in Nimish's Chrome (menu folded, as he keeps it). Breaks only real rows show: Assessments table 12 px
   and Documents table 18 px past their card at 1440 (Skills 12 -> 10.5rem, By 10 -> 8.5rem); My day step strip "Attendance" 6 px out

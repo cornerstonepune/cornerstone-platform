@@ -1,25 +1,26 @@
 import { DataTable } from "@/components/data-table";
 import Link from "@/components/link";
-import type { Receipt } from "@/components/receipt";
+import { type Receipt, whenWords } from "@/components/receipt";
 import { StatusChip } from "@/components/status-chip";
 import { sql } from "@/lib/db";
 import { rupees } from "@/lib/money-format";
 import type { Column } from "@/lib/ux-rules";
 import { dateWords } from "@/lib/week";
 
-export type PaymentRow = { no: string; paidOn: string; amount: number; words: string; route: string; reference: string | null; applied: Receipt["applied"]; balanceAfter: number; status: string; why: string | null; on: string | null };
+export type PaymentRow = { no: string; paidOn: string; amount: number; words: string; route: string; reference: string | null; applied: Receipt["applied"]; balanceAfter: number | null; status: string; why: string | null; on: string | null; basis: string | null; knownBy: string | null };
 
 // SO-receipt frame 3 (ADR 0165): the signed-in parent's own family's receipts, only through `pii.parent_receipts(parent[, no])`.
 // A number that is not theirs comes back as no row, the same as one that does not exist: nothing of it is shown.
 export const parentReceipts = (me: string, no?: string) => sql<PaymentRow[]>`
   select receipt_no as no, paid_on::text as "paidOn", amount::float8 as amount, receipt_words as words, route, reference,
-         receipt_applied as applied, receipt_balance_after::float8 as "balanceAfter", status, cancelled_why as why, cancelled_on::text as "on"
+         receipt_applied as applied, receipt_balance_after::float8 as "balanceAfter", status, cancelled_why as why, cancelled_on::text as "on",
+         basis, known_by::text as "knownBy"
   from pii.parent_receipts(${me}${no ? sql`, ${no}` : sql``})`;
 
-const HOW: Record<string, string> = { transfer: "Transfer", cheque: "Cheque", cash: "Cash", brought_forward: "From last year" };
+const HOW: Record<string, string> = { transfer: "Transfer", cheque: "Cheque", cash: "Cash", brought_forward: "School records" };
 
 const COLUMNS: Column<PaymentRow>[] = [
-  { key: "date", label: "Paid on", keep: true, value: (r) => dateWords(r.paidOn) },
+  { key: "date", label: "Paid on", keep: true, value: (r) => (r.basis ? whenWords(r).replace("Received on or before", "By") : dateWords(r.paidOn)) },
   { key: "no", label: "Receipt", keep: true, value: (r) => r.no, cell: (r) => <Link href={`/parent/receipts?r=${encodeURIComponent(r.no)}`}>{r.no}</Link> },
   { key: "how", label: "How", value: (r) => HOW[r.route] ?? r.route },
   { key: "amount", label: "Amount", keep: true, num: true, value: (r) => rupees(r.amount) },
