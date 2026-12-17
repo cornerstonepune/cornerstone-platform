@@ -15,7 +15,7 @@ goal: >
 # weeks are codes, and a child's page says settle and confirm where the queue says check and the paper says sign off.
 says:
   - words: "for every child, there is a customized assessment and the capability to create their own assessments or generate assessments as and when required for a particular class"
-    proved_by: "apps/web/tests/u16-assessments.spec.ts::Assessments opens on four ways to make one, each opening the maker ready for its use"
+    proved_by: "apps/web/tests/u16-assessments.spec.ts::Make an assessment asks the type first, each opening the maker ready for its use (ADR 0249)"
   - words: "I can choose a class, I can choose the topic, and then it generates the default assessments for that"
     proved_by: "apps/web/tests/u16-assessments.spec.ts::a class and a topic make the class's default assessment, every child's paper seen first"
   - words: "Multiple combinations of how assessments can be developed from the question bank should have a very clean UI to be able to do multiple of those things based on use cases."

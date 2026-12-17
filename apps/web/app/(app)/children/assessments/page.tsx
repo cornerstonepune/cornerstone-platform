@@ -1,7 +1,6 @@
 import { NotYours } from "@/components/not-yours";
 import { requireRight } from "@/lib/rights";
 import Link from "@/components/link";
-import { AssessmentTabs } from "@/components/assessment-tabs";
 import { Screen } from "@/components/app-frame";
 import { DataTable } from "@/components/data-table";
 import { DetailPanel, parseOpen, type Opened } from "@/components/detail-panel";
@@ -16,7 +15,8 @@ import { readerReport } from "@/lib/queries-read";
 import { overdueSummary } from "@/lib/queries-across";
 import { grades } from "@/lib/queries";
 import { classWords } from "@/lib/needs-you";
-import { chosenNames, fileLinks } from "@/lib/queries-assessment-extras";
+import { chosenNames, fileLinks, notesToSign } from "@/lib/queries-assessment-extras";
+import { LevelTags } from "@/components/level-tag";
 import { assessmentList, KIND_WORDS, paperFilters, type PaperFilter } from "@/lib/queries-papers";
 import { assessmentHref, openIdOf, paperHref, waitsFor } from "@/lib/assessment-ui";
 import type { Action } from "@/lib/assessment-steps";
@@ -82,7 +82,7 @@ export default async function AssessmentsPage({ searchParams }: Props) {
   // newest first: by the day made, then the week given
   all.sort((a, b) => (b.day ?? "").localeCompare(a.day ?? "") || (b.week ?? "").localeCompare(a.week ?? ""));
   const keys = all.map((a) => ({ key: assessmentKey(a), qrs: a.qrs ?? [] }));
-  const [chosen, files] = await deadline(Promise.all([chosenNames(keys.map((k) => k.key)), fileLinks(keys, me)]));
+  const [chosen, files, notes] = await deadline(Promise.all([chosenNames(keys.map((k) => k.key)), fileLinks(keys, me), notesToSign(keys.map((k) => k.key))]));
   const topicList = await namesP;
   const topicNames = new Map(topicList.map((t) => [t.code, t.name]));
   const topicOrd = new Map(topicList.map((t) => [t.code, t.ord]));
@@ -97,7 +97,7 @@ export default async function AssessmentsPage({ searchParams }: Props) {
   const topicOf = (k: string) => (k === "none" ? "No topic yet" : k.split("+").map((c) => topicNames.get(c) ?? c).join(" · "));
   // grade, stage, topic: what the address chose, else the page's own start (the educator's grade, what needs them)
   const v = pick(every, {
-    grade: q.grade, show: q.status, topic: q.topic, narrowed: Object.values(sql).some(Boolean), every: q.rows === "all",
+    grade: q.grade, show: q.status, topic: q.topic, every: q.rows === "all",
     gradeOf: (r) => r.a.band ?? "", topicOf: topicKey, kindOf: (r) => r.w.action.kind,
     own, gradeOrd: (c) => g.ord(c), topicOrd: (k) => Math.min(...k.split("+").map((c) => topicOrd.get(c) ?? 1e6)),
   });
@@ -116,6 +116,11 @@ export default async function AssessmentsPage({ searchParams }: Props) {
   const KIND: Partial<Record<Action["kind"], ActionKind>> = { approve: "sign", print: "print", upload: "upload", check: "check", signoff: "sign" };
   const nextOf = (r: Row) => {
     const k = r.w.action.kind;
+    // Publish ends with the parent notes (Nimish, 17 Dec 2026: "it should lie there against every assessment"): once the results are in, a
+    // paper whose children's notes wait to be signed says how many, and opens them for this paper alone
+    const toSign = notes.get(r.key) ?? 0;
+    if (k === "results" && toSign > 0)
+      return { href: `${HERE}/parent-notes?${new URLSearchParams({ assessment: r.key, state: "sign" })}`, label: `Sign ${toSign} ${toSign === 1 ? "note" : "notes"}`, kind: "sign" as ActionKind };
     const href =
       k === "approve" || k === "print" ? assessmentHref(r.key)
       : k === "check" ? (r.a.judgeRoll ? paperHref(r.key, r.a.judgeRoll) : `${assessmentHref(r.key)}?go=check`)
@@ -156,49 +161,58 @@ export default async function AssessmentsPage({ searchParams }: Props) {
       return [];
     }
   };
-  // the topic is said in a row only while the rows shown are on more than one
-  const manyTopics = new Set(rows.map(topicKey)).size > 1;
   const SHORT_NAME = 26;
-  const shortOf = (r: Row) => {
-    const own = chosen.get(r.key);
-    if (own) return own;
-    const areas = areasOf(r);
-    const sk = areas.length ? areas.map((x) => x.name) : r.a.skills;
-    const lv = areas.length ? areas.map((x) => x.level) : r.a.levels;
-    // the first skill by name and how many more, then each skill's level: papers on the same skills are told apart by their levels
-    // one line, never cut: the shortest skill's name leads, and a paper whose skills all have long names is said as "3 skills"
-    const lead = [...sk].sort((x, y) => x.length - y.length)[0] ?? "";
-    const what =
-      sk.length === 0 ? r.a.title
-      : sk.length === 1 ? (sk[0].length <= SHORT_NAME ? sk[0] : "1 skill")
-      : lead.length <= SHORT_NAME ? `${lead} + ${sk.length - 1} more`
-      : `${sk.length} skills`;
-    const levels = [...new Set(lv)].join(", "); // each level once: "Hard, Medium", never "Hard, Hard, Medium"
-    return [manyTopics ? topicOf(topicKey(r)) : null, what, levels || null].filter(Boolean).join(" · ");
-  };
   const fullOf = (r: Row) => {
     const areas = areasOf(r);
     return areas.length ? `${r.a.name}: ${areas.map((x) => `${x.name} (${x.level})`).join(", ")}` : r.a.name;
   };
-  const KIND_SHORT: Record<string, string> = { practice: "Practice", assessment: "Class", focus: "Home", custom: "Chosen", earlier: "Earlier" };
+  // the type, as the paper prints it at its top (ADR 0247, 0249): what the educator chose when making it
+  const TYPE_WORDS: Record<string, string> = { practice: "Class practice", assessment: "Class assessment", evaluation: "Evaluation", focus: "Home assessment", custom: "Chosen paper", earlier: "Earlier paper" };
+  // a paper reads as its topic (Nimish, 17 Dec 2026: "what topic is it"): the educator's own name for it, else its topic, else (an earlier paper,
+  // made before topics) its own title, without the school's and the grade's names, which every paper here shares
+  const topicCell = (r: Row) => {
+    const own = chosen.get(r.key);
+    if (own) return own;
+    if (r.a.topics.length) return topicOf(topicKey(r));
+    return r.a.title.split(/\s*[·—]\s*/).filter((x) => !/^(Cornerstone( School)?|Grade [\d–-]+)$/i.test(x.trim())).join(" · ") || r.a.title;
+  };
+  const skillsOf = (r: Row) => {
+    const areas = areasOf(r);
+    const sk = areas.length ? areas.map((x) => x.name) : r.a.skills;
+    const lead = [...sk].sort((x, y) => x.length - y.length)[0] ?? "";
+    return sk.length === 0 ? "" : sk.length === 1 ? sk[0] : lead.length <= SHORT_NAME ? `${lead} + ${sk.length - 1} more` : `${sk.length} skills`;
+  };
+  const levelsOf = (r: Row) => { const areas = areasOf(r); return areas.length ? areas.map((x) => x.level) : r.a.levels; };
+  // how far the paper has come, in one cell (Nimish, 17 Dec 2026): made and approved papers say their copies; from the children on, how many are
+  // back, then how many checked and signed off, each said only once it has begun
+  const progressOf = (r: Row) => {
+    const k = r.w.action.kind;
+    if (k === "approve") return `Made · ${r.a.copies} ${r.a.copies === 1 ? "copy" : "copies"}`;
+    if (k === "print") return `Approved · ${r.a.copies} ${r.a.copies === 1 ? "copy" : "copies"}`;
+    const checked = r.a.by.checked + r.a.by["signed off"];
+    const signed = r.a.by["signed off"];
+    const parts = [`${back(r.a)} of ${r.a.copies} back`];
+    if (back(r.a) > 0) parts.push(signed && signed === back(r.a) ? "signed off" : signed ? `${checked} checked · ${signed} signed off` : `${checked} checked`);
+    return parts.join(" · ");
+  };
 
   const columns: Column<Row>[] = [
-    { key: "name", label: "Paper", keep: true, value: (r) => shortOf(r), cell: (r) => (
-        <Link href={assessmentHref(r.key)} data-assessment-row="" title={fullOf(r)} className="whitespace-nowrap">{shortOf(r)}</Link>
+    { key: "name", label: "Topic", keep: true, value: (r) => topicCell(r), cell: (r) => (
+        <Link href={assessmentHref(r.key)} data-assessment-row="" title={fullOf(r)} className="whitespace-nowrap font-semibold">{topicCell(r)}</Link>
       ),
     },
+    { key: "skills", label: "Skills", width: "12rem", value: (r) => skillsOf(r) || null, cell: (r) => <span className="block truncate text-[var(--ink-muted)]" title={skillsOf(r)}>{skillsOf(r)}</span> },
+    { key: "levels", label: "Levels", width: "10rem", value: (r) => [...new Set(levelsOf(r))].join(", ") || null, cell: (r) => <LevelTags levels={levelsOf(r)} /> },
+    { key: "kind", label: "Type", width: "9rem", value: (r) => TYPE_WORDS[r.a.kind] ?? KIND_WORDS[r.a.kind] ?? r.a.kind, cell: (r) => <span className="whitespace-nowrap">{TYPE_WORDS[r.a.kind] ?? KIND_WORDS[r.a.kind] ?? r.a.kind}</span> },
     ...(oneClass ? [] : [{ key: "class", label: "Class", value: (r: Row) => r.a.section ?? (r.a.band ? g.name(r.a.band) : null), cell: (r: Row) => <span className="whitespace-nowrap">{r.a.section ?? (r.a.band ? g.name(r.a.band) : null)}</span> }]),
     { key: "day", label: "Day", width: "7.5rem", value: (r) => (r.a.day ? dateWords(r.a.day) : weekWords(r.a.week)), cell: (r) => <span className="whitespace-nowrap">{r.a.day ? dateWords(r.a.day) : weekWords(r.a.week)}</span> },
-    { key: "kind", label: "Kind", width: "5.5rem", value: (r) => KIND_SHORT[r.a.kind] ?? KIND_WORDS[r.a.kind] ?? r.a.kind },
-    { key: "back", label: "Back", num: true, keep: true, width: "5.5rem", value: (r) => `${back(r.a)} of ${r.a.copies}`, cell: (r) => <span className="whitespace-nowrap">{back(r.a)} of {r.a.copies}</span> },
-    { key: "checked", label: "Checked", num: true, width: "7.5rem", value: (r) => r.a.by.checked + r.a.by["signed off"], tip: "Every answer on the paper has a mark, from the reader or from you." },
-    { key: "signed", label: "Signed off", num: true, width: "8.5rem", value: (r) => r.a.by["signed off"], tip: "An educator has looked over the marks and put their name to them. Only then do the results count." },
+    { key: "progress", label: "Progress", keep: true, value: (r) => progressOf(r), tip: "Back: the answered papers uploaded. Checked: every answer has a mark. Signed off: an educator has put their name to the marks; only then do the results count.", cell: (r) => <span className="whitespace-nowrap" data-progress="">{progressOf(r)}</span> },
     {
       key: "next",
       label: "Next",
       keep: true,
-      width: "12rem",
-      value: (r) => r.w.action.label,
+      width: "11.5rem",
+      value: (r) => nextOf(r).label,
       cell: (r) => {
         const n = nextOf(r);
         return n.kind ? (
@@ -213,19 +227,16 @@ export default async function AssessmentsPage({ searchParams }: Props) {
   const printable = (r: Row) => (r.w.action.kind === "approve" ? "" : r.a.qrs.join(","));
 
   return (
-    <>
-    <AssessmentTabs />
     <Screen
       stage="Teaching · grades 1 to 4"
       title="Assessments"
-      purpose="Your papers, what needs you first. Each row says the one thing to do next."
+      purpose="Every paper goes Make, Upload, Check, Publish. Each row says its one next step."
       next={{ href: "/children", label: "Children" }}
-      details={reading ? { href: HERE, label: "Back to every paper" } : { href: `${HERE}?view=reading`, label: "Files read lately" }}
+      details={reading ? { href: HERE, label: "Back to every paper" } : undefined}
       action={
         <>
-          <ActionLink kind="upload" href={`${HERE}/upload`}>Upload papers</ActionLink>
           <MakeCard />
-          <ActionLink kind="sign" href={`${HERE}/parent-notes`} data-parent-notes>Parent notes to sign</ActionLink>
+          <ActionLink kind="upload" href={`${HERE}/upload`}>Upload papers</ActionLink>
         </>
       }
       panel={!reading && panelOpen ? <DetailPanel open={panelOpen} summary={{ title: "", stats: [] }} /> : undefined}
@@ -274,10 +285,10 @@ export default async function AssessmentsPage({ searchParams }: Props) {
                 name: "status",
                 label: "Stage",
                 value: show,
-                // a stage with nothing in it is not offered, except the two the page always has
-                options: (Object.keys(SHOW) as Show[])
-                  .filter((k) => k === "needs" || k === "all" || (v.showCounts.get(k) ?? 0) > 0)
-                  .map((k) => ({ value: k, label: SHOW[k], count: v.showCounts.get(k), state: k === "needs" && v.showCounts.get(k) ? ("act" as const) : undefined })),
+                // the four stages in the order a paper goes, every one always offered: a 0 says that stage is clear
+                options: (Object.keys(SHOW) as Show[]).map((k) => ({
+                  value: k, label: SHOW[k], count: v.showCounts.get(k), state: (k === "check" || k === "publish") && v.showCounts.get(k) ? ("act" as const) : undefined,
+                })),
               },
               // the topic tags only while there is a choice: two topics with papers at this stage, or one chosen
               ...(topic || v.topics.filter((t) => (v.topicCounts.get(t) ?? 0) > 0).length > 1
@@ -301,8 +312,8 @@ export default async function AssessmentsPage({ searchParams }: Props) {
             <EmptyState>
               {every.length === 0 && !Object.values(sql).some(Boolean)
                 ? "No assessment here yet. Make one with “Make an assessment” above."
-                : show === "needs"
-                  ? `Nothing needs you in ${g.name(grade) || "this grade"}. Pick another stage above to see the papers with the children or done.`
+                : show !== "all"
+                  ? `No paper of ${g.name(grade) || "this grade"} is at ${SHOW[show]}. Pick another stage above.`
                   : "Nothing matches. Pick another stage or topic above."}
             </EmptyState>
           ) : (
@@ -334,6 +345,5 @@ export default async function AssessmentsPage({ searchParams }: Props) {
         </>
       )}
     </Screen>
-    </>
   );
 }

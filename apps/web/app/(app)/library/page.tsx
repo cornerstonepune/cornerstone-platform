@@ -1,7 +1,7 @@
 import Link from "@/components/link";
 import { Answers, kindWords, Question } from "@/components/question";
 import { questionKinds } from "@/lib/question-types";
-import { AssessmentTabs } from "@/components/assessment-tabs";
+import { CurriculumTabs } from "@/components/curriculum-tabs";
 import { Screen } from "@/components/app-frame";
 import { FilterBar } from "@/components/filter-bar";
 import { Section } from "@/components/section";
@@ -80,10 +80,10 @@ export default async function LibraryPage({ searchParams }: Props) {
 
   return (
     <>
-    <AssessmentTabs />
+    <CurriculumTabs />
     <Screen
-      stage="Assessments · every question"
-      title="Assessments"
+      stage="Curriculum · question bank"
+      title="Question bank"
       purpose={`${n(totals.active)} questions ready to print, of the bank's ${n(totals.bank)}. Open one to see it as it prints.`}
       next={{ href: "/setup/question-bank", label: "Question bank" }}
       details={{ href: "/setup/question-bank", label: "The bank by skill and level" }}

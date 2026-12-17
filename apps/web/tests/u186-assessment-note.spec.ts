@@ -149,10 +149,16 @@ test("4. the class report has no approve-all: each note is signed on its child's
   await expect(page.locator("[data-note] [data-note-draft]")).toBeVisible();
 });
 
-test("5. every note in one list: unsigned first, each opening its child's report to read and sign", async ({ page }) => {
-  await page.goto("/children/assessments");
-  await page.locator("[data-parent-notes]").click();
-  await expect(page).toHaveURL(/\/children\/assessments\/parent-notes$/);
+test("5. each assessment's row signs its own notes; every note in one list: unsigned first, each opening its child's report to read and sign", async ({ page }) => {
+  // the notes are signed from their own assessment's row, its Publish step (ADR 0249: no generic button): "Sign 1 note" opens that one's
+  await page.goto(`/children/assessments?class=${encodeURIComponent(SECTION)}`);
+  const sign = page.locator(`tr[data-assessment="${key}"] [data-assessment-next]`);
+  await expect(sign).toHaveText("Sign 1 note");
+  await expect(sign).toHaveAttribute("data-action", "sign");
+  await sign.click();
+  await expect(page).toHaveURL(/\/children\/assessments\/parent-notes\?assessment=.*state=sign/);
+  await expect(page.locator(`[data-note="${kids[ANU]}|${key}"]`)).toHaveCount(1);
+  await page.goto("/children/assessments/parent-notes");
   const row = page.locator(`[data-note="${kids[ANU]}|${key}"]`);
   await expect(row).toContainText(ANU);
   await expect(row).toContainText(SECTION);

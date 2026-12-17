@@ -79,7 +79,7 @@ export const SECTIONS: readonly Section[] = [
     icon: "assessment",
     group: "teaching",
     pages: [
-      { href: "/children/assessments", label: "Assessments", match: ["/children/assessments", "/make", "/worksheets/CS", "/setup/question-bank", "/library", "/worksheets/taxonomy"] },
+      { href: "/children/assessments", label: "Assessments", match: ["/children/assessments", "/make", "/worksheets/CS", "/worksheets/taxonomy"] },
       // Upload papers (ADR 0184) is a page of Assessments, not a line of its own: the rail's lines are fixed by tests/u171-rail.spec.ts
       { label: "Upload papers", href: "/children/assessments/upload", match: ["/children/assessments/upload"], guide: false },
     ],
@@ -90,7 +90,7 @@ export const SECTIONS: readonly Section[] = [
     icon: "activity",
     group: "teaching",
     pages: [
-      { href: "/setup/curriculum", label: "Curriculum", match: ["/setup/curriculum", "/setup/skills", "/setup/skill-sets", "/setup/activities", "/setup/objectives", "/skill-sets", "/worksheets"] },
+      { href: "/setup/curriculum", label: "Curriculum", match: ["/setup/curriculum", "/setup/skills", "/setup/skill-sets", "/setup/activities", "/setup/objectives", "/skill-sets", "/worksheets", "/library", "/setup/question-bank"] },
     ],
   },
   {

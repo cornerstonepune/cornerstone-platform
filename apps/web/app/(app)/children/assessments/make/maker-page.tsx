@@ -5,7 +5,7 @@ import { Body, Notice, PageHeader, Panel } from "@/components/parts";
 import { requireStaff } from "@/lib/auth";
 import { workScope } from "@/lib/reach";
 import { deadline } from "@/lib/deadline";
-import { forChildren, KINDS, lineTopics, planBatch, readBatch, topicLines, UUID, WAYS } from "@/lib/maker";
+import { forChildren, KINDS, OWN_TITLE_MAX, ownTitle, lineTopics, planBatch, readBatch, topicLines, UUID, WAYS } from "@/lib/maker";
 import { levels } from "@/lib/levels";
 import { countedSkillSets, grades } from "@/lib/queries";
 import { classRoll } from "@/lib/queries-children";
@@ -92,6 +92,7 @@ export default async function Maker({ searchParams }: Props) {
                   <input type="hidden" name="kind" value={kind} />
                   <input type="hidden" name="way" value={way} />
                   {one ? <input type="hidden" name="one" value="1" /> : null}
+                  {ownTitle(get("title")[0]) ? <input type="hidden" name="title" value={ownTitle(get("title")[0])} /> : null}
                 </>
               )}
               {cls ? (
@@ -104,6 +105,11 @@ export default async function Maker({ searchParams }: Props) {
                       <Choice key={v} name="kind" value={v} words={words} line={line} checked={v === kind} />
                     ))}
                   </fieldset>
+                  <label className="field" data-own-title="">
+                    <span className="label">Name on paper</span>
+                    <input className="input" name="title" maxLength={OWN_TITLE_MAX} defaultValue={batch?.title ?? ownTitle(get("title")[0]) ?? ""} placeholder="Leave empty to print the type" />
+                    <span className="text-[length:var(--text-secondary)] text-[var(--ink-muted)]">Printed at the top of every paper in place of the type, such as &ldquo;Unit 3 check-in&rdquo;.</span>
+                  </label>
                   <fieldset className="grid gap-2">
                     <legend className="label mb-2">How</legend>
                     {WAYS.map(([v, words, line]) => (

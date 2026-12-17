@@ -104,3 +104,15 @@ export async function paperScreenOf(by: Where, me: Who): Promise<{ href: string;
   if (!r?.roll) return null;
   return { href: paperHref([r.kind, r.section ?? "", r.week ?? "", r.set ?? ""].join("~"), r.roll), answer: by.result };
 }
+
+/** The parent notes each assessment still waits to have signed, by its key (ADR 0196: each child's newest note; a parent sees a
+ *  note only once an educator has signed it). An assessment with none to sign is not in the map. Names no child. */
+export async function notesToSign(keys: string[]): Promise<Map<string, number>> {
+  if (!keys.length) return new Map();
+  const rows = await sql<{ key: string; n: number }[]>`
+    select assessment_key as key, count(*)::int as n
+    from (select distinct on (child_id, assessment_key) assessment_key, approved_by from parent_note
+          where assessment_key = any(${keys}::text[]) order by child_id, assessment_key, created_at desc) n
+    where approved_by is null group by assessment_key`;
+  return new Map(rows.map((r) => [r.key, r.n]));
+}

@@ -2,7 +2,7 @@
   "menu": "/children/assessments",
   "forWhat": [
     "Move each assessment from made to results, and see what is stuck.",
-    "The board has four lanes: To approve and print, With the children, To read and check, and Results in. Each card is one assessment, with its one next button.",
+    "Every paper goes through four stages: Make, Upload, Check and Publish. One table shows them all, each row with its one next button.",
     "Choose a card and the assessment opens on the right: each child's copy, uploading its papers, the answers to check, and its results.",
     "Every question the engine has made, ready to print. Every one sits on a numbered worksheet.",
     "Any member of staff can reword a question or remove it.",
@@ -13,19 +13,19 @@
   "layout": [
     {
       "area": "Title and main button",
-      "shows": "[[Make an assessment]] opens four choices: [[For a class]], [[For each child]], [[For one child]] and [[A ready-made worksheet]]."
+      "shows": "[[Make an assessment]] asks what the paper is: Class assessment, Home assessment, Evaluation or Class practice, and a name of your own if you want one. It prints at the top of the paper. [[Upload papers]] sits beside it."
     },
     {
       "area": "Filter row",
-      "shows": "Class, Subject and Week, with Topic, Kind and Stage under More filters, and a search box."
+      "shows": "The grade, then the stages All, Make, Upload, Check and Publish, each with how many papers are at it. Class, Subject, Week, Topic and a search box narrow it."
     },
     {
-      "area": "Views",
-      "shows": "[[Board]], [[Table]], [[By topic]] and [[Reading]]. Reading lists the files read lately and what each one lacks."
+      "area": "Files read lately",
+      "shows": "On Upload papers: the files read lately and what each one lacks."
     },
     {
-      "area": "Board",
-      "shows": "Four lanes of cards. A card shows the topic and class, the date and how many papers are back, one status, and the next button."
+      "area": "The table",
+      "shows": "One row per paper: its topic, skills, levels, type, day, how far it has come (papers back, checked, signed off) and the next button. In Publish, a paper whose parent notes wait says how many to sign."
     },
     {
       "area": "Right side",
@@ -85,7 +85,7 @@
       "id": "make",
       "title": "Make an assessment for a class",
       "steps": [
-        "Press the tile [[For a class]].",
+        "Press [[Make an assessment]], pick what the paper is, and press [[Choose the class]].",
         "Choose the class, what it is, how it is made, and the children.",
         "Press [[See the papers]]. Every child's paper shows on screen before anything is made.",
         "Not happy with a child's questions? Press [[Different questions]]. It draws others and makes nothing.",
