@@ -52,7 +52,7 @@ test.afterAll(async () => {
   await sql.end();
 });
 
-test("1. no birthday: the daycare page asks for the date of birth, with no week to book @core", async ({ browser }) => {
+test("1. no birthday: the daycare page asks for the date of birth, with no week to book", async ({ browser }) => {
   const context = await parentSignedIn(browser, yMother, y.phone);
   const page = await context.newPage();
   await page.goto(`/parent/care/${ym(d.nextMonth)}/${y.arjun}`);
@@ -62,7 +62,7 @@ test("1. no birthday: the daycare page asks for the date of birth, with no week 
   await context.close();
 });
 
-test("2. the office adds a missing birthday on the family page, once @core", async ({ page }) => {
+test("2. the office adds a missing birthday on the family page, once", async ({ page }) => {
   await page.goto(`/setup/families/${y.family}`);
   const children = page.getByRole("region", { name: "Children" });
   await expect(children.getByRole("row").filter({ hasText: `Riya${y.tag}` })).toContainText("on record");
@@ -81,7 +81,7 @@ test("2. the office adds a missing birthday on the family page, once @core", asy
   await expect(sql`select pii.office_add_birthday(${d.tenant}, ${y.arjun}, '2018-01-01'::date, 'a browser test')`).rejects.toThrow(/already has a birthday/);
 });
 
-test("3. a daycare month not due yet shows under Coming up, with how to pay @core", async ({ browser }) => {
+test("3. a daycare month not due yet shows under Coming up, with how to pay", async ({ browser }) => {
   // what falls due before today is paid in the due-now card; what is left of the month after next is due on next month's last day
   const [{ due, upcoming }] = await sql<{ due: number; upcoming: number }[]>`
     select coalesce(sum(amount) filter (where due_on <= internal.school_day(tenant_id, now())), 0)::float8 as due,
@@ -108,7 +108,7 @@ test("3. a daycare month not due yet shows under Coming up, with how to pay @cor
   await context.close();
 });
 
-test("4. the office sees who booked, and every club place of the month @core", async ({ page }) => {
+test("4. the office sees who booked, and every club place of the month", async ({ page }) => {
   await page.goto(`/fees/care?show=bookings&month=${ym(d.nextMonth)}`);
   const bookings = page.getByRole("region", { name: "Bookings" });
   const riya = bookings.getByRole("row").filter({ hasText: `Riya${y.tag}` });
