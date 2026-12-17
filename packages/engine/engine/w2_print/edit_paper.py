@@ -217,7 +217,7 @@ def edit_of(conn, p: dict) -> dict | None:
 def _keep_set(conn, p: dict, new_qr: str) -> None:
     """A class copy stays in the class practice or assessment it was made in, which the website names by its copies'
     `key.areas` (`setKeySql`): the new copy keeps the replaced one's. Its printed words are what it now holds."""
-    if p["kind"] in ("practice", "assessment"):
+    if p["kind"] in ("practice", "assessment", "evaluation"):
         conn.execute(
             "update sheet_instance n set key = jsonb_set(n.key, '{areas}', o.key -> 'areas') from sheet_instance o"
             " where o.id = %s and o.key ? 'areas' and n.tenant_id = o.tenant_id and n.qr_code = %s",

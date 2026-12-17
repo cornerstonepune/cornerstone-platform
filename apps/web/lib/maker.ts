@@ -10,6 +10,7 @@ import { type CountedSkillSet, type Difficulty, gradeOf, type Grades, levelsOf, 
 export const KINDS: [string, string, string][] = [
   ["practice", "Class practice", "Sat in class, to practise."],
   ["assessment", "Class assessment", "Sat in class, to see what is secure."],
+  ["evaluation", "Evaluation", "Sat in class, the term\u2019s evaluation."],
   ["focus", "Home assessment", "Sent home. Made again, the newest is the week\u2019s."],
 ];
 

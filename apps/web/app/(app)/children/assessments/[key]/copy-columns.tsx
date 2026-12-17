@@ -14,7 +14,7 @@ import { LevelSelect } from "./level-select";
 export type CopyContext = { key: string; kind: string; away: ReadonlySet<string>; reasons: ReadonlyMap<string, string>; order: readonly string[]; mainId: string | undefined; names?: ReadonlyMap<string, string>; twins: ReadonlySet<string> };
 
 /** The kinds of paper an educator may edit before print, when the copy was drawn for its child (the engine refuses the rest). */
-const EDITED = ["focus", "practice", "assessment"];
+const EDITED = ["focus", "practice", "assessment", "evaluation"];
 /** A copy waiting for approval that may be edited while it waits. */
 export const mayEdit = (kind: string, p: PaperListRow) => EDITED.includes(kind) && p.drawn && !!p.roll_no;
 

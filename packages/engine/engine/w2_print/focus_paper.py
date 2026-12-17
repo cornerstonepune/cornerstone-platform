@@ -61,7 +61,7 @@ HOW = {"focus": "chosen from their own checked papers", "custom": "chosen by the
 # the proposed one is a different home assessment, so both say so; the week label says who chose it.
 TITLE = "Home assessment"
 # A paper the maker makes for the class (goal m3-the-maker) says so instead: it is sat in class, not sent home.
-TITLES = {"practice": "Class practice", "assessment": "Class assessment"}
+TITLES = {"practice": "Class practice", "assessment": "Class assessment", "evaluation": "Evaluation"}
 MOST_ASKED = 40
 PREVIEW = (
     "PREVIEW"  # the QR a paper seen before approval carries: no sheet has it, so a stray copy never reads

@@ -18,7 +18,7 @@ const UUID = /^[0-9a-f-]{36}$/;
 
 const QR = /^CS[0-9A-F]{6}$/;
 const ITEM = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const CLASS_KINDS = ["practice", "assessment"];
+const CLASS_KINDS = ["practice", "assessment", "evaluation"];
 
 const OLD_PAGE = "This page was opened before an update. Reload it and try again.";
 /** The engine's own words for a refusal; a form it cannot read (a page left open across a release) asks for a reload, never "[object Object]". */

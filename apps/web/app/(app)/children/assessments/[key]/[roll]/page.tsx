@@ -88,7 +88,7 @@ export default async function PaperPage({ params, searchParams }: Props) {
   if (!sheet || !(await sees(me, [{ sheet: sheet.id }]))) notFound();
   const [header, answers, g] = await deadline(Promise.all([paperHeader(sheet.id, me.email), paperAnswers(sheet.id), grades()]));
   // a copy before it prints has no answers yet, and its questions are the page: a home assessment's, and a class copy drawn for its child
-  const editing = (kind === "focus" || (sheet.drawn && (kind === "practice" || kind === "assessment"))) && (sheet.stage === "made" || sheet.stage === "printed") && answers.length === 0;
+  const editing = (kind === "focus" || (sheet.drawn && (kind === "practice" || kind === "assessment" || kind === "evaluation"))) && (sheet.stage === "made" || sheet.stage === "printed") && answers.length === 0;
   if (answers.length === 0 && !header && !editing) notFound();
   const scan = await deadline(scanFacts(sheet.id));
   const ids = answers.map((a) => a.id);

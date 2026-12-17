@@ -77,7 +77,7 @@ export const tasksFor = cache(async (me: Session): Promise<Task[]> => {
           select 1 from sheet_instance si
           join sheet_template st on st.id = si.sheet_template_id
           join skill s on s.tenant_id = st.tenant_id and s.code = st.skill_set_code
-          where s.topic_code = t.code and si.kind = 'assessment' and si.print_status <> 'void'
+          where s.topic_code = t.code and si.kind in ('assessment', 'evaluation') and si.print_status <> 'void'
             and coalesce(si.section, (select ch.section from child_now ch where ch.id = si.child_id)) = k.section)
       order by t.ord, k.section`,
     asksWaiting(),

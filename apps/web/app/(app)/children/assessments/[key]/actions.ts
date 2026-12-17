@@ -17,7 +17,7 @@ import { prescriptionSection } from "@/lib/scope";
 // Each acts on one pack or one row, never on several (UI-4 Done when 11).
 
 const UUID = /^[0-9a-f-]{36}$/;
-const KEY = /^(practice|assessment|focus|custom|earlier)~[^~]{0,60}~[^~]{0,20}~.{0,2000}$/;
+const KEY = /^(practice|assessment|evaluation|focus|custom|earlier)~[^~]{0,60}~[^~]{0,20}~.{0,2000}$/;
 const WEEK = /^\d{4}-W\d{2}$/;
 
 const keyOf = (f: FormData) => {

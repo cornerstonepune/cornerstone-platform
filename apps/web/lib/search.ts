@@ -39,7 +39,7 @@ export async function suggest(me: Session, typed: string): Promise<Hit[]> {
              ${weekSql("si", "t")} as week, coalesce(t.skill_set_code, t.id::text) as set
       from sheet_instance si join sheet_template t on t.id = si.sheet_template_id
       left join skill ss on ss.tenant_id = t.tenant_id and ss.code = t.skill_set_code
-      where si.print_status <> 'void' and si.kind in ('practice', 'assessment') and si.section is not null
+      where si.print_status <> 'void' and si.kind in ('practice', 'assessment', 'evaluation') and si.section is not null
         and ${seesSheet(me, sql`si.id`)}
         and position(lower(${q}) in lower(coalesce(ss.name, t.key ->> 'title', t.code))) > 0
       group by 1, 2, 3, 4, 5, 6 order by max(si.created_at) desc limit ${MOST_SUGGESTIONS}`,

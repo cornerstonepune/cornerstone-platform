@@ -329,6 +329,7 @@ export async function childSheets(id: string, me: Who): Promise<ChildSheet[]> {
 /** What each kind of paper is for, in the school's words. A paper read before QR sheets has no kind. */
 export const PURPOSE: Record<string, string> = {
   assessment: "class assessment",
+  evaluation: "evaluation",
   practice: "class practice",
   focus: "their home assessment",
   custom: "their home assessment, chosen by their educator",
