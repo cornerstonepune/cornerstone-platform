@@ -31,7 +31,7 @@ export async function FamilyView({ id, family, next }: { id: string; family: Fam
   const placed = family.children.filter((c) => c.xg).length;
   const toFix = family.children.length - placed;
   const kids = (n: number) => `${n} ${n === 1 ? "child" : "children"}`;
-  const takeaway = `${kids(family.children.length)}. ${toFix ? `${label}'s class is not set for ${toFix === family.children.length ? (toFix === 1 ? "this child" : "any of them") : kids(toFix)}.` : `${label}'s class is set for each.`}`;
+  const takeaway = `${kids(family.children.length)}. ${toFix ? `${label}'s class is not set for ${toFix === family.children.length ? (toFix === 1 ? "this child" : "any of them") : kids(toFix)}.` : `${label}'s class is set for ${family.children.length === 1 ? "this child" : "each"}.`}`;
   const phones = family.parents.filter((p) => p.phone).length;
 
   const childColumns: Column<Child>[] = [
