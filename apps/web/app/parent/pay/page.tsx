@@ -3,7 +3,7 @@ import { Notice } from "@/components/parts";
 import { rupees } from "@/lib/money-format";
 import { parentPage } from "@/lib/parent-session";
 import { parentAccount, parentFeeTerms, parentPay } from "../data";
-import { PayCards } from "./pay-cards";
+import { PayCards, upcomingLines } from "./pay-cards";
 import { StatementTable, parentStatement, statementSoFar } from "../receipts/payments";
 import { schoolToday } from "@/lib/school-clock";
 
@@ -29,7 +29,7 @@ export default async function ParentPayPage() {
         </Notice>
       ) : null}
 
-      <PayCards pay={pay} account={account} today={today} terms={terms} />
+      <PayCards pay={pay} account={account} today={today} terms={terms} upcoming={upcomingLines(everything, today)} />
 
       <section aria-label="Statement" className="mt-[var(--space-5)] grid gap-[var(--space-2)]">
         <h2 className="text-[length:var(--text-title-section)] font-semibold">Statement</h2>

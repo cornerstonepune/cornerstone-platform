@@ -20,15 +20,16 @@ import { dayWords } from "@/lib/money-claims";
 import { namesMayShow } from "@/lib/queries-coordinator";
 import type { Column } from "@/lib/ux-rules";
 import { rs } from "../data";
+import { ClubsTab } from "./clubs-tab";
 import { changeBooking, chargeLateFee, decideClaim, saveRates } from "./actions";
-import { bookings, claim, claimsToCheck, nextMonth, rates, REFUSED, type Booking, type Claim, type Rate } from "./data";
+import { bookings, claim, claimsToCheck, clubPlaces, nextMonth, rates, REFUSED, type Booking, type Claim, type Rate } from "./data";
 import { schoolToday } from "@/lib/school-clock";
 
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
 const HERE = "/fees/care";
 const MUTED = "text-[length:var(--text-label)] text-[var(--ink-muted)]";
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
-const TABS = [["claims", "Payments to check"], ["bookings", "Bookings"], ["rates", "Rates"]] as const;
+const TABS = [["claims", "Payments to check"], ["bookings", "Bookings"], ["clubs", "Clubs"], ["rates", "Rates"]] as const;
 const NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const monthWords = (m: string) => `${NAMES[Number(m.slice(5)) - 1]} ${m.slice(0, 4)}`;
 const shift = (m: string, by: number) => {
@@ -59,6 +60,7 @@ export default async function CarePage({ searchParams }: Props) {
       down = e.message || ENGINE_RESTARTING;
     }
   }
+  const places = show === "clubs" ? await clubPlaces(month, me.email) : null;
   const said = q.said === "late" ? `Late fee ${rs(String(Number(q.charged) || 0))} charged.` : q.said ? SAID[q.said] : undefined;
   const refused = q.refused ? REFUSED[q.refused] : undefined;
   const page = Math.max(1, Number(q.page) || 1);
@@ -108,6 +110,16 @@ export default async function CarePage({ searchParams }: Props) {
             <EntityLink kind="child" id={r.childId}>{r.name}</EntityLink>
             <span className={`${MUTED} block`}>{r.campus}</span>
           </span>
+        </span>
+      ),
+    },
+    {
+      key: "booked", width: "9rem", label: "Booked", keep: true, value: (r) => `${r.by} ${r.on}`,
+      cell: (r) => (
+        <span className="flex flex-wrap items-center gap-[var(--space-1)]">
+          <StatusChip state={r.by === "parent" ? "spot" : "approved"} words={r.by === "parent" ? "by parent" : "by office"} compact />
+          {r.changed ? <StatusChip state="waiting" words="changed" compact /> : null}
+          {r.on ? <span className={`${MUTED} block`}>{dayWords(r.on)}</span> : null}
         </span>
       ),
     },
@@ -192,7 +204,7 @@ export default async function CarePage({ searchParams }: Props) {
   const openRow = show === "bookings" && chosen?.kind === "child" ? rows.find((r) => r.childId === chosen.id) : undefined;
   const bookingAt = (id: string) => keep({ show: "bookings", month, page: page > 1 ? String(page) : undefined, open: `child:${id}` });
   const tab = (k: string, label: string) => (
-    <Link key={k} href={keep({ show: k === "claims" ? undefined : k, month: k === "bookings" ? month : undefined })} className="b-tab" aria-current={k === show ? "page" : undefined}>
+    <Link key={k} href={keep({ show: k === "claims" ? undefined : k, month: k === "bookings" || k === "clubs" ? month : undefined })} className="b-tab" aria-current={k === show ? "page" : undefined}>
       {label}
     </Link>
   );
@@ -329,6 +341,10 @@ export default async function CarePage({ searchParams }: Props) {
             </ul>
           ) : null}
         </section>
+      ) : null}
+
+      {show === "clubs" && places ? (
+        <ClubsTab places={places} month={month} page={page} href={(extra) => keep({ show: "clubs", ...extra })} />
       ) : null}
 
       {show === "rates" && card ? (

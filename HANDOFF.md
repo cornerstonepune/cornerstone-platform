@@ -1,5 +1,5 @@
 # HANDOFF
-**Updated:** 2026-12-17 · **By:** staging thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
+**Updated:** 2026-12-17 · **By:** staging thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
 ## 17 Dec 2026: staging server before live (ADR 0249, branch plan/staging-site)
@@ -7,9 +7,16 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
   <ip>.sslip.io) -> smoke -> only then `migrate live` / `deploy engine` (their workflow_run now names `staging`). Without the
   STAGING_HOST secret it passes through. Made-up school: deploy/staging/seed_demo.py (reseed = Run workflow, "reseed").
 - Rehearsed whole box locally (restore, migrate-nothing path, TLS to DB, sign-in as demo.founder, pages show demo rows).
-- Waiting on Nimish: create the box + secrets STAGING_HOST, STAGING_PASSWORD (docs/runbooks/staging.md). Next: timetable +
-  papers in the demo seed; remove the live demo family once staging is used.
+- Box: Lightsail cornerstone-staging, 65.2.203.88 -> https://65-2-203-88.sslip.io; secrets STAGING_HOST + STAGING_PASSWORD set
+  17 Dec (docs/runbooks/staging.md). Next: timetable + papers in the demo seed; remove the live demo family once staging is used.
 
+## 17 Dec 2026: daycare and clubs ready for real parents (ADR 0248, branch plan/daycare-go-live)
+- Walked live as the demo parent (Copy sign-in link). Fixed: office adds a missing birthday on the family page (11 children had
+  none, so booking failed); parent Fees shows "Coming up" + how to pay when nothing is due yet; desk Bookings says by parent /
+  office + changed, new Clubs tab; Families shows next month's daycare/clubs once booked; clubs due on the month before's last day.
+- Migrations 20270501090000 (pii.office_add_birthday, child.birthday_by) and 20270501100000 (club_charge due date; moves the 20
+  January club lines by reversal + same line). Test: apps/web/tests/u248-daycare-go-live.spec.ts.
+- Demo data on live (demo family only): fake birthdays, 2 January daycare bookings, 1 Chess place. Clean up after the demo.
 ## 17 Dec 2026: Evaluation, a fourth kind of paper (ADR 0247, branch plan/evaluation-kind)
 - Kind `evaluation` ("Evaluation") beside practice / class assessment / home; behaves as a class assessment everywhere
   (maker, approve, read, check, reports, notes). Migration 20270430090000 widens both kind checks. Make an assessment shows it.
