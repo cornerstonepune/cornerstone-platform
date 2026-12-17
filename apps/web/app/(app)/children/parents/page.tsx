@@ -29,8 +29,8 @@ import { classWords } from "@/lib/ticket-words";
 import { byType, withTicket, dueWords, levelState, levelWords, myTickets, ticketStory, TICKET_ID, type Ticket } from "@/lib/tickets";
 import { schoolZone } from "@/lib/school-clock";
 import type { Column } from "@/lib/ux-rules";
-import { answerTicket, closeTicket, putInClass } from "./actions";
-import { formPanel, roleWords, ticketBlock, ticketTypes } from "./ticket-block";
+import { answerTicket, closeLostTicket, closeTicket, putInClass } from "./actions";
+import { formPanel, lostPanel, roleWords, ticketBlock, ticketTypes } from "./ticket-block";
 
 type QRow = DeskRow & { ticket?: Ticket };
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
@@ -144,6 +144,13 @@ async function desk(q: Q): Promise<{ body: ReactNode; panel?: ReactNode }> {
   // a parent's form is a ticket too: a row of its own (no chat, no name: the ticket holds none)
   for (const f of tickets.filter((x) => x.source === "form"))
     rows.push({ id: 0, labels: f.class_label ? [f.class_label] : [], topic: f.type_code, who: "A parent's form", child: null, last: "Form", last_from: "parent", since: Math.floor(new Date(f.opened_at).getTime() / 1000), state: f.state === "open" && !f.replied_at ? "waiting" : "answered", ticket: f });
+  // an open WhatsApp ticket whose chat the desk does not list (closed or moved in Chatwoot) still counts on the Parents badge:
+  // a row of its own, so it can be seen and closed with a reason (live review 17-18 Dec: badge 4, page "No parent is waiting")
+  const listed = new Set(rows.map((r) => r.id));
+  const lost = tickets.filter((x) => x.source === "whatsapp" && x.state === "open" && x.conversation != null && !listed.has(x.conversation) && (me.every || typed.has(x.conversation) || me.classes.some((c) => c.label === x.class_label)));
+  for (const x of lost)
+    rows.push({ id: 0, labels: x.class_label ? [x.class_label] : [], topic: x.type_code, who: "A parent's WhatsApp chat", child: null, last: "The chat is no longer on the WhatsApp desk", last_from: "parent", since: Math.floor(new Date(x.opened_at).getTime() / 1000), state: x.replied_at ? "answered" : "waiting", ticket: x });
+  const lostOpen = ticketAsked && lost.some((x) => x.id === ticketAsked.id) ? ticketAsked : null;
   const [zone, aim, types, roles] = await Promise.all([schoolZone(), aimHours(), ticketTypes(), roleWords()]);
   const now = Date.now();
   const waiting = rows.filter((r) => r.state === "waiting");
@@ -155,7 +162,9 @@ async function desk(q: Q): Promise<{ body: ReactNode; panel?: ReactNode }> {
   let opened: ReactNode;
   let who = "the parent";
   let refused: ReactNode = null;
-  if (formOpen) {
+  if (lostOpen) {
+    opened = <DetailPanel modal open={await lostPanel(lostOpen, names, zone, show === "waiting" ? HERE : `${HERE}?show=${show}`, types, now)} summary={{ title: "Parents' tickets", stats: [] }} />;
+  } else if (formOpen) {
     opened = <DetailPanel modal open={await formPanel(formOpen, names, zone, show === "waiting" ? HERE : `${HERE}?show=${show}`, types, now)} summary={{ title: "Parents' tickets", stats: [] }} />;
   } else if (t) {
     try {
@@ -240,7 +249,7 @@ async function desk(q: Q): Promise<{ body: ReactNode; panel?: ReactNode }> {
   // beside an open ticket the queue is narrow and the chat already holds the last message (the hidden spec finds that text
   // once): that column waits for the queue alone
   const columns = t ? all.filter((c) => c.key !== "last") : all;
-  const selectedKey = (r: QRow) => (r.id ? String(r.id) === t : !!formOpen && r.ticket?.id === formOpen.id);
+  const selectedKey = (r: QRow) => (r.id ? String(r.id) === t : !!(formOpen ?? lostOpen) && r.ticket?.id === (formOpen ?? lostOpen)?.id);
   const body = (
     <>
       {outcome(q, who)}
@@ -250,9 +259,9 @@ async function desk(q: Q): Promise<{ body: ReactNode; panel?: ReactNode }> {
       </p>
       <StatTiles label="Parents' tickets" stats={stats} />
       <Section title={SHOW_WORDS[show]} count={shown.length} why={show === "answered" ? "Newest first. A row opens its chat beside the list." : "Late first, then reply due soonest. A row opens its chat beside the list."} label="Tickets">
-        <FilterBar action={HERE} filters={filter} segments={tags} keep={{ t: formOpen ? formOpen.id : (t ?? undefined) }} />
+        <FilterBar action={HERE} filters={filter} segments={tags} keep={{ t: formOpen ? formOpen.id : lostOpen ? lostOpen.id : (t ?? undefined) }} />
         {shown.length ? (
-          <DataTable label="Parents' tickets" columns={columns} rows={shown} rowKey={(r) => (r.id ? String(r.id) : `form-${r.ticket?.id}`)} tone={(r) => (r.state === "waiting" ? (r.since != null && over(r.since) ? "act" : "wait") : "ok")} limit={shown.length} wide selected={selectedKey} extras={{ attrs: (r): Record<string, string> => (selectedKey(r) ? { "aria-current": "true" } : {}) }} />
+          <DataTable label="Parents' tickets" columns={columns} rows={shown} rowKey={(r) => (r.id ? String(r.id) : `ticket-${r.ticket?.id}`)} tone={(r) => (r.state === "waiting" ? (r.since != null && over(r.since) ? "act" : "wait") : "ok")} limit={shown.length} wide selected={selectedKey} extras={{ attrs: (r): Record<string, string> => (selectedKey(r) ? { "aria-current": "true" } : {}) }} />
         ) : (
           <EmptyState>{show === "waiting" ? "Nobody is waiting." : show === "answered" ? "Nothing is answered yet." : "There are no tickets."}</EmptyState>
         )}
