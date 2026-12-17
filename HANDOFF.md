@@ -35,6 +35,10 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
   Drawer reads now run together: oneAccount in 2 parallel rounds (was ~10 serial), and the page starts oneAccount + the engine
   reminder beside the list's reads (`early` prop). Live 17 Dec before: cold 12-26 s (DB stalls, stability thread), warm 1.2 s.
 
+## 17 Dec 2026: Ask AI said "engine could not be reached" on live
+- lib/engine.ts reached(): an engine 503 WITH a JSON {detail} (MissingSetting handler, app.py) is now the engine's answer, not "restarting".
+- ask-ai.ts shows the EngineDown words instead of one fixed line. Next: read the real reason on live and fix it.
+
 ## 17 Dec 2026: Activity page reads plainly (S36-activity)
 - Status bar: "Drafted by AI: N parts. Read it, then approve."; button "Approve, then next (N left)".
 - Steps: the "Suggested: " prefix the drafter writes on each step is stripped at display; one muted line says the steps are AI-suggested.

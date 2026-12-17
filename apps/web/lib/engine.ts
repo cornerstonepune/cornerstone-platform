@@ -49,7 +49,9 @@ async function reached(call: Promise<Response>): Promise<Response> {
   } catch (e) {
     throw new EngineDown(e instanceof Error && e.name === "TimeoutError" ? ENGINE_SLOW : ENGINE_RESTARTING);
   }
-  if (DOOR_WITHOUT_ENGINE.has(res.status)) throw new EngineDown(ENGINE_RESTARTING);
+  // The engine itself answers 503 with a JSON {detail} when a setting row is missing (app.py, MissingSetting): that is its
+  // answer, not a door with no engine behind it, so the caller reads it. Caddy's own 502-504 carry no JSON.
+  if (DOOR_WITHOUT_ENGINE.has(res.status) && !(res.headers.get("content-type") ?? "").includes("application/json")) throw new EngineDown(ENGINE_RESTARTING);
   return res;
 }
 
