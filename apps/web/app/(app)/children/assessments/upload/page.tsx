@@ -81,7 +81,7 @@ export default async function UploadPapersPage({ searchParams }: Props) {
           Pages to name <b>{need}</b>
         </Link>
         <Link href={at({ show: "went", place: undefined, page: undefined })} aria-current={went ? "true" : undefined} data-seg="went">
-          Pages filed <b>{u.rows.length}</b>
+          Pages filed <b>{u.placedPages + u.unreadPages}</b>
         </Link>
       </div>
       {went ? (
