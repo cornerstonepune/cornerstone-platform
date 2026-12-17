@@ -23,10 +23,14 @@ const STEPS = [
   ["assessed", "Assessed", "A child's answer has reached it"],
 ] as const;
 type Step = (typeof STEPS)[number][0];
+/** What a step is called when it is done, and when it is missing: the same words as the filters above the units (Nimish, 17 Dec: no initials). */
+const DONE: Record<Step, string> = { cambridge: "Cambridge link", lesson: "lesson", questions: "questions", assessed: "assessed" };
+const MISSING: Record<Step, string> = { cambridge: "No Cambridge link", lesson: "No lesson", questions: "Short of questions", assessed: "Not assessed yet" };
+
 const GAPS: Record<string, { label: string; keep: (u: UnitLine) => boolean }> = {
-  questions: { label: "Short of questions", keep: (u) => u.questions < u.objectives },
-  lesson: { label: "No lesson", keep: (u) => u.lesson < u.objectives },
-  cambridge: { label: "No Cambridge link", keep: (u) => u.cambridge < u.objectives },
+  questions: { label: MISSING.questions, keep: (u) => u.questions < u.objectives },
+  lesson: { label: MISSING.lesson, keep: (u) => u.lesson < u.objectives },
+  cambridge: { label: MISSING.cambridge, keep: (u) => u.cambridge < u.objectives },
 };
 
 const share = (n: number, of: number) => (of ? n / of : 0);
@@ -48,10 +52,6 @@ function Count({ n, of, what }: { n: number; of: number; what: string }) {
     </span>
   );
 }
-
-/** What a step is called when it is done, and when it is missing: the same words as the filters above the units (Nimish, 17 Dec: no initials). */
-const DONE: Record<Step, string> = { cambridge: "Cambridge link", lesson: "lesson", questions: "questions", assessed: "assessed" };
-const MISSING: Record<Step, string> = { cambridge: "No Cambridge link", lesson: "No lesson", questions: "Short of questions", assessed: "Not assessed yet" };
 
 /** The chain of a unit or an objective in plain words: one green line for the steps that are done, one tag per step still missing
  *  (amber when most objectives have it, red when few do). */
