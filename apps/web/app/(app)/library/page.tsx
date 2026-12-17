@@ -6,7 +6,7 @@ import { Screen } from "@/components/app-frame";
 import { FilterBar } from "@/components/filter-bar";
 import { Section } from "@/components/section";
 import { levels } from "@/lib/levels";
-import { bankGrid, itemCount, items, type BankRow } from "@/lib/queries-bank";
+import { bankGridKept, itemCount, items, type BankRow } from "@/lib/queries-bank";
 import { deadline } from "@/lib/deadline";
 import { Proposals } from "./proposals";
 import { requireStaff } from "@/lib/auth";
@@ -33,7 +33,7 @@ export default async function LibraryPage({ searchParams }: Props) {
   const find = q.find?.trim().slice(0, 80) || undefined;
   const scope = scopeOf(me);
   const [mine, g, grid, { order }, { words }, labels] = await deadline(
-    Promise.all([gradesOf(ownClasses(me)), grades(), bankGrid(), levels(), questionKinds(), subjectLabels()]),
+    Promise.all([gradesOf(ownClasses(me)), grades(), bankGridKept(), levels(), questionKinds(), subjectLabels()]),
   );
   type D = (typeof order)[number];
 

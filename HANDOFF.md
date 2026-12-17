@@ -11,6 +11,10 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 - Units and objectives no longer show C L Q A initials (Nimish: meaningless). Under each title: green "✓ Cambridge link, lesson…" for
   done steps, one tag per missing step ("No lesson for 2 of 7", "Short of questions", "Not assessed yet"), same words as the filters.
 
+## 17 Dec 2026: question bank grid kept 60 s (assessments four-stages thread)
+- Cold /library was 3.2 s after 20 min idle (bankGrid groups every question). Pages read `bankGridKept` (unstable_cache,
+  CURRICULUM_SECONDS, CURRICULUM_TAG); tests keep calling plain `bankGrid`. Function cold start ~0.9 s is Vercel's, not ours.
+
 ## 17 Dec 2026: taught stays in its grade (ADR 0254, branch plan/taught-in-grade)
 - say_taught (topic, taught=true) covers only the class's grade and lower. read-scan finished_at = clock_timestamp().
 - Taught is a log for what a person picks: bank shows every question, Make's topic shortcut every skill. Engine-chosen papers
