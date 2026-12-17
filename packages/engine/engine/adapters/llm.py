@@ -11,6 +11,7 @@ import base64
 import json
 import re
 import ssl
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -150,9 +151,10 @@ def generate(
     out = None  # what it said, kept on the row whether it is accepted or refused (a paid reply is never lost)
     # the models passed over before one answered, kept on the row: a slow call says where its time went
     skipped: list[dict[str, Any]] = []
+    _passed_over.items = skipped
     try:
         out, model, tokens, tokens_in, tokens_out = _dispatch(
-            models, text, images, row["json_schema"], row.get("effort"), structured, skipped=skipped
+            models, text, images, row["json_schema"], row.get("effort"), structured
         )
         answered = (model, tokens, tokens_in, tokens_out)
         try:
@@ -208,7 +210,11 @@ def _cost_inr(conn, model, tokens_in, tokens_out):
     return round((tokens_in * rate.get("in", 0) + tokens_out * rate.get("out", 0)) / 1_000_000, 4)
 
 
-def _dispatch(models, text, images, schema, effort=None, structured=False, skipped=None):
+# Per thread (the API serves sync routes from a pool): the list generate() gives _dispatch to note each model it passed over.
+_passed_over = threading.local()
+
+
+def _dispatch(models, text, images, schema, effort=None, structured=False):
     """Walk the model list in order, each vendor by its own transport. A model that cannot serve
     — quota gone, no key, no credit, transient errors exhausted — hands on to the next, and the
     final error names every model's reason, so a malformed request still reads as one. Returns
@@ -253,9 +259,9 @@ def _dispatch(models, text, images, schema, effort=None, structured=False, skipp
             errors.append(str(e).split("; ", 1)[-1])  # _call's own summary line is repeated here
         except RuntimeError as e:  # a missing key for this vendor: skip it, say so
             errors.append(f"{model}: {e}")
-        if (
-            skipped is not None
-        ):  # each model passed over, how long it held the call and why (kept on the flow_run row)
+        # each model passed over, how long it held the call and why, into generate's list for this call (this thread)
+        skipped = getattr(_passed_over, "items", None)
+        if skipped is not None:
             skipped.append(
                 {"model": model, "secs": round(time.monotonic() - began, 1), "why": errors[-1][:300]}
             )
