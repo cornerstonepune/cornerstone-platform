@@ -10,6 +10,20 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
   u187 (drawer "subtotal" names), test_settings eval threshold on an old local DB.
 
 
+
+## 17 Dec: the live watch had been silent for five weeks
+- Issue 557 "Live needs a look" opened 10 Nov on a line that is always true (the nightly graph rebuild has never run:
+  n8n schedules it and is not running on live). Each later problem only edited the issue, and an edit notifies no one,
+  so the 15:28 UTC stall reached nobody. watch-live.yml now comments (which notifies) when a new kind of problem appears.
+- GitHub ran the "every 10 minutes" schedule about every 6 hours on 9-17 Dec. Minute-level watching needs an outside
+  monitor or the engine box; see the stability thread.
+- Open, not fixed here: the nightly graph rebuild (`graph_nightly`) has no runner on live.
+
+## 17 Dec 2026: engine deploys reload data only when it changed (branch plan/deploy-reload-on-change)
+- deploy-engine.yml plan step sets settings/papers/marks outputs from `git diff <server's commit> <SHA>`: settings on
+  supabase/seed or engine/core; papers on seed/papers, w3_read, core; marks adds assess. Dispatch or unknown commit loads all.
+  17 Dec: 12 engine deploys, 1 touched seed/core; the 15:35 UTC one ran 16 min inside a DB CPU stall.
+
 ## 17 Dec 2026: console stalls and speed (thread "Make the console stable and track uptime", branch claude/project-thread-e24lxz)
 - 15:28-15:46 UTC stall: Supabase infra-monitoring showed DB CPU 100% (user 65-76%), disk budget 72% (not IO). Vercel request
   logs: one educator pressed "Approve the pack" every ~3 s for 6 min (each POST 9-11 s, button showed nothing).
@@ -22,6 +36,12 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
   server) with nothing moving. PlaceLink now wraps its words in useLinkStatus: pulse + progress pointer while loading (.place-link).
   Drawer reads now run together: oneAccount in 2 parallel rounds (was ~10 serial), and the page starts oneAccount + the engine
   reminder beside the list's reads (`early` prop). Live 17 Dec before: cold 12-26 s (DB stalls, stability thread), warm 1.2 s.
+
+## 17 Dec 2026: Activity page reads plainly (S36-activity)
+- Status bar: "Drafted by AI: N parts. Read it, then approve."; button "Approve, then next (N left)".
+- Steps: the "Suggested: " prefix the drafter writes on each step is stripped at display; one muted line says the steps are AI-suggested.
+- A line under the title names the objective the activity serves (link), with "Activity i of n" when it has siblings.
+- Objective page: "Drafted by AI". Ask AI refusals now 409 (not on) / 424 (model failed): 503 read as "engine could not be reached" on the web (DOOR_WITHOUT_ENGINE). Seed ledger G3 highest fixed to 43 (PR 1637 slip; it broke seed tests).
 
 ## 17 Dec 2026: Ask AI to change an objective (ADR 0254, branch plan/objective-ai-helper)
 - Map › Edit objective: "Ask AI to change it" box over the hand form; POST /curriculum/edit/objective/suggest (coordinator only)
