@@ -126,7 +126,11 @@ async function identity(): Promise<string | undefined> {
 /** The longest one statement of a request may run. A page stops waiting at PAGE_WAIT_MS (lib/deadline.ts), but its query
  *  kept running on the server: on live, 10 Dec 2026, two abandoned /worksheets/taxonomy queries ran 55 and 78 s and slowed
  *  every other page. Past this the server cancels it (57014), so nothing outlives the person who asked by much. */
-const STATEMENT_WAIT = "15s";
+// 17 Dec 2026: 7 s, under the page's 8 s (lib/deadline.ts PAGE_WAIT_MS). At 15 s the page had already answered "could not
+// load" and its function stopped with the statement still running; when the server then cancelled it, nobody was left to
+// roll back, and the session sat "idle in transaction (aborted)" for minutes holding one of the pooler's few connections.
+// Enough of them and every page waited for a connection while the database itself was idle (live 18:15-18:30 UTC).
+const STATEMENT_WAIT = "7s";
 /** The longest a request's transaction may sit open with nothing running. A request cut off between its statements (a
  *  stopped function, a dropped page) left its transaction open: on live, 14 Dec 2026, three stayed "idle in transaction"
  *  for minutes after a stall, each holding one of the pooler's few connections, so pages kept failing. Past this the
@@ -136,8 +140,13 @@ const IDLE_WAIT = "10s";
 // One connection is held for the whole of the request's query, and nothing is stacked on it: BEGIN, the setting, the
 // query, COMMIT, each awaited before the next. Under transaction pooling BEGIN pins one backend until COMMIT, so the
 // setting cannot reach another request's query, and `true` (transaction-local) means it cannot outlive this one.
-async function asking<T>(staff: string | undefined, run: (tx: Sql) => Promise<T>): Promise<T> {
+/** A query slower than this, or a wait for a connection longer than it, is said on the server's log by its first words and
+ *  its times only, never its values (17 Dec 2026: pages failed at 8 s while the database showed nothing running). */
+const SAY_SLOW_MS = 1500;
+async function asking<T>(staff: string | undefined, run: (tx: Sql) => Promise<T>, what = ""): Promise<T> {
+  const t0 = Date.now();
   const tx = await rawSql.reserve();
+  const t1 = Date.now();
   try {
     await tx`begin`;
     try {
@@ -146,8 +155,11 @@ async function asking<T>(staff: string | undefined, run: (tx: Sql) => Promise<T>
         await tx`select set_config('statement_timeout', ${STATEMENT_WAIT}, true), set_config('idle_in_transaction_session_timeout', ${IDLE_WAIT}, true), set_config('app.staff_id', ${staff}, true)`;
       else
         await tx`select set_config('statement_timeout', ${STATEMENT_WAIT}, true), set_config('idle_in_transaction_session_timeout', ${IDLE_WAIT}, true)`;
+      const t2 = Date.now();
       const out = await run(tx as unknown as Sql);
       await tx`commit`;
+      const t3 = Date.now();
+      if (t3 - t0 > SAY_SLOW_MS) console.warn(`slow query: ${t3 - t0} ms (connection ${t1 - t0}, begin ${t2 - t1}, query ${t3 - t2}) ${what}`);
       return out;
     } catch (e) {
       await tx`rollback`.catch(() => {});
@@ -195,7 +207,9 @@ export const sql: Sql = new Proxy(rawSql, {
       } catch (e) {
         return this.reject(e);
       }
+      const w0 = Date.now();
       const staff = await asked;
+      if (Date.now() - w0 > SAY_SLOW_MS) console.warn(`slow sign-in lookup: ${Date.now() - w0} ms before a query could run`);
       if (!staff) {
         this.executed = false;
         return plain.call(this); // nobody asking: the plain pool, as before
@@ -207,7 +221,7 @@ export const sql: Sql = new Proxy(rawSql, {
         else if (this.isRaw) q.raw();
         if (this.forEachFn) q.forEach(this.forEachFn);
         return q as unknown as Promise<unknown>;
-      });
+      }, (args[0] as unknown as string[])[0].replace(/\s+/g, " ").trim().slice(0, 80));
       done.then(this.resolve, this.reject);
     };
     return query;

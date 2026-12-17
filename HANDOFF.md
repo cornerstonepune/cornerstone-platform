@@ -2,6 +2,16 @@
 **Updated:** 2026-12-17 · **By:** layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
+
+## 17 Dec 18:15-18:30 UTC: live pages failed with an idle database (pooler connections leaked)
+- A page gives up at 8 s (DatabaseSlow), but its statement limit was 15 s. The function answered and stopped with the
+  statement still running; when the server cancelled it, nobody rolled back, and the session sat "idle in transaction
+  (aborted)" for minutes holding a pooler connection. A sweep plus a crawl leaked enough to fill the pooler.
+- lib/db.ts: statement limit 7 s (under the page's 8 s); a slow connection wait or query is logged (times + first words).
+- docs/ux/layout-sweep.mjs --live: 2 s between pages, 30 s after a failed page, stops after three in a row.
+- Open (Nimish's OK needed, live DB): a role-level idle_in_transaction_session_timeout (the per-transaction 10 s did
+  not end the aborted sessions); terminating stuck sessions was blocked by auto mode.
+
 ## 17 Dec 2026: receipts at family level + official receipt PDF (ADR 0252 amendment, branch plan/receipts-family)
 - Fees list: Receipt column (newest receipt, +N, WhatsApp + Email); Details › Payments same; ticked families "Email receipts".
 - Removed the Receipts list and Send pages; /fees/receipts?r= opens one receipt, anything else redirects to /fees.
