@@ -12,8 +12,7 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 - Map › Edit objective: "Ask AI to change it" box over the hand form; POST /curriculum/edit/objective/suggest (coordinator only)
   -> claude-sonnet-5-5 proposal, code-checked (objective_suggest.problems), "Use these words" saves via saveObjective.
 - Map objective column now lists its Activities (link to /setup/activities/<code>) between Lesson and Assessed.
-- Prompt objective_suggest v1 seeded INACTIVE. Next: engine-eval workflow (purpose objective_suggest, version 1) must pass 6/6,
-  then a PR sets "active": true. Until then the box says the helper is not switched on yet.
+- objective_suggest v1 scored 6/6 on the server (engine-eval run 50106051600, 17 Dec 16:51 UTC) and is ACTIVE.
 
 ## 17 Dec 2026: Curriculum Map as a clear tree; Edit objective in place (branch claude/project-thread-nxrdpv)
 - Rows carry no step marks or tags at all (Nimish: too much text); the filters say the gaps. Units bold + italic count, objectives ruled
