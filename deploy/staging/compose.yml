@@ -1,0 +1,60 @@
+# The staging server (ADR 0249): the whole platform on one small box, with its own database and made-up data only.
+# deploy/staging/deploy.sh starts it from ~/staging on the server; .github/workflows/staging.yml runs that on every green
+# merge. Nothing here can reach a parent: the engine's .env never holds the WhatsApp, Chatwoot, Gmail or push keys.
+#
+# Caddy is the only thing facing the internet: the website at https://<ip-with-dashes>.sslip.io and the engine (which the
+# browser sends uploads to, as on live) at https://engine.<ip-with-dashes>.sslip.io, each with its own certificate.
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db_password:/run/secrets/db_password:ro
+      - ./db_tls:/tls:ro
+    # small box, tiny data: a modest server, live's own statement timeout, and TLS (the website asks for it)
+    command: ["postgres", "-c", "shared_buffers=128MB", "-c", "max_connections=60", "-c", "statement_timeout=120s",
+              "-c", "ssl=on", "-c", "ssl_cert_file=/tls/server.crt", "-c", "ssl_key_file=/tls/server.key"]
+    restart: unless-stopped
+
+  engine:
+    build:
+      context: ./app/packages/engine
+    env_file: [./engine.env]
+    depends_on: [db]
+    volumes:
+      - ./app/supabase/seed:/app/supabase/seed:ro
+      - ./app/docs/crosswalk:/app/docs/crosswalk:ro
+      - ./app/docs/spine:/app/docs/spine:ro
+      - ./data:/app/data
+      - ./assessments:/root/cornerstone/assessments
+    restart: unless-stopped
+
+  web:
+    image: node:22-slim
+    working_dir: /app/apps/web
+    env_file: [./web.env]
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+    command: ["node", "node_modules/next/dist/bin/next", "start", "-p", "3000"]
+    volumes:
+      - ./app:/app:ro
+    depends_on: [engine]
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2
+    ports: ["80:80", "443:443"]
+    environment:
+      SITE_HOST: ${SITE_HOST}
+    volumes:
+      - ./app/deploy/staging/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    depends_on: [web]
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  caddy_data:

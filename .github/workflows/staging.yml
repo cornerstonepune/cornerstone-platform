@@ -1,0 +1,138 @@
+# The staging server (ADR 0249): every green merge to main goes here first, and live follows only once it is up here.
+# `migrate live` and `deploy engine` start when this run succeeds (their `workflow_run` names it), never on CI alone.
+#
+# The server is one small Lightsail box in Mumbai that holds everything: its own Postgres with a made-up school
+# (deploy/staging/seed_demo.py), the engine and the website, behind Caddy at https://<ip-with-dashes>.sslip.io.
+# It never holds a WhatsApp, Chatwoot, Gmail or push key, so nothing on it can reach a parent.
+#
+# Secrets: STAGING_HOST (the server's IP; while it is unset this run says so and succeeds, so live goes on as before),
+# LIGHTSAIL_SSH_KEY (the Mumbai default key, as live's server), STAGING_PASSWORD (the demo staff's password, used on a
+# reseed), ANTHROPIC_API_KEY and GEMINI_API_KEY (optional: the AI features on staging spend the same account as live).
+#
+# Run it by hand (Actions, staging, Run workflow) with "reseed" to wipe the demo school and build it again.
+name: staging
+on:
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      reseed: { description: "wipe the demo school and build it again", type: boolean, default: false }
+
+# every uv call takes the engine's Python, not the runner image's (packages/engine/tests/test_python_pin.py)
+env:
+  UV_PYTHON: "3.12"
+
+# One deploy at a time; a newer merge waiting replaces an older one waiting (live's runs then carry the newer commit).
+concurrency: { group: staging, cancel-in-progress: false }
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      SHA: "${{ github.event.workflow_run.head_sha || github.sha }}"
+    steps:
+      # A red CI fails this run, so live (which waits for this run's success) never takes a red commit.
+      - name: CI was green on this commit
+        if: github.event_name == 'workflow_run'
+        env: { CONCLUSION: "${{ github.event.workflow_run.conclusion }}" }
+        run: |
+          [ "$CONCLUSION" = success ] && exit 0
+          echo "::error::CI on ${SHA::7} ended '$CONCLUSION': nothing goes to staging or live"; exit 1
+      - name: is there a staging server
+        id: host
+        env: { HOST: "${{ secrets.STAGING_HOST }}" }
+        run: |
+          if [ -z "$HOST" ]; then
+            echo "::notice::no STAGING_HOST secret yet: staging is skipped and live releases go on as before"
+            echo "go=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "go=yes" >> "$GITHUB_OUTPUT"
+            echo "site=${HOST//./-}.sslip.io" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.host.outputs.go == 'yes'
+        with: { ref: "${{ env.SHA }}" }
+      - name: a way in, and the server ready (docker, swap) — once
+        if: steps.host.outputs.go == 'yes'
+        env:
+          KEY: "${{ secrets.LIGHTSAIL_SSH_KEY }}"
+          HOST: "${{ secrets.STAGING_HOST }}"
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/server && chmod 600 ~/.ssh/server
+          ssh-keyscan -T 15 "$HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          S="ssh -i $HOME/.ssh/server -o ConnectTimeout=15 ubuntu@$HOST"
+          $S 'set -e
+            if ! command -v docker >/dev/null; then curl -fsSL https://get.docker.com | sudo sh >/dev/null; fi
+            command -v zstd >/dev/null || sudo apt-get install -y -qq zstd >/dev/null
+            if [ ! -f /swapfile ]; then sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile >/dev/null \
+              && sudo swapon /swapfile && echo "/swapfile none swap sw 0 0" | sudo tee -a /etc/fstab >/dev/null; fi
+            mkdir -p ~/staging/seed'
+          # the model keys go over ssh on stdin, never on a command line (as deploy engine does for live)
+          printf '%s' "${{ secrets.ANTHROPIC_API_KEY }}" | $S 'umask 077; cat > ~/staging/anthropic_key'
+          printf '%s' "${{ secrets.GEMINI_API_KEY }}" | $S 'umask 077; cat > ~/staging/gemini_key'
+      - name: reseed asked for, or the server has no school yet
+        id: seed
+        if: steps.host.outputs.go == 'yes'
+        env: { HOST: "${{ secrets.STAGING_HOST }}", RESEED: "${{ inputs.reseed }}" }
+        run: |
+          S="ssh -i $HOME/.ssh/server -o ConnectTimeout=15 ubuntu@$HOST"
+          has=$($S 'cd ~/staging 2>/dev/null && [ -f migrations.applied ] && echo yes || echo no')
+          if [ "$RESEED" = true ] || [ "$has" = no ]; then echo "go=yes" >> "$GITHUB_OUTPUT"; else echo "go=no" >> "$GITHUB_OUTPUT"; fi
+      - uses: astral-sh/setup-uv@v6
+        if: steps.seed.outputs.go == 'yes'
+      - name: the demo school, built from this commit (every migration, the seed, then made-up people)
+        if: steps.seed.outputs.go == 'yes'
+        env:
+          STAGING_PASSWORD: "${{ secrets.STAGING_PASSWORD }}"
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
+          HOST: "${{ secrets.STAGING_HOST }}"
+        run: |
+          [ -n "$STAGING_PASSWORD" ] || { echo "::error::add the repository secret STAGING_PASSWORD (10+ characters): the demo staff sign in with it"; exit 1; }
+          bin/ci-postgres
+          (cd packages/engine && uv sync --frozen -q)
+          deploy/staging/build-seed.sh "$DATABASE_URL" "$RUNNER_TEMP/seed"
+          scp -i ~/.ssh/server -q "$RUNNER_TEMP/seed/db.dump" "$RUNNER_TEMP/seed/roles.sql" "ubuntu@$HOST:staging/seed/"
+      - uses: actions/setup-node@v4
+        if: steps.host.outputs.go == 'yes'
+        with: { node-version: 22, cache: npm, cache-dependency-path: apps/web/package-lock.json }
+      - name: the website, built for staging
+        if: steps.host.outputs.go == 'yes'
+        working-directory: apps/web
+        env: { NEXT_PUBLIC_SITE_URL: "https://${{ steps.host.outputs.site }}" }
+        run: |
+          npm ci --no-audit --no-fund
+          npx next build
+          npm prune --omit=dev --no-audit --no-fund
+          rm -rf .next/cache
+      - name: the code and the built website onto the server, then deploy
+        if: steps.host.outputs.go == 'yes'
+        env:
+          HOST: "${{ secrets.STAGING_HOST }}"
+          SITE: "${{ steps.host.outputs.site }}"
+          RESEED: "${{ steps.seed.outputs.go == 'yes' && 'reseed' || '' }}"
+        run: |
+          S="ssh -i $HOME/.ssh/server -o ConnectTimeout=15 ubuntu@$HOST"
+          echo "${SHA}" > .commit
+          $S 'rm -rf ~/staging/app.new && mkdir -p ~/staging/app.new'
+          git archive --format=tar HEAD | $S 'tar -x -C ~/staging/app.new'
+          tar -c .commit apps/web/.next apps/web/node_modules | zstd -q -T0 | $S 'zstd -dq | tar -x -C ~/staging/app.new'
+          $S "sudo SITE_HOST=$SITE bash ~/staging/app.new/deploy/staging/deploy.sh $RESEED"
+      - name: staging answers (the smoke check live waits on)
+        if: steps.host.outputs.go == 'yes'
+        env: { SITE: "${{ steps.host.outputs.site }}" }
+        run: |
+          check() { # url, wanted code
+            for _ in $(seq 40); do
+              got=$(curl -s -o /dev/null -w '%{http_code}' "$1") && [ "$got" = "$2" ] && { echo "ok  $1 → $got"; return 0; }
+              sleep 5
+            done
+            echo "::error::$1 answered ${got:-nothing}, not $2"; return 1
+          }
+          check "https://$SITE/health" 200
+          check "https://$SITE/login" 200
+          check "https://engine.$SITE/health" 200
+          echo "### Staging runs ${SHA::7}: https://$SITE" >> "$GITHUB_STEP_SUMMARY"

@@ -19,8 +19,10 @@ on:
   # CI was still failing on it (code review, 2026-09-30; goals/p0-live-changes-wait-for-ci.yaml). GitHub runs this
   # file as main has it, once CI on main completes; `db push` applies only what live lacks, so a merge without a
   # migration changes nothing.
+  # ADR 0249: and after the staging server took the same commit and answered (staging.yml waits for CI and fails on a
+  # red one, so its success means both).
   workflow_run:
-    workflows: [ci]
+    workflows: [staging]
     types: [completed]
     branches: [main]
   workflow_dispatch:

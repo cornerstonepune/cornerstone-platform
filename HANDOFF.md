@@ -1,6 +1,14 @@
 # HANDOFF
-**Updated:** 2026-12-17 · **By:** screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
+**Updated:** 2026-12-17 · **By:** staging thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
+
+## 17 Dec 2026: staging server before live (ADR 0249, branch plan/staging-site)
+- New `staging` workflow: CI green on main -> deploy to one Lightsail box (own Postgres 17 + engine + `next start`, Caddy,
+  <ip>.sslip.io) -> smoke -> only then `migrate live` / `deploy engine` (their workflow_run now names `staging`). Without the
+  STAGING_HOST secret it passes through. Made-up school: deploy/staging/seed_demo.py (reseed = Run workflow, "reseed").
+- Rehearsed whole box locally (restore, migrate-nothing path, TLS to DB, sign-in as demo.founder, pages show demo rows).
+- Waiting on Nimish: create the box + secrets STAGING_HOST, STAGING_PASSWORD (docs/runbooks/staging.md). Next: timetable +
+  papers in the demo seed; remove the live demo family once staging is used.
 
 ## 17 Dec 2026: Evaluation, a fourth kind of paper (ADR 0247, branch plan/evaluation-kind)
 - Kind `evaluation` ("Evaluation") beside practice / class assessment / home; behaves as a class assessment everywhere
