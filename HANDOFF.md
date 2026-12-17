@@ -9,6 +9,8 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 - Rehearsed whole box locally (restore, migrate-nothing path, TLS to DB, sign-in as demo.founder, pages show demo rows).
 - Box: Lightsail cornerstone-staging, 65.2.203.88 -> https://65-2-203-88.sslip.io; secrets STAGING_HOST + STAGING_PASSWORD set
   17 Dec (docs/runbooks/staging.md). Next: timetable + papers in the demo seed; remove the live demo family once staging is used.
+- First runs on main failed at the dump: pg_dumpall 16 came first on PATH (ci-postgres adds 17 only for later steps);
+  build-seed.sh now puts /usr/lib/postgresql/17/bin first. Live migrate/deploy-engine are skipped while staging is red.
 
 ## 17 Dec 2026: Assessments in four stages (ADR 0249, branch claude/project-thread-k6bzmw)
 - One page, no tabs: Make an assessment (asks the type: class / home / evaluation / practice) + Upload papers. Stage tags All, Make,

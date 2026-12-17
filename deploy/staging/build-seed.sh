@@ -7,6 +7,8 @@ set -euo pipefail
 url="$1" dir="$2"
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
 mkdir -p "$dir"
+# the dump tools must match the server (17); a runner's PATH can hold an older pg_dumpall first
+[ -x /usr/lib/postgresql/17/bin/pg_dump ] && PATH="/usr/lib/postgresql/17/bin:$PATH"
 "$REPO/bin/testdb" fresh "$url"
 (cd "$REPO/packages/engine" && DATABASE_URL="$url" uv run python "$REPO/deploy/staging/seed_demo.py")
 # every role but the superuser that restores them (a role the server already has is left as it is), as testdb's cache does
