@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { askObjective, type Asked } from "@/app/(app)/setup/curriculum/ask-ai";
 import { saveObjective } from "@/app/(app)/setup/curriculum/actions";
 
@@ -18,6 +18,7 @@ export function numbersChanged(before: string, after: string): string[] {
 
 export function ObjectiveAsk({ lo, back }: { lo: Lo; back: string }) {
   const [got, ask, asking] = useActionState<Asked, FormData>(askObjective, null);
+  const [words, setWords] = useState(""); // kept after an answer, so "Ask again" can change the ask instead of retyping it
   return (
     <section className="b-cmap-ask" aria-label="Ask AI to change it" data-objective-ask>
       <h3>Ask AI to change it</h3>
@@ -25,7 +26,7 @@ export function ObjectiveAsk({ lo, back }: { lo: Lo; back: string }) {
         <input type="hidden" name="code" value={lo.code} />
         <div className="b-field">
           <label htmlFor="oa-ask">What should change?</label>
-          <textarea id="oa-ask" name="ask" rows={2} maxLength={500} required placeholder="For example: make it simpler, and say they use counters" />
+          <textarea id="oa-ask" name="ask" rows={2} maxLength={500} required value={words} onChange={(e) => setWords(e.target.value)} placeholder="For example: make it simpler, and say they use counters" />
         </div>
         <div>
           <button type="submit" className="b-btn" data-press disabled={asking}>
@@ -33,12 +34,17 @@ export function ObjectiveAsk({ lo, back }: { lo: Lo; back: string }) {
           </button>
         </div>
       </form>
-      {got && "error" in got ? (
+      {asking ? (
+        <p className="b-cmap-why-ai" role="status">
+          The AI is reading the objective. This can take up to a minute.
+        </p>
+      ) : null}
+      {!asking && got && "error" in got ? (
         <p className="b-cmap-gap" data-state="wait" role="status">
           {got.error}
         </p>
       ) : null}
-      {got && "title" in got ? (
+      {!asking && got && "title" in got ? (
         <div className="b-cmap-proposal" data-proposal role="status">
           <p className="b-cmap-was">
             <span>Now</span> {got.before || lo.title}
