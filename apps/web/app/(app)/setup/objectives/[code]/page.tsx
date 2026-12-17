@@ -58,7 +58,7 @@ export default async function ObjectiveScreen({ params, searchParams }: { params
           {waiting ? (
             <p className="flex items-center gap-[var(--space-1)]" data-machine-line>
               <MachineMark />
-              <span>Drafted by the machine</span>
+              <span>Drafted by AI</span>
             </p>
           ) : null}
           {reviews && waiting ? <Approve kind="objective" code={o.code} name={o.title} back={here} words="Approve" /> : null}

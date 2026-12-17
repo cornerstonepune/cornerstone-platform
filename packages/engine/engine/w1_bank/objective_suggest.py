@@ -77,8 +77,8 @@ def suggest(conn: db.Conn, t: db.Id, staff: db.Id, code: str, ask: str) -> dict[
         got = ask_model(conn, vars_)
     except llm.LLMError as e:
         if str(e).startswith("no "):  # no active prompt row yet: v1 waits for its eval (ADR 0254)
-            raise edit.Refused("The AI helper is not switched on yet.", 503) from e
-        raise edit.Refused(f"The AI could not answer just now: {e}", 503) from e
+            raise edit.Refused("The AI helper is not switched on yet.", 409) from e
+        raise edit.Refused(f"The AI could not answer just now: {e}", 424) from e
     if got["problems"]:
         raise edit.Refused(
             "The AI's words could not be used ("

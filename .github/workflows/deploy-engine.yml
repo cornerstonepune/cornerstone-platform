@@ -84,6 +84,17 @@ jobs:
           fi
           echo "deploying ${SHA::7}"
           echo "go=yes" >> "$GITHUB_OUTPUT"
+          # What the database is given again: only what this commit changes (17 Dec 2026: 12 deploys a school day each upserted
+          # every prompt, setting, sample and framework and re-entered all 17 papers into live, minutes of writes each, while
+          # one merge in 12 changed a seed or the loaders; the 15:35 UTC deploy ran 16 min inside a stall). A run by hand, or a
+          # server whose commit is unknown, loads everything, as before.
+          load() { echo "$1=yes" >> "$GITHUB_OUTPUT"; echo "it loads $1 again"; }
+          if [ "$EVENT" != workflow_run ] || [ -z "${was:-}" ] || ! git cat-file -e "$was^{commit}" 2>/dev/null; then
+            load settings; load papers; load marks; exit 0
+          fi
+          git diff --quiet "$was" "$SHA" -- supabase/seed packages/engine/engine/core || load settings
+          git diff --quiet "$was" "$SHA" -- supabase/seed/papers packages/engine/engine/w3_read packages/engine/engine/core || load papers
+          git diff --quiet "$was" "$SHA" -- supabase/seed packages/engine/engine/w3_read packages/engine/engine/assess packages/engine/engine/core || load marks
       - name: live has every migration this commit carries, before the engine runs code that reads them
         if: steps.plan.outputs.go == 'yes'
         env: { LIVE: "${{ secrets.LIVE_DATABASE_URL }}" }
@@ -343,7 +354,7 @@ jobs:
           echo "::error::the engine did not come up"
           exit 1
       - name: the settings the code reads — prompts, thresholds, config — from the seed it was merged with
-        if: steps.plan.outputs.go == 'yes'
+        if: steps.plan.outputs.go == 'yes' && steps.plan.outputs.settings == 'yes'
         env: { HOST: "${{ secrets.LIGHTSAIL_HOST }}" }
         run: |
           S="ssh -i $HOME/.ssh/server -o ConnectTimeout=15 ubuntu@$HOST"
@@ -357,7 +368,7 @@ jobs:
           S="ssh -i $HOME/.ssh/server -o ConnectTimeout=15 ubuntu@$HOST"
           $S 'sudo docker exec deploy-engine-1 engine read tell-pages'
       - name: the papers the engine marks against — each as its file now says
-        if: steps.plan.outputs.go == 'yes'
+        if: steps.plan.outputs.go == 'yes' && steps.plan.outputs.papers == 'yes'
         env: { HOST: "${{ secrets.LIGHTSAIL_HOST }}" }
         # A paper's key or equation corrected in its file is live with the code that marks by it, as a setting is: on
         # 2026-09-29 question 5's "638 = 600 + [ ] + [ ]" marked 19 and 19 wrong until its file named the equation, and
@@ -367,7 +378,7 @@ jobs:
           S="ssh -i $HOME/.ssh/server -o ConnectTimeout=15 ubuntu@$HOST"
           $S 'sudo docker exec deploy-engine-1 sh -c "for p in /app/supabase/seed/papers/*.json; do engine legacy paper \$p >/dev/null || exit 1; done"'
       - name: every answer a person read, marked by the rule as it now stands
-        if: steps.plan.outputs.go == 'yes'
+        if: steps.plan.outputs.go == 'yes' && steps.plan.outputs.marks == 'yes'
         env: { HOST: "${{ secrets.LIGHTSAIL_HOST }}" }
         # A marking rule put right reaches answers already marked, signed off or not, with the deploy that carries it:
         # on 2026-09-30 "false" typed for "odd + odd = odd" stayed wrong against "Not true" on every signed-off paper.
