@@ -97,6 +97,8 @@ import {
   Printer,
   Plus,
   Info,
+  Mail,
+  MessageCircle,
 } from "lucide-react";
 
 // Every icon the site's K2 screens and its status chip draw, behind this one lookup (task M1-04). One open-source set,
@@ -225,6 +227,9 @@ export const ICONS = {
   "act-make": Plus,
   // a tip: a school word explained in place (ADR 0213, P10)
   tip: Info,
+  // the two ways a receipt or a message reaches a parent, each beside its word (Nimish 17 Dec): a chat bubble, an envelope
+  whatsapp: MessageCircle,
+  email: Mail,
 } satisfies Record<string, LucideIcon>;
 export type IconName = keyof typeof ICONS;
 

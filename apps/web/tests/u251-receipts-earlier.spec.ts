@@ -2,8 +2,8 @@
  * U251 — receipts for payments made before receipts began, and sending them (ADR 0252). Never layout:
  *   1 a fee-sheet payment's receipt (an E number) says "As per school records" and "Received on or before", lists its line
  *     with the year, and offers WhatsApp, Email to parents and Email me a test
- *   2 the Send page lists it as not sent; its WhatsApp button notes the chat was opened and goes to WhatsApp with the receipt's
- *     number and "as per school records" in the words; the page then says "WhatsApp opened"
+ *   2 the family's row on Fees shows the receipt (no list page of receipts, Nimish 17 Dec); its WhatsApp notes the chat was
+ *     opened and goes to WhatsApp with the receipt's number in the words; the row then says "WhatsApp opened"
  * The made-up family is tests/fee-rows.ts. The earlier receipt is written for this family's one payment only (the database door
  * would number every other spec's older payments too). Money is never deleted.
  */
@@ -16,13 +16,15 @@ const sql = postgres(process.env.DATABASE_URL!, { max: 1 });
 const TAG = `U251${Math.random().toString(36).slice(2, 5).toUpperCase()}`;
 let f: FamilyRows;
 let no = "";
+let year = "";
 
 test.beforeAll(async () => {
   f = await aFamily(sql, TAG);
-  const [{ tenant, plan }] = await sql<{ tenant: string; plan: string }[]>`
-    select f.tenant_id as tenant, p.id as plan from family f join fee_plan p on p.tenant_id = f.tenant_id
+  const [{ tenant, plan, label }] = await sql<{ tenant: string; plan: string; label: string }[]>`
+    select f.tenant_id as tenant, p.id as plan, p.year_label as label from family f join fee_plan p on p.tenant_id = f.tenant_id
     where f.id = ${f.family} order by p.starts_on limit 1`;
   const [{ seq }] = await sql<{ seq: number }[]>`select coalesce(max(receipt_seq), 0) + 1 as seq from fee_receipt_earlier where receipt_fy = '26-27'`;
+  year = label;
   no = `CS/26-27/E${String(seq).padStart(4, "0")}`;
   await sql.begin(async (tx) => {
     await tx`
@@ -57,11 +59,11 @@ test("1. a fee-sheet receipt says it is as per school records, with its line and
   expect(decodeURIComponent((await wa.getAttribute("href")) ?? "")).toContain("as per school records");
 });
 
-test("2. the Send page lists it; its WhatsApp button notes the chat was opened and goes to WhatsApp", async ({ page }) => {
-  await page.goto("/fees/receipts/send");
+test("2. the family's row on Fees holds its receipt; its WhatsApp notes the chat was opened and goes to WhatsApp", async ({ page }) => {
+  await page.goto(`/fees?year=${year}&q=${TAG}&rows=all`);
   const row = page.getByRole("row").filter({ hasText: no });
-  await expect(row).toContainText("Not yet");
-  const href = (await row.getByRole("link", { name: /^WhatsApp / }).first().getAttribute("href")) ?? "";
+  await expect(row.getByRole("link", { name: no })).toHaveAttribute("href", `/fees/receipts?r=${encodeURIComponent(no)}`);
+  const href = (await row.locator(`[data-receipt-send="${no}"] a`).first().getAttribute("href")) ?? "";
   expect(href.startsWith(`/fees/receipts/whatsapp?r=${encodeURIComponent(no)}&parent=`)).toBe(true);
   const res = await page.request.get(href, { maxRedirects: 0 });
   expect(res.status()).toBe(307);

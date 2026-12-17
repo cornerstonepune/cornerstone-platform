@@ -82,12 +82,12 @@ function sentWords(payment: unknown) {
 }
 
 /** Who a family's receipt can be sent to (parents with a real mobile, first name and phone) and the school's name for the words. */
-export async function sendTo(family: string): Promise<{ parents: { id: string; first: string; phone: string }[]; school: string }> {
-  const rows = await sql<{ id: string; first: string; phone: string | null }[]>`
-    select p.id::text, pp.first_name as first, pp.phone from parent p join pii.parent pp on pp.parent_id = p.id
+export async function sendTo(family: string): Promise<{ parents: { id: string; first: string; phone: string }[]; school: string; emailable: boolean }> {
+  const rows = await sql<{ id: string; first: string; phone: string | null; email: boolean }[]>`
+    select p.id::text, pp.first_name as first, pp.phone, nullif(btrim(pp.email), '') is not null as email from parent p join pii.parent pp on pp.parent_id = p.id
     where p.family_id = ${family} order by (p.relation = 'Mother') desc, p.created_at, p.id`;
   const [t] = await sql<{ name: string }[]>`select name from tenant where id = ${school()}`;
-  return { parents: rows.filter((r) => mobile(r.phone)).map((r) => ({ id: r.id, first: r.first, phone: r.phone as string })), school: t?.name ?? "" };
+  return { parents: rows.filter((r) => mobile(r.phone)).map((r) => ({ id: r.id, first: r.first, phone: r.phone as string })), school: t?.name ?? "", emailable: rows.some((r) => r.email) };
 }
 
 export type Parent = { id: string; first: string; phone: string | null; email: string | null };
@@ -124,25 +124,6 @@ export async function one(no: string, actor: string): Promise<(Receipt & { payme
   };
 }
 
-export type SendRow = Row & { parents: { id: string; first: string; mobile: boolean; email: boolean }[] };
-
-/** The Send page (ADR 0252): every standing receipt, those not yet sent any way first, with each parent's ways. */
-export async function toSend(): Promise<SendRow[]> {
-  const rows = await sql<(Row & { parents: { id: string; first: string; phone: string | null; email: boolean }[] })[]>`
-    select r.receipt_no as no, r.paid_on::text as "paidOn", coalesce(${lastName(sql`r.family_id`)}, '') as family, r.amount::float8 as amount,
-           r.route, r.bank, r.status, r.family_id::text as "familyId", r.basis, r.known_by::text as "knownBy",
-           ${sentWords(sql`r.payment_id`)} as sent,
-           coalesce((select json_agg(json_build_object('id', p.id, 'first', pp.first_name, 'phone', pp.phone,
-                                                       'email', nullif(btrim(pp.email), '') is not null)
-                                     order by (lower(btrim(p.relation)) = 'mother') desc, p.created_at, p.id)
-                     from parent p join pii.parent pp on pp.parent_id = p.id where p.family_id = r.family_id), '[]') as parents
-    from fee_receipt r where r.tenant_id = ${school()} and r.status <> 'cancelled'
-    order by exists (select 1 from fee_receipt_send s where s.payment_id = r.payment_id), r.receipt_fy, r.receipt_no
-    limit ${MOST}`;
-  return rows.map((r) => ({ ...r, parents: r.parents.map((p) => ({ id: p.id, first: p.first, mobile: Boolean(mobile(p.phone)), email: p.email })) }));
-}
-
-/** Whether the switch lets the engine email parents. */
 export async function emailOn(): Promise<boolean> {
   const [r] = await sql<{ on: boolean }[]>`
     select coalesce((select (value ->> 'on') = 'true' from config where tenant_id = ${school()} and key = 'fees.receipt_email'), false) as on`;

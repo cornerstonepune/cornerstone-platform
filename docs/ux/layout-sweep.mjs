@@ -54,9 +54,20 @@ if (email) {
 
 const seen = new Set();
 /** Open a page and wait until it stops changing (a streamed page fills in after its title). */
+// Live crawl rule (17 Dec 2026, live down 18:15-18:30 UTC under a sweep plus a crawl): one page at a time, 2 s apart, and a
+// page that could not load means wait 30 s; three in a row and the sweep stops, so a crawl never keeps a sick site down.
+let failedInARow = 0;
 async function settle(url) {
-  if (live) await page.waitForTimeout(1500);
+  if (live) await page.waitForTimeout(failedInARow ? 30000 : 2000);
   const res = await page.goto(base + url, { waitUntil: "domcontentloaded", timeout: 60000 });
+  if (live) {
+    const sick = (res?.status() ?? 0) >= 500 || (await page.getByText("could not load").count()) > 0;
+    failedInARow = sick ? failedInARow + 1 : 0;
+    if (failedInARow >= 3) {
+      console.log("live is failing pages: the sweep stops here so it does not add to the load");
+      process.exit(2);
+    }
+  }
   await page.waitForSelector("h1", { timeout: 30000 }).catch(() => {});
   let last = -1;
   for (let i = 0, stable = 0; i < 60 && stable < 3; i++) {
