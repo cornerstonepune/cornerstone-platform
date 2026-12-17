@@ -75,11 +75,8 @@ test("the parent reports page says what it lists: reports not up to date, never 
 
 test("the question bank says what its total counts, beside Curriculum's", async ({ browser }) => {
   const page = await asEducator(browser);
-  await page.goto("/library");
-  await expect(page.locator("main")).toContainText(/questions ready to print, of the bank.s [\d,]+/); // the bank says what its total counts (B2 wording)
-  // the per-skill counts, with the line that says why they differ from Curriculum's, are the bank's By skill view (UX batch B2)
-  await page.goto("/library?view=skills");
-  await expect(page.locator("main")).toContainText("Curriculum counts every skill of the grade, taught or not");
+  await page.goto("/setup/question-bank");
+  await expect(page.locator("main")).toContainText(/[\d,]+ are ready, [\d,]+ removed/); // the bank says what its total counts (17 Dec 2026: every question, taught or not)
   await page.context().close();
 });
 
