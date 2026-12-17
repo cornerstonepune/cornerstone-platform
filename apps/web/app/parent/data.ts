@@ -34,6 +34,23 @@ export async function parentAccount(parent: string): Promise<ParentAccount | nul
   return row ?? null;
 }
 
+/** One fee year of the parent's family (ADR 0161: a payment clears the oldest charge first, across years): what the year
+ *  charges (`owed`, daycare months in it included), its share of the family's payments, what is left, and what of it is due
+ *  by today. Oldest year first; a year with nothing charged is left out. */
+export type ParentYear = { year_label: string; owed: number; paid: number; balance: number; due_now: number };
+
+/** The family's fee years, through `pii.parent_fee_years(parent)` (the same split as `fee_year_account`, for one family).
+ *  The Fees page and Home show each year on its own, so two years are never added up as "the year" (live review, 17-18 Dec). */
+export async function parentYears(parent: string): Promise<ParentYear[]> {
+  const rows = await sql<{ year_label: string; owed: string; paid: string; due_now: string }[]>`
+    select year_label, owed::text, paid::text, due_now::text from pii.parent_fee_years(${parent})`;
+  return rows.map((r) => {
+    const owed = Number(r.owed);
+    const paid = Number(r.paid);
+    return { year_label: r.year_label, owed, paid, balance: Math.round((owed - paid) * 100) / 100, due_now: Number(r.due_now) };
+  });
+}
+
 /** The parent's page in three reads, side by side: `pii.parent_children`, `pii.parent_account`, `pii.parent_requests`
  *  (newest first, as the door returns them), each passed `parent` = `requireParent()`'s id. */
 export async function parentHome(parent: string): Promise<ParentHome> {

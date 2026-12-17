@@ -2,7 +2,7 @@
 // page says them in. The doors keep to the caller's classes (a ticket is read and changed only through them), so a query here
 // carries no check of its own. Never a name, a phone or a parent's words: a ticket has none.
 import { sql } from "@/lib/db";
-import type { Desk } from "@/lib/desk";
+import type { Desk, DeskRow } from "@/lib/desk";
 import type { State } from "@/components/status-chip";
 import { BELL_ROWS, type Waiting } from "@/lib/ticket-words";
 
@@ -172,4 +172,14 @@ export async function ticketDashboard(days: number, group: Group): Promise<DashR
 export async function ticketTotals(days: number): Promise<DashTotals | null> {
   const [row] = await sql<DashTotals[]>`select tickets, open_now, late_now, median_first_reply_minutes::float8, missed_pct::float8 from public.ticket_dashboard_totals(${days})`;
   return row ?? null;
+}
+
+/** A chat's row with its ticket. An open ticket with no reply is waiting (ADR 0236: the bell and the Parents badge count
+ *  exactly those), even when the chat's last word is the school's, from Chatwoot, so the page never says "No parent is
+ *  waiting" under a badge that counts one. Otherwise the desk's own state stands (the parent wrote last, chat not resolved):
+ *  an answer kept as a note while sending is off has not reached the parent. */
+export function withTicket(r: DeskRow, ticket: Ticket | undefined): DeskRow & { ticket?: Ticket } {
+  if (!ticket || ticket.state !== "open" || ticket.replied_at || r.state === "waiting") return { ...r, ticket };
+  // the desk timed this chat from the school's last word; the ticket still waits, so it is timed from when it opened
+  return { ...r, ticket, state: "waiting", since: Math.floor(new Date(ticket.opened_at).getTime() / 1000) };
 }

@@ -55,6 +55,8 @@ export type Upload = {
   files: number;
   pages: number;
   placedPages: number;
+  /** pages read but given to no child: skipped, or no child named (the list below says why for each) */
+  unreadPages: number;
   placedPapers: number;
   toCheck: number;
   toCheckOn: number;
@@ -225,6 +227,7 @@ export async function uploadWeek(me: Session, assessments: AssessmentRef[]): Pro
     // the pages this person has to account for: placed, not read, or waiting; set-aside and other classes' pages are in neither count
     pages: placedPages + otherPages + waiting.length,
     placedPages,
+    unreadPages: otherPages,
     placedPapers,
     toCheck,
     toCheckOn: toCheckOn.size,

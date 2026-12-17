@@ -63,7 +63,7 @@ export default async function UploadPapersPage({ searchParams }: Props) {
       <p>
         {u.files === 0
           ? "No papers put in this week yet."
-          : `This week: ${u.files} ${u.files === 1 ? "file" : "files"}, ${u.pages} pages. ${u.placedPages} found their child${need ? `, ${need} ${need === 1 ? "needs" : "need"} you to name the child` : ""}.`}
+          : `This week: ${u.files} ${u.files === 1 ? "file" : "files"}, ${u.pages} pages. ${u.placedPages} found their child${need ? `, ${need} ${need === 1 ? "needs" : "need"} you to name the child` : ""}${u.unreadPages ? `, ${u.unreadPages} left unread (each says why below)` : ""}.`}
         {u.toCheck ? (
           <>
             {" "}

@@ -4,7 +4,7 @@ import { StatusChip } from "@/components/status-chip";
 import { ActionAnchor } from "@/components/ui/action";
 import { rupees } from "@/lib/money-format";
 import { UPI_DAY_LIMIT, upiNote, upiPayLink, upiQr } from "@/lib/upi";
-import type { FeeTerms, ParentAccount, ParentPay } from "../data";
+import type { FeeTerms, ParentAccount, ParentPay, ParentYear } from "../data";
 import { ClaimForm } from "./claim-form";
 import { CopyButton } from "./copy-button";
 
@@ -47,7 +47,7 @@ export function upcomingLines(rows: readonly { id: string; on: string; entry: "c
 
 /** `token`: set on the pay link, so a claim sent from here is that link's parent's. `upcoming`: charges not due yet that may be
  *  paid ahead; shown, with how to pay, only when nothing is due now. */
-export async function PayCards({ pay, account, today, token, terms = [], upcoming = [] }: { pay: ParentPay | null; account: ParentAccount | null; today: string; token?: string; terms?: FeeTerms[]; upcoming?: Upcoming[] }) {
+export async function PayCards({ pay, account, today, token, terms = [], upcoming = [], years = [] }: { pay: ParentPay | null; account: ParentAccount | null; today: string; token?: string; terms?: FeeTerms[]; upcoming?: Upcoming[]; years?: ParentYear[] }) {
   const lines = pay?.lines ?? [];
   const ahead = lines.length === 0 ? upcoming : [];
   const payable = lines.length > 0 || ahead.length > 0;
@@ -69,11 +69,25 @@ export async function PayCards({ pay, account, today, token, terms = [], upcomin
       {/* two stacks, so a short card never leaves a hole beside a tall one (ADR 0213 rule 5) */}
       <div className="grid items-start gap-[var(--space-3)] md:grid-cols-2">
         <div className="grid gap-[var(--space-3)]">
-          {account ? (
-            <ParentCard title="This school year">
+          {/* one box per fee year: two years (and a daycare month) are never added up as "the year" (live review, 17-18 Dec) */}
+          {account
+            ? years.map((y) => (
+                <ParentCard key={y.year_label} title={`Fees ${y.year_label}`}>
+                  <PaidSplit paid={rupees(y.paid)} remainingWords="Still to pay" remaining={rupees(Math.max(y.balance, 0))} credit={y.balance < 0 ? rupees(-y.balance) : undefined} share={y.owed > 0 ? (y.paid / y.owed) * 100 : 100} rest={y.due_now > 0 ? rest : "quiet"} />
+                  <dl className="grid grid-cols-[auto_1fr] gap-x-[var(--space-4)] gap-y-[var(--space-1)] border-t border-[var(--line)] pt-[var(--space-2)]">
+                    <dt className="text-[var(--ink-muted)]">Charged</dt>
+                    <dd className="num text-right">{rupees(y.owed)}</dd>
+                    <dt className="text-[var(--ink-muted)]">Paid</dt>
+                    <dd className="num text-right">{rupees(y.paid)}</dd>
+                  </dl>
+                </ParentCard>
+              ))
+            : null}
+          {account && years.length === 0 ? (
+            <ParentCard title="Your fees">
               <PaidSplit paid={rupees(account.paid)} remainingWords="Still to pay" remaining={rupees(Math.max(balance, 0))} credit={balance < 0 ? rupees(-balance) : undefined} share={owed > 0 ? (Number(account.paid) / owed) * 100 : 100} rest={rest} />
               <dl className="grid grid-cols-[auto_1fr] gap-x-[var(--space-4)] gap-y-[var(--space-1)] border-t border-[var(--line)] pt-[var(--space-2)]">
-                <dt className="text-[var(--ink-muted)]">Fees for the year</dt>
+                <dt className="text-[var(--ink-muted)]">Fees raised</dt>
                 <dd className="num text-right">{rupees(account.owed)}</dd>
                 <dt className="text-[var(--ink-muted)]">Paid</dt>
                 <dd className="num text-right">{rupees(account.paid)}</dd>
@@ -212,6 +226,11 @@ export async function PayCards({ pay, account, today, token, terms = [], upcomin
                 ))}
               </ul>
             )}
+            {years.length && !ahead.length && account?.next_due && balance > 0 ? (
+              <p className="border-t border-[var(--line)] pt-[var(--space-2)] text-[var(--ink-muted)]">
+                Next payment <span className="num font-semibold text-[var(--ink)]">{whole(account.next_amount ?? 0)}</span> on {on(account.next_due)}
+              </p>
+            ) : null}
           </ParentCard>
           {payable ? (
             <ParentCard title="After you pay">
