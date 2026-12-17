@@ -87,9 +87,9 @@
   ],
   "context_budget": 300000,
   "release": {
-    "staging_migrate": "",
-    "staging_deploy": "",
-    "staging_smoke": "",
+    "staging_migrate": "automatic: .github/workflows/staging.yml applies new migrations on every green merge (ADR 0249)",
+    "staging_deploy": "gh workflow run staging.yml --ref main",
+    "staging_smoke": "gh run list --workflow staging.yml --branch main --limit 1",
     "prod_migrate": "",
     "prod_deploy": "",
     "prod_smoke": "",

@@ -1,6 +1,14 @@
 # HANDOFF
-**Updated:** 2026-12-17 · **By:** assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
+**Updated:** 2026-12-17 · **By:** staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
+
+## 17 Dec 2026: staging server before live (ADR 0250, branch plan/staging-site)
+- New `staging` workflow: CI green on main -> deploy to one Lightsail box (own Postgres 17 + engine + `next start`, Caddy,
+  <ip>.sslip.io) -> smoke -> only then `migrate live` / `deploy engine` (their workflow_run now names `staging`). Without the
+  STAGING_HOST secret it passes through. Made-up school: deploy/staging/seed_demo.py (reseed = Run workflow, "reseed").
+- Rehearsed whole box locally (restore, migrate-nothing path, TLS to DB, sign-in as demo.founder, pages show demo rows).
+- Box: Lightsail cornerstone-staging, 65.2.203.88 -> https://65-2-203-88.sslip.io; secrets STAGING_HOST + STAGING_PASSWORD set
+  17 Dec (docs/runbooks/staging.md). Next: timetable + papers in the demo seed; remove the live demo family once staging is used.
 
 ## 17 Dec 2026: Assessments in four stages (ADR 0249, branch claude/project-thread-k6bzmw)
 - One page, no tabs: Make an assessment (asks the type: class / home / evaluation / practice) + Upload papers. Stage tags All, Make,

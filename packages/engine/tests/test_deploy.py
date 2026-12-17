@@ -35,12 +35,48 @@ def test_the_workflow_waited_for_is_ci():
     assert _load(WORKFLOWS / "ci.yml")["name"] == "ci"
 
 
+def test_staging_takes_only_a_commit_ci_passed_on():
+    """ADR 0250: staging waits for CI on main, and a red CI fails staging's run, so live (which waits for staging's
+    success) never takes it. While no staging server exists the run succeeds without one, and live goes on."""
+    spec = _load(WORKFLOWS / "staging.yml")
+    on = _on(spec)
+    assert "push" not in on, "staging starts on a push, beside CI"
+    assert on["workflow_run"] == {"workflows": ["ci"], "types": ["completed"], "branches": ["main"]}
+    job = spec["jobs"]["deploy"]
+    assert "workflow_run.head_sha" in job["env"]["SHA"]
+    first = job["steps"][0]
+    assert "github.event.workflow_run.conclusion" in str(first["env"]) and "exit 1" in first["run"], (
+        "a red CI must fail staging's run, or live would follow it"
+    )
+    checkout = next(s for s in job["steps"] if s.get("uses", "").startswith("actions/checkout"))
+    assert checkout["with"]["ref"] == "${{ env.SHA }}"
+    for name in ("seed_demo.py", "deploy.sh"):  # nothing on staging can message a parent
+        text = (WORKFLOWS.parents[1] / "deploy" / "staging" / name).read_text()
+        for key in (
+            "WHATSAPP_TOKEN",
+            "CHATWOOT",
+            "GOOGLE_SERVICE_ACCOUNT",
+            "ALERTS_GMAIL",
+            "VAPID_PRIVATE",
+            "SMTP_",
+        ):
+            assert key not in text, f"{name} names {key}"
+    assert not any(
+        k in (WORKFLOWS / "staging.yml").read_text() for k in ("WHATSAPP_TOKEN", "CHATWOOT_API_TOKEN")
+    )
+
+
 def test_nothing_reaches_live_before_ci_passes_on_that_commit():
+    # ADR 0250: live waits for `staging`, which itself waits for CI and fails on a red one (the test above)
     for name in LIVE:
         spec = _load(WORKFLOWS / name)
         on = _on(spec)
         assert "push" not in on, f"{name} starts on a push, beside CI"
-        assert on["workflow_run"] == {"workflows": ["ci"], "types": ["completed"], "branches": ["main"]}, name
+        assert on["workflow_run"] == {
+            "workflows": ["staging"],
+            "types": ["completed"],
+            "branches": ["main"],
+        }, name
         job = _the_job(spec)
         assert "github.event.workflow_run.conclusion == 'success'" in job["if"], f"{name} runs on a red CI"
         assert "workflow_run.head_sha" in job["env"]["SHA"], f"{name} does not take the commit CI passed on"

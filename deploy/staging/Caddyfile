@@ -1,0 +1,12 @@
+# The staging server's two doors (deploy/staging/compose.yml). SITE_HOST is <ip-with-dashes>.sslip.io: it resolves to the
+# server itself, so Caddy gets real certificates with no domain to buy, as live's engine does (deploy/Caddyfile).
+{$SITE_HOST} {
+	reverse_proxy web:3000
+}
+
+engine.{$SITE_HOST} {
+	request_body {
+		max_size 60MB
+	}
+	reverse_proxy engine:8000
+}
