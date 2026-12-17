@@ -17,7 +17,7 @@ export function ObjectiveAsk({ lo, back }: { lo: Lo; back: string }) {
         <input type="hidden" name="code" value={lo.code} />
         <div className="b-field">
           <label htmlFor="oa-ask">What should change?</label>
-          <textarea id="oa-ask" name="ask" rows={2} maxLength={500} required placeholder="For example: make it simpler for Grade 1, and say they use counters" />
+          <textarea id="oa-ask" name="ask" rows={2} maxLength={500} required placeholder="For example: make it simpler, and say they use counters" />
         </div>
         <div>
           <button type="submit" className="b-btn" data-press disabled={asking}>
