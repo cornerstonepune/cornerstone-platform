@@ -94,10 +94,8 @@ test("the class papers Today counts are the copies the pages it opens show waiti
 
 test("the question bank is one number wherever it is named", async ({ page }) => {
   // the questions the engine can draw: made by it, active, of a skill at one of that skill's levels
-  const [{ bank, taught }] = await sql<{ bank: number; taught: number }[]>`
-    select count(*)::int as bank,
-           count(*) filter (where exists (select 1 from child_now k where k.tenant_id = s.tenant_id and k.active
-                                          and skill_taught_in(s.tenant_id, s.code, k.section)))::int as taught
+  const [{ bank }] = await sql<{ bank: number }[]>`
+    select count(*)::int as bank
     from item i join skill s on s.tenant_id = i.tenant_id and s.code = i.skill_set_code
     where i.source = 'generated' and i.status = 'active' and s.difficulty ? i.difficulty`;
   const words = (n: number) => n.toLocaleString("en-IN");
@@ -105,9 +103,11 @@ test("the question bank is one number wherever it is named", async ({ page }) =>
   await page.goto("/setup/how-it-works");
   await expect(page.locator('[data-measure="N2"]')).toContainText(words(bank));
 
+  // every ready question is shown, taught or not (Nimish, 17 Dec 2026: taught is a log, never a gate): no part, one whole
+  await page.goto("/setup/question-bank");
+  await expect(page.getByRole("main")).toContainText(`${words(bank)} are ready`);
   await page.goto("/library");
-  await expect(page.getByRole("main")).toContainText(`${words(taught)} questions ready to print`);
-  await expect(page.getByRole("main"), "a part names the whole").toContainText(`of the bank's ${words(bank)}`);
+  await expect(page.getByRole("main")).not.toContainText("of the bank's");
 
   // Curriculum: its grades' questions are the bank's, each level counted at the grade that holds it
   await page.goto("/setup/curriculum/skills?details=1");

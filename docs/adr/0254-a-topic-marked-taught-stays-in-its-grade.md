@@ -18,3 +18,11 @@ Goal: none — closes ADR 0253's open item; proved by packages/engine/tests/test
 - Nothing to clean on live: on 17 Dec only two classes had said any skill taught, none above their grade.
 - Read-scan runs: `finished_at` is now the clock time the reading ended, not the start of its transaction (a run read for
   three minutes looked as if it had run from its first upload, three days earlier).
+
+## Addendum, same day: taught is a log for what a person chooses
+Nimish, 17 Dec 2026: "The topics, the questions should be just there irrespective of mark as taught ... Mark as taught is
+just like a log"; then "When the system definitely makes the papers, obviously that should have the filter."
+- The question bank (/library, /setup/question-bank) shows every ready question of every skill; its totals count them all.
+- Make's topic shortcut offers every skill of the topic (hand-picking already could, ADR 0081).
+- Papers the engine chooses by itself (home papers, a child's next step: `shelf.catalog`) keep to what the class was taught.
+- Saying taught is kept as a record (My day's "Mark a topic taught", Curriculum's "Not taught yet").

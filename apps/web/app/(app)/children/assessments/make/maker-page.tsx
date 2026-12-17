@@ -41,14 +41,14 @@ export default async function Maker({ searchParams }: Props) {
   const week = await schoolWeek();
   const [classes, homeN, g, { usual }] = await deadline(Promise.all([homeByClass(week, await workScope(me)), homeLength(), grades(), levels()]));
   const cls = classes.find((c) => c.section === get("class")[0]);
-  // every skill, each saying whether this class was taught it: an educator may choose any (ADR 0081); the engine's
-  // own choice, a child's next step, keeps to what the class was taught (goals/f1f-taught-per-class.yaml)
+  // every skill, each saying whether this class was taught it: an educator may choose any, and a topic's shortcut offers
+  // all its skills (taught is a log here: Nimish, 17 Dec 2026). The engine's own choice, a child's next step, keeps to
+  // what the class was taught (goals/f1f-taught-per-class.yaml)
   const every = cls ? await deadline(countedSkillSets({ untaught: true, section: cls.section })) : [];
-  const sets = every.filter((x) => x.taught);
   // a starting point's kind and way hold until the class is chosen; "for one child" ticks no one until they are chosen
   const one = get("one")[0] === "1";
   const topic = get("topic")[0] ?? "";
-  const fromTopic = cls && topic && !get("s").some(Boolean) && !get("a").length ? topicLines(g, sets, topic, cls.band, homeN, LINES, usual) : [];
+  const fromTopic = cls && topic && !get("s").some(Boolean) && !get("a").length ? topicLines(g, every, topic, cls.band, homeN, LINES, usual) : [];
   const roll = cls ? await deadline(classRoll(cls.section, me.email)) : [];
   // every child is ticked until the form for this class has been sent
   const sent = get("picked").length > 0 && get("of")[0] === cls?.section;
@@ -156,7 +156,7 @@ export default async function Maker({ searchParams }: Props) {
             {planned && "refused" in planned ? (
               <Notice tone="terracotta">{planned.refused}</Notice>
             ) : planned && ready && cls ? (
-              <ThePapers plan={planned.plan} batch={ready} roll={roll} sets={sets} band={cls.band} once={once} />
+              <ThePapers plan={planned.plan} batch={ready} roll={roll} sets={every} band={cls.band} once={once} />
             ) : (
               <Panel title="The papers">
                 <p className="note">

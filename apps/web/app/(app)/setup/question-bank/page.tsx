@@ -40,7 +40,7 @@ export default async function QuestionBank({ searchParams }: { searchParams: Pro
   const scope = scopeOf(me);
   const [mine, g, lv, { words }, lately] = await deadline(Promise.all([gradesOf(ownClasses(me)), grades(), levels(), questionKinds(), changedLately(3, "assessment")]));
   // two reads of the bank that need nothing of each other, side by side (CP-55)
-  const [grid, totals] = await deadline(Promise.all([bankGrid(scope), bankTotals(scope)]));
+  const [grid, totals] = await deadline(Promise.all([bankGrid(), bankTotals()]));
   // a grade filter; a person with classes of their own opens on their grade
   const gradeChoices = g.list.filter((x) => grid.some((r) => r.band === x.code)).map((x): [string, string] => [x.code, x.name]);
   const grade = gradeChoices.some(([c]) => c === q.grade) ? q.grade : q.grade === "all" ? undefined : (mine.find((b) => gradeChoices.some(([c]) => c === b)) ?? gradeChoices[0]?.[0]);
@@ -143,7 +143,7 @@ export default async function QuestionBank({ searchParams }: { searchParams: Pro
     <Screen
       stage={`Grades 1 to 4 · ${n(totals.active)} ready`}
       title="Question bank"
-      purpose="The bank's questions for the skills your classes are taught, by level. Open one to read it as it prints."
+      purpose="Every question in the bank, by skill and level. Open one to read it as it prints."
       next={{ href: "/setup/curriculum", label: "Curriculum" }}
       details={{ href: "/library", label: "Every question, by kind" }}
       panel={
@@ -163,7 +163,7 @@ export default async function QuestionBank({ searchParams }: { searchParams: Pro
                   <LevelBars levels={byLevel.map((l, i) => ({ level: i, n: l.n, label: l.d }))} />
                   <Details summary="Read what the bank is" name="what-the-bank-is">
                     <p className="text-[length:var(--text-label)]">
-                      Every question a paper can print. The engine makes each question from its skill&rsquo;s rule for that level, and a computer checks every answer before it is kept. A removed question is kept with its reason and never printed again. {n(totals.active)} are ready for the skills taught, {n(totals.retired)} removed.
+                      Every question a paper can print. The engine makes each question from its skill&rsquo;s rule for that level, and a computer checks every answer before it is kept. A removed question is kept with its reason and never printed again. {n(totals.active)} are ready, {n(totals.retired)} removed.
                     </p>
                   </Details>
                   <div id="statistics">
@@ -190,7 +190,7 @@ export default async function QuestionBank({ searchParams }: { searchParams: Pro
         filters={[
           { name: "grade", label: "Grade", value: grade, all: "Every grade", options: gradeChoices, starting: !q.grade },
           { name: "topic", label: "Topic", value: topic, all: "Every topic", options: topics },
-          { name: "skill", label: "Skill", value: set, all: "All skills taught", options: skills.map((r): [string, string] => [r.code, `${r.name} (${n(skillCount(r))})`]) },
+          { name: "skill", label: "Skill", value: set, all: "All skills", options: skills.map((r): [string, string] => [r.code, `${r.name} (${n(skillCount(r))})`]) },
           { name: "difficulty", label: "Difficulty", value: difficulty, all: "All", options: lv.order.map((d): [string, string] => [d, `${d} (${n(levelCount(d))})`]) },
           { name: "fmt", label: "Kind", value: fmt, all: "Any kind", options: kinds },
           { name: "status", label: "Status", value: status, all: "Ready to print", options: [["retired", "Removed"]] },

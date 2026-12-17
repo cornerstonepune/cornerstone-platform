@@ -25,7 +25,7 @@ const n = (x: number) => x.toLocaleString("en-IN");
 // The question bank as a teacher looks for a question (Nimish, 17 Dec 2026): Grade, then Subject, then Topic, then Skill, then Level, each a
 // choice with its count, narrowing as the one before it is chosen; it opens on the person's own grade. Until a skill is chosen the table is
 // the skills, each level's count a link to its questions; a skill chosen (or words typed) lists its questions. Only questions ready to print
-// are here, of the skills a class has been taught (goals/f1f-taught-per-class.yaml); no codes, no pages of eight.
+// are here, of every skill (taught is a log, never a gate: Nimish, 17 Dec 2026); no codes, no pages of eight.
 export default async function LibraryPage({ searchParams }: Props) {
   await needRight("assessments");
   const me = await requireStaff();
@@ -33,7 +33,7 @@ export default async function LibraryPage({ searchParams }: Props) {
   const find = q.find?.trim().slice(0, 80) || undefined;
   const scope = scopeOf(me);
   const [mine, g, grid, { order }, { words }, labels] = await deadline(
-    Promise.all([gradesOf(ownClasses(me)), grades(), bankGrid(scope), levels(), questionKinds(), subjectLabels()]),
+    Promise.all([gradesOf(ownClasses(me)), grades(), bankGrid(), levels(), questionKinds(), subjectLabels()]),
   );
   type D = (typeof order)[number];
 

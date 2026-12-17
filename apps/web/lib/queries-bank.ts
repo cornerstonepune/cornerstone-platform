@@ -3,8 +3,7 @@
 import { sql } from "./db";
 import type { Difficulty } from "./queries";
 import type { Approval } from "./origin";
-import { EVERY_CLASS, type Scope } from "./scope";
-import { skillTaughtFor } from "./taught";
+import { type Scope } from "./scope";
 import { weekSql } from "./queries-papers";
 
 // A question's own numbers, by kind: `a op b` for most, `addends` for a long column, `base` for a
@@ -71,20 +70,10 @@ export type ItemRow = {
   objective?: string | null;
 };
 
-/** `scope`: the classes whose taught topics the bank shows (goals/f1f-taught-per-class.yaml); every class unless said.
+/** `scope`: kept for callers; the bank shows every skill's questions, taught or not (Nimish, 17 Dec 2026).
  *  `grades`: only questions at a level of one of these grades (its row's grade, `skill_level.grade`);
  *  none is every grade (goals/ux6-curriculum-for-the-educator.yaml). */
 export type ItemFilter = { topic?: string; set?: string; difficulty?: string; fmt?: string; status?: string; find?: string; scope?: Scope; grades?: string[]; approval?: Approval };
-
-// A question of a skill taught in any class of the scope. The taught skills are found once, not once per question: per
-// question, every question asked every child's class (29,000 × the roll), and the bank's page passed its 8 s (CI,
-// 2026-10-23: 9.7 s at 60 children, nothing taught; 0.07 s so).
-// `offset 0` keeps the taught skills a set read once: without it the planner folded the list into a semi join and, walking
-// the newest questions for the bank's first page, asked skill_taught_in of every class for each of 5,397 questions
-// (live, 17 Dec 2026: 5.0 s for eight questions; 0.33 s with the fence).
-const ofTaughtSkill = (scope: Scope = EVERY_CLASS) => sql`
-  (i.tenant_id, i.skill_set_code) in (select ts.tenant_id, ts.code from skill ts
-                                      where ${skillTaughtFor(scope, sql`ts.tenant_id`, sql`ts.code`)} offset 0)`;
 
 // What a person typed, looked for as it is: LIKE's own % and _ (and its escape, \) are escaped, never wildcards.
 const containing = (words: string) => `%${words.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
@@ -113,11 +102,10 @@ const drawable = () => sql`exists (
     and not exists (select 1 from kind_stopped k where k.tenant_id = i.tenant_id and k.skill_code = i.skill_set_code
                       and k.difficulty = i.difficulty and k.question_type = t.qt))`;
 
-// What the bank may print: generated questions of a taught skill, the live ones unless the removed ones are asked for. CP-51: a question is
+// What the bank may print: generated questions of any skill (taught is a log, never a gate: Nimish, 17 Dec 2026), the live ones unless the removed ones are asked for. CP-51: a question is
 // approved once a paper may draw it (`drawable_item`: its level confirmed by a person, its way of asking approved, not stopped).
 const inBank = (f: ItemFilter) => sql`
   i.source = 'generated' and i.status = ${f.status === "retired" ? "retired" : "active"}
-  and ${ofTaughtSkill(f.scope)}
   ${f.topic ? sql`and i.skill_set_code in (select ts.code from skill ts where ts.tenant_id = i.tenant_id and ts.topic_code = ${f.topic})` : sql``}
   ${f.set ? sql`and i.skill_set_code = ${f.set}` : sql``}
   ${f.difficulty ? sql`and i.difficulty = ${f.difficulty}` : sql``}
@@ -173,7 +161,7 @@ export type BankRow = {
 
 // The whole bank at a glance: every skill set in ladder order, the kinds of question it holds, and
 // how many are ready to print at each level — exactly the pools a paper is drawn from.
-export async function bankGrid(scope: Scope = EVERY_CLASS): Promise<BankRow[]> {
+export async function bankGrid(): Promise<BankRow[]> {
   return sql<BankRow[]>`
     with b as (
       select skill_set_code, difficulty, fmt, count(*)::int as n from item
@@ -189,18 +177,17 @@ export async function bankGrid(scope: Scope = EVERY_CLASS): Promise<BankRow[]> {
                      from (select b.difficulty, sum(b.n)::int as n from b where b.skill_set_code = s.code
                            group by b.difficulty) d), '{}'::json) as counts
     from skill s
-    where ${skillTaughtFor(scope, sql`s.tenant_id`, sql`s.code`)}
     order by s.ladder_order nulls last, s.code`;
 }
 
 /** The bank: the questions the engine can draw — made by it, active, of a skill at one of that skill's levels — the one
- *  count every page names "the bank" (goals/ux2-one-count-one-thing.yaml); `active`, the part of it of skills taught in
- *  a class of the scope, which this page shows; `retired`, that part's removed questions. */
-export async function bankTotals(scope: Scope = EVERY_CLASS): Promise<{ active: number; bank: number; retired: number }> {
+ *  count every page names "the bank" (goals/ux2-one-count-one-thing.yaml); `active`, its live questions (every skill, taught or not), in
+ *  the bank; `retired`, its removed questions. */
+export async function bankTotals(): Promise<{ active: number; bank: number; retired: number }> {
   const [t] = await sql<{ active: number; bank: number; retired: number }[]>`
-    select count(*) filter (where i.status = 'active' and ${ofTaughtSkill(scope)})::int as active,
+    select count(*) filter (where i.status = 'active')::int as active,
            count(*) filter (where i.status = 'active')::int as bank,
-           count(*) filter (where i.status = 'retired' and ${ofTaughtSkill(scope)})::int as retired
+           count(*) filter (where i.status = 'retired')::int as retired
     from item i
     where i.source = 'generated'
       and exists (select 1 from skill_level bl where bl.tenant_id = i.tenant_id and bl.skill_code = i.skill_set_code
