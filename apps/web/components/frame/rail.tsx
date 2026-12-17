@@ -141,7 +141,7 @@ export function MenuRail({ setup, expanded: kept = false }: { setup: boolean; ex
     <div data-rail-box data-expanded={expanded ? "" : undefined} className="print:hidden">
       <nav aria-label="Menu" data-menu data-rail>
         <div data-rail-head className="rail-head">
-          <NextLink href="/my-day" prefetch className="flex shrink-0 items-center rounded-[var(--radius-control)] no-underline focus-visible:outline-2">
+          <NextLink href="/my-day" prefetch={false} className="flex shrink-0 items-center rounded-[var(--radius-control)] no-underline focus-visible:outline-2">
             <BrandMark size="rail" />
           </NextLink>
         </div>
