@@ -243,8 +243,8 @@ def read(run_id: str, path: Path, actor: str, again: bool = False) -> list[dict]
                 (run_id, [str(c["capture_id"]) for c in out if c.get("capture_id")]),
             )
             conn.execute(
-                "update flow_run set status = 'ok', result = coalesce(result, '{}') || %s::jsonb, finished_at = now(),"
-                " updated_at = now()"
+                "update flow_run set status = 'ok', result = coalesce(result, '{}') || %s::jsonb,"
+                " finished_at = clock_timestamp(), updated_at = now()"
                 " where id = %s",
                 (json.dumps({"copies": out}, default=str), run_id),
             )
