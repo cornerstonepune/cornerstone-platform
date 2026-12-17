@@ -2,6 +2,11 @@
 **Updated:** 2026-12-17 · **By:** layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
+## 17 Dec 2026: first live layout run (layout sweep thread, branch claude/live-layout-fixes)
+- Run 50121974802 (18:07-18:22 UTC, robot sign-in works): 118 breaks on 3 of 90 routes. Fixed: Send receipts parents' WhatsApp
+  buttons stack (actions 12rem); Messages Written/Sent dates nowrap 8rem; skill-set footer date nowrap. Live sweep log no longer
+  prints break text (names). layout-live.yml DISABLED by hand during the 18:15 UTC live outage: re-enable when live is healthy.
+
 ## 17 Dec 2026: Ask AI to change an objective (ADR 0254, branch plan/objective-ai-helper)
 - Map › Edit objective: "Ask AI to change it" box over the hand form; POST /curriculum/edit/objective/suggest (coordinator only)
   -> claude-sonnet-5-5 proposal, code-checked (objective_suggest.problems), "Use these words" saves via saveObjective.
