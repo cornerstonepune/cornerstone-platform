@@ -10,7 +10,7 @@ type Lo = { code: string; title: string; unit: string; subjectCode: string | nul
 
 // A number in the objective that the proposal drops or changes changes what the child must reach (live, 17 Dec: "within 100"
 // became "up to 20" for "make it simpler"). It is said under the proposal, so nobody saves it without seeing it.
-const numbers = (s: string) => s.match(/\d+/g) ?? [];
+const numbers = (s: string): string[] => s.match(/\d+/g) ?? [];
 export function numbersChanged(before: string, after: string): string[] {
   const now = numbers(after);
   return numbers(before).filter((n) => !now.includes(n));
