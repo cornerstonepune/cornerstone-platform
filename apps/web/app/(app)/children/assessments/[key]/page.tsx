@@ -71,17 +71,19 @@ export default async function AssessmentPage({ params, searchParams }: Props) {
   const set = rest.join("~");
   if (!kind || key.split("~").length < 4) notFound();
   const filter = { kind, class: section || undefined, week: week || undefined, set: set || undefined };
-  const [{ rows: found }, copiesAll, g, order, topicNames, chosen, card] = await deadline(
+  // a class's week: each child on the plan handed no paper (and why), each child on the roll with no plan, and the spares with no name on them
+  // (a home assessment has no plan of its own: its papers come from each child's own proposal, so it has no list of children without one)
+  // asked beside the assessment's own reads, not after them: each step waited in turn made the page (and every Approve, which redraws it) seconds slower
+  const planning = section && week && (kind === "practice" || kind === "assessment" || kind === "evaluation") ? Promise.all([weekPlan(section, week, kind, me.email), unplanned(section, week, kind, me.email), spareSheets(section, week, kind)]) : null;
+  const [{ rows: found }, copiesAll, g, order, topicNames, chosen, card, planned] = await deadline(
     Promise.all([
       assessmentList(filter, me), paperList(filter, me.email, me, "roll"), grades(), levels(), topicNamesOf(), chosenNames([key]),
       assessmentCard({ class: section, week, kind, set: set || undefined }, me.email, me),
+      planning,
     ]),
   );
   // the educator's word on the card: the day it was given, and the children who were away (held for later, not missing)
   const away = new Set(card.copies.filter((c) => c.away).map((c) => c.id));
-  // a class's week: each child on the plan handed no paper (and why), each child on the roll with no plan, and the spares with no name on them
-  // (a home assessment has no plan of its own: its papers come from each child's own proposal, so it has no list of children without one)
-  const planned = section && week && (kind === "practice" || kind === "assessment" || kind === "evaluation") ? await deadline(Promise.all([weekPlan(section, week, kind, me.email), unplanned(section, week, kind, me.email), spareSheets(section, week, kind)])) : null;
   const spares = planned?.[2] ?? [];
   const sparesWaiting = spares.filter((x) => x.print_status === "new").length;
   const where = standing(card);
@@ -106,19 +108,23 @@ export default async function AssessmentPage({ params, searchParams }: Props) {
         ...planned[1].filter((c) => !copies.some((p) => p.roll_no === c.roll_no && p.stage !== "replaced")).map((c) => ({ roll: c.roll_no ?? "", why: c.later ? "joined the class after this week was planned" : "not on this week's plan" })),
       ].sort((x, y) => Number(x.roll) - Number(y.roll) || x.roll.localeCompare(y.roll))
     : [];
-  const [classId] = section ? (await sql<{ id: string }[]>`select id::text from school_class where label = ${section} order by created_at limit 1`).map((c) => c.id) : [];
-  const reasons = new Map(
-    (
-      await sql<{ sheet: string; rule: string; by: string | null; why: string | null }[]>`
-        select sheet_instance_id as sheet, rule_fired as rule, override_by as by, override_reason as why
-        from prescription where sheet_instance_id = any(${copies.map((c) => c.id)}::uuid[])`
-    ).map((r) => [r.sheet, `${RULE_WORDS[r.rule] ?? r.rule}${r.why ? ` ${r.by}: ${r.why}` : ""}`] as const),
-  );
-  const kindLong = kind === "focus" ? "home" : "class";
-  void kindLong;
-
   const live = copies.filter((p) => p.stage !== "replaced");
-  const packs = await deadline(packsOf(live.map((p) => p.id)));
+  // the rest of the page's reads hang only on the copies: asked side by side, in one wait
+  const [classRows, ruleRows, packs, today, names, editedRows, fileRead] = await deadline(
+    Promise.all([
+      section ? sql<{ id: string }[]>`select id::text from school_class where label = ${section} order by created_at limit 1` : Promise.resolve([] as { id: string }[]),
+      sql<{ sheet: string; rule: string; by: string | null; why: string | null }[]>`
+        select sheet_instance_id as sheet, rule_fired as rule, override_by as by, override_reason as why
+        from prescription where sheet_instance_id = any(${copies.map((c) => c.id)}::uuid[])`,
+      packsOf(live.map((p) => p.id)),
+      schoolToday(),
+      childNames(copies.map((p) => p.child_id).filter((x): x is string => !!x), me.email),
+      sql<{ id: string }[]>`select replaced_by as id from sheet_instance where replaced_by = any(${live.map((p) => p.id)}::uuid[])`,
+      fileLinks([{ key, qrs: a.qrs ?? [] }], me),
+    ]),
+  );
+  const [classId] = classRows.map((c) => c.id);
+  const reasons = new Map(ruleRows.map((r) => [r.sheet, `${RULE_WORDS[r.rule] ?? r.rule}${r.why ? ` ${r.by}: ${r.why}` : ""}`] as const));
   // "Easy for 8 children, Medium for 12": the school's levels, easiest first, each with the copies at it
   const levelsSaid = order.order
     .map((l) => [l, live.filter((p) => p.level === l && p.child_id).length] as const)
@@ -135,7 +141,6 @@ export default async function AssessmentPage({ params, searchParams }: Props) {
   const qrs = live.filter((p) => p.stage === "made" || p.stage === "printed").map((p) => p.qr);
   // printed and not yet back: what the day "Given on" is said for (with the spares, which are given out too)
   const out = live.filter((p) => p.stage === "printed");
-  const today = await schoolToday();
 
   // the page of ten copies, grouped by where each stands; the group counts add up to the ten
   const page = Math.max(1, Math.floor(Number(q.page)) || 1);
@@ -144,12 +149,11 @@ export default async function AssessmentPage({ params, searchParams }: Props) {
   const later = ordered.length > page * PAGE;
   const mainId = toApprove ? "approve" : printed && qrs.length ? "print" : shown.find((s) => s.grp.key === "judge" || s.grp.key === "check" || s.grp.key === "signoff")?.p.id;
 
-  const names = await deadline(childNames(copies.map((p) => p.child_id).filter((x): x is string => !!x), me.email));
   // a child can hold two copies of one assessment (the pack made twice): their addresses name the copy
   const rolls = live.map((p) => p.roll_no ?? "");
   const twins = new Set(rolls.filter((x, i) => rolls.indexOf(x) !== i));
   const ctx = { key, kind, away, reasons, order: order.order, mainId, names, twins };
-  const edited = new Set((await sql<{ id: string }[]>`select replaced_by as id from sheet_instance where replaced_by = any(${live.map((p) => p.id)}::uuid[])`).map((r) => r.id));
+  const edited = new Set(editedRows.map((r) => r.id));
   const made = madeLine(kind, live, edited, names);
   const changed = changedLine(kind, live, edited, names);
   const printHref = qrs.length ? `/api/papers/print?${qrs.map((x) => `qr=${x}`).join("&")}` : null;
@@ -288,8 +292,7 @@ export default async function AssessmentPage({ params, searchParams }: Props) {
     </div>
   );
   // the board's panel, opened full page (page charter Part C): the same four tabs, the same reads, with this page's own acts and rows
-  const keys = [{ key, qrs: a.qrs ?? [] }];
-  const files = (await deadline(fileLinks(keys, me))).byKey.get(key) ?? [];
+  const files = fileRead.byKey.get(key) ?? [];
   const opened = await assessmentPanel(
     me,
     { key, openKey: `assessment:${openIdOf(key)}`, title: named.name, line: `${a.band ? g.name(a.band) : "Assessment"} · ${live.length} papers`, files, next: { href: assessmentHref(key), label: wait.action.label } },

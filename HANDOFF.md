@@ -687,3 +687,8 @@ per-child table the issue proposed; u66's "records the number" branch goes once 
 - My day's Lessons tab, today: step strip, Check in, Your day (timeline, Now, Plan in place, Record on /period), Attendance (per class, parents told us), Parents waiting (tickets), Assess (maths -> /make/<class>, others "question bank coming"). Other days: the timeline only.
 - Table staff_checkin (migration 20270425090000, Nimish 16 Dec on the card: the Wi-Fi pop-up + a button). School addresses = config staff.school_networks; empty until a founder taps "This is the school's Wi-Fi" on My day at school.
 - Tests: u239-day-flow.spec.ts; u107 unchanged and green. Phone mock + shots: project files today-flow/.
+
+
+## 2026-12-17 night — one assessment's page asks its reads side by side (stability thread)
+- `children/assessments/[key]/page.tsx`: the week plan joins the first parallel read; class, prescriptions, packs, today, names, edits and files now one parallel wait (were 7 waits in turn). Approve redirects here, so each Approve redraw is shorter too.
+- Unverified until live: timings measured after deploy, sequentially, 2 s apart.
