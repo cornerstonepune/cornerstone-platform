@@ -1034,6 +1034,7 @@
  "ticket_event.ticket_event_ticket_id_fkey": "FOREIGN KEY (ticket_id) REFERENCES ticket(id)",
  "ticket_level.ticket_level_auto_close_days_check": "CHECK (((auto_close_days IS NULL) OR (auto_close_days > 0)))",
  "ticket_level.ticket_level_clock_check": "CHECK ((clock = ANY (ARRAY['school'::text, 'always'::text])))",
+ "ticket_level.ticket_level_max_reminders_check": "CHECK (((max_reminders >= 1) AND (max_reminders <= 20)))",
  "ticket_level.ticket_level_label_check": "CHECK ((btrim(label) <> ''::text))",
  "ticket_level.ticket_level_level_check": "CHECK (((level >= 1) AND (level <= 4)))",
  "ticket_level.ticket_level_pkey": "PRIMARY KEY (tenant_id, level)",

@@ -29,7 +29,7 @@ async function kept(staffId: string, reason: string, write: (tx: Parameters<Para
   });
 }
 
-export type LevelInput = { level: number; label: string; reply_minutes: number; clock: string; owner_role: string | null; escalate_roles: string[]; repeat_minutes: number | null; auto_close_days: number | null; reason: string };
+export type LevelInput = { level: number; label: string; reply_minutes: number; clock: string; owner_role: string | null; escalate_roles: string[]; repeat_minutes: number | null; max_reminders: number; auto_close_days: number | null; reason: string };
 
 /** A level's rule: its name, how long a parent may wait and on which clock, who owns it, who is told when late and how often, when it closes itself. */
 export async function saveLevel(input: LevelInput): Promise<Saved> {
@@ -43,11 +43,12 @@ export async function saveLevel(input: LevelInput): Promise<Saved> {
   if (input.owner_role && !roles.has(input.owner_role)) return { ok: false, said: "That role is not one of the school's." };
   if (input.escalate_roles.some((r) => !roles.has(r))) return { ok: false, said: "Someone chosen to be told is not a role of the school." };
   if (input.repeat_minutes != null && !whole(input.repeat_minutes, 60 * 24 * 30)) return { ok: false, said: "Repeat every: a whole number of minutes, or leave it empty." };
+  if (!whole(input.max_reminders, 20)) return { ok: false, said: "Reminders at most: a whole number from 1 to 20." };
   if (input.auto_close_days != null && !whole(input.auto_close_days, 365)) return { ok: false, said: "Closes itself after: a whole number of days, or leave it empty." };
   try {
     await kept(me.id ?? "", input.reason.trim() || "Changed on Setup › Tickets", (tx) =>
       tx`update ticket_level set label = ${input.label.trim()}, reply_minutes = ${input.reply_minutes}, clock = ${input.clock}, owner_role = ${input.owner_role || null},
-           escalate_roles = ${input.escalate_roles}::text[], repeat_minutes = ${input.repeat_minutes}, auto_close_days = ${input.auto_close_days}, updated_at = now()
+           escalate_roles = ${input.escalate_roles}::text[], repeat_minutes = ${input.repeat_minutes}, max_reminders = ${input.max_reminders}, auto_close_days = ${input.auto_close_days}, updated_at = now()
          where tenant_id = ${school()} and level = ${input.level}`);
   } catch (e) {
     return { ok: false, said: words(e) };

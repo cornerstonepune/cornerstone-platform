@@ -32,6 +32,7 @@ export default async function TicketSetup() {
     { key: "owner", label: "Owner", keep: true, value: (l) => role(l.owner_role) },
     { key: "tell", label: "Told when late", keep: true, value: (l) => (l.escalate_roles.length ? l.escalate_roles.map(role).join(", ") : "Nobody") },
     { key: "repeat", label: "Repeat every", width: "9rem", keep: true, num: true, value: (l) => (l.repeat_minutes ? HOURS(l.repeat_minutes) : "Never"), cell: (l) => <span className="whitespace-nowrap">{l.repeat_minutes ? HOURS(l.repeat_minutes) : "Never"}</span> },
+    { key: "most", label: "Reminders at most", width: "10rem", keep: true, num: true, value: (l) => (l.repeat_minutes ? String(l.max_reminders) : "1") },
     { key: "close", label: "Closes itself after", width: "10rem", keep: true, num: true, value: (l) => (l.auto_close_days ? `${l.auto_close_days} d` : "Never"), cell: (l) => <span className="whitespace-nowrap">{l.auto_close_days ? `${l.auto_close_days} d` : "Never"}</span> },
     { key: "edit", label: "", width: "7rem", keep: true, value: () => "", cell: (l) => <LevelEditor level={l} roles={roles} /> },
   ];
