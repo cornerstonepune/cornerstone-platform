@@ -2,6 +2,15 @@
 **Updated:** 2026-12-17 · **By:** layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
+
+## 17 Dec: the live watch had been silent for five weeks
+- Issue 557 "Live needs a look" opened 10 Nov on a line that is always true (the nightly graph rebuild has never run:
+  n8n schedules it and is not running on live). Each later problem only edited the issue, and an edit notifies no one,
+  so the 15:28 UTC stall reached nobody. watch-live.yml now comments (which notifies) when a new kind of problem appears.
+- GitHub ran the "every 10 minutes" schedule about every 6 hours on 9-17 Dec. Minute-level watching needs an outside
+  monitor or the engine box; see the stability thread.
+- Open, not fixed here: the nightly graph rebuild (`graph_nightly`) has no runner on live.
+
 ## 17 Dec 2026: engine deploys reload data only when it changed (branch plan/deploy-reload-on-change)
 - deploy-engine.yml plan step sets settings/papers/marks outputs from `git diff <server's commit> <SHA>`: settings on
   supabase/seed or engine/core; papers on seed/papers, w3_read, core; marks adds assess. Dispatch or unknown commit loads all.
