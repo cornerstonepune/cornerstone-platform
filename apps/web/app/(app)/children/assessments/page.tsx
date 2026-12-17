@@ -197,16 +197,16 @@ export default async function AssessmentsPage({ searchParams }: Props) {
   };
 
   const columns: Column<Row>[] = [
-    { key: "name", label: "Topic", keep: true, value: (r) => topicCell(r), cell: (r) => (
-        <Link href={assessmentHref(r.key)} data-assessment-row="" title={fullOf(r)} className="whitespace-nowrap font-semibold">{topicCell(r)}</Link>
+    { key: "name", label: "Topic", keep: true, width: "12rem", value: (r) => topicCell(r), cell: (r) => (
+        <Link href={assessmentHref(r.key)} data-assessment-row="" title={fullOf(r)} className="font-semibold">{topicCell(r)}</Link>
       ),
     },
-    { key: "skills", label: "Skills", width: "10rem", value: (r) => skillsOf(r) || null, cell: (r) => <span className="block truncate text-[var(--ink-muted)]" title={skillsOf(r)}>{skillsOf(r)}</span> },
-    { key: "levels", label: "Levels", value: (r) => [...new Set(levelsOf(r))].join(", ") || null, cell: (r) => <LevelTags levels={levelsOf(r)} oneLine /> },
-    { key: "kind", label: "Type", width: "10rem", value: (r) => TYPE_WORDS[r.a.kind] ?? KIND_WORDS[r.a.kind] ?? r.a.kind, cell: (r) => <span className="whitespace-nowrap">{TYPE_WORDS[r.a.kind] ?? KIND_WORDS[r.a.kind] ?? r.a.kind}</span> },
+    { key: "skills", label: "Skills", width: "9rem", value: (r) => skillsOf(r) || null, cell: (r) => <span className="block truncate text-[var(--ink-muted)]" title={skillsOf(r)}>{skillsOf(r)}</span> },
+    { key: "levels", label: "Levels", width: "15rem", value: (r) => [...new Set(levelsOf(r))].join(", ") || null, cell: (r) => <LevelTags levels={levelsOf(r)} /> },
+    { key: "kind", label: "Type", width: "9.5rem", value: (r) => TYPE_WORDS[r.a.kind] ?? KIND_WORDS[r.a.kind] ?? r.a.kind, cell: (r) => <span className="whitespace-nowrap">{TYPE_WORDS[r.a.kind] ?? KIND_WORDS[r.a.kind] ?? r.a.kind}</span> },
     ...(oneClass ? [] : [{ key: "class", label: "Class", value: (r: Row) => r.a.section ?? (r.a.band ? g.name(r.a.band) : null), cell: (r: Row) => <span className="whitespace-nowrap">{r.a.section ?? (r.a.band ? g.name(r.a.band) : null)}</span> }]),
     { key: "day", label: "Day", width: "7.5rem", value: (r) => (r.a.day ? dateWords(r.a.day) : weekWords(r.a.week)), cell: (r) => <span className="whitespace-nowrap">{r.a.day ? dateWords(r.a.day) : weekWords(r.a.week)}</span> },
-    { key: "progress", label: "Progress", keep: true, value: (r) => progressOf(r), tip: "Back: the answered papers uploaded. Checked: every answer has a mark. Signed off: an educator has put their name to the marks; only then do the results count.", width: "13rem", cell: (r) => <span data-progress="">{progressOf(r)}</span> },
+    { key: "progress", label: "Progress", keep: true, value: (r) => progressOf(r), tip: "Back: the answered papers uploaded. Checked: every answer has a mark. Signed off: an educator has put their name to the marks; only then do the results count.", width: "12rem", cell: (r) => <span data-progress="">{progressOf(r)}</span> },
     {
       key: "next",
       label: "Next",
