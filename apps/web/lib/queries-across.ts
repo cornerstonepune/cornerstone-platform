@@ -1,3 +1,4 @@
+import { unstable_cache } from "next/cache";
 import { sql } from "./db";
 import { papersCte, STAGES, type Stage } from "./queries-papers";
 import { seesClass, seesSheet, type Who } from "./reach";
@@ -117,12 +118,23 @@ export function overdueChecks(me: Who) {
 /** The Assessments page's "checks overdue" number (page charter B6): the papers with answers waiting too long, and how long
  *  is too long. Only these two queries: the rest of `across()` is the Across page's, and asked here it cost a second a load. */
 export async function overdueSummary(me: Who): Promise<{ papers: number; hours: number }> {
-  const [rows, [{ hours }]] = await Promise.all([
-    overdueChecks(me),
-    sql<{ hours: number }[]>`select (select value::numeric from config where key = 'across.check_overdue_hours')::int as hours`,
-  ]);
-  return { papers: rows.reduce((s, o) => s + o.papers, 0), hours };
+  return overdueKept(me.role, me.classes ?? [], me.subjects ?? [], me.id ?? null);
 }
+
+// Kept a minute per person (by what decides what they see): a number of papers waiting hours, it cost ~1 s of database
+// time on every Assessments load (live pg_stat_statements, 17 Dec 2026). A minute late is nothing against "overdue by hours".
+const overdueKept = unstable_cache(
+  async (role: Who["role"], classes: string[], subjects: string[], id: string | null) => {
+    const me = { role, classes, subjects, id } as Who;
+    const [rows, [{ hours }]] = await Promise.all([
+      overdueChecks(me),
+      sql<{ hours: number }[]>`select (select value::numeric from config where key = 'across.check_overdue_hours')::int as hours`,
+    ]);
+    return { papers: rows.reduce((s, o) => s + o.papers, 0), hours };
+  },
+  ["overdue-summary"],
+  { revalidate: 60 },
+);
 
 /** Where a class's newest assessment stands, in the Assessments list's words: its least advanced copies first. */
 export const stageOrder = STAGES.filter((s) => s !== "replaced");

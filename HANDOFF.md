@@ -692,3 +692,4 @@ per-child table the issue proposed; u66's "records the number" branch goes once 
 ## 2026-12-17 night — one assessment's page asks its reads side by side (stability thread)
 - `children/assessments/[key]/page.tsx`: the week plan joins the first parallel read; class, prescriptions, packs, today, names, edits and files now one parallel wait (were 7 waits in turn). Approve redirects here, so each Approve redraw is shorter too.
 - Unverified until live: timings measured after deploy, sequentially, 2 s apart.
+- Also: the bar's class list (`lib/choices.ts`, every page) kept 5 min and the Assessments "checks overdue" number kept 1 min per person (`overdueSummary`). Live pg_stat_statements for one Assessments load: list papers 1.28 s, overdue 1.0 s, class list 0.35-0.47 s of DB time.
