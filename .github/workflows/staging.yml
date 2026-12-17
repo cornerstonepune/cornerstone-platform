@@ -5,6 +5,8 @@
 # (deploy/staging/seed_demo.py), the engine and the website, behind Caddy at https://<ip-with-dashes>.sslip.io.
 # It never holds a WhatsApp, Chatwoot, Gmail or push key, so nothing on it can reach a parent.
 #
+# A staging failure on a CI-green commit does not hold live (continue-on-error below); it opens a staging-held issue.
+#
 # Secrets: STAGING_HOST (the server's IP; while it is unset this run says so and succeeds, so live goes on as before),
 # LIGHTSAIL_SSH_KEY (the Mumbai default key, as live's server), STAGING_PASSWORD (the demo staff's password, used on a
 # reseed), ANTHROPIC_API_KEY and GEMINI_API_KEY (optional: the AI features on staging spend the same account as live).
@@ -31,6 +33,10 @@ jobs:
   deploy:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
+    # Staging never holds live (Nimish, 17 Dec, after a broken staging step held live for an hour): on a CI-green commit a
+    # failure here still ends this run green, so live follows, and the last step opens the staging-held issue instead.
+    # Only a red CI (the first step) fails the run and holds live.
+    continue-on-error: ${{ github.event.workflow_run.conclusion == 'success' }}
     permissions: { contents: read, issues: write }
     env:
       SHA: "${{ github.event.workflow_run.head_sha || github.sha }}"
@@ -141,7 +147,7 @@ jobs:
       # A green commit that staging could not take holds live, so it is never held quietly: an issue that mentions Nimish is
       # opened (kept current while staging stays red, closed once it is green again) and says how to release by hand.
       # A red CI is not this run's to report (CI says so itself), so it opens nothing.
-      - name: tell Nimish when live is held
+      - name: tell Nimish when staging is red
         if: always() && steps.ci.outcome != 'failure'
         env:
           GH_TOKEN: "${{ github.token }}"
@@ -151,15 +157,14 @@ jobs:
         run: |
           open=$(gh issue list --label staging-held --state open --json number --jq '.[0].number // empty')
           if [ "$STATUS" = success ]; then
-            [ -z "$open" ] || gh issue close "$open" --comment "Staging took ${SHA::7} at $(date -u '+%d %b %H:%M') UTC; live follows on its own again."
+            [ -z "$open" ] || gh issue close "$open" --comment "Staging took ${SHA::7} at $(date -u '+%d %b %H:%M') UTC."
             exit 0
           fi
           [ "$STATUS" = failure ] || exit 0   # a cancelled run was replaced by a newer one, which reports for itself
-          body=$(printf '%s\n\n%s\n\n%s\n%s\n' \
-            "@nimishshah1989 staging could not take ${SHA::7} ($(date -u '+%d %b %H:%M') UTC), so live has not moved: $RUN" \
-            "Live waits for staging (ADR 0250). The fix goes in as a normal PR; the next green merge then carries everything to live." \
-            "To release to live without staging meanwhile: Actions › migrate live › Run workflow (main)," \
-            "then Actions › deploy engine › Run workflow (empty commit = main's newest).")
+          body=$(printf '%s\n\n%s\n\n%s\n' \
+            "@nimishshah1989 staging could not take ${SHA::7} ($(date -u '+%d %b %H:%M') UTC); live went ahead without it: $RUN" \
+            "Staging never holds live (ADR 0250). Fix staging in a normal PR; this closes at the next green staging run." \
+            "If live did not follow: Actions › migrate live › Run workflow (main), then deploy engine › Run workflow.")
           if [ -n "$open" ]; then gh issue edit "$open" --body "$body"; exit 0; fi
           gh label create staging-held --color B60205 --description "opened and closed by staging.yml" 2>/dev/null || true
-          gh issue create --title "Staging is red: live is held" --label staging-held --body "$body"
+          gh issue create --title "Staging is red" --label staging-held --body "$body"
