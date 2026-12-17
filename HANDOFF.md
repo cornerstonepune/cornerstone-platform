@@ -2,6 +2,14 @@
 **Updated:** 2026-12-17 · **By:** layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
+## 17 Dec 2026: receipts at family level + official receipt PDF (ADR 0252 amendment, branch plan/receipts-family)
+- Fees list: Receipt column (newest receipt, +N, WhatsApp + Email); Details › Payments same; ticked families "Email receipts".
+- Removed the Receipts list and Send pages; /fees/receipts?r= opens one receipt, anything else redirects to /fees.
+- PDF: logo, letterhead (config fees.receipt_header), signature (config fees.receipt_signature, live DB only). Open: legal
+  name, full address, PAN from Nimish. Pre-existing local reds: u13 (/library section, parent-notes, question-bank/[key]),
+  u187 (drawer "subtotal" names), test_settings eval threshold on an old local DB.
+
+
 
 ## 17 Dec: Live health page and the engine's one-minute pulse (ADR 0256)
 - engine/checks/pulse.py: a thread in the serving engine samples live every 60 s (website /health time from the engine box,

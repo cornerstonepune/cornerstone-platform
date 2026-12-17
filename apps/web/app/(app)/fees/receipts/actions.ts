@@ -25,8 +25,9 @@ async function sendNow(): Promise<string> {
   }
 }
 
-/** Queues email rows: for one receipt (`no`), or every standing receipt; each parent with an email, once. → rows queued. */
-async function queue(me: string, no: string | null): Promise<number> {
+/** Queues email rows: for one receipt (`no`), or every standing receipt of the chosen families; each parent with an email,
+ *  once. → rows queued. */
+async function queue(me: string, no: string | null, families: string[] = []): Promise<number> {
   const rows = await sql`
     insert into fee_receipt_send (tenant_id, payment_id, parent_id, channel, state, asked_by)
     select r.tenant_id, r.payment_id, p.id, 'email', 'queued', ${me}
@@ -34,6 +35,7 @@ async function queue(me: string, no: string | null): Promise<number> {
     join parent p on p.family_id = r.family_id
     join pii.parent pp on pp.parent_id = p.id and nullif(btrim(pp.email), '') is not null
     where r.tenant_id = ${school()} and r.status <> 'cancelled' and (${no}::text is null or r.receipt_no = ${no})
+      and (${no}::text is not null or r.family_id::text = any(${families}::text[]))
       and not exists (select 1 from fee_receipt_send s where s.payment_id = r.payment_id and s.parent_id = p.id
                       and s.channel = 'email' and s.state in ('queued', 'sent'))
     on conflict do nothing
@@ -46,18 +48,23 @@ export async function emailReceipt(f: FormData): Promise<void> {
   const me = await requireStaff();
   await mustHold("receipts");
   const no = String(f.get("r") ?? "").slice(0, 40);
-  const here = `/fees/receipts?r=${encodeURIComponent(no)}`;
+  // the Fees list and a family's Details send from where they are (Nimish 17 Dec); only a Fees address is gone back to
+  const from = String(f.get("back") ?? "");
+  const here = /^\/fees(\/|\?|$)/.test(from) && !from.startsWith("//") ? from.slice(0, 400) : `/fees/receipts?r=${encodeURIComponent(no)}`;
   const n = await queue(me.email, no);
   if (!n) back(here, "Nothing to send: no parent of this family has an email, or it was already sent.");
   back(here, `${n} ${n === 1 ? "email" : "emails"} queued.${await sendNow()}`);
 }
 
-/** Every standing receipt not yet emailed, to each parent with an email (the Send page's one button). */
-export async function emailAll(): Promise<void> {
+/** form: family (one or more, the Fees list's ticked rows), back. Every standing receipt of those families not yet emailed,
+ *  to each parent with an email. */
+export async function emailChosen(f: FormData): Promise<void> {
   const me = await requireStaff();
   await mustHold("receipts");
-  const n = await queue(me.email, null);
-  back("/fees/receipts/send", n ? `${n} emails queued.${await sendNow()}` : "Nothing to send: every receipt has been emailed to every parent with an email.");
+  const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const families = f.getAll("family").map(String).filter((x) => UUID.test(x)).slice(0, 500);
+  const n = families.length ? await queue(me.email, null, families) : 0;
+  back("/fees", n ? `${n} receipt ${n === 1 ? "email" : "emails"} queued.${await sendNow()}` : "Nothing to send: no receipt of those families is waiting for an email, or no parent has one.");
 }
 
 /** form: r. The receipt, as its PDF, to your own email: the check before parents get it. */
