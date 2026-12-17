@@ -22,6 +22,8 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
   Upload, Check, Publish (show.ts STAGE_OF). Publish rows with unsigned notes say "Sign N notes" (notesToSign). Question bank = Curriculum tab.
 - Name on paper: optional own title printed in place of the type (focus_paper.own_title/heading, key.title, maker field "title").
 - Live 17 Dec 05:40 UTC: levels stacked one chip per line and Progress was cut off; follow-up PR puts levels on one line, Progress wraps.
+- Live 17 Dec 06:30 UTC: after PR 1661, three level chips spilled into Type and Next was cut (table 22px wider than its card).
+  Every column now has a fixed width (Topic 12rem wraps, Levels 15rem wraps to 2 lines at most), tried on the live page first.
 - Files read lately moved to the Upload papers page. Local: u186 #3 (rewrite refusal) times out here only (no model reachable).
 
 ## 17 Dec 2026: daycare and clubs ready for real parents (ADR 0248, branch plan/daycare-go-live)
