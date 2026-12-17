@@ -12,7 +12,7 @@ export function LevelApproval({ s, d, mayApprove, opened }: { s: SkillSet; d: Di
   if (done) {
     return (
       <Pill tone="neem">
-        Approved · {done.by.split(" (")[0]} · {dateWords(done.at)}
+        Approved · {done.by.split(" (")[0]} · <span className="whitespace-nowrap">{dateWords(done.at)}</span>
       </Pill>
     );
   }

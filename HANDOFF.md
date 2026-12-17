@@ -8,6 +8,7 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
   at 390 (steps sized to their words on a phone); Curriculum grades grid 856 px past a 390 screen (now scrolls in a .data-table box).
 - Studio unit page at 390: phone-card label "Was called (what educators taught)" cut off; now "Was called" + a tip.
 - Skill sets: "Approved · name · date" pill ran over the next level card; a pill now wraps inside its box (globals .pill).
+- Follow-up: the date inside that pill never splits ("16-Dec-" / "2026" on live after the wrap fix).
 - Checker: a line-clamp's hidden lines no longer count as overlap (clipOf includes the element itself).
 - Open: with the menu OPEN at 1440, Families/Fees (128 px), Studio (122), Tickets (90) tables scroll inside their card; not fixed.
 
