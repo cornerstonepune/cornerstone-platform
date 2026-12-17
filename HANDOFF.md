@@ -13,6 +13,13 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 - Batch 2: stock units in the plural, How it works plain (no 'Jev', no 'The engine'), one notice hint, a missing page says so in
   words with a way back (app/not-found.tsx keeps the pinned text), Leave no longer claims every class has an educator.
 
+
+## 17 Dec: the activity page reads plainly (thread "Make the curriculum Activities view clear", Screens S36-activity)
+- /setup/activities/<code>: the topic's activities (same grade + strand, lib/teaching.ts activitySiblings) listed beside it, this one lit,
+  12 around it + "All N in the list"; phone gets "Activity i of n in <topic>" with ‹ ›. Parts on one sheet: Builds toward, then 1 Lay out,
+  2 Run it, 3 Watch for, 4 How to mark; each Edit is a quiet text link (tests pin one Edit per part: u109/u73/u100/u129).
+- Why topic, not objective: an early-years objective belongs to one activity (LO-K2-0139-1), and lessons (table `lesson`) are maths
+  only and not linked to activities. Specs u100/u109/u129/u73/m1-09/u125/m1-13c/u94 pass locally (47/47).
 ## 17 Dec 18:15-18:30 UTC: live pages failed with an idle database (pooler connections leaked)
 - A page gives up at 8 s (DatabaseSlow), but its statement limit was 15 s. The function answered and stopped with the
   statement still running; when the server cancelled it, nobody rolled back, and the session sat "idle in transaction
@@ -62,6 +69,10 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
   server) with nothing moving. PlaceLink now wraps its words in useLinkStatus: pulse + progress pointer while loading (.place-link).
   Drawer reads now run together: oneAccount in 2 parallel rounds (was ~10 serial), and the page starts oneAccount + the engine
   reminder beside the list's reads (`early` prop). Live 17 Dec before: cold 12-26 s (DB stalls, stability thread), warm 1.2 s.
+
+## 17 Dec 2026: Ask AI said "engine could not be reached" on live
+- lib/engine.ts reached(): an engine 503 WITH a JSON {detail} (MissingSetting handler, app.py) is now the engine's answer, not "restarting".
+- ask-ai.ts shows the EngineDown words instead of one fixed line. Next: read the real reason on live and fix it.
 
 ## 17 Dec 2026: Activity page reads plainly (S36-activity)
 - Status bar: "Drafted by AI: N parts. Read it, then approve."; button "Approve, then next (N left)".
@@ -697,3 +708,9 @@ per-child table the issue proposed; u66's "records the number" branch goes once 
 - My day's Lessons tab, today: step strip, Check in, Your day (timeline, Now, Plan in place, Record on /period), Attendance (per class, parents told us), Parents waiting (tickets), Assess (maths -> /make/<class>, others "question bank coming"). Other days: the timeline only.
 - Table staff_checkin (migration 20270425090000, Nimish 16 Dec on the card: the Wi-Fi pop-up + a button). School addresses = config staff.school_networks; empty until a founder taps "This is the school's Wi-Fi" on My day at school.
 - Tests: u239-day-flow.spec.ts; u107 unchanged and green. Phone mock + shots: project files today-flow/.
+
+
+## 2026-12-17 night — one assessment's page asks its reads side by side (stability thread)
+- `children/assessments/[key]/page.tsx`: the week plan joins the first parallel read; class, prescriptions, packs, today, names, edits and files now one parallel wait (were 7 waits in turn). Approve redirects here, so each Approve redraw is shorter too.
+- Unverified until live: timings measured after deploy, sequentially, 2 s apart.
+- Also: the bar's class list (`lib/choices.ts`, every page) kept 5 min and the Assessments "checks overdue" number kept 1 min per person (`overdueSummary`). Live pg_stat_statements for one Assessments load: list papers 1.28 s, overdue 1.0 s, class list 0.35-0.47 s of DB time.

@@ -19,8 +19,12 @@ export async function askObjective(_: Asked, form: FormData): Promise<Asked> {
   const ask = String(form.get("ask") ?? "").trim();
   if (!CODE.test(code)) return { error: "That objective could not be read." };
   if (!ask) return { error: "Say what should change." };
-  const res = await engineSend("/curriculum/edit/objective/suggest", { actor: me.email, code, ask }).catch(() => null);
-  if (!res) return { error: "The engine could not be reached. Edit the words by hand below." };
+  let res: Response;
+  try {
+    res = await engineSend("/curriculum/edit/objective/suggest", { actor: me.email, code, ask });
+  } catch (e) {
+    return { error: `${e instanceof Error ? e.message : "The engine could not be reached."} Or edit the words by hand below.` };
+  }
   const body = (await res.json().catch(() => ({}))) as { title?: string; why?: string; before?: string; detail?: string };
   if (!res.ok || !body.title) return { error: body.detail ?? "The AI could not answer just now. Edit the words by hand below." };
   return { title: body.title, why: body.why ?? "", before: body.before ?? "" };
