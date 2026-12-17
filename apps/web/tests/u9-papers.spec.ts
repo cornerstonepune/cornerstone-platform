@@ -107,7 +107,7 @@ test("one Assessments in the menu for marking and making, and a row opens the pa
   await expect(page.getByRole("group", { name: "Stage" }).locator('[data-seg="check"]')).toHaveAttribute("href", /^\/children\/assessments\?(.*&)?status=check/);
   await page.locator("[data-make-open]").click();
   await page.getByRole("region", { name: "Make an assessment" }).getByRole("button", { name: "Choose the class" }).click();
-  await expect(page).toHaveURL(/\/children\/assessments\?make=class&kind=assessment$/);
+  await expect(page).toHaveURL(/\/children\/assessments\?make=class&kind=assessment(&title=)?$/);
   // the pages it merged are still Assessments
   for (const path of ["/make"]) {
     await page.goto(path);

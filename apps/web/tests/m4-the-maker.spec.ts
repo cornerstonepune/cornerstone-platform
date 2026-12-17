@@ -74,10 +74,10 @@ test.afterAll(async () => {
 const CODES = /\b(R\d{1,2}|X[12]|M_[A-Z0-9_]+|[A-Z]{3}\.[A-Z0-9]+\.[A-Z0-9]+)\b/;
 
 test("an educator picks the kind, the children and the way, sees every paper, makes them, and prints them as one", async ({ page }) => {
-  // the maker opens from Assessments' first way to make one (goals/ui2-assessments.yaml), for a class
+  // the maker opens from Make an assessment, its first type chosen (goals/ui2-assessments.yaml; ADR 0249)
   await page.goto("/children/assessments");
   await page.locator("[data-make-open]").click();
-  await page.getByRole("region", { name: "Make an assessment" }).getByRole("button", { name: /^For a class/ }).click();
+  await page.getByRole("region", { name: "Make an assessment" }).getByRole("button", { name: "Choose the class" }).click();
   await expect(page).toHaveURL(/\/children\/assessments\?make=class/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Make papers");
   const form = page.getByRole("form", { name: "Choose the papers" });
@@ -90,6 +90,8 @@ test("an educator picks the kind, the children and the way, sees every paper, ma
   await form.getByRole("radio", { name: /One paper for all/ }).check();
   await form.getByRole("checkbox", { name: "Chetan" }).uncheck();
   await aLine(form, 1, "ADDSUB", "SUB.2D2D", "Easy", "5");
+  // a name of the educator's own, printed at the top in place of the type (ADR 0249)
+  await form.getByLabel("Name on paper").fill("M4 check-in");
   await form.getByRole("button", { name: "See the papers" }).click();
 
   // every paper is seen before anything is made: the same five questions for both, and no one else
@@ -113,6 +115,9 @@ test("an educator picks the kind, the children and the way, sees every paper, ma
     ["Bina", "assessment", null],
   ]);
   expect(made[0].items).toBe(made[1].items); // one paper for all: the same questions on both copies
+  const titles = await sql<{ title: string | null }[]>`select key ->> 'title' as title from sheet_instance where section = ${SECTION}`;
+  expect(titles.map((t) => t.title)).toEqual(["M4 check-in", "M4 check-in"]);
+  await expect(page.locator("h1")).toContainText("M4 check-in"); // the assessment is named by it
 
   // its page says the educator chose it, and what it works on: every maker paper said "chosen from this child's own
   // checked papers" (code review, 2026-09-30; goals/p0-the-maker-makes-what-it-shows.yaml)
@@ -134,7 +139,8 @@ test("an educator picks the kind, the children and the way, sees every paper, ma
   // and in Assessments, ready to hand out: each copy's next step is to put it in once written on
   await page.goto(`/children/assessments?class=${SECTION}&view=table`);
   await expect(page.locator("tr[data-assessment]")).toHaveCount(1);
-  await expect(page.locator("tr[data-assessment]")).toContainText("Class"); // the Kind column says the kind short (KIND_SHORT on the Assessments page)
+  await expect(page.locator("tr[data-assessment]")).toContainText("Class assessment"); // the Type column
+  await expect(page.locator("tr[data-assessment] a[data-assessment-row]")).toHaveText("M4 check-in"); // read by its own name
   await expect(page.locator("[data-assessment-next]")).toHaveText(/Upload/);
 });
 
