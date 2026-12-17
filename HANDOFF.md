@@ -70,6 +70,12 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
   Drawer reads now run together: oneAccount in 2 parallel rounds (was ~10 serial), and the page starts oneAccount + the engine
   reminder beside the list's reads (`early` prop). Live 17 Dec before: cold 12-26 s (DB stalls, stability thread), warm 1.2 s.
 
+## 17 Dec 2026: Ask AI v2 (claude-haiku-4-5, keeps numbers), seeded INACTIVE
+- Why: on the live server v1 (claude-sonnet-5-5, effort low) takes ~2 min a call (engine-eval run 50150075278: 13 min for 6,
+  5/6: "no-code" returned the same words). Live asks timed out at 90 s. v1 also cut "within 100" to "up to 20".
+- v2: same rules + keep every number/range unless asked; an undoable ask still returns plainer words. New gold case "range".
+- Next: after merge, run engine-eval objective_suggest version 2; if 7/7, switch v2 active and v1 inactive in prompts.json.
+
 ## 17 Dec 2026: Ask AI waits up to 90 s and keeps the ask
 - Live ~20:10 UTC: asks gave up at the engine's usual 30 s ("did not answer in time"); ask-ai.ts now waits 90 s.
 - The ask box emptied after each answer (React form reset): now a controlled textarea. Stale answer hidden while asking.
