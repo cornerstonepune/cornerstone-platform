@@ -38,6 +38,7 @@ class MakeBatch(Batch):
     once: str  # the form's own token: the same form sent twice makes its papers once
     seen: str  # the papers the educator saw (`seen.of`): they print only as they were shown
     approve: bool = True  # false: the papers are made and wait for the approval step (`edit_paper.approve`)
+    title: str | None = None  # the educator's own name, printed at the top in place of the kind's (ADR 0249)
 
 
 def _args(b: Batch) -> tuple:
@@ -80,6 +81,7 @@ def papers_make(
             body.draw,
             body.seen,
             body.approve,
+            body.title,
         )
 
     try:

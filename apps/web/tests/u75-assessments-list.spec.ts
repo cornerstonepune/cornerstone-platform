@@ -76,7 +76,9 @@ test("each topic is a tag with its count, and choosing it keeps only its papers,
   await expect(page).toHaveURL(/topic=ADDSUB/);
   await expect(rowsOf(page)).toHaveCount(10);
   await expect(page.locator("[data-hidden-rows]")).toHaveAttribute("data-hidden-rows", "2");
-  for (const name of await rowsOf(page).locator("a[data-assessment-row]").allInnerTexts()) expect(name).toContain(addName);
+  // a paper reads as its topic (ADR 0249); its skills are the column beside it
+  for (const name of await rowsOf(page).locator("a[data-assessment-row]").allInnerTexts()) expect(name).toBe("Addition & subtraction");
+  for (const skills of await rowsOf(page).locator('td[data-label="Skills"]').allInnerTexts()) expect(skills).toContain(addName);
   expect(await rowsOf(page).first().getAttribute("data-assessment")).toContain(`~${WEEKS[11]}~`);
   await expect(page.getByText(/Page \d+ of \d+/)).toHaveCount(0);
   await topics(page).locator('[data-seg="MUL"]').click();
@@ -129,7 +131,8 @@ test("a Reading view says how the reader is doing and lists the files read latel
   await sql`insert into flow_run (tenant_id, flow, trigger, status, finished_at, result)
     values (${t.id}, 'read-scan', ${`e2e@cornerstone.test: ${FILE}`}, 'ok', now(), ${sql.json({ pages: 2, file: FILE, copies: [] })})`;
   try {
-    await page.goto(LIST);
+    // the files read lately are reached from Upload papers (ADR 0249)
+    await page.goto("/children/assessments/upload");
     await page.getByRole("link", { name: "Files read lately" }).click();
     await expect(page).toHaveURL(/view=reading/);
     // the reader's record is the school's, never one person's: it names no child and no educator

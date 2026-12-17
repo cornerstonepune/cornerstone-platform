@@ -24,7 +24,11 @@ the children, Being read, Results in, Every paper). Educators could not name the
    differ), Day, Stage (only under All), one Progress cell ("4 of 5 back · 1 checked · 1 signed off"), and Next.
 5. Make an assessment asks for the type first: Class assessment, Home assessment, Evaluation or Class practice. A ready-made
    worksheet is a link under them. The type opens the maker with it chosen. Home assessment starts with each child's own next step.
-6. The question bank (/library, /setup/question-bank) is a tab of Curriculum, and the menu lights Curriculum there. /make keeps its
+6. **Name on paper.** Make an assessment and the maker take an optional name of the educator's own (60 letters at most, one line).
+   It prints at the top of every paper in place of the type ("Unit 3 check-in: …"), is kept in `sheet_instance.key.title` so an
+   edit prints it again, and is given to the assessment as its name (`/assessment/name`), so the list shows it. The kind stays one
+   of the four, and no new kind is made for each name. Proved by packages/engine/tests/test_own_title.py.
+7. The question bank (/library, /setup/question-bank) is a tab of Curriculum, and the menu lights Curriculum there. /make keeps its
    address, without a tab row.
 
 ## Rejected

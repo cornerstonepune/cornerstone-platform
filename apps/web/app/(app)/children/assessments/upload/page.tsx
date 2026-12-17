@@ -52,6 +52,8 @@ export default async function UploadPapersPage({ searchParams }: Props) {
       stage="Assessments · papers"
       title="Upload papers"
       purpose="Put in scanned answer sheets of any class. Each page finds its child by its printed code; if it can't, you name the child below."
+      // the files read lately live with uploading (ADR 0249: Assessments' own head keeps only Make and Upload)
+      details={{ href: "/children/assessments?view=reading", label: "Files read lately" }}
       action={
         <Link href="/children/assessments" className="btn secondary">
           ← Back to assessments

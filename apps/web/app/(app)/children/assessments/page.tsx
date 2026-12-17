@@ -17,7 +17,6 @@ import { grades } from "@/lib/queries";
 import { classWords } from "@/lib/needs-you";
 import { chosenNames, fileLinks, notesToSign } from "@/lib/queries-assessment-extras";
 import { LevelTags } from "@/components/level-tag";
-import { StatusChip } from "@/components/status-chip";
 import { assessmentList, KIND_WORDS, paperFilters, type PaperFilter } from "@/lib/queries-papers";
 import { assessmentHref, openIdOf, paperHref, waitsFor } from "@/lib/assessment-ui";
 import type { Action } from "@/lib/assessment-steps";
@@ -25,7 +24,7 @@ import { dateWords, weekWords } from "@/lib/week";
 import { deadline } from "@/lib/deadline";
 import type { Column } from "@/lib/ux-rules";
 import { topicNamesOf } from "@/lib/queries-by-topic";
-import { pick, SHOW, STAGE_OF, type Show } from "./show";
+import { pick, SHOW, type Show } from "./show";
 import { assessmentKey, type Named } from "./assessment-key";
 import { namedRows } from "./named";
 import { countsOf } from "./step-counts";
@@ -196,26 +195,23 @@ export default async function AssessmentsPage({ searchParams }: Props) {
     if (back(r.a) > 0) parts.push(signed && signed === back(r.a) ? "signed off" : signed ? `${checked} checked · ${signed} signed off` : `${checked} checked`);
     return parts.join(" · ");
   };
-  const stageOf = (r: Row) => STAGE_OF[r.w.action.kind] ?? "make";
 
   const columns: Column<Row>[] = [
     { key: "name", label: "Topic", keep: true, value: (r) => topicCell(r), cell: (r) => (
         <Link href={assessmentHref(r.key)} data-assessment-row="" title={fullOf(r)} className="whitespace-nowrap font-semibold">{topicCell(r)}</Link>
       ),
     },
-    { key: "skills", label: "Skills", value: (r) => skillsOf(r) || null, cell: (r) => <span className="whitespace-nowrap text-[var(--ink-muted)]">{skillsOf(r)}</span> },
-    { key: "levels", label: "Levels", value: (r) => [...new Set(levelsOf(r))].join(", ") || null, cell: (r) => <LevelTags levels={levelsOf(r)} /> },
-    { key: "kind", label: "Type", value: (r) => TYPE_WORDS[r.a.kind] ?? KIND_WORDS[r.a.kind] ?? r.a.kind, cell: (r) => <span className="whitespace-nowrap">{TYPE_WORDS[r.a.kind] ?? KIND_WORDS[r.a.kind] ?? r.a.kind}</span> },
+    { key: "skills", label: "Skills", width: "12rem", value: (r) => skillsOf(r) || null, cell: (r) => <span className="block truncate text-[var(--ink-muted)]" title={skillsOf(r)}>{skillsOf(r)}</span> },
+    { key: "levels", label: "Levels", width: "10rem", value: (r) => [...new Set(levelsOf(r))].join(", ") || null, cell: (r) => <LevelTags levels={levelsOf(r)} /> },
+    { key: "kind", label: "Type", width: "9rem", value: (r) => TYPE_WORDS[r.a.kind] ?? KIND_WORDS[r.a.kind] ?? r.a.kind, cell: (r) => <span className="whitespace-nowrap">{TYPE_WORDS[r.a.kind] ?? KIND_WORDS[r.a.kind] ?? r.a.kind}</span> },
     ...(oneClass ? [] : [{ key: "class", label: "Class", value: (r: Row) => r.a.section ?? (r.a.band ? g.name(r.a.band) : null), cell: (r: Row) => <span className="whitespace-nowrap">{r.a.section ?? (r.a.band ? g.name(r.a.band) : null)}</span> }]),
     { key: "day", label: "Day", width: "7.5rem", value: (r) => (r.a.day ? dateWords(r.a.day) : weekWords(r.a.week)), cell: (r) => <span className="whitespace-nowrap">{r.a.day ? dateWords(r.a.day) : weekWords(r.a.week)}</span> },
-    // the stage chip only while every stage is shown: under a stage tag every row says the same
-    ...(show === "all" ? [{ key: "stage", label: "Stage", value: (r: Row) => SHOW[stageOf(r)], cell: (r: Row) => <StatusChip state={r.w.state} words={SHOW[stageOf(r)]} compact /> }] : []),
     { key: "progress", label: "Progress", keep: true, value: (r) => progressOf(r), tip: "Back: the answered papers uploaded. Checked: every answer has a mark. Signed off: an educator has put their name to the marks; only then do the results count.", cell: (r) => <span className="whitespace-nowrap" data-progress="">{progressOf(r)}</span> },
     {
       key: "next",
       label: "Next",
       keep: true,
-      width: "12rem",
+      width: "11.5rem",
       value: (r) => nextOf(r).label,
       cell: (r) => {
         const n = nextOf(r);

@@ -5,7 +5,8 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 ## 17 Dec 2026: Assessments in four stages (ADR 0249, branch claude/project-thread-k6bzmw)
 - One page, no tabs: Make an assessment (asks the type: class / home / evaluation / practice) + Upload papers. Stage tags All, Make,
   Upload, Check, Publish (show.ts STAGE_OF). Publish rows with unsigned notes say "Sign N notes" (notesToSign). Question bank = Curriculum tab.
-- Next: "Name on paper" (custom title printed at the top), engine heading() + maker field, second PR.
+- Name on paper: optional own title printed in place of the type (focus_paper.own_title/heading, key.title, maker field "title").
+- Files read lately moved to the Upload papers page. Local: u186 #3 (rewrite refusal) times out here only (no model reachable).
 
 ## 17 Dec 2026: Evaluation, a fourth kind of paper (ADR 0247, branch plan/evaluation-kind)
 - Kind `evaluation` ("Evaluation") beside practice / class assessment / home; behaves as a class assessment everywhere

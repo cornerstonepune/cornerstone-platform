@@ -1,6 +1,7 @@
 import { Card } from "@/components/cards";
 import Link from "@/components/link";
 import { ActionButton, ActionSummary } from "@/components/ui/action";
+import { OWN_TITLE_MAX } from "@/lib/maker";
 
 // What a paper is, as it prints at its top (Nimish, 17 Dec 2026: "within make an assessment there are types of assessment ... whatever type
 // of the assessment is what comes on the printable paper"; ADR 0247, 0249). A home assessment is each child's own next step, sent home.
@@ -32,6 +33,11 @@ export function MakeCard() {
               </span>
             </label>
           ))}
+          <label className="grid gap-[var(--space-0)] p-[var(--space-1)]" data-make-own="">
+            <span className="font-semibold">Your own name <span className="font-normal text-[var(--ink-muted)]">(optional)</span></span>
+            <input name="title" maxLength={OWN_TITLE_MAX} className="input" placeholder="e.g. Unit 3 check-in" aria-describedby="own-name-note" />
+            <span id="own-name-note" className="text-[length:var(--text-secondary)] text-[var(--ink-muted)]">Printed at the top in place of the type.</span>
+          </label>
           <ActionButton kind="make" small type="submit" className="mt-[var(--space-1)] justify-self-start">Choose the class</ActionButton>
           <Link href="/children/assessments?make=sheet" className="text-[length:var(--text-secondary)]">Or start from a ready-made worksheet</Link>
         </form>

@@ -30,6 +30,14 @@ from engine.w1_bank import question_types
 from engine.w1_bank.inventory import item_from_row
 from engine.w2_print import seen as shown
 from engine.w2_print.assemble import _qr
+from engine.w2_print.paper_title import (  # noqa: F401  (said here too)
+    HOW,
+    OWN_TITLE_MAX,
+    TITLE,
+    TITLES,
+    heading,
+    own_title,
+)
 from engine.w2_print.shelf import _levels, _once, catalog, home_length, rule, seen_by
 
 ASKED = "chosen by a teacher"  # an area an educator asked for has no state behind it
@@ -54,14 +62,6 @@ def reasons(conn) -> dict[str, str]:
     }
 
 
-HOW = {"focus": "chosen from their own checked papers", "custom": "chosen by their educator"}
-# What the paper says it is, at the top of the page: a paper chosen from a child's graph is the one sent home
-# (Nimish, 2026-09-24: "it needs to be explicitly written as home assessment").
-# Nimish, 2026-09-27: "The home assessment part reads as 'home assessment.'" A paper an educator chooses instead of
-# the proposed one is a different home assessment, so both say so; the week label says who chose it.
-TITLE = "Home assessment"
-# A paper the maker makes for the class (goal m3-the-maker) says so instead: it is sat in class, not sent home.
-TITLES = {"practice": "Class practice", "assessment": "Class assessment", "evaluation": "Evaluation"}
 MOST_ASKED = 40
 PREVIEW = (
     "PREVIEW"  # the QR a paper seen before approval carries: no sheet has it, so a stray copy never reads
@@ -323,11 +323,15 @@ def make(
     return {**print_paper(conn, child_id, week, actor, kind, p, HOW[kind]), "areas": p["areas"]}
 
 
-def print_paper(conn, child_id, week, actor, kind, p, how, pw=None, ids=None, waiting=False, section=None):
+def print_paper(
+    conn, child_id, week, actor, kind, p, how, pw=None, ids=None, waiting=False, section=None, title=None
+):
     """One child's drawn paper `p`, approved by `actor`: a template of its own, the child's copy with its code, its
     kind, class and week, its questions recorded as seen, and the page rendered, saying `how` it was chosen. An edited
     paper (`edit_paper`) passes its questions in order (`ids`), the class it was made for (`section`) and `waiting`:
-    made by `actor`, approved by no one yet."""
+    made by `actor`, approved by no one yet. `title`: the educator's own name for the paper, printed at its top in place of its kind's
+    (ADR 0249); kept in its key, so an edit prints it again."""
+    title = own_title(title)
     ids = ids or [q["id"] for a in p["areas"] for q in a["questions"]]
     child = conn.execute(
         "select tenant_id, band, section from child_now where id = %s", (child_id,)
@@ -353,9 +357,11 @@ def print_paper(conn, child_id, week, actor, kind, p, how, pw=None, ids=None, wa
     else:
         seen_by(conn, child["tenant_id"], child_id, week, ids)
     outdir = db.REPO_ROOT / "data" / "focus" / week
-    key = _render(conn, child_id, week, actor, kind, p, ids, qr, outdir, how, pw)
+    key = _render(conn, child_id, week, actor, kind, p, ids, qr, outdir, how, pw, title)
     # its own page says how it was chosen and what it works on: a maker's class paper is not a home paper (2026-09-30)
     key = {**key, "how": how, "areas": [{"name": a["name"], "level": a["level"]} for a in p["areas"]]}
+    if title:
+        key["title"] = title
     pdf = outdir / f"{qr}.pdf"
     conn.execute(
         "update sheet_instance set pdf_path = %s, key = %s where id = %s",
@@ -372,22 +378,15 @@ def _planned(conn, child_id, week, ask, draw=0):
     return p, ids
 
 
-def _render(conn, child_id, week, actor, kind, p, ids, qr, outdir, how=None, pw=None):
+def _render(conn, child_id, week, actor, kind, p, ids, qr, outdir, how=None, pw=None, own=None):
     """The paper as it prints, into `outdir` as `<qr>.pdf`; returns its key. Approving and seeing it both come here;
     a batch passes its one Playwright (`pw`) to every paper."""
     band = conn.execute("select band from child_now where id = %s", (child_id,)).fetchone()["band"]
     rows = {str(r["id"]): r for r in conn.execute("select * from item where id = any(%s::uuid[])", (ids,))}
     name = roster.names(conn, [child_id], actor).get(child_id, "")
-    title, label = heading(kind, [a["name"] for a in p["areas"]], name, how)
+    title, label = heading(kind, [a["name"] for a in p["areas"]], name, how, own)
     sheet = Sheet(qr, band, "Focus", 1, week, [item_from_row(rows[i]) for i in ids], title=title)
     return render_sheet(sheet, outdir, week_label=label, pw=pw)
-
-
-def heading(kind, areas, name, how=None):
-    """→ (the paper's title, the line under it): what a child's paper says at its top — a home assessment, or the
-    class's practice or assessment — and who chose it."""
-    title = TITLES.get(kind, TITLE)
-    return f"{title}: " + " · ".join(areas), f"{name or title} · {title}, {how or HOW[kind]}"
 
 
 def preview(conn, child_id: str, week: str, actor: str, ask: list | None = None, draw: int = 0) -> bytes:

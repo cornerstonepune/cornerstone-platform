@@ -81,6 +81,8 @@ test("the one primary action: Make an assessment, typed `make`, asks the paper's
   await expect(page.locator("main [data-ux=action] [data-action=sign]")).toHaveCount(0);
   await make.click();
   const types = page.getByRole("region", { name: "Make an assessment" }).locator("[data-make-type]");
+  // a name of the educator's own prints in place of the type (ADR 0249)
+  await expect(page.getByRole("region", { name: "Make an assessment" }).locator('input[name="title"]')).toBeVisible();
   await expect(types).toHaveText([/^Class assessment/, /^Home assessment/, /^Evaluation/, /^Class practice/]);
   await types.filter({ hasText: /^Evaluation/ }).getByRole("radio").check();
   await page.getByRole("region", { name: "Make an assessment" }).getByRole("button", { name: "Choose the class" }).click();
@@ -112,17 +114,16 @@ test("one flat table: a grade switch with no every-grade, stage and topic tags w
   expect(shown + rest).toBe(n);
 });
 
-test("a row: the topic, skills, levels, type, day, stage, one progress cell, and the next step as a typed action", async ({ page }) => {
+test("a row: the topic, skills, levels, type, day, one progress cell, and the next step as a typed action", async ({ page }) => {
   await page.goto(LIST);
   await expect(table(page).locator("tr[data-assessment]").first()).toBeVisible(); // the page streams: its head is read once its rows are there
   const heads = (await table(page).locator("thead th").allInnerTexts()).map((h) => h.trim());
   // the next step is the row's state: no "Waits for" column saying it twice
   // one class: no Class column (the grade switch says where the papers come from)
-  expect(heads).toEqual(["", "Topic", "Skills", "Levels", "Type", "Day", "Stage", "Progress", "Next"]);
+  expect(heads).toEqual(["", "Topic", "Skills", "Levels", "Type", "Day", "Progress", "Next"]);
   const row = rowFor(page, /^Check 1 answer$/);
   await expect(row).toHaveCount(1);
   await expect(row.locator('td[data-label="Type"]')).toHaveText("Class assessment");
-  await expect(row.locator('td[data-label="Stage"]')).toHaveText("Check");
   await expect(row.locator('td[data-label="Progress"]')).toHaveText("2 of 3 back · 1 checked · 1 signed off");
   const next = row.locator("[data-assessment-next]");
   await expect(next).toHaveAttribute("data-action", "check");

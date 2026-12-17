@@ -23,5 +23,5 @@ export function LevelTag({ level }: { level: string }) {
 /** A paper's levels, each once, easiest first. */
 export function LevelTags({ levels }: { levels: readonly string[] }) {
   const each = [...new Set(levels)].sort((a, b) => (ORDER.indexOf(a) + 99) % 99 - (ORDER.indexOf(b) + 99) % 99);
-  return <span className="inline-flex flex-nowrap gap-[var(--space-1)]">{each.map((l) => <LevelTag key={l} level={l} />)}</span>;
+  return <span className="inline-flex flex-wrap gap-[var(--space-0)]">{each.map((l) => <LevelTag key={l} level={l} />)}</span>;
 }
