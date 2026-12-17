@@ -179,7 +179,7 @@ export function AttendanceStep({ n, registers }: { n: number; registers: ClassRe
   );
 }
 
-export function ParentsStep({ n, tickets, now }: { n: number; tickets: Ticket[] | null; now: number }) {
+export function ParentsStep({ n, tickets, names, now }: { n: number; tickets: Ticket[] | null; names: Map<number, string>; now: number }) {
   const shown = tickets?.slice(0, 6) ?? [];
   return (
     <Section
@@ -201,9 +201,9 @@ export function ParentsStep({ n, tickets, now }: { n: number; tickets: Ticket[] 
                   <StatusChip state={levelState(t.level)} words={t.level_label} compact />
                   <span className="b-row-main">
                     <Link href={`/children/parents?t=${t.id}`}>
-                      <b>{t.type_label ?? "A parent's message"}</b>
+                      <b>{(t.conversation != null && names.get(t.conversation)) || (t.type_label ?? "A parent's message")}</b>
                     </Link>
-                    <span>{`${ticketClass(t.class_label)}${t.source === "form" ? " · sent as a form" : ""}`}</span>
+                    <span>{[t.conversation != null && names.get(t.conversation) ? t.type_label : null, ticketClass(t.class_label), t.source === "form" ? "sent as a form" : null].filter(Boolean).join(" · ")}</span>
                   </span>
                   <span className="b-row-due" data-late={due.late ? "" : undefined}>
                     {due.words}
