@@ -2,6 +2,11 @@
 **Updated:** 2026-12-18 · **By:** layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
+## 18 Dec: two live breaks after PR 1709 (thread "Fix My day, activity panel, fees and receipt layouts")
+- /fees on a phone: the row's tick sat on the family name: tr:has(> td.state) > td:first-child (grid-column 1) out-ranked the
+  td.pick rule, so the absolute tick was placed from the content edge. The pick rule now carries :has(> td.pick) too.
+- Lesson panel (/period/<id>) at 20rem hid its 4th tab (History; 369 px in 286): inline panel tabs sit closer (blocks.css).
+
 ## 18 Dec: My day full width, activity panel parts, Fees cells, receipt at the family (thread "Fix My day, activity panel, fees and receipt layouts")
 - My day: lessons side by side in time order on the left (grid of cards, time on top); Check in, Attendance, Parents, Assess in a right
   column from 75rem (components/day-flow.css .b-day); phone unchanged. Whole week has its icon in the Your day header.

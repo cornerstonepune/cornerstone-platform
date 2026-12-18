@@ -503,6 +503,9 @@
   .b-tabs-extra { margin-left: auto; display: inline-flex; align-items: center; padding-bottom: var(--space-1); }
   .b-tab { min-height: var(--tap); padding: 0 var(--space-3); border: 0; background: none; color: var(--ink-faint); font-size: var(--text-body); font-weight: 600; cursor: pointer; white-space: nowrap; }
   .b-tab[aria-selected="true"], .b-tab[aria-current="page"] { color: var(--ink); font-weight: 600; box-shadow: inset 0 -2px 0 var(--action); }
+  /* a panel beside the page is 20rem: its tabs sit closer so four fit without a hidden one (live 18 Dec: the lesson panel's History) */
+  .b-dpanel[data-inline] .b-tabs { gap: var(--space-0); }
+  .b-dpanel[data-inline] .b-tab { padding: 0 var(--space-1); }
   a.b-tab { display: inline-flex; align-items: center; gap: var(--space-1); text-decoration: none; }
   .b-tab:focus-visible, .b-tabpanel:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
   .b-tabpanel { display: grid; gap: var(--space-3); min-width: 0; }
