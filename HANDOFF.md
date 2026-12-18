@@ -769,3 +769,5 @@ per-child table the issue proposed; u66's "records the number" branch goes once 
 
 ## 2026-12-18 — item_papers_idx (ADR 0258, stability thread)
 - Migration 20270507090000: item (id) include (skill_set_code, difficulty), Nimish OK 11:14 IST. Measure /children/assessments on live after release.
+
+- 18 Dec: web pool 4 -> 8 connections, idle 20 s (live logs: 96 connection waits of ~3 s on Assessments pages, 03:00-06:00 UTC).
