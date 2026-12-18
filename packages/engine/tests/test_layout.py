@@ -167,6 +167,9 @@ def test_the_parent_desk_stands_on_core_and_the_base():
                     "engine/api/routes/desk.py",
                     "engine/api/app.py",
                     "engine/api/ticker.py",
+                    # ADR 0257: Draft a notice for me, its route split from desk.py at the ceiling, and its `engine eval`
+                    "engine/api/routes/notices.py",
+                    "engine/checks/evals.py",
                 }, f"{f} reaches {g}: only the command line and the desk route open the parent desk"
 
 

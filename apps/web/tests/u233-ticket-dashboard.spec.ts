@@ -137,7 +137,7 @@ test("4. a role without the parent tickets right is refused @core", async ({ bro
   await context.close();
 });
 
-test("5. Late only keeps the rows with a late ticket, and the two tabs sit side by side", async ({ browser }) => {
+test("5. Late only keeps the rows with a late ticket, and the queue and its numbers are two views of the Tickets tab", async ({ browser }) => {
   const context = await signedIn(browser, EDUCATOR.email);
   const page = await context.newPage();
   await page.goto("/children/parents/dashboard");
@@ -145,8 +145,9 @@ test("5. Late only keeps the rows with a late ticket, and the two tabs sit side 
   await page.locator("[data-segments=show]").getByRole("link", { name: /^Late only/ }).click();
   await expect(row(page, /^Absence/)).toHaveCount(1);
   await expect(row(page, /^Transport/)).toHaveCount(0);
-  // the tabs: Tickets and How we're doing sit side by side on the Parents pages
-  await expect(page.locator("[data-parents-tabs]").getByRole("link", { name: "How we're doing" })).toHaveAttribute("aria-current", "page");
-  await expect(page.locator("[data-parents-tabs]").getByRole("link", { name: "Tickets" })).toBeVisible();
+  // ADR 0257: How we're doing is inside Parents › Tickets, beside the queue, not a Parents tab of its own
+  await expect(page.locator("[data-tickets-tabs]").getByRole("link", { name: "How we're doing" })).toHaveAttribute("aria-current", "page");
+  await expect(page.locator("[data-tickets-tabs]").getByRole("link", { name: "Queue" })).toBeVisible();
+  await expect(page.locator("[data-parents-tabs]").getByRole("link", { name: "How we're doing" })).toHaveCount(0);
   await context.close();
 });
