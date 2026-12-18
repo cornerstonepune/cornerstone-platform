@@ -28,7 +28,7 @@ export function classOpened(
     {
       key: "move",
       label: "Move",
-      width: "6rem",
+      width: "7rem",
       keep: true,
       value: () => "Move",
       cell: (k) => <MoveButton childId={k.id} name={`${k.roll} ${k.name}`} roll={k.roll} targets={o.targets.filter((t) => t.label !== c.label)} today={o.today} back={o.back} />,

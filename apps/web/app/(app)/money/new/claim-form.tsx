@@ -64,7 +64,7 @@ export function ClaimForm({ categories, subcategories, campuses, today, start, f
           {errors.whole}
         </p>
       ) : null}
-      <fieldset className="b-field md:col-span-2 lg:col-span-1 lg:col-start-1 lg:row-start-1 lg:row-span-6 lg:h-full lg:content-start lg:rounded-[var(--radius-control)] lg:border lg:border-dashed lg:border-[var(--line-control)] lg:p-[var(--space-3)]" data-field="bill">
+      <fieldset className="b-field md:col-span-2 lg:col-span-1 lg:col-start-1 lg:row-start-1 lg:row-span-6 lg:h-full lg:content-center lg:rounded-[var(--radius-control)] lg:border lg:border-dashed lg:border-[var(--line-control)] lg:p-[var(--space-3)]" data-field="bill">
         <legend className="b-label">The bill</legend>
         {bill ? (
           <div className="flex items-center gap-[var(--space-2)]" data-bill-chosen>

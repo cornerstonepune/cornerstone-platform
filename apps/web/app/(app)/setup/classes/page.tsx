@@ -53,7 +53,7 @@ export default async function ClassesPage({ searchParams }: Props) {
         </Link>
       ),
     },
-    { key: "grade", label: "Grade", width: "9rem", keep: true, value: (c) => c.grade },
+    { key: "grade", label: "Grade", width: "7rem", keep: true, value: (c) => c.grade },
     { key: "children", label: "Children", width: "7rem", num: true, keep: true, value: (c) => c.children },
     { key: "educators", label: "Educators", keep: true, value: (c) => c.educators.join(", "), cell: (c) => <Said c={c} /> },
   ];

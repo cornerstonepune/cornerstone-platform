@@ -76,8 +76,8 @@ export function ObjectiveChain({ c, unit }: { c: Chain; unit?: { label: string; 
 
 function Statements({ rows }: { rows: Statement[] }) {
   const columns: Column<Statement>[] = [
-    { key: "framework", label: "Framework", keep: true, width: "11rem", value: (s) => s.frameworkName, cell: (s) => <span className="b-tagc" data-tone="frame" title={s.frameworkName}>{shortName(s.frameworkName)}</span> },
-    { key: "code", label: "Code", keep: true, width: "6.5rem", value: (s) => s.printed ?? s.code, cell: (s) => <code className="b-code">{s.printed ?? s.code}</code> },
+    { key: "framework", label: "Framework", keep: true, width: "14.5rem", value: (s) => s.frameworkName, cell: (s) => <span className="b-tagc" data-tone="frame" title={s.frameworkName}>{shortName(s.frameworkName)}</span> },
+    { key: "code", label: "Code", keep: true, width: "8rem", value: (s) => s.printed ?? s.code, cell: (s) => <code className="b-code">{s.printed ?? s.code}</code> },
     {
       key: "words", label: "What it says", keep: true, line: true, value: (s) => s.text,
       cell: (s) => (s.text && s.text !== (s.printed ?? s.code) ? s.text : <span className="b-muted">{s.text ? "the code is its words" : "words held privately"}</span>),
@@ -87,7 +87,7 @@ function Statements({ rows }: { rows: Statement[] }) {
   ];
   return (
     <div data-chain-statements aria-label="Held against" role="group">
-      <DataTable label="Held against" columns={columns} rows={rows} rowKey={(s) => `${s.framework}~${s.code}~${s.relation}`} limit={rows.length} more={{ page: 1, href: () => "" }} />
+      <DataTable wide label="Held against" columns={columns} rows={rows} rowKey={(s) => `${s.framework}~${s.code}~${s.relation}`} limit={rows.length} more={{ page: 1, href: () => "" }} />
     </div>
   );
 }
