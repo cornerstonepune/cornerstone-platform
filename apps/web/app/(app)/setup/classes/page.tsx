@@ -44,7 +44,7 @@ export default async function ClassesPage({ searchParams }: Props) {
     {
       key: "class",
       label: "Class",
-      width: "9rem",
+      width: "7.5rem",
       keep: true,
       value: (c) => c.label,
       cell: (c) => (
@@ -53,8 +53,8 @@ export default async function ClassesPage({ searchParams }: Props) {
         </Link>
       ),
     },
-    { key: "grade", label: "Grade", width: "7rem", keep: true, value: (c) => c.grade },
-    { key: "children", label: "Children", width: "7rem", num: true, keep: true, value: (c) => c.children },
+    { key: "grade", label: "Grade", width: "6rem", keep: true, value: (c) => c.grade },
+    { key: "children", label: "Children", width: "6rem", num: true, keep: true, value: (c) => c.children },
     { key: "educators", label: "Educators", keep: true, value: (c) => c.educators.join(", "), cell: (c) => <Said c={c} /> },
   ];
   const total = all.reduce((n, c) => n + c.children, 0);

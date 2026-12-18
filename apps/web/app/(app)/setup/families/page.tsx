@@ -49,11 +49,14 @@ const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "
 /** "2026-10-10" as "10-Oct". */
 const dayMon = (iso: string) => `${iso.slice(8, 10)}-${MONTHS[Number(iso.slice(5, 7)) - 1]}`;
 /** A grade on its stage colour, then its campus in faint words; a space between them (a row reads "K1 Neev"). */
+// The chip shows the grade's code (PG, N, K1, G3) in its stage colour; the name ("Grade 3") is read out and in the title. 18 Dec: with
+// full names the two class columns took 256px and the table ran past its card with the menu open.
 const Class = ({ code, grade, campus, same }: { code: string; grade: string; campus: string | null; same?: boolean }) => (
-  <>
-    <GradeChip grade={code} label={grade} />
+  <span className="fam-class" title={campus ? `${grade} ${campus}` : grade}>
+    <span aria-hidden="true"><GradeChip grade={code} label={code} /></span>
+    <span className="sr-only">{grade}</span>
     {campus ? <>{" "}<span className={same ? "sr-only" : "fam-camp"}>{campus}</span></> : null}
-  </>
+  </span>
 );
 /** ₹ 1.83 cr, ₹ 4.50 L, ₹ 12,345: the stat strip's short money. */
 const short = (n: number) => (n >= 1e7 ? `₹ ${(n / 1e7).toFixed(2)} cr` : n >= 1e5 ? `₹ ${(n / 1e5).toFixed(2)} L` : `₹ ${n.toLocaleString("en-IN", { maximumFractionDigits: 0 })}`);
@@ -147,20 +150,19 @@ export default async function FamiliesPage({ searchParams }: Props) {
             </ShareBar>
             {m.balance <= 0 ? (
               <div className="fam-ln fam-ok">paid up</div>
+            ) : m.late > 0 ? (
+              // two lines a year (18 Dec): what is late is the line; what is still to come is in the bar's grey, the title and read out
+              <div
+                className="fam-ln fam-late"
+                title={[m.lateSince ? `Late since ${dayMon(m.lateSince)}` : "", m.balance > m.late ? `${rs(m.balance - m.late)} more to come` : ""].filter(Boolean).join("; ") || undefined}
+              >
+                <span className="num">{rs(Math.min(m.late, m.balance))}</span> late
+                {m.balance > m.late ? <span className="sr-only">, {rs(m.balance - m.late)} to come</span> : null}
+              </div>
             ) : (
-              <>
-                {/* only what is already due counts as late; the rest of the year is "to come", never "late" */}
-                {m.late > 0 ? (
-                  <div className="fam-ln fam-late" title={m.lateSince ? `Late since ${dayMon(m.lateSince)}` : undefined}>
-                    <span className="num">{rs(Math.min(m.late, m.balance))}</span> late
-                  </div>
-                ) : null}
-                {m.balance > m.late ? (
-                  <div className={`${MUTED} fam-ln`}>
-                    <span className="num">{rs(m.balance - Math.max(m.late, 0))}</span> to come
-                  </div>
-                ) : null}
-              </>
+              <div className={`${MUTED} fam-ln`}>
+                <span className="num">{rs(m.balance)}</span> to come
+              </div>
             )}
           </div>
         );
@@ -170,7 +172,7 @@ export default async function FamiliesPage({ searchParams }: Props) {
   const familyName = (f: FamilyLine) => f.parents[0]?.last || f.parents[0]?.first || "Family";
   const familyColumns: Column<FamilyLine>[] = [
     {
-      key: "family", label: "Family", keep: true, width: "6.5rem",
+      key: "family", label: "Family", keep: true, width: "6rem",
       value: (f) => familyName(f),
       cell: (f) => (
         <div className="fam-lines">
@@ -195,7 +197,7 @@ export default async function FamiliesPage({ searchParams }: Props) {
     },
     {
       // each child is a line of its own, and Class now and Next year draw the same lines at the same height, so a child reads across
-      key: "child", label: "Child", keep: true, width: "6.5rem",
+      key: "child", label: "Child", keep: true, width: "6rem",
       value: (f) => f.kids.length + f.only.length,
       cell: (f) => (
         <div className="fam-lines">
@@ -205,7 +207,7 @@ export default async function FamiliesPage({ searchParams }: Props) {
       ),
     },
     {
-      key: "now", label: "Class now", keep: true, width: "8.5rem",
+      key: "now", label: "Class now", keep: true, width: "7rem",
       value: (f) => f.kids.map((k) => words(k.ng, k.nc)).join(" "),
       cell: (f) => (
         <div className="fam-lines">
@@ -215,7 +217,7 @@ export default async function FamiliesPage({ searchParams }: Props) {
       ),
     },
     {
-      key: "next", label: "Next year", width: "7.5rem",
+      key: "next", label: "Next year", width: "6.5rem",
       value: (f) => f.kids.map((k) => words(k.xg, k.xc)).join(" "),
       cell: (f) => (
         <div className="fam-lines">
@@ -231,7 +233,7 @@ export default async function FamiliesPage({ searchParams }: Props) {
                 <span className="fam-faint">—</span>
               ) : (
                 <PlaceLink href={keepQ({ open: `family:${f.id}` })} data-open-key={`family:${f.id}`} aria-label={`Set next year for ${k.first ?? "this child"}`}>
-                  <StatusChip state="toCheck" words="set next year" compact />
+                  <StatusChip state="toCheck" words="set" compact />
                 </PlaceLink>
               )}
             </div>
@@ -242,7 +244,7 @@ export default async function FamiliesPage({ searchParams }: Props) {
     },
     {
       // the joining form (ADR 0234): per child, signed, how far, or not asked yet; the office opens the parent's WhatsApp with the link
-      key: "joining", label: "Onboarding form", width: "9.5rem",
+      key: "joining", label: "Onboarding", width: "7rem",
       // never an empty column: a family with no form asked yet still has its Send (sorting reads the signed count first)
       value: (f) => `${f.kids.filter((k) => JOINING.get(k.id)?.signed_at).length} of ${f.kids.length}`,
       cell: (f) => <JoiningCell f={f} joining={JOINING} here={HERE} dayMon={dayMon} />,

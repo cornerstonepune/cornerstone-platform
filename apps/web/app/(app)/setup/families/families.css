@@ -33,3 +33,6 @@
 /* 18 Dec (live check): the percent took a line of its own in every fee cell and set the row's height; the bar's length and colour
    say the share, the figure's title gives the percent */
 .fam-money .b-share-pct { display: none; }
+.fam-class { display: inline-flex; align-items: center; gap: var(--space-1); white-space: nowrap; }
+/* 18 Dec (live, menu open at 1440): ten columns ran ~90px past the card. A child's Send button is a line tall, so each child reads across at the same height in every column. */
+@media (min-width: 701px) { .fam-table .fam-ln .b-act { min-height: 0; height: var(--space-5); padding-block: 0; } }
