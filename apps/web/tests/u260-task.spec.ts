@@ -15,7 +15,7 @@ const sql = postgres(process.env.DATABASE_URL!, { max: 1 });
 const TAG = `U260T${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
 const pdf = Buffer.from(`%PDF-1.4\n% ${TAG}\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n`);
 let doc = "";
-let tasks: { send: string; plain: string } = { send: "", plain: "" };
+const tasks: { send: string; plain: string } = { send: "", plain: "" };
 
 test.beforeAll(async () => {
   const [{ tenant }] = await sql<{ tenant: string }[]>`select id as tenant from tenant order by created_at limit 1`;
