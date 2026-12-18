@@ -9,7 +9,7 @@ import { Notice } from "@/components/parts";
 import { PaidSplit } from "@/components/share-bar";
 import { StatusChip, type State } from "@/components/status-chip";
 import { Button } from "@/components/ui/button";
-import { ActionButton, ActionLink } from "@/components/ui/action";
+import { ActionButton, ActionLink, ActionAnchor } from "@/components/ui/action";
 import { recordPayment } from "./actions";
 import { agreeFee, correctCharge, correctPayment, reversePayment, settleCheck } from "./[family]/actions";
 import { ROUTE, dmy, reminder, rs, waHref, type Option, type Recorded, type Year } from "./data";
@@ -19,6 +19,7 @@ import { requireRight } from "@/lib/rights";
 import { FixPayment } from "./fix-payment";
 import { ChangeLine } from "./change-line";
 import { whatsapp } from "./receipts/data";
+import { ReceiptSend } from "./receipts/send-icons";
 
 const WHY: Record<string, string> = {
   family: "Choose the family.",
@@ -46,7 +47,7 @@ const ROW = "flex flex-wrap items-baseline justify-between gap-[var(--space-2)]"
 /** One WhatsApp link per parent with a mobile; the site sends nothing. */
 const sendLinks = (family: string, send: Recorded["send"], no: string, amount: number, paidOn: string) =>
   send.parents.map((q) => (
-    <a key={q.id} className="mr-[var(--space-2)]" href={whatsapp(q.phone, q.first, { no, amount, paidOn, applied: [] }, send.school)} target="_blank" rel="noopener">WhatsApp <EntityLink kind="family" id={family} inside>{q.first}</EntityLink></a>
+    <ActionAnchor key={q.id} kind="send" icon="whatsapp" small href={whatsapp(q.phone, q.first, { no, amount, paidOn, applied: [] }, send.school)} target="_blank" rel="noopener">WhatsApp <EntityLink kind="family" id={family} inside>{q.first}</EntityLink></ActionAnchor>
   ));
 const days = (from: string, to: string) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
 const cents = (n: number) => Math.round(n * 100) / 100;
@@ -56,14 +57,14 @@ const sameRef = (t: Twin) => `Same reference as the ${t.last || "unnamed"} famil
 type Keep = { q?: string; status?: string; year?: string; page?: string; grade?: string; class?: string; age?: string };
 
 /** The family's drawer (SO-fee-desk v2): what is open to check, the year's exact calculation (each child's lines, owed, each payment, paid, balance, due now), the instalments, then the payment form. `id` is a family, or "new" to choose one. `here` is this drawer's address, where a correction or a check comes back to. */
-export async function FeeDrawer({ id, plan, families, years, actor, keep, closeHref, here, day, refused, said, done, tab }: {
-  id: string; tab?: string; plan: Year; families: Option[]; years: string[]; actor: string; keep: Keep; closeHref: string; here: string; day: string; refused?: string; said?: string; done: Recorded | null;
+export async function FeeDrawer({ id, early, plan, families, years, actor, keep, closeHref, here, day, refused, said, done, tab }: {
+  id: string; early?: Promise<readonly [Awaited<ReturnType<typeof oneAccount>>, Awaited<ReturnType<typeof reminder>>]>; tab?: string; plan: Year; families: Option[]; years: string[]; actor: string; keep: Keep; closeHref: string; here: string; day: string; refused?: string; said?: string; done: Recorded | null;
 }) {
-  const a = id === "new" ? null : await oneAccount(id, actor, plan.label);
+  // the account, the parents' reminder (the engine) and the right to agree a fee are read together (17 Dec: one after another made a cold open slow)
+  const [a, wa, mayAgree] = id === "new" ? [null, null, false] : await Promise.all([early ?? Promise.all([oneAccount(id, actor, plan.label), reminder(id, actor)]), requireRight("fee_terms")]).then(([[acc, rem], may]) => [acc, rem, may] as const);
   if (id !== "new" && !a) return null;
-  const wa = a ? await reminder(id, actor) : null;
-  // agreed fees (ADR 0228): who may set one, and the year's agreements (each child's history, newest first)
-  const [terms, mayAgree] = a ? await Promise.all([agreements(id, a.year), requireRight("fee_terms")]) : [{ computed: false, list: [] as Agreement[] }, false];
+  // agreed fees (ADR 0228): the year's agreements (each child's history, newest first)
+  const terms = a ? await agreements(id, a.year) : { computed: false, list: [] as Agreement[] };
   const name = families.find((f) => f.id === id)?.name ?? "";
   const byChild = a ? [...Map.groupBy(a.charges, (c) => c.child)] : [];
   const sum = (ls: Line[]) => cents(ls.reduce((t, c) => t + c.amount, 0));
@@ -259,10 +260,11 @@ export async function FeeDrawer({ id, plan, families, years, actor, keep, closeH
                   {p.receipt ? <Link href={`/fees/receipts?r=${encodeURIComponent(p.receipt)}`}>{p.receipt}</Link> : p.route === "brought_forward" ? "Brought forward, no receipt" : "No receipt"}
                 </span>
                 {p.receipt ? (
-                  <span className={`${MUTED} flex flex-wrap gap-[var(--space-2)]`}>
+                  <span className={`${MUTED} flex flex-wrap items-center gap-[var(--space-2)]`}>
                     <Link href={`/fees/receipts/print?r=${encodeURIComponent(p.receipt)}`}>Print</Link>
-                    {/* a fee-sheet receipt has no date of its own: its words are on the receipt's page (ADR 0252) */}
-                    {p.route === "brought_forward" ? <Link href={`/fees/receipts?r=${encodeURIComponent(p.receipt)}`}>Send</Link> : sendLinks(id, a.send, p.receipt, p.amount, p.paidOn)}
+                    {/* a fee-sheet receipt has no date of its own: its WhatsApp words come from the receipt (ADR 0252), through the route */}
+                    {p.route === "brought_forward" ? null : sendLinks(id, a.send, p.receipt, p.amount, p.paidOn)}
+                    <ReceiptSend no={p.receipt} wa={p.route === "brought_forward" ? a.send.parents : []} email={a.send.emailable} back={`${here}&tab=payments`} />
                   </span>
                 ) : null}
               </span>

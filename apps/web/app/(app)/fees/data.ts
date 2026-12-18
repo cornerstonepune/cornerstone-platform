@@ -15,6 +15,9 @@ export type FeeLine = {
   id: string; held: boolean; first: string | null; last: string | null; kids: Kid[]; status: Status; days: number | null; nextLabel: string | null;
   owed: string; paid: string; balance: string;
   overdue: string; dueSoFar: string; since: string | null; nextOn: string | null; nextAmt: string | null;
+  /** the family's newest standing receipt and how many it has; the parent its WhatsApp goes to (mother first, a real mobile);
+   *  whether any parent has an email; how the newest was sent so far (Nimish 17 Dec: send a receipt from the Fees list) */
+  receipt: string | null; receipts: number; waTo: { id: string; first: string } | null; emailable: boolean; receiptSent: string | null;
 };
 export type Summary = { families: number; payers: number; owed: string; paid: string; balance: string; late: number; lateSum: string; soon: number; soonSum: string; soonOn: string | null };
 export type Option = { id: string; name: string };
@@ -196,8 +199,23 @@ export async function feeLines(plan: Year, q: string, actor: string, cut: Cut = 
            (r.next_on - ${today()})::int as days,
            (select min(c.label) from fee_charge c where c.family_id = r.family_id and c.plan_id = ${plan.id} and c.due_on = r.next_on and c.kind = 'instalment') as "nextLabel",
            r.owed::text, r.paid::text, r.balance::text, r.overdue::text, r.due_so_far::text as "dueSoFar", r.since::text,
-           r.next_on::text as "nextOn", r.next_amt::text as "nextAmt"
+           r.next_on::text as "nextOn", r.next_amt::text as "nextAmt",
+           rc.receipt_no as receipt, coalesce(rc.n, 0)::int as receipts,
+           (select jsonb_build_object('id', p.id, 'first', pp.first_name) from parent p join pii.parent pp on pp.parent_id = p.id
+             where p.family_id = r.family_id and regexp_replace(coalesce(pp.phone, ''), '[[:space:]+-]', '', 'g') ~ '^(91)?[0-9]{10}$'
+             order by (p.relation = 'Mother') desc, p.created_at, p.id limit 1) as "waTo",
+           exists (select 1 from parent p join pii.parent pp on pp.parent_id = p.id
+                    where p.family_id = r.family_id and nullif(btrim(pp.email), '') is not null) as emailable,
+           (select nullif(concat_ws(' · ', case when bool_or(s.channel = 'whatsapp') then 'WhatsApp opened' end,
+                   case when bool_or(s.channel = 'email' and s.state = 'sent') then 'emailed'
+                        when bool_or(s.channel = 'email' and s.state = 'queued') then 'email waiting' end), '')
+              from fee_receipt_send s where s.payment_id = rc.payment_id) as "receiptSent"
     from rows r left join first_parent fp on fp.family_id = r.family_id
+    left join lateral (
+      select x.receipt_no, x.payment_id, count(*) over () as n from fee_receipt x
+      where x.family_id = r.family_id and x.tenant_id = ${school()} and x.status <> 'cancelled'
+      order by x.paid_on desc, x.issued_at desc, x.receipt_no desc limit 1
+    ) rc on true
     order by case when r.overdue > 0 then 0 when r.next_amt > 0 and r.next_on <= ${today()} + ${plan.soon}::int then 1 when r.balance > 0 then 2 else 3 end,
              r.overdue desc, r.balance desc, lower(fp.last_name) nulls last, r.family_id`;
 }

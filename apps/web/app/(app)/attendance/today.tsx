@@ -142,7 +142,8 @@ async function officeView(days: ClassDay[], gate: Map<string, { in: number; abse
     silent.length ? `${plural(silent.length, "child is", "children are")} away and no parent has told us.` : "",
     missing ? `${plural(missing, "class has", "classes have")} not taken the register${gateIn ? `; the gate report shows ${gateIn} came in` : ""}.` : "",
   ].filter(Boolean).join(" ") || "Every class has taken the register.";
-  const ordered = [...days].sort((a, b) => Number(taken(a)) - Number(taken(b)) || a.name.localeCompare(b.name));
+  // the school's own order within each group (data.ts orders by grade; sort is stable)
+  const ordered = [...days].sort((a, b) => Number(taken(a)) - Number(taken(b)));
   return (
     <>
       <p><strong>{takeaway}</strong></p>

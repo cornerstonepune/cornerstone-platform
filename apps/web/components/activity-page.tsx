@@ -35,17 +35,24 @@ export type ActivityView = {
   grades?: string[];
 };
 
-function Section({ id, title, drafted, v, form, wide, children }: { id: string; title: string; drafted?: boolean; v: ActivityView; form?: React.ReactNode; wide?: boolean; children: React.ReactNode }) {
+/** One part of the activity's sheet: a heading (numbered in the order a teacher uses it), the AI mark while it waits, and a quiet Edit
+ *  that turns only this part into its form. The parts sit on one sheet, not a card each (Nimish, 17 Dec 2026: "so convoluted"). */
+function Section({ id, n, title, drafted, v, form, children }: { id: string; n?: number; title: string; drafted?: boolean; v: ActivityView; form?: React.ReactNode; children: React.ReactNode }) {
   const open = v.edits && v.editing === id && form;
   return (
-    <section className={`card grid content-start gap-[var(--space-2)] ${wide ? "md:col-span-2" : ""}`} data-card aria-labelledby={`h-${id}`} data-section={id} id={id}>
+    <section className="grid min-w-0 content-start gap-[var(--space-2)] p-[var(--space-card)]" aria-labelledby={`h-${id}`} data-section={id} id={id}>
       <div className="flex min-h-[var(--tap)] items-center gap-[var(--space-2)]">
-        <h2 id={`h-${id}`} className="flex flex-1 items-center gap-[var(--space-1)] text-[length:var(--text-body)] font-semibold">
+        <h2 id={`h-${id}`} className="flex flex-1 items-center gap-[var(--space-2)] text-[length:var(--text-title-small)] font-semibold">
+          {n ? (
+            <span aria-hidden className="b-num inline-grid size-[var(--space-4)] shrink-0 place-items-center rounded-full bg-[var(--kind-activity-bg)] text-[length:var(--text-label)] text-[var(--kind-activity)]" data-step-no>
+              {n}
+            </span>
+          ) : null}
           {title}
           {drafted ? <MachineMark /> : null}
         </h2>
         {v.edits && !open ? (
-          <Link href={`${v.at({ edit: id })}#${id}`} className="btn secondary" scroll={false} data-edit={id} aria-label={`Edit ${title.toLowerCase()}`}>
+          <Link href={`${v.at({ edit: id })}#${id}`} className="inline-flex min-h-[var(--tap)] items-center px-[var(--space-1)] text-[var(--link)] hover:underline" scroll={false} data-edit={id} aria-label={`Edit ${title.toLowerCase()}`}>
             Edit
           </Link>
         ) : null}
@@ -101,28 +108,34 @@ export function ActivitySections(v: ActivityView) {
   const tag = `Taught${facts.taught.times ? ` · ${facts.taught.times} ${facts.taught.times === 1 ? "time" : "times"}` : ""}${facts.taught.last ? ` · last ${day(facts.taught.last)}` : " · not taught yet"}`;
   const purpose = part(page, "objective");
   return (
-    <div className="grid items-start gap-[var(--space-3)] md:grid-cols-2" data-activity-page>
+    <div className="grid min-w-0 items-start gap-[var(--space-3)] md:grid-cols-2" data-activity-page>
       {v.said ? (
         <p role="status" className="b-note md:col-span-2" data-said>
           {v.said}
         </p>
       ) : null}
-      <Section id="run" title={HEAD.run} drafted={drafted("steps")} v={v} form={part(page, "steps") ? <PartForm code={page.code} p={part(page, "steps")!} back={cancel("run")} cancel={<Link href={cancel("run")} className="btn secondary w-fit" scroll={false}>Cancel</Link>} /> : null}>
-        <Run page={page} />
-      </Section>
-      <Section id="lay" title={HEAD.lay} v={v} form={<MaterialsForm page={page} back={cancel("lay")} cancel={cancel("lay")} />}>
-        <Lay page={page} />
-      </Section>
-      <Section id="watch" title={HEAD.watch} drafted={drafted("thinking")} v={v} form={part(page, "thinking") ? <PartForm code={page.code} p={part(page, "thinking")!} back={cancel("watch")} cancel={<Link href={cancel("watch")} className="btn secondary w-fit" scroll={false}>Cancel</Link>} /> : null}>
-        <Watch page={page} />
-      </Section>
-      <Section id="mark" title={HEAD.mark} drafted={drafted(...LEVELS)} v={v} form={<MarkForm page={page} back={cancel("mark")} cancel={cancel("mark")} />}>
-        <Mark page={page} />
-        <p className={`text-[length:var(--text-label)] ${MUTED}`}>A child not marked on a lesson counts as Level 2.</p>
-      </Section>
-      <Section id="connects" title={HEAD.connects} drafted={[...facts.objectives, ...facts.skills].some((l) => l.origin === "machine" || l.own === "machine")} v={v} wide form={<><Connects v={v} /><Link href={cancel("connects")} className="btn secondary w-fit" scroll={false}>Done</Link></>}>
-        <Connects v={v} />
-      </Section>
+      <div className="card grid min-w-0 divide-y divide-[var(--line)] !p-0 md:col-span-2" data-card data-sheet>
+        <Section id="connects" title="Builds toward" drafted={[...facts.objectives, ...facts.skills].some((l) => l.origin === "machine" || l.own === "machine")} v={v} form={<><Connects v={v} /><Link href={cancel("connects")} className="btn secondary w-fit" scroll={false}>Done</Link></>}>
+          <Connects v={v} />
+        </Section>
+        <div className="grid min-w-0 divide-[var(--line)] max-md:divide-y md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:divide-x">
+          <Section id="lay" n={1} title={HEAD.lay} v={v} form={<MaterialsForm page={page} back={cancel("lay")} cancel={cancel("lay")} />}>
+            <Lay page={page} />
+          </Section>
+          <Section id="run" n={2} title={HEAD.run} drafted={drafted("steps")} v={v} form={part(page, "steps") ? <PartForm code={page.code} p={part(page, "steps")!} back={cancel("run")} cancel={<Link href={cancel("run")} className="btn secondary w-fit" scroll={false}>Cancel</Link>} /> : null}>
+            <Run page={page} />
+          </Section>
+        </div>
+        <div className="grid min-w-0 divide-[var(--line)] max-md:divide-y md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:divide-x">
+          <Section id="watch" n={3} title={HEAD.watch} drafted={drafted("thinking")} v={v} form={part(page, "thinking") ? <PartForm code={page.code} p={part(page, "thinking")!} back={cancel("watch")} cancel={<Link href={cancel("watch")} className="btn secondary w-fit" scroll={false}>Cancel</Link>} /> : null}>
+            <Watch page={page} />
+          </Section>
+          <Section id="mark" n={4} title={HEAD.mark} drafted={drafted(...LEVELS)} v={v} form={<MarkForm page={page} back={cancel("mark")} cancel={cancel("mark")} />}>
+            <Mark page={page} />
+            <p className={`text-[length:var(--text-label)] ${MUTED}`}>A child not marked on a lesson counts as Level 2.</p>
+          </Section>
+        </div>
+      </div>
       <div className="md:col-span-2">
         <Fold id="taught" summary={tag}>
           <Taught facts={facts} />

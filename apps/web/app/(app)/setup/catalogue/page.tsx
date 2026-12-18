@@ -47,7 +47,7 @@ export default async function CataloguePage({ searchParams }: { searchParams: Pr
   const got = await searchItems(me.email, asked);
   if (!got.ok)
     return (
-      <Screen stage="Setup" title="Catalogue" purpose={PURPOSE} next={{ href: "/setup", label: "Setup" }}>
+      <Screen stage="School setup" title="Catalogue" purpose={PURPOSE} next={{ href: "/setup", label: "Setup" }}>
         <EmptyState>{got.words}</EmptyState>
       </Screen>
     );
@@ -70,7 +70,7 @@ export default async function CataloguePage({ searchParams }: { searchParams: Pr
   const oneShown = q.all === "1" ? one : one.slice(0, FIRST);
   return (
     <Screen
-      stage="Setup"
+      stage="School setup"
       title="Catalogue"
       purpose={PURPOSE}
       next={{ href: "/setup", label: "Setup" }}

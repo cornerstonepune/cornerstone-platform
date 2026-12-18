@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "@/components/link";
-import { needReason, qty, type CountLine, type StockItem } from "@/lib/stock-words";
+import { needReason, qty, amount, type CountLine, type StockItem } from "@/lib/stock-words";
 import { countStore } from "../actions";
 
 // The count (CP-82): one line per item, the books beside it and a box for what is on the shelf. A line left empty is not counted. The whole count goes in one
@@ -55,7 +55,7 @@ export function CountForm({ campus, items, reasons }: { campus: string; items: S
           <ul className="grid gap-[var(--space-1)]">
             {kept.map((l) => (
               <li key={l.material_code} data-counted-line={l.material_code}>
-                {l.item}: {qty(l.counted)} {l.unit}, {sayDifference(l)}.
+                {l.item}: {amount(l.counted, l.unit)}, {sayDifference(l)}.
               </li>
             ))}
           </ul>
@@ -72,7 +72,7 @@ export function CountForm({ campus, items, reasons }: { campus: string; items: S
             <label htmlFor={`counted-${i.code}`} className="[overflow-wrap:anywhere]">
               <b>{i.name}</b>
               <span className="b-muted b-label block">
-                The books say {qty(i.on_hand)} {i.unit}
+                The books say {amount(i.on_hand, i.unit)}
               </span>
             </label>
             <input id={`counted-${i.code}`} name={i.code} value={counted[i.code] ?? ""} onChange={(e) => setCounted((was) => ({ ...was, [i.code]: e.target.value }))} inputMode="decimal" autoComplete="off" />

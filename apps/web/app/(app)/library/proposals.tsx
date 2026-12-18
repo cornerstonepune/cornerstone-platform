@@ -40,7 +40,7 @@ export async function Proposals() {
   if (rows === null)
     return (
       <Panel title="What children's answers propose">
-        <p className="text-[length:var(--text-label)]">The engine could not be reached, so the proposals cannot be shown just now.</p>
+        <p className="text-[length:var(--text-label)]">The school&apos;s system could not be reached, so the proposals cannot be shown just now.</p>
       </Panel>
     );
   return (

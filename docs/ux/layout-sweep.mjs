@@ -40,8 +40,6 @@ const parentRoutes = (only ?? all).filter((r) => r.startsWith("/parent"));
 
 const results = {};
 let breaks = 0;
-let fails = 0; // live: pages that failed in a row
-let stopped = ""; // live: why the sweep stopped early
 const b = await chromium.launch();
 const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } });
 const page = await ctx.newPage();
@@ -56,9 +54,20 @@ if (email) {
 
 const seen = new Set();
 /** Open a page and wait until it stops changing (a streamed page fills in after its title). */
+// Live crawl rule (17 Dec 2026, live down 18:15-18:30 UTC under a sweep plus a crawl): one page at a time, 2 s apart, and a
+// page that could not load means wait 30 s; three in a row and the sweep stops, so a crawl never keeps a sick site down.
+let failedInARow = 0;
 async function settle(url) {
-  if (live) await page.waitForTimeout(2500); // live: one page at a time, never closer than 2 s (stability thread, 17 Dec 18:15 UTC outage)
+  if (live) await page.waitForTimeout(failedInARow ? 30000 : 2000);
   const res = await page.goto(base + url, { waitUntil: "domcontentloaded", timeout: 60000 });
+  if (live) {
+    const sick = (res?.status() ?? 0) >= 500 || (await page.getByText("could not load").count()) > 0;
+    failedInARow = sick ? failedInARow + 1 : 0;
+    if (failedInARow >= 3) {
+      console.log("live is failing pages: the sweep stops here so it does not add to the load");
+      process.exit(2);
+    }
+  }
   await page.waitForSelector("h1", { timeout: 30000 }).catch(() => {});
   let last = -1;
   for (let i = 0, stable = 0; i < 60 && stable < 3; i++) {
@@ -71,7 +80,6 @@ async function settle(url) {
 }
 async function measure(route, url) {
   for (const width of widths) {
-    if (stopped) return;
     await page.setViewportSize({ width, height: width < 600 ? 844 : 900 });
     let r;
     try {
@@ -91,13 +99,6 @@ async function measure(route, url) {
     } catch (e) {
       r = { error: String(e).slice(0, 300), breaks: [{ kind: "did-not-load", where: url, text: String(e).slice(0, 80) }] };
     }
-    // live backs off: a page that failed (no answer, a 5xx, or the "could not load" page) waits 30 s; three in a row stop the sweep
-    if (live) {
-      const failed = r.error || (r.status ?? 0) >= 500 || /could not load|^Reload this page$/i.test(r.h1 ?? "");
-      fails = failed ? fails + 1 : 0;
-      if (fails >= 3) stopped = `stopped at ${url}: three pages in a row failed, live is not well`;
-      else if (failed) await page.waitForTimeout(30000);
-    }
     (results[route] ??= { url })[width] = r;
     breaks += r.breaks.length;
     console.log(`${String(width).padStart(4)} ${String(r.breaks.length).padStart(3)} ${url}${r.breaks.length ? "  " + [...new Set(r.breaks.map((x) => x.kind))].join(",") : ""}`);
@@ -108,7 +109,6 @@ async function measure(route, url) {
 async function sweep(routes) {
   for (const r of routes.filter((r) => !r.includes("["))) await measure(r, r);
   for (const r of routes.filter((r) => r.includes("["))) {
-    if (stopped) return;
     const re = new RegExp("^" + r.replace(/\[[^\]]+\]/g, "[^/]+") + "$");
     const url = [...seen].find((h) => re.test(h));
     if (url) await measure(r, url);
@@ -139,5 +139,4 @@ await b.close();
 writeFileSync(path.join(out, "layout.json"), JSON.stringify({ base, at: new Date().toISOString(), breaks, results }, null, 1));
 const pages = Object.values(results).filter((r) => widths.some((w) => r[w]?.breaks?.length)).length;
 console.log(`\n${breaks} breaks on ${pages} pages (${Object.keys(results).length} routes, widths ${widths.join(", ")})`);
-if (stopped) console.log(stopped);
-process.exit(stopped ? 2 : breaks ? 1 : 0);
+process.exit(breaks ? 1 : 0);

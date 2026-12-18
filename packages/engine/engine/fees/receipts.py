@@ -6,6 +6,7 @@ a PDF (receipt_pdf.py), while config `fees.receipt_email` is on; `send_test` sen
 switch. The mail sender is passed in (this wing imports no adapter). An address is read from `pii.parent` at the moment
 of sending and never kept; a child's first name only through `pii.read_child` (it logs who asked)."""
 
+import base64
 from decimal import Decimal
 
 from engine.core import db, settings
@@ -97,7 +98,23 @@ def receipt(conn, payment_id, by: str = BY) -> receipt_pdf.Receipt:
         issued_on=r["issued_at"].date(),
         known_by=r["known_by"],
         cancelled=cancelled,
+        **_official(conn, r["tenant_id"]),
     )
+
+
+def _official(conn, tenant) -> dict:
+    """The letterhead and the signature an official receipt carries (Nimish 17 Dec), from config: `fees.receipt_header`
+    {"lines": [legal name, address, PAN...]} and `fees.receipt_signature` {"png": base64, "name": signatory}. What config
+    does not hold is left off the receipt, never made up."""
+    head = settings.config(conn, "fees.receipt_header", tenant=tenant) or {}
+    sig = settings.config(conn, "fees.receipt_signature", tenant=tenant) or {}
+    png = sig.get("png") if isinstance(sig, dict) else None
+    lines = head.get("lines") if isinstance(head, dict) else None
+    return {
+        "letterhead": tuple(str(x) for x in lines if x) if isinstance(lines, list) else (),
+        "signature": base64.b64decode(png) if isinstance(png, str) and png else None,
+        "signatory": (sig.get("name") or None) if isinstance(sig, dict) else None,
+    }
 
 
 def email_words(r: receipt_pdf.Receipt, first: str) -> tuple[str, str]:

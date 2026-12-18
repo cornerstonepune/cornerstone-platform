@@ -13,15 +13,22 @@ const MUTED = "text-[var(--ink-muted)]";
 export const part = (page: ActivityPage, k: string) => page.parts.find((p) => p.part === k);
 
 /** The steps, numbered; the school's text as written where it has no list. */
+const SUGGESTED = /^suggested:\s*/i;
+
 export function Run({ page }: { page: ActivityPage }) {
   const p = part(page, "steps");
   if (!p?.text) return <p className={MUTED} data-empty>No steps written yet.</p>;
+  // AI-drafted steps arrive each starting "Suggested: ": say it once above the list, not on every line.
+  const drafted = p.items.some((x) => SUGGESTED.test(x));
   return p.items.length ? (
-    <ol className="grid list-decimal gap-[var(--space-1)] pl-[var(--space-4)]" data-part="steps">
-      {p.items.map((x, i) => (
-        <li key={i}>{x}</li>
-      ))}
-    </ol>
+    <div className="grid gap-[var(--space-1)]">
+      {drafted ? <p className={MUTED} data-steps-drafted>Steps suggested by AI. Edit to change them.</p> : null}
+      <ol className="grid list-decimal gap-[var(--space-1)] pl-[var(--space-4)]" data-part="steps">
+        {p.items.map((x, i) => (
+          <li key={i}>{x.replace(SUGGESTED, "")}</li>
+        ))}
+      </ol>
+    </div>
   ) : (
     <p className="whitespace-pre-line">{p.text}</p>
   );
@@ -30,7 +37,7 @@ export function Run({ page }: { page: ActivityPage }) {
 /** What to lay out: each item with its count, the second of two alternatives marked "or" (CP-85); else the school's text. */
 export function Lay({ page }: { page: ActivityPage }) {
   const items = page.materials.items;
-  if (!items.length) return page.materials.text ? <p className="whitespace-pre-line">{page.materials.text}</p> : <p className={MUTED} data-empty>Nothing written yet.</p>;
+  if (!items.length) return page.materials.text ? <p className="whitespace-pre-line">{page.materials.text}</p> : <p className={MUTED} data-empty>Nothing to lay out is written yet.</p>;
   return (
     <ul className="grid gap-[var(--space-1)]" data-materials data-part="materials">
       {items.map((m, i) => (
@@ -51,7 +58,7 @@ export function Lay({ page }: { page: ActivityPage }) {
 /** What children mix up, and how to see it. */
 export function Watch({ page }: { page: ActivityPage }) {
   const p = part(page, "thinking");
-  return p?.text ? <Words part={p} /> : <p className={MUTED} data-empty>Nothing written yet.</p>;
+  return p?.text ? <Words part={p} /> : <p className={MUTED} data-empty>Not written yet: what children mix up here, and how to spot it.</p>;
 }
 
 /** The four levels once, each in the state scale's colour. */

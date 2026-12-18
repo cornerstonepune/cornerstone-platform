@@ -49,13 +49,9 @@ test.afterAll(async () => {
 
 test("1. the office finds a receipt by its number and opens it: the words, who paid, and a WhatsApp link to the mother", async ({ page }) => {
   expect(transfer?.receipt_no, "the database numbered the transfer").toBeTruthy();
+  // no list page of receipts (Nimish 17 Dec): any other address goes to Fees, where each family's row holds its receipt
   await page.goto(`/fees/receipts?q=${encodeURIComponent(transfer.receipt_no)}`);
-  await expect(page.getByRole("heading", { level: 1, name: "Receipts" })).toBeVisible();
-  const row = page.getByRole("row").filter({ hasText: transfer.receipt_no });
-  await expect(row).toContainText("Testfamily");
-  await expect(row).toContainText("₹25,000.00");
-  await expect(row).toContainText("Transfer");
-  await expect(row).toContainText("issued");
+  await expect(page).toHaveURL(/\/fees$/);
 
   await page.goto(`/fees/receipts?r=${encodeURIComponent(transfer.receipt_no)}`);
   const panel = page.locator('[data-block="DetailPanel"][data-panel="open"]');

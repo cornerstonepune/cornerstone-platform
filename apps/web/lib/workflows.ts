@@ -44,15 +44,15 @@ export async function measures(): Promise<Record<string, Measure>> {
       (select count(*) from evidence_placed where confirmed_by is not null)::int as evidence,
       (select count(distinct child_id) from child_skill_state where kind = 'written')::int as graphs`;
   return {
-    N1: { n: r.sets, words: `skill sets, ${r.approved} approved`, when: null },
-    N2: { n: r.items, words: `questions ready, across ${r.item_sets} skill sets`, when: null },
-    N3: { n: r.old_papers, words: `old papers read in, for ${r.old_children} children`, when: null },
+    N1: { n: r.sets, words: `skill sets, ${r.approved.toLocaleString("en-IN")} approved`, when: null },
+    N2: { n: r.items, words: `questions ready, across ${r.item_sets.toLocaleString("en-IN")} skill sets`, when: null },
+    N3: { n: r.old_papers, words: `old papers read in, for ${r.old_children.toLocaleString("en-IN")} children`, when: null },
     N5: { n: r.prescriptions, words: "papers chosen for a child", when: r.prescribed_at },
-    N6: { n: r.worksheets, words: `numbered worksheets; ${r.printed} papers printed for a child`, when: null },
-    N7: { n: r.approved_packs, words: `of ${r.printed} printed papers approved`, when: null },
+    N6: { n: r.worksheets, words: `numbered worksheets; ${r.printed.toLocaleString("en-IN")} papers printed for a child`, when: null },
+    N7: { n: r.approved_packs, words: `of ${r.printed.toLocaleString("en-IN")} printed papers approved`, when: null },
     N8: { n: r.captures, words: "scans in", when: r.captured_at },
-    N9: { n: r.answers, words: `answers read; ${r.waiting} wait for a person; ${r.corrections} readings a person gave`, when: null },
-    N10: { n: r.evidence, words: `pieces of evidence; ${r.graphs} children with a graph`, when: null },
+    N9: { n: r.answers, words: `answers read; ${r.waiting.toLocaleString("en-IN")} wait for a person; ${r.corrections.toLocaleString("en-IN")} answers a person corrected`, when: null },
+    N10: { n: r.evidence, words: `pieces of evidence; ${r.graphs.toLocaleString("en-IN")} children with a graph`, when: null },
   };
 }
 

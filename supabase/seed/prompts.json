@@ -4236,6 +4236,29 @@
           }
         }
       }
+    },
+    {
+      "purpose": "objective_suggest",
+      "version": 2,
+      "model": "claude-haiku-4-5",
+      "active": true,
+      "text_file": "prompts/objective_suggest.v2.txt",
+      "json_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "title",
+          "why"
+        ],
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "why": {
+            "type": "string"
+          }
+        }
+      }
     }
   ]
 }

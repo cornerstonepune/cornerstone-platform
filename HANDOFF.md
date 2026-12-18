@@ -1,19 +1,114 @@
 # HANDOFF
-**Updated:** 2026-12-17 · **By:** layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
+**Updated:** 2026-12-18 · **By:** layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
 ## 17 Dec 2026: first live layout run (layout sweep thread, branch claude/live-layout-fixes)
-- Run 50121974802 (18:07-18:22 UTC, robot sign-in works): 118 breaks on 3 of 90 routes. Fixed: Send receipts parents' WhatsApp
-  buttons stack (actions 12rem); Messages Written/Sent dates nowrap 8rem; skill-set footer date nowrap. Live sweep log no longer
-  prints break text (names). --live: 2.5 s between pages, a failed page (5xx/could not load) waits 30 s, 3 in a row stop the
-  sweep (exit 2). layout-live.yml DISABLED by hand during the 18:15 UTC live outage: re-enable when live is healthy.
+- Run 50121974802 (18:07-18:22 UTC): 118 breaks on 3 of 90 routes. Fixed: Messages Written/Sent dates nowrap 8rem; skill-set
+  footer date nowrap; Send receipts page since removed by the receipts rework. Live sweep log no longer prints break text (names).
+  layout-live.yml DISABLED by hand during the 18:15 UTC outage; re-enabled after this merges (back-off is on main).
+
+
+## 18 Dec night: live screen review, batch 1 (thread "Review every live screen critically and fix", branch claude/project-thread-6qnf8l)
+- Classes listed in the school's order (grade table: PG, Nursery, K1, K2, Grade 1...) on Children and Attendance, not the alphabet
+  (lib/class-grades.ts inSchoolOrder). Setup: "grants open" -> "classes and roles held"; Classes row says how many children have
+  no class (146 active, 11 without); dropped the two stat pills (skill offers, teaching fortnights) that had no job on Setup.
+- Staff person panel tab "Grants" -> "Classes and roles". My day: the Assess step no longer lists Me time/Music as subjects without
+  a bank; the register line no longer contradicts the lessons shown. Error page: plain words (no "engine"), and app/(app)/error.tsx
+  keeps the menu around a page that could not load.
+- Batch 2: stock units in the plural, How it works plain (no 'Jev', no 'The engine'), one notice hint, a missing page says so in
+  words with a way back (app/not-found.tsx keeps the pinned text), Leave no longer claims every class has an educator.
+
+
+## 17 Dec: the activity page reads plainly (thread "Make the curriculum Activities view clear", Screens S36-activity)
+- /setup/activities/<code>: the topic's activities (same grade + strand, lib/teaching.ts activitySiblings) listed beside it, this one lit,
+  12 around it + "All N in the list"; phone gets "Activity i of n in <topic>" with ‹ ›. Parts on one sheet: Builds toward, then 1 Lay out,
+  2 Run it, 3 Watch for, 4 How to mark; each Edit is a quiet text link (tests pin one Edit per part: u109/u73/u100/u129).
+- Why topic, not objective: an early-years objective belongs to one activity (LO-K2-0139-1), and lessons (table `lesson`) are maths
+  only and not linked to activities. Specs u100/u109/u129/u73/m1-09/u125/m1-13c/u94 pass locally (47/47).
+## 17 Dec 18:15-18:30 UTC: live pages failed with an idle database (pooler connections leaked)
+- A page gives up at 8 s (DatabaseSlow), but its statement limit was 15 s. The function answered and stopped with the
+  statement still running; when the server cancelled it, nobody rolled back, and the session sat "idle in transaction
+  (aborted)" for minutes holding a pooler connection. A sweep plus a crawl leaked enough to fill the pooler.
+- lib/db.ts: statement limit 7 s (under the page's 8 s); a slow connection wait or query is logged (times + first words).
+- docs/ux/layout-sweep.mjs --live: 2 s between pages, 30 s after a failed page, stops after three in a row.
+- Open (Nimish's OK needed, live DB): a role-level idle_in_transaction_session_timeout (the per-transaction 10 s did
+  not end the aborted sessions); terminating stuck sessions was blocked by auto mode.
+
+## 17 Dec 2026: receipts at family level + official receipt PDF (ADR 0252 amendment, branch plan/receipts-family)
+- Fees list: Receipt column (newest receipt, +N, WhatsApp + Email); Details › Payments same; ticked families "Email receipts".
+- Removed the Receipts list and Send pages; /fees/receipts?r= opens one receipt, anything else redirects to /fees.
+- PDF: logo, letterhead (config fees.receipt_header), signature (config fees.receipt_signature, live DB only). Open: legal
+  name, full address, PAN from Nimish. Pre-existing local reds: u13 (/library section, parent-notes, question-bank/[key]),
+  u187 (drawer "subtotal" names), test_settings eval threshold on an old local DB.
+
+
+
+## 17 Dec: Live health page and the engine's one-minute pulse (ADR 0256)
+- engine/checks/pulse.py: a thread in the serving engine samples live every 60 s (website /health time from the engine box,
+  DB count time, connections, longest statement, jobs, engine p50/p95). JSON lines in data/pulse/, 15 days. GET /health/pulse.
+- /setup/health (right `roles`): stat row, hour-by-hour table, pages that could not load (web_error), costliest statements.
+- Needs Nimish's `loop approve` for the new screen. The website URL comes from PULSE_WEB_URL or DESK_SIGN_IN_URL's origin.
+- Unverified until deployed: the first samples on live; that pg_stat_statements reads from extensions on live (it should).
+## 17 Dec: the live watch had been silent for five weeks
+- Issue 557 "Live needs a look" opened 10 Nov on a line that is always true (the nightly graph rebuild has never run:
+  n8n schedules it and is not running on live). Each later problem only edited the issue, and an edit notifies no one,
+  so the 15:28 UTC stall reached nobody. watch-live.yml now comments (which notifies) when a new kind of problem appears.
+- GitHub ran the "every 10 minutes" schedule about every 6 hours on 9-17 Dec. Minute-level watching needs an outside
+  monitor or the engine box; see the stability thread.
+- Open, not fixed here: the nightly graph rebuild (`graph_nightly`) has no runner on live.
+
+## 17 Dec 2026: engine deploys reload data only when it changed (branch plan/deploy-reload-on-change)
+- deploy-engine.yml plan step sets settings/papers/marks outputs from `git diff <server's commit> <SHA>`: settings on
+  supabase/seed or engine/core; papers on seed/papers, w3_read, core; marks adds assess. Dispatch or unknown commit loads all.
+  17 Dec: 12 engine deploys, 1 touched seed/core; the 15:35 UTC one ran 16 min inside a DB CPU stall.
+
+## 17 Dec 2026: console stalls and speed (thread "Make the console stable and track uptime", branch claude/project-thread-e24lxz)
+- 15:28-15:46 UTC stall: Supabase infra-monitoring showed DB CPU 100% (user 65-76%), disk budget 72% (not IO). Vercel request
+  logs: one educator pressed "Approve the pack" every ~3 s for 6 min (each POST 9-11 s, button showed nothing).
+- 38 h of live request logs: My day built 790 times as a full RSC (p50 5 s, p95 45 s): the two logo links had `prefetch`
+  (full prefetch of a dynamic page, re-run after every action). Now prefetch off. In-app navigations: 11% under 1 s.
+- papersCte built all 586 papers per page (1.8 s CPU calm); `paperRows(scope)` narrows by class/week/kind/child first
+  (one assessment 0.16 s). components/submit-guard.tsx drops a second press of a server-action form until its answer.
+## 17 Dec 2026: Details says it is opening (layout sweep thread, branch claude/fees-details-instant)
+- Nimish: Fees "Details opens nothing". It opened, but a cold open of the drawer took ~6 s (the whole /fees page redraws on the
+  server) with nothing moving. PlaceLink now wraps its words in useLinkStatus: pulse + progress pointer while loading (.place-link).
+  Drawer reads now run together: oneAccount in 2 parallel rounds (was ~10 serial), and the page starts oneAccount + the engine
+  reminder beside the list's reads (`early` prop). Live 17 Dec before: cold 12-26 s (DB stalls, stability thread), warm 1.2 s.
+
+## 17 Dec 2026: why model calls are slow on live: every Claude call falls through to Gemini
+- flow_run (live, last 3 days): no row answered by a claude-* model; all by gemini-3.5/3.6/3.7-flash
+  (llm.fallback_models), so each call first waits on the failing Claude model(s) (SDK max_retries=6, 180 s timeout).
+- llm.generate now keeps each passed-over model on the row: result.skipped = [{model, secs, why}]. Read it after one ask.
+
+## 17 Dec 2026: Ask AI v2 (claude-haiku-4-5, keeps numbers), seeded INACTIVE
+- Why: on the live server v1 (claude-sonnet-5-5, effort low) takes ~2 min a call (engine-eval run 50150075278: 13 min for 6,
+  5/6: "no-code" returned the same words). Live asks timed out at 90 s. v1 also cut "within 100" to "up to 20".
+- v2: same rules + keep every number/range unless asked; an undoable ask still returns plainer words. New gold case "range".
+- v2 scored 7/7 on the server (engine-eval run 50158653624, 21:20 UTC) and is ACTIVE; v1 inactive.
+
+## 17 Dec 2026: Ask AI waits up to 90 s and keeps the ask
+- Live ~20:10 UTC: asks gave up at the engine's usual 30 s ("did not answer in time"); ask-ai.ts now waits 90 s.
+- The ask box emptied after each answer (React form reset): now a controlled textarea. Stale answer hidden while asking.
+
+## 17 Dec 2026: Ask AI works on live; numbers it drops are flagged
+- Checked live 18:58 UTC (LO-G1-0001): proposal shown. It turned "within 100" into "up to 20" for "make it simpler":
+  objective-ask.tsx now says under the proposal which numbers it no longer has. Prompt v2 (keep ranges unless asked) not done.
+
+## 17 Dec 2026: Ask AI said "engine could not be reached" on live
+- lib/engine.ts reached(): an engine 503 WITH a JSON {detail} (MissingSetting handler, app.py) is now the engine's answer, not "restarting".
+- ask-ai.ts shows the EngineDown words instead of one fixed line. Next: read the real reason on live and fix it.
+
+## 17 Dec 2026: Activity page reads plainly (S36-activity)
+- Status bar: "Drafted by AI: N parts. Read it, then approve."; button "Approve, then next (N left)".
+- Steps: the "Suggested: " prefix the drafter writes on each step is stripped at display; one muted line says the steps are AI-suggested.
+- A line under the title names the objective the activity serves (link), with "Activity i of n" when it has siblings.
+- Objective page: "Drafted by AI". Ask AI refusals now 409 (not on) / 424 (model failed): 503 read as "engine could not be reached" on the web (DOOR_WITHOUT_ENGINE). Seed ledger G3 highest fixed to 43 (PR 1637 slip; it broke seed tests).
 
 ## 17 Dec 2026: Ask AI to change an objective (ADR 0254, branch plan/objective-ai-helper)
 - Map › Edit objective: "Ask AI to change it" box over the hand form; POST /curriculum/edit/objective/suggest (coordinator only)
   -> claude-sonnet-5-5 proposal, code-checked (objective_suggest.problems), "Use these words" saves via saveObjective.
 - Map objective column now lists its Activities (link to /setup/activities/<code>) between Lesson and Assessed.
-- Prompt objective_suggest v1 seeded INACTIVE. Next: engine-eval workflow (purpose objective_suggest, version 1) must pass 6/6,
-  then a PR sets "active": true. Until then the box says the helper is not switched on yet.
+- objective_suggest v1 scored 6/6 on the server (engine-eval run 50106051600, 17 Dec 16:51 UTC) and is ACTIVE.
 
 ## 17 Dec 2026: Curriculum Map as a clear tree; Edit objective in place (branch claude/project-thread-nxrdpv)
 - Rows carry no step marks or tags at all (Nimish: too much text); the filters say the gaps. Units bold + italic count, objectives ruled
@@ -637,3 +732,9 @@ per-child table the issue proposed; u66's "records the number" branch goes once 
 - My day's Lessons tab, today: step strip, Check in, Your day (timeline, Now, Plan in place, Record on /period), Attendance (per class, parents told us), Parents waiting (tickets), Assess (maths -> /make/<class>, others "question bank coming"). Other days: the timeline only.
 - Table staff_checkin (migration 20270425090000, Nimish 16 Dec on the card: the Wi-Fi pop-up + a button). School addresses = config staff.school_networks; empty until a founder taps "This is the school's Wi-Fi" on My day at school.
 - Tests: u239-day-flow.spec.ts; u107 unchanged and green. Phone mock + shots: project files today-flow/.
+
+
+## 2026-12-17 night — one assessment's page asks its reads side by side (stability thread)
+- `children/assessments/[key]/page.tsx`: the week plan joins the first parallel read; class, prescriptions, packs, today, names, edits and files now one parallel wait (were 7 waits in turn). Approve redirects here, so each Approve redraw is shorter too.
+- Unverified until live: timings measured after deploy, sequentially, 2 s apart.
+- Also: the bar's class list (`lib/choices.ts`, every page) kept 5 min and the Assessments "checks overdue" number kept 1 min per person (`overdueSummary`). Live pg_stat_statements for one Assessments load: list papers 1.28 s, overdue 1.0 s, class list 0.35-0.47 s of DB time.

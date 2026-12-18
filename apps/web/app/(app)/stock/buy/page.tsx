@@ -6,7 +6,7 @@ import { FilterBar } from "@/components/filter-bar";
 import { StatusChip } from "@/components/status-chip";
 import { schoolToday } from "@/lib/school-clock";
 import { buyList } from "@/lib/stock-data";
-import { monthChoices, qty, stockAt, type BuyLine } from "@/lib/stock-words";
+import { monthChoices, amount, stockAt, type BuyLine } from "@/lib/stock-words";
 import type { Column } from "@/lib/ux-rules";
 import { requireStaff } from "@/lib/auth";
 import { keeper } from "../gate";
@@ -48,10 +48,10 @@ export default async function BuyListPage({ searchParams }: { searchParams: Prom
   const keep = { campus: k.kept.length > 1 ? k.campus : undefined, month: month === months[1][0] ? undefined : month };
   const columns: Column<BuyLine>[] = [
     { key: "item", label: "Item", value: (l) => l.name, cell: (l) => <b className="[overflow-wrap:anywhere]">{l.name}</b> },
-    { key: "need", label: "Need", num: true, width: "6rem", value: (l) => l.need, cell: (l) => (l.need === null ? "—" : `${qty(l.need)} ${l.unit}`) },
-    { key: "hand", label: "On hand", num: true, width: "6rem", value: (l) => l.on_hand, cell: (l) => `${qty(l.on_hand)} ${l.unit}` },
-    { key: "minimum", label: "Minimum", num: true, width: "6rem", value: (l) => l.minimum, cell: (l) => (l.minimum === null ? "—" : `${qty(l.minimum)} ${l.unit}`) },
-    { key: "buy", label: "To buy", num: true, width: "8rem", keep: true, value: (l) => (l.to_buy === null ? "to confirm" : l.to_buy === 0 ? "enough" : l.to_buy), cell: (l) => (l.to_buy === null ? <StatusChip state="toConfirm" compact /> : l.to_buy === 0 ? <StatusChip state="done" words="enough" compact /> : <b data-to-buy>{`${qty(l.to_buy)} ${l.unit}`}</b>) },
+    { key: "need", label: "Need", num: true, width: "6rem", value: (l) => l.need, cell: (l) => (l.need === null ? "—" : `${amount(l.need, l.unit)}`) },
+    { key: "hand", label: "On hand", num: true, width: "6rem", value: (l) => l.on_hand, cell: (l) => `${amount(l.on_hand, l.unit)}` },
+    { key: "minimum", label: "Minimum", num: true, width: "6rem", value: (l) => l.minimum, cell: (l) => (l.minimum === null ? "—" : `${amount(l.minimum, l.unit)}`) },
+    { key: "buy", label: "To buy", num: true, width: "8rem", keep: true, value: (l) => (l.to_buy === null ? "to confirm" : l.to_buy === 0 ? "enough" : l.to_buy), cell: (l) => (l.to_buy === null ? <StatusChip state="toConfirm" compact /> : l.to_buy === 0 ? <StatusChip state="done" words="enough" compact /> : <b data-to-buy>{`${amount(l.to_buy, l.unit)}`}</b>) },
     { key: "from", label: "Classes and activities", value: (l) => l.sources.length, cell: (l) => <From line={l} /> },
   ];
   const checklist = got.ok ? got.value.checklist_url : null;

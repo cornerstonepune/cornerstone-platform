@@ -10,6 +10,7 @@ error and the engine's line can be matched.
 
 import json
 import logging
+import threading
 import time
 import traceback
 import uuid
@@ -18,6 +19,19 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 log = logging.getLogger("engine.request")
 HEADER = b"x-request-id"
+
+# the times of the answers since the pulse last asked (`checks.pulse`): the engine's own speed, minute by minute
+_times: list[int] = []
+_times_lock = threading.Lock()
+_TIMES_CAP = 20_000
+
+
+def drain() -> list[int]:
+    """The answers' times in ms since the last drain, and the list emptied."""
+    global _times
+    with _times_lock:
+        out, _times = _times, []
+    return out
 
 
 def _id(scope: Scope) -> str:
@@ -77,4 +91,7 @@ class RequestLog:
                 "status": status,
                 "ms": round((time.perf_counter() - started) * 1000),
             }
+            if line["route"] != "/health" and len(_times) < _TIMES_CAP:
+                with _times_lock:
+                    _times.append(line["ms"])
             (log.error if status >= 500 else log.info)(json.dumps(line))

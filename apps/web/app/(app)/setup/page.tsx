@@ -9,7 +9,7 @@ import { maySetMoneyRules } from "@/lib/money-rules";
 import { namesMayShow, setupCounts } from "@/lib/queries-coordinator";
 import { familyCounts } from "./families/data";
 import { feeCounts } from "../fees/data";
-import { changedLately, setupOverview } from "@/lib/setup-overview";
+import { changedLately } from "@/lib/setup-overview";
 import type { Column } from "@/lib/ux-rules";
 
 const n = (x: number) => x.toLocaleString("en-IN");
@@ -25,17 +25,16 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
   const me = await requireStaff();
   const rights = await myRights();
   const coordinator = await namesMayShow();
-  const [counts, fam, fees, o, changes, money] = await Promise.all([
+  const [counts, fam, fees, changes, money] = await Promise.all([
     coordinator ? setupCounts() : null,
     coordinator ? familyCounts() : null,
     coordinator ? feeCounts() : null,
-    setupOverview(me.email),
     coordinator && changesView ? changedLately(30) : [],
     maySetMoneyRules(me.email),
   ]);
   const areas: Area[] = [
-    { title: "Staff", holds: "Who works here, their classes and what each may do", now: counts ? `${n(counts.staff)} staff · ${n(counts.grantsOpen)} grants open` : "", href: screenHref("staff") ?? "/setup/staff", show: coordinator && counts !== null },
-    { title: "Classes", holds: "Each class, its educator and the children in it", now: counts ? `${n(counts.classes)} classes · ${n(counts.children)} children` : "", href: screenHref("classes") ?? "/setup/classes", show: coordinator && counts !== null },
+    { title: "Staff", holds: "Who works here, their classes and what each may do", now: counts ? `${n(counts.staff)} staff · ${n(counts.grantsOpen)} ${counts.grantsOpen === 1 ? "class or role" : "classes and roles"} held` : "", href: screenHref("staff") ?? "/setup/staff", show: coordinator && counts !== null },
+    { title: "Classes", holds: "Each class, its educator and the children in it", now: counts ? `${n(counts.classes)} classes · ${n(counts.children - counts.unplaced)} children${counts.unplaced ? ` · ${n(counts.unplaced)} without a class` : ""}` : "", href: screenHref("classes") ?? "/setup/classes", show: coordinator && counts !== null },
     { title: "Families", holds: "Each family, its parents, children and both years' grades", now: fam ? `${n(fam.families)} families · ${n(fam.open)} to fix` : "", href: "/setup/families", show: coordinator && fam !== null },
     { title: "Fees", holds: "What each family owes and has paid", now: fees ? `${n(fees.families)} families · ${n(fees.overdue)} overdue` : "", href: "/fees", show: coordinator && fees !== null },
     { title: "Roles and access", holds: "What each role opens, and who holds it", now: "", href: "/setup/roles", show: rights.includes("roles") },
@@ -53,12 +52,9 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
     // the way in, worded "Open <area>" (u73 test 12-13, u122, u124 follow these links by name)
     { key: "open", label: "Open", value: (a) => a.href, cell: (a) => <Link href={a.href}>Open {a.title}</Link>, width: "15rem", keep: true },
   ];
-  const facts: Stat[] = coordinator
-    ? [
-        { n: o.waiting.offers, line: "offers of a skill to an activity", tone: o.waiting.offers ? "wait" : "quiet" },
-        { n: o.school.teaching, line: `teaching fortnights in ${o.school.year}`, icon: "period" },
-      ]
-    : [];
+  // no facts beside the title: "offers of a skill to an activity" and "teaching fortnights" were curriculum and timetable numbers
+  // with nothing to do here (live review 18 Dec); each area's own count is in its row
+  const facts: Stat[] = [];
   const changeCols: Column<Change>[] = [
     { key: "what", label: "What changed", value: (c) => c.title, width: "34rem" },
     { key: "by", label: "By", value: (c) => c.by, width: "14rem" },

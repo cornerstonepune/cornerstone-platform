@@ -56,6 +56,19 @@ jobs:
             exit 0
           fi
           body=$(printf '@nimishshah1989 live needs a look (checked %s UTC):\n\n' "$(date -u '+%d %b %H:%M')"; sed 's/^/- /' problems.txt)
-          if [ -n "$open" ]; then gh issue edit "$open" --body "$body"; exit 0; fi
+          if [ -n "$open" ]; then
+            # 17 Dec 2026: issue 557 stayed open five weeks on one line that is always true, and an edit notifies no
+            # one, so the 15:28 UTC stall that day reached nobody. A kind of problem the issue did not already say
+            # (counts and times aside) is said again in a comment, which does notify.
+            kind() { sed 's/^- //; s/[0-9][0-9.]*/N/g' | sort -u; }
+            gh issue view "$open" --json body --jq .body | grep '^- ' | kind > was.txt || true
+            kind < problems.txt > now.txt
+            new=$(comm -13 was.txt now.txt)
+            gh issue edit "$open" --body "$body"
+            if [ -n "$new" ]; then
+              gh issue comment "$open" --body "$(printf '@nimishshah1989 something new is wrong on live (%s UTC). All of it now:\n\n' "$(date -u '+%d %b %H:%M')"; sed 's/^/- /' problems.txt)"
+            fi
+            exit 0
+          fi
           gh label create live-watch --color B60205 --description "opened and closed by watch-live.yml" 2>/dev/null || true
           gh issue create --title "Live needs a look" --label live-watch --body "$body"

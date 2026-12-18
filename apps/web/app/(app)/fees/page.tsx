@@ -16,8 +16,12 @@ import { Button } from "@/components/ui/button";
 import { requireStaff } from "@/lib/auth";
 import { namesMayShow } from "@/lib/queries-coordinator";
 import type { Column } from "@/lib/ux-rules";
-import { AGES, classOptions, feeFamilies, feeLines, feeSummary, gradeTable, needCheck, newestPlan, planYears, dmy, recorded, rs, todayText, type Cut, type FeeLine, type GradeRow, type Status } from "./data";
+import { AGES, classOptions, feeFamilies, feeLines, feeSummary, gradeTable, needCheck, newestPlan, planYears, dmy, recorded, reminder, rs, todayText, type Cut, type FeeLine, type GradeRow, type Status } from "./data";
+import { oneAccount } from "./[family]/data";
 import { FeeDrawer } from "./drawer";
+import { ReceiptSend } from "./receipts/send-icons";
+import { emailChosen } from "./receipts/actions";
+import { Notice } from "@/components/parts";
 
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
 const HERE = "/fees";
@@ -62,6 +66,9 @@ export default async function FeesPage({ searchParams }: Props) {
   const view = q.view === "grades" ? "grades" : undefined;
   const year = q.year === plan.label ? plan.label : undefined;
   const drawer = q.drawer === "new" || UUID.test(q.drawer ?? "") ? q.drawer : undefined;
+  // the drawer's own reads start now, beside the list's, not after it (17 Dec: a cold Details open waited on both in turn)
+  const early = drawer && drawer !== "new" ? Promise.all([oneAccount(drawer, me.email, plan.label), reminder(drawer, me.email)] as const) : undefined;
+  early?.catch(() => undefined); // awaited (and its failure shown) by the drawer; this only stops an unawaited rejection if the page fails first
   const [grades, classes, fams, day, done, checks] = await Promise.all([
     gradeTable(plan),
     classOptions(plan),
@@ -170,15 +177,33 @@ export default async function FeesPage({ searchParams }: Props) {
       key: "next", width: "11.75rem", label: "Next due", keep: true, value: (f) => f.nextOn,
       cell: (f) => {
         if (!f.nextOn) return <span className={MUTED}>Nothing due</span>;
-        const left = between(day, f.nextOn);
+        // late money is said as one figure: everything past its date, from the oldest late date (live review 18 Dec: the oldest
+        // instalment alone, "₹2,20,000 · 18 days late", sat beside a larger overdue balance and read as a second, different late figure)
+        const late = Number(f.overdue) > 0 && f.since;
+        const on = late ? f.since! : f.nextOn;
+        const amt = late ? f.overdue : (f.nextAmt ?? "0");
+        const left = between(day, on);
         const [words, tone] = left < 0 ? [`${daysWord(-left)} late`, "text-[var(--state-late)]"] : left === 0 ? ["today", "text-[var(--state-wait)]"] : [`in ${daysWord(left)}`, left <= plan.soon ? "text-[var(--state-wait)]" : "text-[var(--ink-muted)]"];
         return (
-          <span className="block whitespace-nowrap" title={`${f.nextLabel ?? "Instalment"}, due ${dmy(f.nextOn)}`}>
-            <span className="num">{rs(f.nextAmt ?? "0")}</span> · <span className={tone}>{words}</span>
-            <span className={`${MUTED} block`}>{dmy(f.nextOn)}</span>
+          <span className="block whitespace-nowrap" title={late ? `Everything past its date, the oldest due ${dmy(on)}` : `${f.nextLabel ?? "Instalment"}, due ${dmy(on)}`}>
+            <span className="num">{rs(amt)}</span> · <span className={tone}>{words}</span>
+            <span className={`${MUTED} block`}>{late ? `since ${dmy(on)}` : dmy(on)}</span>
           </span>
         );
       },
+    },
+    {
+      // the family's newest receipt, sent from this row (Nimish 17 Dec): WhatsApp opens the chat, Email queues the PDF; older ones under Details › Payments
+      key: "receipt", width: "12rem", label: "Receipt", keep: true, value: (f) => f.receipt ?? "",
+      cell: (f) => f.receipt ? (
+        <div className="grid gap-[var(--space-1)]">
+          <span className="whitespace-nowrap">
+            <Link href={`/fees/receipts?r=${encodeURIComponent(f.receipt)}`}>{f.receipt}</Link>
+            {f.receipts > 1 ? <> · <PlaceLink href={`${open(f.id)}&tab=payments`} title={`All ${f.receipts} receipts`}>+{f.receipts - 1}</PlaceLink></> : null}
+          </span>
+          <ReceiptSend no={f.receipt} wa={f.waTo ? [f.waTo] : []} email={f.emailable} back={href({ ...keep, rows: q.rows })} sent={f.receiptSent} />
+        </div>
+      ) : <span className={MUTED}>No receipt yet</span>,
     },
   ];
 
@@ -207,7 +232,8 @@ export default async function FeesPage({ searchParams }: Props) {
         </>
       }
     >
-      {drawer ? <FeeDrawer id={drawer} plan={plan} families={fams} years={years} actor={me.email} keep={keep} closeHref={href(keep)} here={open(drawer)} day={day} refused={q.refused} said={q.done} done={done} tab={q.tab} /> : null}
+      {q.said ? <Notice tone="neem">{q.said.slice(0, 300)}</Notice> : null}
+      {drawer ? <FeeDrawer id={drawer} early={early} plan={plan} families={fams} years={years} actor={me.email} keep={keep} closeHref={href(keep)} here={open(drawer)} day={day} refused={q.refused} said={q.done} done={done} tab={q.tab} /> : null}
       <StatTiles
         label="Fees summary"
         stats={[
@@ -286,7 +312,13 @@ export default async function FeesPage({ searchParams }: Props) {
               select={{
                 // remind many at once: the chosen families' WhatsApp links on one page, each opened by hand (nothing is sent from the console)
                 form: "fees-pick", name: "family", value: (f) => f.id, label: (f) => `${f.last || "Unnamed"} family`, noun: ["family", "families"],
-                actions: <ActionButton kind="send" small formAction="/fees/remind" formMethod="get">Remind on WhatsApp</ActionButton>,
+                actions: (
+                  <>
+                    <ActionButton kind="send" icon="whatsapp" small formAction="/fees/remind" formMethod="get">Remind on WhatsApp</ActionButton>
+                    {/* their receipts by email, each parent once (ADR 0252): sent only while receipt emails are switched on */}
+                    <ActionButton kind="send" icon="email" small formAction={emailChosen}>Email receipts</ActionButton>
+                  </>
+                ),
               }}
               actions={(f) => (
                 <>
