@@ -23,3 +23,6 @@ Not here: Notices / Messages / Tickets (other thread), My day, period panel, Fee
 receipt layouts"), demo data (cleanup thread).
 Sweep: /tmp empty-half measure (share of 100 px bands whose content ends before 60% of the width); worst real pages after this PR: Upload
 papers, Parent tickets dashboard, Documents, Assessments (empty-state pages on a seeded copy), Classes table, Stock. Batch 2.
+
+## Follow-up (18 Dec, after PR 1710)
+- Staging layout sweep (issue 1712): Families "Class now" at 8rem spilled 3px for "Nursery Gurukul" / "K2 Gurukul" / "PG Neev". Widened to 8.5rem.

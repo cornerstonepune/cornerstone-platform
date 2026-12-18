@@ -205,7 +205,7 @@ export default async function FamiliesPage({ searchParams }: Props) {
       ),
     },
     {
-      key: "now", label: "Class now", keep: true, width: "8rem",
+      key: "now", label: "Class now", keep: true, width: "8.5rem",
       value: (f) => f.kids.map((k) => words(k.ng, k.nc)).join(" "),
       cell: (f) => (
         <div className="fam-lines">
