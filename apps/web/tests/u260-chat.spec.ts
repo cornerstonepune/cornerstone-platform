@@ -64,7 +64,7 @@ test("2. a line made into a task: the task knows its message and the thread says
   await page.getByRole("button", { name: "Make it a task" }).click();
   const box = page.getByRole("dialog", { name: "Make it a task" });
   await expect(box.getByLabel("What needs doing")).toHaveValue(`${TAG} hello`);
-  await box.getByLabel("Who does it").selectOption({ label: FRIEND.name });
+  await box.getByLabel("Who does it").selectOption(friend);
   await box.getByLabel("Due (optional)").fill("2027-02-01");
   await box.getByRole("button", { name: "Make the task" }).click();
   await expect(page.getByRole("list", { name: /Messages in/ })).toContainText(`Task made: ${TAG} hello`);
@@ -84,13 +84,15 @@ test("4. an empty message cannot be sent, and a room is refused to someone witho
   await expect(page.getByRole("button", { name: "Send" })).toBeDisabled();
   const before = (await sql`select 1 from chat_message where thread_id = ${thread}::uuid`).length;
   const educator = (await aPerson(sql, { email: "u260-chat-educator@cornerstone.test", name: "Esha Elder", role: "educator" })).id;
-  const refused = await sql.begin(async (tx) => {
-    await tx`select set_config('app.staff_id', ${educator}, true)`;
-    return tx`select public.chat_room(null, ${`${TAG} room`}, '{}'::uuid[], '{}'::uuid[])`.then(
+  const refused = await sql
+    .begin(async (tx) => {
+      await tx`select set_config('app.staff_id', ${educator}, true)`;
+      await tx`select public.chat_room(null, ${`${TAG} room`}, '{}'::uuid[], '{}'::uuid[])`;
+    })
+    .then(
       () => "made",
       (e: Error) => e.message,
     );
-  });
   expect(refused).not.toBe("made");
   expect((await sql`select 1 from chat_message where thread_id = ${thread}::uuid`).length).toBe(before);
   expect(await sql`select 1 from chat_thread where title = ${`${TAG} room`}`).toHaveLength(0);

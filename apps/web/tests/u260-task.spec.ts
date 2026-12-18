@@ -56,7 +56,7 @@ test("1. Done is refused until the must-send document is ticked, then the task i
   await page.locator("[data-task-done]").click();
   const box = page.getByRole("dialog");
   await box.getByRole("button", { name: "Done" }).click();
-  await expect(box.getByRole("alert")).toContainText("tick each document that must go out");
+  await expect(box.getByRole("alert")).toContainText(/tick each document that must go out/i);
   expect((await sql`select state from task where id = ${tasks.send}`)[0].state).toBe("todo");
   await box.getByLabel(`Sent: ${TAG} Parent evaluation sheet`).check();
   await box.getByRole("button", { name: "Done" }).click();

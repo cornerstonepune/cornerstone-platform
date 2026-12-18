@@ -48,7 +48,7 @@ test("1. an event made from a playbook has its two tasks, dated back from the da
   await box.getByLabel("Name").fill(`${TAG} Sports Day 2027`);
   await box.getByLabel("Date").fill(ON);
   await box.getByLabel("Owner").selectOption(who);
-  await box.getByLabel("Playbook").selectOption(pb);
+  await box.getByLabel("Playbook", { exact: true }).selectOption(pb);
   await expect(box.getByText(`${TAG} Book the ground`)).toBeVisible();
   await expect(box.getByText(`${TAG} Race lists`)).toBeVisible();
   await box.getByRole("button", { name: "Make the event" }).click();

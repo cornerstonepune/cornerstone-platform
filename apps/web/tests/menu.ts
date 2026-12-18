@@ -3,9 +3,10 @@ import type { Locator, Page } from "@playwright/test";
 /** The lines of the left rail (lib/menu.ts `railFor`, ADR 0171 amended by ADR 0216, 11 Dec 2026: "the menu has become too long"), in order, as the
  *  test database's coordinator and an educator see them. A page that is a tab of another is never a line (Daycare and clubs, Receipts: Fees';
  *  Families, Parent tickets, Notices: Parents'), and the person's own pages (Leave, Claims, Stock) are in the person's menu (`MINE`). An educator's
- *  Parents is their tickets. School setup and Help sit in the rail's foot, not here. */
+ *  Parents is their tickets. School setup and Help sit in the rail's foot, not here. Work (ADR 0260) shows while its pilot switch is open to the
+ *  person: the test database opens it to coordinators, not to educators. */
 export const SECTIONS = {
-  coordinator: ["My day", "Attendance", "Timetable", "Children", "Assessments", "Curriculum", "Fees", "Parents"],
+  coordinator: ["My day", "Work", "Attendance", "Timetable", "Children", "Assessments", "Curriculum", "Fees", "Parents"],
   educator: ["My day", "Attendance", "Timetable", "Children", "Assessments", "Curriculum", "Parents"],
 } as const;
 

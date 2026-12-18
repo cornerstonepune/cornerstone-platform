@@ -15,6 +15,7 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 export async function addTask(_was: Said | null, f: FormData): Promise<Said> {
   await requireStaff();
+  await mustHold("today");
   await mustHold("work");
   const title = String(f.get("title") ?? "").trim();
   const owner = String(f.get("owner") ?? "");

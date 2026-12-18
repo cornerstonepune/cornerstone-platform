@@ -8,7 +8,8 @@ import { requireStaff } from "@/lib/auth";
 import { needRight, requireRight } from "@/lib/rights";
 import { playbooks, playbookSteps } from "@/lib/work";
 import { keeperChoices, libraryDocs, monthOf, rolesOfSchool } from "../data";
-import { NEED_WORDS, PlaybookEditor, RemovePlaybook, StepEditor } from "../editors";
+import { PlaybookEditor, RemovePlaybook, StepEditor } from "../editors";
+import { NEED_WORDS } from "../need-words";
 
 // Work › one playbook (ADR 0260): its steps in time order, each with who, when, the instructions, the do's and don'ts and the documents it
 // needs, and what each document is for. The keeper (right `playbooks`) changes the playbook, adds, changes and takes away steps.

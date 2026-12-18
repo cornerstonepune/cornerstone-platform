@@ -19,7 +19,6 @@ export type LibraryDoc = { id: string; title: string; category: string };
 export type StepValue = { id: string; title: string; role_code: string | null; days_before: number; instructions: string | null; dos: string[]; donts: string[]; docs: { document_id: string; need: string }[] };
 export type PlaybookValue = { id: string; name: string; kind: "event" | "job"; purpose: string | null; keeper_id: string | null };
 
-export const NEED_WORDS: Record<string, string> = { must_send: "Must send", reference: "Read only", fill_in: "Fill in" };
 
 function Words({ said }: { said: Said | null }) {
   if (!said) return null;
