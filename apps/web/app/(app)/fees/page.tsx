@@ -186,8 +186,10 @@ export default async function FeesPage({ searchParams }: Props) {
         const [words, tone] = left < 0 ? [`${daysWord(-left)} late`, "text-[var(--state-late)]"] : left === 0 ? ["today", "text-[var(--state-wait)]"] : [`in ${daysWord(left)}`, left <= plan.soon ? "text-[var(--state-wait)]" : "text-[var(--ink-muted)]"];
         return (
           <span className="block whitespace-nowrap" title={late ? `Everything past its date, the oldest due ${dmy(on)}` : `${f.nextLabel ?? "Instalment"}, due ${dmy(on)}`}>
-            <span className="num">{rs(amt)}</span> · <span className={tone}>{words}</span>
-            <span className={`${MUTED} block`}>{late ? `since ${dmy(on)}` : dmy(on)}</span>
+            {/* late: the figure, then how late on its own line ("₹17,000 · 18 days late" ran 20 px past the cell at 1440; live layout 18 Dec);
+                the oldest late date is the title */}
+            {late ? <><span className="num">{rs(amt)}</span><span className={`${tone} block`}>{words}</span></>
+              : <><span className="num">{rs(amt)}</span> · <span className={tone}>{words}</span><span className={`${MUTED} block`}>{dmy(on)}</span></>}
           </span>
         );
       },
