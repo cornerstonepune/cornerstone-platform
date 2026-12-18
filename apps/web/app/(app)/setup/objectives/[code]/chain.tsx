@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { DataTable } from "@/components/data-table";
 import { GradeChip } from "@/components/grade-chip";
 import type { Column } from "@/lib/ux-rules";
@@ -29,7 +30,9 @@ function Attr({ label, children, data }: { label: string; children: React.ReactN
   );
 }
 
-export function ObjectiveChain({ c }: { c: Chain }) {
+/** `unit`: the unit it is taught in (the trail's last step). Live objectives often have no topic row but always a unit, so the tag row
+ *  shows the unit and a topic only when one is held: "Topic: none yet" beside a unit in the trail read as a contradiction (18 Dec). */
+export function ObjectiveChain({ c, unit }: { c: Chain; unit?: { label: string; href?: string } }) {
   return (
     <section className="grid gap-[var(--space-3)]" aria-label="Where it sits" data-chain>
       <div className="grid content-start gap-[var(--space-3)]" data-chain-up>
@@ -40,9 +43,16 @@ export function ObjectiveChain({ c }: { c: Chain }) {
           <Attr label="Subject" data="data-chain-subject">
             {c.subject ? <span className="b-tagc">{c.subject}</span> : <span className="b-tagc" data-none>none yet</span>}
           </Attr>
-          <Attr label="Topic" data="data-chain-topic">
-            {c.topic ? <span className="b-tagc">{c.topic}</span> : <span className="b-tagc" data-none>none yet</span>}
-          </Attr>
+          {unit ? (
+            <Attr label="Unit" data="data-chain-unit">
+              {unit.href ? <Link className="b-tagc" href={unit.href}>{unit.label}</Link> : <span className="b-tagc">{unit.label}</span>}
+            </Attr>
+          ) : null}
+          {c.topic || !unit ? (
+            <Attr label="Topic" data="data-chain-topic">
+              {c.topic ? <span className="b-tagc">{c.topic}</span> : <span className="b-tagc" data-none>none yet</span>}
+            </Attr>
+          ) : null}
           {c.capability ? (
             <li className="b-attr b-attr-wide" data-chain-capability>
               <span className="b-attr-l">
@@ -66,18 +76,18 @@ export function ObjectiveChain({ c }: { c: Chain }) {
 
 function Statements({ rows }: { rows: Statement[] }) {
   const columns: Column<Statement>[] = [
-    { key: "framework", label: "Framework", keep: true, value: (s) => s.frameworkName, cell: (s) => <span className="b-tagc" data-tone="frame" title={s.frameworkName}>{shortName(s.frameworkName)}</span> },
-    { key: "code", label: "Code", keep: true, value: (s) => s.printed ?? s.code, cell: (s) => <code className="b-code">{s.printed ?? s.code}</code> },
+    { key: "framework", label: "Framework", keep: true, width: "14.5rem", value: (s) => s.frameworkName, cell: (s) => <span className="b-tagc" data-tone="frame" title={s.frameworkName}>{shortName(s.frameworkName)}</span> },
+    { key: "code", label: "Code", keep: true, width: "8rem", value: (s) => s.printed ?? s.code, cell: (s) => <code className="b-code">{s.printed ?? s.code}</code> },
     {
       key: "words", label: "What it says", keep: true, line: true, value: (s) => s.text,
       cell: (s) => (s.text && s.text !== (s.printed ?? s.code) ? s.text : <span className="b-muted">{s.text ? "the code is its words" : "words held privately"}</span>),
     },
-    { key: "fit", label: "Fit", keep: true, value: (s) => s.relation, cell: (s) => <span className="b-fit" data-fit={FIT[s.relation] ?? "quiet"}>{s.relation.replace(/_/g, " ")}</span> },
-    { key: "by", label: "Linked by", keep: true, value: (s) => (s.origin ? ORIGIN_WORDS[s.origin] : null), cell: (s) => (s.origin === "machine" ? <MachineMark /> : <span className="b-muted">{s.origin ? ORIGIN_WORDS[s.origin] : "—"}</span>) },
+    { key: "fit", label: "Fit", keep: true, width: "7.5rem", value: (s) => s.relation, cell: (s) => <span className="b-fit" data-fit={FIT[s.relation] ?? "quiet"}>{s.relation.replace(/_/g, " ")}</span> },
+    { key: "by", label: "Linked by", keep: true, width: "7rem", value: (s) => (s.origin ? ORIGIN_WORDS[s.origin] : null), cell: (s) => (s.origin === "machine" ? <MachineMark /> : <span className="b-muted">{s.origin ? ORIGIN_WORDS[s.origin] : "—"}</span>) },
   ];
   return (
     <div data-chain-statements aria-label="Held against" role="group">
-      <DataTable label="Held against" columns={columns} rows={rows} rowKey={(s) => `${s.framework}~${s.code}~${s.relation}`} limit={rows.length} more={{ page: 1, href: () => "" }} />
+      <DataTable wide label="Held against" columns={columns} rows={rows} rowKey={(s) => `${s.framework}~${s.code}~${s.relation}`} limit={rows.length} more={{ page: 1, href: () => "" }} />
     </div>
   );
 }

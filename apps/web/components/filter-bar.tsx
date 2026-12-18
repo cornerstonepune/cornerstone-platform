@@ -64,8 +64,11 @@ export function FilterBar({
   inline?: boolean;
 }) {
   const form = useRef<HTMLFormElement>(null);
-  const wrap = wrapAsked || inline; // side-by-side controls wrap on a narrow screen rather than scroll
   const segs: readonly Segments[] = !segments ? [] : "name" in segments ? [segments as Segments] : (segments as readonly Segments[]);
+  // a second row of tags (each on its own line) never joins a phone's one sideways strip: there it sat beside the first row, the card
+  // as tall as the wrapped second row and the first row floating in its middle (live Families at 390, 18 Dec). Each row scrolls itself.
+  const stacked = !inline && segs.length > 1;
+  const wrap = wrapAsked || inline || stacked; // side-by-side controls wrap on a narrow screen rather than scroll
   const on = [
     ...filters.flatMap((f) =>
       f.value && !f.required && !f.starting ? [{ name: f.name, label: `${f.label}: ${f.options.find(([v]) => v === f.value)?.[1] ?? f.value}` }] : [],

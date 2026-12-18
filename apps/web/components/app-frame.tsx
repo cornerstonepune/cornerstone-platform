@@ -250,6 +250,7 @@ export function Screen({
   details,
   rail,
   panel,
+  panelHalf,
   children,
 }: {
   stage: string;
@@ -272,6 +273,9 @@ export function Screen({
   rail?: ReactNode;
   /** The DetailPanel (page charter A2): the right side of a page moved onto the charter; it takes the rail's place. */
   panel?: ReactNode;
+  /** An open panel takes half the width: a page whose own list is narrow (Classes) and whose panel holds the real list (a class's children).
+   *  18 Dec live: a 430px table, a blank middle and the children squeezed into a 320px panel as cards. */
+  panelHalf?: boolean;
   children: ReactNode;
 }) {
   // the wireframes' `.page`: the main column (trail, title, purpose, the action, the page) and the rail beside it from the top. A
@@ -310,7 +314,9 @@ export function Screen({
       {panel ? head : null}
       <div
         className={
-          panel
+          panel && panelHalf
+            ? "grid grid-cols-[minmax(0,1fr)] items-start gap-[var(--space-4)] lg:grid-cols-2"
+            : panel
             ? "grid grid-cols-[minmax(0,1fr)] items-start gap-[var(--space-4)] min-[1000px]:grid-cols-[minmax(0,1fr)_320px] min-[1600px]:grid-cols-[minmax(0,1fr)_380px] min-[1000px]:gap-[var(--space-4)]"
             : rail
               ? "grid gap-[var(--space-4)] min-[1000px]:grid-cols-[minmax(0,1fr)_320px] min-[1000px]:gap-[var(--space-5)]"

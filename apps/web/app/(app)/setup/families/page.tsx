@@ -139,11 +139,11 @@ export default async function FamiliesPage({ searchParams }: Props) {
       cell: (f) => {
         const m: Money | undefined = f.money[p.id];
         if (!m) return <div className={`${MUTED} fam-ln`}>no fees</div>;
-        // two lines: what is paid with its bar and percent under it, then what is left (late in red, else what is still to come)
+        // what is paid with its bar right under it (the percent is in its title: one line less a row), then what is left (late in red, else what is still to come)
         return (
           <div className="fam-money">
             <ShareBar band share={m.owed > 0 ? (m.paid / m.owed) * 100 : 0} rest={m.balance > 0 && m.late > 0 ? "act" : "quiet"} label={`${rs(m.paid)} of ${rs(m.owed)} paid`}>
-              <span className="fam-paid" title={`${rs(m.paid)} of ${rs(m.owed)} paid`}><strong className="num">{rs(m.paid)}</strong> <span className={MUTED}>paid</span></span>
+              <span className="fam-paid" title={`${rs(m.paid)} of ${rs(m.owed)} paid (${m.owed > 0 ? Math.round((m.paid / m.owed) * 100) : 0}%)`}><strong className="num">{rs(m.paid)}</strong> <span className={MUTED}>paid</span></span>
             </ShareBar>
             {m.balance <= 0 ? (
               <div className="fam-ln fam-ok">paid up</div>
@@ -205,7 +205,7 @@ export default async function FamiliesPage({ searchParams }: Props) {
       ),
     },
     {
-      key: "now", label: "Class now", keep: true, width: "8rem",
+      key: "now", label: "Class now", keep: true, width: "8.5rem",
       value: (f) => f.kids.map((k) => words(k.ng, k.nc)).join(" "),
       cell: (f) => (
         <div className="fam-lines">

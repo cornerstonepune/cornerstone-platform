@@ -53,7 +53,7 @@ export default async function ClassesPage({ searchParams }: Props) {
         </Link>
       ),
     },
-    { key: "grade", label: "Grade", width: "9rem", keep: true, value: (c) => c.grade },
+    { key: "grade", label: "Grade", width: "7rem", keep: true, value: (c) => c.grade },
     { key: "children", label: "Children", width: "7rem", num: true, keep: true, value: (c) => c.children },
     { key: "educators", label: "Educators", keep: true, value: (c) => c.educators.join(", "), cell: (c) => <Said c={c} /> },
   ];
@@ -69,6 +69,7 @@ export default async function ClassesPage({ searchParams }: Props) {
       title="Classes and children"
       purpose="Each class, its grade, children and educators. Move a child to another class; every move is kept."
       action={<p className="m-0 text-[length:var(--text-label)]">Move a child: open the class, then press Move on the child&rsquo;s row.</p>}
+      panelHalf
       panel={
         <DetailPanel
           open={

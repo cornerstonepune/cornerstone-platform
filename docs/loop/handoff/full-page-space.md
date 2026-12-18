@@ -23,3 +23,11 @@ Not here: Notices / Messages / Tickets (other thread), My day, period panel, Fee
 receipt layouts"), demo data (cleanup thread).
 Sweep: /tmp empty-half measure (share of 100 px bands whose content ends before 60% of the width); worst real pages after this PR: Upload
 papers, Parent tickets dashboard, Documents, Assessments (empty-state pages on a seeded copy), Classes table, Stock. Batch 2.
+
+## Follow-up (18 Dec, after PR 1710)
+- Staging layout sweep (issue 1712): Families "Class now" at 8rem spilled 3px for "Nursery Gurukul" / "K2 Gurukul" / "PG Neev". Widened to 8.5rem.
+- Live check 1440: a family row was still ~118px because each fee cell stacked paid / bar+percent / late / to come. The percent line is gone (bar right under the paid figure, percent in its title), so a cell is at most 3 lines.
+- Live check, objective page: "Topic: none yet" sat beside a unit named in the trail (live objectives have a unit, rarely a topic row). The tag row now shows Unit (a link) and Topic only when held. The statements table gets fixed widths for framework/code/fit/linked-by, so "What it says" takes the rest instead of wrapping to 4 lines.
+- Live check, Families at 390: FilterBar's phone strip (nowrap + scroll) put the second tag row beside the first, the card 150px tall with the chips cut off. Kit fix: a bar with 2+ tag rows wraps, each row scrolls itself (Families, Fees, Assessments, Parent notes).
+- Batch 2 from the live empty-half sweep (21 pages, 1440 folded): Classes (80%) — `Screen panelHalf`: an open class takes half the page, its children a real table (was a 430px table, a blank middle and a 320px panel of cards). File a claim (78%) — from 1024px the bill is a dashed column on the left, details in two columns beside it. Leave/Feedback/Parent dashboard scored high only from short empty states: left as is. /stock and /stock/buy stayed on their loading skeleton for 20 s in the live sweep: not measured (worth a look by the stability thread).
+- Known, not fixed: Families with the menu OPEN at a true 1440 is ~90px wider than its card (the Daycare column scrolls inside the card); closing it means dropping a column. Menu folded (Nimish's setting) fits.
