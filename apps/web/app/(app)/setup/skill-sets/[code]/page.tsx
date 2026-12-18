@@ -281,7 +281,7 @@ export default async function SkillPage({ params, searchParams }: Props) {
 
         <p className="fact mt-5 text-[length:var(--text-caption)] text-basalt/50">
           {s.code} · {s.rung_code} · version {s.version} · last changed{" "}
-          {dateWords(s.updated_at)}
+          <span className="whitespace-nowrap">{dateWords(s.updated_at)}</span>
         </p>
       </div>
     </Screen>

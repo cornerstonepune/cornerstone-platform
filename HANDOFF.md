@@ -2,6 +2,11 @@
 **Updated:** 2026-12-18 · **By:** layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
+## 17 Dec 2026: first live layout run (layout sweep thread, branch claude/live-layout-fixes)
+- Run 50121974802 (18:07-18:22 UTC): 118 breaks on 3 of 90 routes. Fixed: Messages Written/Sent dates nowrap 8rem; skill-set
+  footer date nowrap; Send receipts page since removed by the receipts rework. Live sweep log no longer prints break text (names).
+  layout-live.yml DISABLED by hand during the 18:15 UTC outage; re-enabled after this merges (back-off is on main).
+
 ## 17 Dec 2026: Fees list fits its card again (branch plan/receipts-fit)
 - Layout check after PR 1681: the families table was 188 px wider than its card at 1440. Owed column dropped (it is Paid +
   Balance; the paid bar names the year's total), Next due 9.75rem, Receipt 8.5rem with icon-only WhatsApp/Email (words for

@@ -36,7 +36,7 @@ export default async function Messages() {
   const drafts = rows.filter((m) => m.state === "draft");
   const done = rows.filter((m) => m.state !== "draft");
   const draftCols: Column<Message>[] = [
-    { key: "day", label: "Written", keep: true, width: "7rem", value: (m) => m.created_at, cell: (m) => dateWords(m.created_at.slice(0, 10)) },
+    { key: "day", label: "Written", keep: true, width: "8rem", value: (m) => m.created_at, cell: (m) => <span className="whitespace-nowrap">{dateWords(m.created_at.slice(0, 10))}</span> },
     { key: "title", label: "Title", keep: true, value: (m) => m.title },
     { key: "ways", label: "By", width: "12rem", value: (m) => m.channels.map((c) => WAY[c]).join(", ") },
     { key: "next", label: "Next", keep: true, value: (m) => next(m) },
@@ -58,7 +58,7 @@ export default async function Messages() {
     },
   ];
   const sentCols: Column<Message>[] = [
-    { key: "day", label: "Sent", keep: true, width: "7rem", value: (m) => m.approved_at ?? m.created_at, cell: (m) => dateWords((m.approved_at ?? m.created_at).slice(0, 10)) },
+    { key: "day", label: "Sent", keep: true, width: "8rem", value: (m) => m.approved_at ?? m.created_at, cell: (m) => <span className="whitespace-nowrap">{dateWords((m.approved_at ?? m.created_at).slice(0, 10))}</span> },
     { key: "title", label: "Title", keep: true, value: (m) => m.title },
     { key: "families", label: "Families", width: "6rem", num: true, value: (m) => m.families },
     { key: "email", label: "Email sent", width: "7rem", num: true, value: (m) => m.email_sent, cell: (m) => (m.email_all ? `${m.email_sent} / ${m.email_all}` : "—") },
