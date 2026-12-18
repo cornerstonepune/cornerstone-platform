@@ -3,6 +3,7 @@
 // Work › Chat's changes (ADR 0260): send a message, start a direct chat or a room, make a line a task. Each checks the right first (the
 // pilot gate too, lib/rights.ts); the database checks again in each door (who may read a thread, who may make a room), and its refusal is
 // shown in its own words. The website never writes a Work table: every change is a door.
+import { currentStaff } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { mustHold, requireRight } from "@/lib/rights";
 import { refusal } from "@/lib/work";
@@ -36,6 +37,7 @@ const TYPES: Record<string, string> = {
 /** One file put in a chat, kept (unsent) until a message names it. The type is read from the ending, never trusted from the browser. */
 export async function attachFile(thread: string, form: FormData): Promise<Said & { file?: string }> {
   try {
+    if (!(await currentStaff())) return { ok: false, said: "Sign in again." };
     await mustHold("work");
     if (!UUID.test(thread)) return { ok: false, said: "That chat was not found." };
     const file = form.get("file");
@@ -54,6 +56,7 @@ export async function attachFile(thread: string, form: FormData): Promise<Said &
 /** One message, with the files already attached (their ids). `key` is made once per message being written, so a second press of Send (or a retry) is the same message. */
 export async function sendMessage(thread: string, body: string, mentions: string[], key: string, files: string[] = []): Promise<Said> {
   try {
+    if (!(await currentStaff())) return { ok: false, said: "Sign in again." };
     await mustHold("work");
     if (!UUID.test(thread)) return { ok: false, said: "That chat was not found." };
     const text = body.trim();
@@ -71,6 +74,7 @@ export async function sendMessage(thread: string, body: string, mentions: string
 /** A direct chat with one person (made on first use), to open. */
 export async function startDirect(staff: string): Promise<Made> {
   try {
+    if (!(await currentStaff())) return { ok: false, said: "Sign in again." };
     await mustHold("work");
     if (!UUID.test(staff)) return { ok: false, said: "Choose someone." };
     const [r] = await sql<{ id: string }[]>`select public.chat_direct(${staff}::uuid) as id`;
@@ -83,6 +87,7 @@ export async function startDirect(staff: string): Promise<Made> {
 /** A new room (right `events`). */
 export async function startRoom(title: string, people: string[]): Promise<Made> {
   try {
+    if (!(await currentStaff())) return { ok: false, said: "Sign in again." };
     await mustHold("work");
     if (!(await requireRight("events"))) return { ok: false, said: "Only leaders make rooms." };
     const [r] = await sql<{ id: string }[]>`select public.chat_room(null, ${title.trim()}, ${ids(people)}::uuid[], '{}'::uuid[]) as id`;
@@ -95,6 +100,7 @@ export async function startRoom(title: string, people: string[]): Promise<Made> 
 /** A chat line made into a task: its sender is the one who asked. The thread then carries "Task made: …". */
 export async function makeTask(message: string, title: string, owner: string, due: string): Promise<Made> {
   try {
+    if (!(await currentStaff())) return { ok: false, said: "Sign in again." };
     await mustHold("work");
     if (!UUID.test(message)) return { ok: false, said: "That line was not found." };
     const t = title.trim();

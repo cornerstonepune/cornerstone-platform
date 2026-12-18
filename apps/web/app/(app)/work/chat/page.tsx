@@ -112,7 +112,7 @@ export default async function ChatPage({ searchParams }: { searchParams: Promise
                       <span className="whitespace-nowrap text-[length:var(--text-caption)] text-[var(--ink-muted)]">{c.last_at ? when(c.last_at) : ""}</span>
                     </span>
                     <span className="flex min-w-0 items-center gap-[var(--space-1)] text-[length:var(--text-secondary)] text-[var(--ink-muted)]">
-                      <span className="rounded-[var(--radius-small)] bg-[var(--surface)] px-[var(--space-1)] text-[length:var(--text-caption)] whitespace-nowrap">{KIND[c.kind]}</span>
+                      <span className="rounded-[var(--radius-pill)] bg-[var(--surface)] px-[var(--space-1)] text-[length:var(--text-caption)] whitespace-nowrap">{KIND[c.kind]}</span>
                       <span className="min-w-0 truncate">{c.last_line ? `${c.last_by ? `${c.last_by}: ` : ""}${c.last_line}` : "No messages yet"}</span>
                     </span>
                   </Link>
@@ -132,7 +132,7 @@ export default async function ChatPage({ searchParams }: { searchParams: Promise
                   ← Chats
                 </Link>
                 <h2 className="m-0 min-w-0 flex-1 truncate text-[length:var(--text-title-small)]">{open.title}</h2>
-                <span className="rounded-[var(--radius-small)] bg-[var(--surface)] px-[var(--space-1)] text-[length:var(--text-caption)] whitespace-nowrap">{KIND[open.kind]}</span>
+                <span className="rounded-[var(--radius-pill)] bg-[var(--surface)] px-[var(--space-1)] text-[length:var(--text-caption)] whitespace-nowrap">{KIND[open.kind]}</span>
               </header>
               <Thread
                 key={open.id}

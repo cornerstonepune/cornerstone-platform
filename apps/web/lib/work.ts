@@ -190,5 +190,5 @@ export const refusal = (e: unknown, otherwise = "That could not be saved.") => {
   return m ? m.charAt(0).toUpperCase() + m.slice(1) + (m.endsWith(".") ? "" : ".") : otherwise;
 };
 
-/** Late: not done and its day has passed (school's day, Asia/Kolkata). */
+/** Late: not done and its day has passed (school's day, the school's time zone). */
 export const isLate = (t: Pick<TaskLine, "state" | "due_on">, today: string) => t.state !== "done" && !!t.due_on && t.due_on < today;

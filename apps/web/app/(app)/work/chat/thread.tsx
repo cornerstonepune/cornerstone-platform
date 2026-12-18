@@ -208,7 +208,7 @@ export function Thread({ thread, lines, people, staff, mayPost, label }: { threa
             <ul aria-label="Mention someone" className="absolute right-0 bottom-full left-0 m-0 mb-[var(--space-1)] grid list-none gap-[var(--space-0)] rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--panel)] p-[var(--space-1)] shadow-[var(--shadow-pop)]">
               {offered.map((p) => (
                 <li key={p.id}>
-                  <button type="button" data-mention={p.id} onMouseDown={(e) => e.preventDefault()} onClick={() => choose(p)} className="min-h-[var(--tap)] w-full rounded-[var(--radius-small)] px-[var(--space-2)] text-left hover:bg-[var(--surface)]">
+                  <button type="button" data-mention={p.id} onMouseDown={(e) => e.preventDefault()} onClick={() => choose(p)} className="min-h-[var(--tap)] w-full rounded-[var(--radius-control)] px-[var(--space-2)] text-left hover:bg-[var(--surface)]">
                     {p.name}
                   </button>
                 </li>
