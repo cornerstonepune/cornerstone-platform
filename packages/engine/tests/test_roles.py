@@ -244,6 +244,8 @@ WEB_CALLS = {
     "staff_phone",
     "staff_phone_set",
     "work_open",
+    "chat_file_add",
+    "chat_file",
 }
 
 

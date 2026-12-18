@@ -124,7 +124,7 @@ class _Conn:
 
         if "from role" in sql:
             return R([{"code": c, "label": c.title()} for c in ROLES])
-        return R([{"first_name": "Anaya", "last_name": "Ash"}])
+        return R([{"w": "Anaya"}, {"w": "Ash"}])
 
 
 def test_files_become_a_draft_with_the_model_passed_in():
@@ -213,3 +213,16 @@ def test_the_route_refuses_in_words_before_asking_a_model(client):
     )
     assert got.status_code == 422
     assert client.post("/work/playbooks/draft", json={"event": "Fete", "files": []}).status_code in (401, 403)
+
+
+def test_files_that_name_a_child_never_reach_the_model():
+    asked = []
+    with pytest.raises(pd.Refused, match="name 1 child"):
+        pd.draft(
+            _Conn(),
+            "t",
+            lambda v, n: asked.append(v) or draft(step()),
+            "Fete",
+            [("sheet.txt", b"Anaya: 4/5")],
+        )
+    assert asked == []

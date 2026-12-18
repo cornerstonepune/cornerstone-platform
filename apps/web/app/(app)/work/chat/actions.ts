@@ -61,7 +61,7 @@ export async function sendMessage(thread: string, body: string, mentions: string
     if (!text && !attached.length) return { ok: false, said: "Write something first." };
     if (text.length > 4000) return { ok: false, said: "That message is too long. Keep it under 4000 letters." };
     if (!key || key.length > 80) return { ok: false, said: "That could not be sent. Try again." };
-    await sql`select public.chat_send(${thread}::uuid, ${text}, ${JSON.stringify(attached.map((file_id) => ({ file_id })))}::jsonb, ${ids(mentions)}::uuid[], ${key})`;
+    await sql`select public.chat_send(${thread}::uuid, ${text}, ${sql.json(attached.map((file_id) => ({ file_id })))}::jsonb, ${ids(mentions)}::uuid[], ${key})`;
     return { ok: true, said: "Sent." };
   } catch (e) {
     return { ok: false, said: refusal(e, "That could not be sent.") };

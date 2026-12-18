@@ -27,6 +27,6 @@ test("1. the dialog opens for a keeper and says drafting is not switched on yet"
   });
   await box.getByRole("button", { name: "Draft", exact: true }).click();
   await expect(box).toContainText("Drafting is not switched on yet");
-  const [n] = await sql<{ n: number }[]>`select count(*)::int as n from playbook where name like ${`${EVENT}%`}`;
+  const [{ n }] = await sql<{ n: number }[]>`select count(*)::int as n from playbook where name like ${`${EVENT}%`}`;
   expect(n).toBe(0);
 });

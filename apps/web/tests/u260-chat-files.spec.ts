@@ -37,14 +37,14 @@ test("1. a small PNG is attached and sent: the message shows it and the database
   await page.goto("/work/chat");
   await page.getByRole("button", { name: "New chat" }).click();
   const box = page.getByRole("dialog", { name: "New chat" });
-  await box.getByLabel("Who do you want to talk to?").selectOption({ label: FRIEND.name });
+  await box.getByLabel("Who do you want to talk to?").selectOption(friend);
   await box.getByRole("button", { name: "Open chat" }).click();
   await page.waitForURL(/\/work\/chat\?t=[0-9a-f-]{36}/);
   thread = new URL(page.url()).searchParams.get("t")!;
   await page.locator("input[data-attach]").setInputFiles({ name: "board.png", mimeType: "image/png", buffer: PNG });
   await expect(page.getByRole("list", { name: "Files to send" })).toContainText("board.png");
   await page.getByLabel("Message", { exact: true }).fill(`${TAG} the board`);
-  await page.getByRole("button", { name: "Send" }).click();
+  await page.getByRole("button", { name: "Send", exact: true }).click();
   const lines = page.getByRole("list", { name: /Messages in/ });
   await expect(lines).toContainText(`${TAG} the board`);
   await expect(lines.getByRole("img", { name: "board.png" })).toBeVisible();
@@ -66,10 +66,11 @@ test("2. the file route gives back the very bytes as a PNG, and not found for an
 
 test("3. a PDF shows as a named link with its size, and a file already sent cannot be sent again", async ({ page }) => {
   await page.goto(`/work/chat?t=${thread}`);
+  await page.waitForLoadState("networkidle"); // the picker's handler is attached once the page is live
   await page.locator("input[data-attach]").setInputFiles({ name: "plan.pdf", mimeType: "application/pdf", buffer: PDF });
   await expect(page.getByRole("list", { name: "Files to send" })).toContainText("plan.pdf");
   await page.getByLabel("Message", { exact: true }).fill(`${TAG} the plan`);
-  await page.getByRole("button", { name: "Send" }).click();
+  await page.getByRole("button", { name: "Send", exact: true }).click();
   await expect(page.getByRole("link", { name: /plan\.pdf \(\d+ KB\)/ })).toBeVisible();
   // the first file, already part of a message, is refused when offered again
   const [sent] = await filesOf();

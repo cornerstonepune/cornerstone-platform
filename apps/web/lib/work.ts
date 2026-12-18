@@ -114,7 +114,7 @@ export type ChatMessage = {
   author: string | null;
   kind: "text" | "system";
   body: string;
-  files: { path: string; name: string; size: number }[];
+  files: { file_id: string; name: string; mime: string; size: number }[];
   mentions: string[];
   task_id: string | null;
   task_title: string | null;

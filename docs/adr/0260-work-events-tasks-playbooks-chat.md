@@ -40,9 +40,14 @@ https://claude.ai/artifact/ESJAGqeywGFFF88fo9BMfA (v2).
    their home).
 
 ## Consequences
-- Table budget +7 tables, +37 functions (supabase/table-budget.json). Rights `work`, `events`, `playbooks` added to
+- Table budget +8 tables, +41 functions (supabase/table-budget.json). Rights `work`, `events`, `playbooks` added to
   `access.rights` and to `internal.role_rights` for new schools.
 - Screens: SO-work-on-me, SO-work-events, SO-work-event, SO-work-new-event, SO-work-task, SO-work-playbooks, SO-work-chat
   (design/wireframes). A ninth menu line "Work" (Events, Playbooks, Chat) after My day; On me is My day's first tab.
-- Files in chat and playbooks need Supabase Storage (a private bucket, signed links); until Nimish agrees, playbooks link the
-  Documents library (4 MB files in the database) and chat carries no files.
+- Files in chat (Nimish via coordinator, 18 Dec: follow the Documents precedent): table chat_file, bytea in Postgres, 4 MB a
+  file, pictures scaled to 1600 px in the browser first because the database plan has a small disk budget; an unsent file is
+  swept after a day. Read only through public.chat_file, which keeps to who reads the chat.
+- Nudges (engine/work): push on; WhatsApp (UTILITY templates cs_work_urgent, cs_work_morning, approved at Meta first) and
+  email stay off in config work.notes until the school turns them on. Morning note once a day per person (change_log row).
+- Draft from last year's files: prompt playbook_draft v1 seeded inactive; route POST /work/playbooks/draft answers 503 until
+  `engine eval playbook_draft` meets its bar and the prompt is switched on. Nothing is saved without the person's Save.

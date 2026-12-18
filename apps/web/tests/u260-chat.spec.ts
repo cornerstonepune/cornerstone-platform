@@ -48,12 +48,12 @@ test("1. a direct chat with a person is opened and a message sent once, even whe
   await page.goto("/work/chat");
   await page.getByRole("button", { name: "New chat" }).click();
   const box = page.getByRole("dialog", { name: "New chat" });
-  await box.getByLabel("Who do you want to talk to?").selectOption({ label: FRIEND.name });
+  await box.getByLabel("Who do you want to talk to?").selectOption(friend);
   await box.getByRole("button", { name: "Open chat" }).click();
   await page.waitForURL(/\/work\/chat\?t=[0-9a-f-]{36}/);
   thread = new URL(page.url()).searchParams.get("t")!;
   await page.getByLabel("Message", { exact: true }).fill(`${TAG} hello`);
-  await page.getByRole("button", { name: "Send" }).dblclick();
+  await page.getByRole("button", { name: "Send", exact: true }).dblclick();
   await expect(page.getByRole("list", { name: /Messages in/ })).toContainText(`${TAG} hello`);
   expect(await rowsOf()).toHaveLength(1);
 });
@@ -81,7 +81,7 @@ test("3. a third person does not see the thread; the person it is with does", as
 
 test("4. an empty message cannot be sent, and a room is refused to someone without the right `events`", async ({ page }) => {
   await page.goto(`/work/chat?t=${thread}`);
-  await expect(page.getByRole("button", { name: "Send" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Send", exact: true })).toBeDisabled();
   const before = (await sql`select 1 from chat_message where thread_id = ${thread}::uuid`).length;
   const educator = (await aPerson(sql, { email: "u260-chat-educator@cornerstone.test", name: "Esha Elder", role: "educator" })).id;
   const refused = await sql

@@ -66,7 +66,7 @@ def _pdf_text(body: bytes) -> str:
     import pymupdf
 
     with pymupdf.open(stream=body, filetype="pdf") as d:
-        return "\n".join(page.get_text() for page in d)
+        return "\n".join(str(page.get_text()) for page in d)
 
 
 def file_text(name: str, body: bytes) -> str:
@@ -153,6 +153,21 @@ def names_in(text: str, child_names: list[str]) -> list[str]:
     return sorted(found)
 
 
+def _step_problems(i: int, s: dict[str, Any], role_codes: list[str]) -> list[str]:
+    """Why step `i` cannot stand, in words."""
+    out: list[str] = []
+    if not s["title"]:
+        out.append(f"step {i} has no title")
+    if len(s["title"]) > 200 or len(s["instructions"]) > 2000:
+        out.append(f"step {i} is too long (a title of 200 and instructions of 2,000 characters at most)")
+    if s["role_code"] not in role_codes:
+        out.append(f"step {i} names a role the school does not have ({s['role_code'] or 'none'})")
+    d = s["days_before"]
+    if d is None or not DAYS[0] <= d <= DAYS[1]:
+        out.append(f"step {i} has days before out of range ({d}; it must be {DAYS[0]} to {DAYS[1]})")
+    return out
+
+
 def problems(draft: dict[str, Any], role_codes: list[str], child_names: list[str]) -> list[str]:
     """Why a draft cannot be shown, in words; empty when it can."""
     out: list[str] = []
@@ -166,15 +181,7 @@ def problems(draft: dict[str, Any], role_codes: list[str], child_names: list[str
     if len(steps) > MAX_STEPS:
         out.append(f"it has {len(steps)} steps, more than {MAX_STEPS}")
     for i, s in enumerate(steps, 1):
-        if not s["title"]:
-            out.append(f"step {i} has no title")
-        if len(s["title"]) > 200 or len(s["instructions"]) > 2000:
-            out.append(f"step {i} is too long (a title of 200 and instructions of 2,000 characters at most)")
-        if s["role_code"] not in role_codes:
-            out.append(f"step {i} names a role the school does not have ({s['role_code'] or 'none'})")
-        d = s["days_before"]
-        if d is None or not DAYS[0] <= d <= DAYS[1]:
-            out.append(f"step {i} has days before out of range ({d}; it must be {DAYS[0]} to {DAYS[1]})")
+        out += _step_problems(i, s, role_codes)
     text = "\n".join(
         [draft["name"], draft["purpose"], *draft["unclear"]]
         + [f"{s['title']}\n{s['instructions']}\n" + "\n".join(s["dos"] + s["donts"]) for s in steps]
@@ -214,11 +221,8 @@ def school_reads(conn: db.Conn, t: db.Id) -> tuple[list[tuple[str, str]], list[s
             "select code, label from role where tenant_id = %s order by ord", (t,)
         ).fetchall()
     ]
-    names: set[str] = set()
-    for r in conn.execute(
-        "select first_name, last_name from pii.child where tenant_id = %s", (t,)
-    ).fetchall():
-        names.update(w for w in (r["first_name"], r["last_name"]) if w)
+    # through the pii door, which logs the read: the engine's role reads no pii table
+    names = [r["w"] for r in conn.execute("select w from pii.child_name_words(%s) w", (t,)).fetchall()]
     return roles, sorted(names)
 
 
@@ -234,6 +238,12 @@ def draft(
         raise Refused(f"Keep the event's name under {MAX_EVENT} characters.")
     text = files_text(files)
     roles, child_names = school_reads(conn, t)
+    if kids := names_in(text, child_names):
+        # children's names never go to the AI (CLAUDE.md: names live only in pii); the person takes them out first
+        raise Refused(
+            f"These files name {len(kids)} {'child' if len(kids) == 1 else 'children'}. "
+            "Take children's names out of the files (or leave out the sheets that list them), then try again."
+        )
     got = ask_model(model, variables(event, text, roles), [c for c, _ in roles], child_names)
     if got["problems"]:
         raise Refused(

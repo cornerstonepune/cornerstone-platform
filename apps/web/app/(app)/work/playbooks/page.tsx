@@ -56,7 +56,7 @@ export default async function PlaybooksPage({ searchParams }: { searchParams: Pr
     <Screen
       stage="Work"
       title="Playbooks"
-      purpose="How we do things here: steps, who and when, what to send. Events and tasks made from a playbook carry its instructions."
+      purpose="How we do things here: steps, who and when, what to send. An event made from a playbook gives each task its instructions."
       action={make}
     >
       <FilterBar
