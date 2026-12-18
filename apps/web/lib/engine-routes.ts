@@ -113,6 +113,7 @@ export type EngineRoutes = {
   "POST /feedback/screenshot/get": { note_id: string };
   "POST /fees/claims/read": { b64: string; ext: string };
   "POST /fees/claims/screenshot": { claim_id: string; b64: string; ext: string };
+  "POST /fees/receipts/preview": { receipt_no: string; first: string };
   "POST /fees/receipts/send": null;
   "POST /fees/receipts/test": { receipt_no: string; email: string };
   "POST /fees/reminder": { actor: string; family_id: string; pay_link_for?: number | null; site?: string | null };

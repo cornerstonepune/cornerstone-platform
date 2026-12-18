@@ -734,6 +734,11 @@
   .b-rcpt-acts { display: grid; gap: var(--space-2); align-content: start; }
   .b-rcpt-acts > * { width: 100%; }
   .b-rcpt-acts .btn, .b-rcpt-acts a[data-action], .b-rcpt-acts button { justify-content: flex-start; }
+  /* the email as it would go, before Send (Nimish 18 Dec): to, subject, words, attachment */
+  .b-mailcheck { display: grid; gap: var(--space-3); padding: var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--ground); }
+  .b-mailcheck-to { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--space-1); overflow-wrap: anywhere; }
+  .b-mailcheck-words { margin: 0; white-space: pre-line; padding: var(--space-3); border-left: var(--space-1) solid var(--line); background: var(--surface); }
+  .b-mailcheck form .btn, .b-mailcheck form button { width: auto; }
 
   @media (min-width: 768px) and (hover: hover) and (pointer: fine) {
     .b-hist button { width: calc(var(--tap) - var(--space-2)); height: calc(var(--tap) - var(--space-2)); }

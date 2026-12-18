@@ -20,8 +20,7 @@ import { AGES, classOptions, feeFamilies, feeLines, feeSummary, gradeTable, need
 import { oneAccount } from "./[family]/data";
 import { FeeDrawer } from "./drawer";
 import { ReceiptSend } from "./receipts/send-icons";
-import { emailChosen } from "./receipts/actions";
-import { one } from "./receipts/data";
+import { emailOn, emailWaiting, emailWords, one } from "./receipts/data";
 import { Notice } from "@/components/parts";
 
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
@@ -88,7 +87,11 @@ export default async function FeesPage({ searchParams }: Props) {
   };
   const [all, found] = await Promise.all([feeSummary(plan, cut), feeLines(plan, q.q ?? "", me.email, cut)]);
   const rcpt = opened ? await opened : null;
-  const receipt = rcpt && rcpt.link.family === drawer ? { r: rcpt, said: q.said?.slice(0, 300) } : undefined;
+  // Email on a receipt shows the email as it would go before anything is queued (Nimish 18 Dec): who, subject, words, PDF
+  const check = rcpt && q.preview === "email"
+    ? await Promise.all([emailWaiting(rcpt.no), emailOn()]).then(async ([waiting, on]) => ({ waiting, on, words: await emailWords(rcpt.no, waiting[0]?.first ?? "parent") }))
+    : undefined;
+  const receipt = rcpt && rcpt.link.family === drawer ? { r: rcpt, said: q.said?.slice(0, 300), check } : undefined;
   const count = (s: Status) => found.filter((r) => r.status === s).length;
   const checked = new Set(checks.map((c) => c.id));
   const order = (r: FeeLine) => STATUSES.indexOf(r.status);
@@ -324,8 +327,8 @@ export default async function FeesPage({ searchParams }: Props) {
                 actions: (
                   <>
                     <ActionButton kind="send" icon="whatsapp" small formAction="/fees/remind" formMethod="get">Remind on WhatsApp</ActionButton>
-                    {/* their receipts by email, each parent once (ADR 0252): sent only while receipt emails are switched on */}
-                    <ActionButton kind="send" icon="email" small formAction={emailChosen}>Email receipts</ActionButton>
+                    {/* their receipts by email, each parent once (ADR 0252): opens the emails as they would go, and only their Send queues them */}
+                    <ActionButton kind="send" icon="email" small formAction="/fees/receipts" formMethod="get">Email receipts…</ActionButton>
                   </>
                 ),
               }}

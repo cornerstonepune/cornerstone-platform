@@ -3,6 +3,7 @@ import { sql } from "@/lib/db";
 import { rupees } from "@/lib/money-format";
 import { school, today } from "@/lib/queries-coordinator";
 import { dateWords } from "@/lib/week";
+import { engineSend } from "@/lib/engine";
 
 // The office's receipts (SO-receipt, ADR 0165). Every figure and word is read from the view `fee_receipt`, which the database
 // wrote when the payment was recorded; nothing is worked out here and nothing is written. Names: parents from `pii.parent`,
@@ -135,4 +136,34 @@ export async function emailOn(): Promise<boolean> {
   const [r] = await sql<{ on: boolean }[]>`
     select coalesce((select (value ->> 'on') = 'true' from config where tenant_id = ${school()} and key = 'fees.receipt_email'), false) as on`;
   return Boolean(r?.on);
+}
+
+/** A receipt email as it would go, before anything is queued (Nimish 18 Dec: never send unseen; show who, the subject, the
+ *  words and the file): the words are the engine's own (`POST /fees/receipts/preview`, the very ones it sends). */
+export type EmailPreview = { subject: string; text: string; attachment: string } | { error: string };
+export async function emailWords(no: string, first: string): Promise<EmailPreview> {
+  try {
+    const res = await engineSend("/fees/receipts/preview", { receipt_no: no, first });
+    if (!res.ok) return { error: res.status === 404 ? "No such receipt." : "The engine could not draw the email. Try again in a minute." };
+    return (await res.json()) as { subject: string; text: string; attachment: string };
+  } catch {
+    return { error: "The engine did not answer. Try again in a minute." };
+  }
+}
+
+/** Who a press of Send would email, receipt by receipt: each parent with an email who has not had it (queued or sent), for one
+ *  receipt or every standing receipt of the chosen families; the same choice as the queue in ./actions. */
+export type Waiting = { no: string; family: string; last: string | null; first: string; email: string };
+export async function emailWaiting(no: string | null, families: string[] = []): Promise<Waiting[]> {
+  return await sql<Waiting[]>`
+    select r.receipt_no as no, r.family_id::text as family, ${lastName(sql`r.family_id`)} as last, pp.first_name as first, btrim(pp.email) as email
+    from fee_receipt r
+    join parent p on p.family_id = r.family_id
+    join pii.parent pp on pp.parent_id = p.id and nullif(btrim(pp.email), '') is not null
+    where r.tenant_id = ${school()} and r.status <> 'cancelled' and (${no}::text is null or r.receipt_no = ${no})
+      and (${no}::text is not null or r.family_id::text = any(${families}::text[]))
+      and not exists (select 1 from fee_receipt_send s where s.payment_id = r.payment_id and s.parent_id = p.id
+                      and s.channel = 'email' and s.state in ('queued', 'sent'))
+    order by 3, r.receipt_no, pp.first_name
+    limit ${MOST}`;
 }
