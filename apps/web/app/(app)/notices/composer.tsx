@@ -47,7 +47,7 @@ export function Composer({ choices, number }: { choices: Choices; number: string
   const has = (w: string) => ways.includes(w);
   const outside = has("email") || has("whatsapp");
   const view = has(picked) ? picked : ((ways[0] ?? "home") as typeof picked);
-  const direct = !outside && !file; // Home page only, no file: publish at once, as a notice always did
+  const direct = !outside && !file && !link.trim(); // Home page only, no file, no link: publish at once, as a notice always did
   const most = direct ? 600 : 1000;
   const narrowed = Boolean(a.campuses?.length || a.classes?.length || a.fees);
 
@@ -64,7 +64,11 @@ export function Composer({ choices, number }: { choices: Choices; number: string
   const pick = (k: "grades" | "campuses" | "classes", id: string) =>
     setA((x) => {
       const now = x[k] ?? [];
-      return { ...x, [k]: now.includes(id) ? now.filter((v) => v !== id) : [...now, id] };
+      const off = now.includes(id);
+      const next = { ...x, [k]: off ? now.filter((v) => v !== id) : [...now, id] };
+      // A class left behind by an unpicked grade would narrow the notice out of sight.
+      if (k === "grades" && off) next.classes = (x.classes ?? []).filter((c) => choices.classes.find((g) => g.id === c)?.grade !== id);
+      return next;
     });
   const mark = (before: string, after = before, line = false) => {
     const t = words.current;
@@ -162,7 +166,7 @@ export function Composer({ choices, number }: { choices: Choices; number: string
           <fieldset className="grid gap-[var(--space-2)] border-0 p-0">
             <legend className="mb-[var(--space-1)] text-[length:var(--text-title-small)] font-semibold">Who it is for</legend>
             <Row label="Grade">
-              <Pick on={!(a.grades ?? []).length} toggle={() => setA((x) => ({ ...x, grades: [] }))} label="Whole school" n={choices.total} />
+              <Pick on={!(a.grades ?? []).length} toggle={() => setA((x) => ({ ...x, grades: [], classes: [] }))} label="Whole school" n={choices.total} />
               {choices.grades.map((g) => (
                 <Pick key={g.id} on={(a.grades ?? []).includes(g.id)} toggle={() => pick("grades", g.id)} label={g.name} n={g.families} />
               ))}

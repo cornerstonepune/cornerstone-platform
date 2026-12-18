@@ -230,7 +230,7 @@ def _eval_notice_draft(version: int, *_: object) -> None:
     with db.connect() as conn:
 
         def model(vars_: dict, v: int | None) -> dict:
-            return llm.generate(conn, notice_draft.PURPOSE, vars_, version=v, about=vars_["ask"][:80])
+            return llm.generate(conn, notice_draft.PURPOSE, vars_, version=v, about="notice")
 
         try:
             r = notice_draft.evaluate(model, version or None)
