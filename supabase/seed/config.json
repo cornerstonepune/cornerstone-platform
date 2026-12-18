@@ -528,6 +528,57 @@
       "description": "Who sees Work (events, tasks, playbooks, staff chat; ADR 0260) while it is piloted: \"roles\" lists role codes, or is \"all\" for every member of staff with the right `work`. Seeded once: the school changes it."
     },
     {
+      "key": "work.notes",
+      "seed_once": true,
+      "value": {"push": true, "email": false, "whatsapp": false},
+      "description": "Which ways Work may nudge staff (ADR 0260): push to their phones; email; WhatsApp (only to a number its owner confirmed). Email and WhatsApp start off: the school switches them on. Seeded once: the school changes it."
+    },
+    {
+      "key": "work.notes.words",
+      "seed_once": true,
+      "value": {
+              "urgent": {
+                      "push_title": "Urgent task",
+                      "push_body": "{title}",
+                      "email_subject": "Urgent task: {title}",
+                      "email_body": "An urgent task was given to you and has not been opened yet:\n\n{title}\n\nOpen it: {link}",
+                      "whatsapp_template": "cs_work_urgent",
+                      "whatsapp_params": [
+                              "{title}",
+                              "{link}"
+                      ],
+                      "language": "en"
+              },
+              "late": {
+                      "push_title_one": "A task is late",
+                      "push_title_many": "{n} tasks are late",
+                      "push_body": "{titles}"
+              },
+              "morning": {
+                      "push_title": "Your day: {late} late, {today} due today, {urgent} urgent",
+                      "push_body": "{titles}",
+                      "email_subject": "Your day at school: {late} late, {today} due today, {urgent} urgent",
+                      "email_body": "Good morning.\n\nLate: {late}\nDue today: {today}\nUrgent: {urgent}\n\nFirst up:\n{titles}\n\nOpen your day: {link}",
+                      "whatsapp_template": "cs_work_morning",
+                      "whatsapp_params": [
+                              "{late}",
+                              "{today}",
+                              "{urgent}",
+                              "{titles}",
+                              "{link}"
+                      ],
+                      "language": "en"
+              },
+              "chat": {
+                      "push_title": "New message",
+                      "push_title_room": "New message in {room}",
+                      "push_title_mention": "You were mentioned",
+                      "push_body": "Open Work chat"
+              }
+      },
+      "description": "The words of Work nudges (ADR 0260): push, email and the approved WhatsApp templates (UTILITY) by name with the order of their values. Fields in braces are filled in when sent. Seeded once: the school changes it."
+    },
+    {
       "key": "skills.charges_by_kind.approved",
       "seed_once": true,
       "value": {},

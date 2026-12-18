@@ -135,9 +135,17 @@ class Meta:
         )
         return str(got["id"])
 
-    def send_template(self, to: str, name: str, header: dict | None) -> str:
+    def send_template(
+        self,
+        to: str,
+        name: str,
+        header: dict | None,
+        body: list[str] | None = None,
+        language: str = "en",
+    ) -> str:
         """Sends an approved template to `to` (digits with the country code, e.g. 9198…) → Meta's message id.
-        `header`: None, or {"type": "image"|"document", "id": media id, "filename": …} for a picture or PDF header."""
+        `header`: None, or {"type": "image"|"document", "id": media id, "filename": …} for a picture or PDF header.
+        `body`: the template's {{1}}, {{2}}… values in order (staff nudges, ADR 0260), none for a template with no values."""
         components = []
         if header:
             media = {"id": header["id"]}
@@ -146,6 +154,8 @@ class Meta:
             components.append(
                 {"type": "header", "parameters": [{"type": header["type"], header["type"]: media}]}
             )
+        if body:
+            components.append({"type": "body", "parameters": [{"type": "text", "text": v} for v in body]})
         got = self._call(
             "POST",
             f"{self.phone}/messages",
@@ -154,7 +164,7 @@ class Meta:
                 "messaging_product": "whatsapp",
                 "to": to,
                 "type": "template",
-                "template": {"name": name, "language": {"code": "en"}, "components": components},
+                "template": {"name": name, "language": {"code": language}, "components": components},
             },
         )
         return str(got["messages"][0]["id"])

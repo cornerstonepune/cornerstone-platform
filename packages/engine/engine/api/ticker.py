@@ -14,6 +14,7 @@ from engine.adapters.meta import Meta
 from engine.adapters.push import Push
 from engine.core import db
 from engine.desk import escalate, messages, tickets
+from engine.work import runner, sending
 
 log = logging.getLogger("engine.desk")
 
@@ -99,6 +100,36 @@ def messages_once(url: str | None = None) -> dict[str, int] | None:
             conn.commit()
 
 
+WORK_LOCK = (
+    2610001  # pg_try_advisory_lock key: one engine nudges staff about their work at a time (ADR 0260 item 8)
+)
+
+
+def work_once(
+    now: dt.datetime | None = None, ways: sending.Ways | None = None, url: str | None = None
+) -> dict[str, int] | None:
+    """One minute of Work nudges (`runner.run`: urgent and late tasks, the morning note; `runner.run_chat`: new chat
+    messages) on a connection of its own → their counts; None when another process holds the lock. What a nudge sends
+    through (push, email, WhatsApp) is `ways`, the environment's own when none is given."""
+    with db.connect(url) as conn:
+        if not db.one(conn, "select pg_try_advisory_lock(%s) as ok", (WORK_LOCK,))["ok"]:
+            return None
+        try:
+            tenant = db.one(conn, "select id from tenant where slug = %s", (db.tenant_slug(),))["id"]
+            at = now or tickets.utc_now()
+            ways = ways or sending.Ways(
+                Push.from_env(), Mail.from_env(), Meta.from_env(), sending.site_url(os.environ)
+            )
+            done = runner.run(conn, tenant, at, ways)
+            done["chat"] = runner.run_chat(conn, tenant, at, ways)
+            conn.commit()
+            return done
+        finally:
+            conn.rollback()
+            conn.execute("select pg_advisory_unlock(%s)", (WORK_LOCK,))
+            conn.commit()
+
+
 def start_ticker() -> Callable[[], None] | None:
     """Starts the one background thread that runs `tick_once` every TICK_EVERY_S seconds → the function that stops it, or
     None when no thread is started: the standby a deploy starts beside a serving engine (ENGINE_STANDBY), no DATABASE_URL,
@@ -131,6 +162,10 @@ def start_ticker() -> Callable[[], None] | None:
                 messages_once()
             except Exception as no:
                 log.warning("sending messages to parents failed (%s)", type(no).__name__)
+            try:
+                work_once()
+            except Exception as no:
+                log.warning("Work nudges failed (%s)", type(no).__name__)
 
     threading.Thread(target=loop, name="ticket-tick", daemon=True).start()
     return stop.set
