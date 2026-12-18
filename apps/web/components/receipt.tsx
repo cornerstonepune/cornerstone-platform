@@ -47,7 +47,8 @@ export function Receipt({ r }: { r: Receipt }) {
       <article data-receipt className="b-rcpt" data-block="Receipt">
         <header className="b-rcpt-head">
           <div className="b-rcpt-from">
-            {/* the lockup exactly as given (docs/brand/cornerstone-logo), never recoloured */}
+            {/* the lockup exactly as given (docs/brand/cornerstone-logo), never recoloured; a vector the server never resizes */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/brand/Cornerstone-logo-lockup-colour.svg" alt={r.school} className="b-rcpt-logo" />
             {(r.letterhead ?? []).map((l) => (
               <p key={l} className="b-rcpt-letter">{l}</p>
@@ -93,6 +94,8 @@ export function Receipt({ r }: { r: Receipt }) {
           </p>
         ) : null}
         <footer className="b-rcpt-sign">
+          {/* the signature is a small PNG from config, inline (data:), so there is nothing for next/image to optimise */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
           {r.signature ? <img src={`data:image/png;base64,${r.signature.png}`} alt={r.signature.name ? `Signature of ${r.signature.name}` : "Signature"} className="b-rcpt-sig" /> : <span className="b-rcpt-sig" aria-hidden="true" />}
           {r.signature?.name ? <p className="m-0">{r.signature.name}</p> : null}
           <p className="m-0 font-[650]">Authorised signatory</p>
