@@ -21,5 +21,5 @@ export async function GET(req: Request) {
   if (!r || !p || !mobile(p.phone)) return NextResponse.redirect(new URL(`/fees/receipts?r=${encodeURIComponent(no)}`, req.url), 307);
   await sql`insert into fee_receipt_send (tenant_id, payment_id, parent_id, channel, state, asked_by)
             values (${school()}, ${r.paymentId}, ${p.id}, 'whatsapp', 'opened', ${me.email})`;
-  return NextResponse.redirect(whatsapp(p.phone as string, p.first, r, r.school), 307);
+  return NextResponse.redirect(whatsapp(p.phone as string, p.first, r, r.school, r.words), 307);
 }

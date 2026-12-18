@@ -3,6 +3,7 @@ import { sql } from "@/lib/db";
 import { rupees } from "@/lib/money-format";
 import { school, today } from "@/lib/queries-coordinator";
 import { dateWords } from "@/lib/week";
+import { fill, template } from "@/lib/templates";
 import { engineSend } from "@/lib/engine";
 
 // The office's receipts (SO-receipt, ADR 0165). Every figure and word is read from the view `fee_receipt`, which the database
@@ -62,14 +63,20 @@ export function mobile(phone: string | null): string | null {
   return /^\d{10}$/.test(d) ? `91${d}` : /^91\d{10}$/.test(d) ? d : null;
 }
 
-/** The office's WhatsApp link: the words are filled in, the site sends nothing. Only for a phone `mobile` accepts. A receipt
- *  only the school's records hold says so, with what it paid (ADR 0252); WhatsApp carries no file, so the PDF goes by email. */
-export function whatsapp(phone: string, first: string, r: Pick<Receipt, "no" | "amount" | "paidOn" | "applied"> & Pick<Partial<Receipt>, "basis" | "knownBy">, school: string): string {
+/** The office's WhatsApp link: the words are the school's template `fee_receipt.whatsapp` (ADR 0258), filled in; the site sends
+ *  nothing. Only for a phone `mobile` accepts. A receipt only the school's records hold says so, with what it paid (ADR 0252); WhatsApp
+ *  carries no file, so the PDF goes by email. */
+export function whatsapp(phone: string, first: string, r: Pick<Receipt, "no" | "amount" | "paidOn" | "applied"> & Pick<Partial<Receipt>, "basis" | "knownBy">, school: string, words: string): string {
   const to = mobile(phone) as string;
   const when = r.basis === "school_records" ? `received on or before ${dateWords(r.knownBy ?? r.paidOn)}, as per school records` : `received on ${dateWords(r.paidOn)}`;
-  const lines = r.applied.length > 1 ? `\n${r.applied.map((a) => `- ${a.label}: ${rupees(a.amount)}`).join("\n")}\n` : r.applied.length ? ` (${r.applied[0].label})` : "";
-  const text = `Dear ${first}, greetings from ${school}. Thank you. Receipt ${r.no}: ${rupees(r.amount)} ${when}.${lines}\nWarm regards, ${school}`;
+  const paidFor = r.applied.length > 1 ? `\n${r.applied.map((a) => `- ${a.label}: ${rupees(a.amount)}`).join("\n")}\n` : r.applied.length ? ` (${r.applied[0].label})` : "";
+  const text = fill(words, { first, school, receipt: r.no, amount: rupees(r.amount), when, paid_for: paidFor });
   return `https://wa.me/${to}?text=${encodeURIComponent(text)}`;
+}
+
+/** The school's WhatsApp words for a receipt ("" when the template is gone, so the chat opens with nothing written). */
+export async function receiptWords(): Promise<string> {
+  return (await template("fee_receipt.whatsapp"))?.body ?? "";
 }
 
 /** "WhatsApp opened · email sent" style words for a receipt's sends so far, or null (one SQL expression). */
@@ -83,18 +90,18 @@ function sentWords(payment: unknown) {
 }
 
 /** Who a family's receipt can be sent to (parents with a real mobile, first name and phone) and the school's name for the words. */
-export async function sendTo(family: string): Promise<{ parents: { id: string; first: string; phone: string }[]; school: string; emailable: boolean }> {
+export async function sendTo(family: string): Promise<{ parents: { id: string; first: string; phone: string }[]; school: string; emailable: boolean; words: string }> {
   const rows = await sql<{ id: string; first: string; phone: string | null; email: boolean }[]>`
     select p.id::text, pp.first_name as first, pp.phone, nullif(btrim(pp.email), '') is not null as email from parent p join pii.parent pp on pp.parent_id = p.id
     where p.family_id = ${family} order by (p.relation = 'Mother') desc, p.created_at, p.id`;
   const [t] = await sql<{ name: string }[]>`select name from tenant where id = ${school()}`;
-  return { parents: rows.filter((r) => mobile(r.phone)).map((r) => ({ id: r.id, first: r.first, phone: r.phone as string })), school: t?.name ?? "", emailable: rows.some((r) => r.email) };
+  return { parents: rows.filter((r) => mobile(r.phone)).map((r) => ({ id: r.id, first: r.first, phone: r.phone as string })), school: t?.name ?? "", emailable: rows.some((r) => r.email), words: await receiptWords() };
 }
 
 export type Parent = { id: string; first: string; phone: string | null; email: string | null };
 
 /** One receipt by its number, with who it is from, the parents it can go to and what was sent; null when there is none. */
-export async function one(no: string, actor: string): Promise<(Receipt & { paymentId: string; parents: Parent[]; sent: string | null; link: { family: string; kids: string[] } }) | null> {
+export async function one(no: string, actor: string): Promise<(Receipt & { paymentId: string; parents: Parent[]; sent: string | null; link: { family: string; kids: string[] }; words: string }) | null> {
   const [r] = await sql<(Omit<Receipt, "from" | "kids" | "school"> & { family: string; paymentId: string; sent: string | null })[]>`
     select r.receipt_no as no, r.paid_on::text as "paidOn", r.amount::float8 as amount, r.receipt_words as words, r.route, r.reference, r.bank,
            r.receipt_applied as applied, r.receipt_balance_after::float8 as "balanceAfter", r.status, r.cancelled_why as "why", r.cancelled_on::text as "on", r.family_id::text as family,
@@ -128,7 +135,7 @@ export async function one(no: string, actor: string): Promise<(Receipt & { payme
   }));
   return {
     ...rest, applied, school: t?.name ?? "", letterhead, signature, from: parents.map((p) => `${p.first} ${p.last}`), kids: kids.map((k) => k.first),
-    link: { family: r.family, kids: kids.map((k) => k.id) }, parents: parents.map(({ id, first, phone, email }) => ({ id, first, phone, email })),
+    words: await receiptWords(), link: { family: r.family, kids: kids.map((k) => k.id) }, parents: parents.map(({ id, first, phone, email }) => ({ id, first, phone, email })),
   };
 }
 

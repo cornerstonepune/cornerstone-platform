@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>SO-message-templates · Message templates</title>
+<link rel="stylesheet" href="../../docs/frontend/wireframes/kit.css"></head>
+<body>
+<!-- ADR 0258. Parents › Notices › Message templates. One section per message the system sends: its words (left), what a parent sees
+     with sample details (right), redrawn as the words change. Founders save; others read. -->
+<main>
+  <nav>Write and send · <b>Message templates</b></nav>
+  <h1>Message templates</h1>
+  <p>The words of every message the system sends to families. Change them here; the next message uses them.</p>
+  <section>
+    <h2>Fee receipt · Email</h2><p>To parents. Sent from Fees &gt; Receipts: Email.</p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+      <div><label>Subject</label><input value="Fee receipt {receipt} · {school}"><label>Words</label>
+        <textarea rows="6">Dear {first},&#10;&#10;Thank you. Please find attached receipt {receipt} for {amount}, {when}.</textarea>
+        <p>Fills in: {first} {receipt}·needed {amount}·needed {when} {school}</p><button>Save the words</button> <button>Undo changes</button></div>
+      <figure><figcaption>What a parent sees, with sample details</figcaption><b>Fee receipt CS/26-27/0012 · Cornerstone School</b>
+        <p>Dear Asha, Thank you. Please find attached receipt CS/26-27/0012 for ₹45,000, received on 12 Dec 2026.</p></figure>
+    </div>
+  </section>
+  <section><h2>Fee receipt · WhatsApp</h2><p>…</p></section>
+  <section><h2>Fee reminder · WhatsApp</h2><p>…</p></section>
+</main></body></html>
