@@ -2,6 +2,7 @@
 
 Date: 2026-12-18 · Status: accepted · Asked by: Nimish (18 Dec 2026, after the receipt email went with no view of its words: "every
 communication that goes from the system should have a template associated with it")
+Goal: none — proved by packages/engine/tests/test_message_templates.py and apps/web/tests/u258-message-templates.spec.ts
 
 ## Decision
 1. A template is the words of one message: subject (email only) and body, with `{placeholders}` the sender fills. It is a `config` row
