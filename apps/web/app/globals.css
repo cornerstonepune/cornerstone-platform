@@ -858,8 +858,9 @@ table.grid tbody tr[data-tone="wait"] td.lead {
     position: relative;
     padding-left: calc(var(--tap) + var(--space-1));
   }
-  table.grid.list tbody tr:not(.under) > td.pick {
-    /* not the first-child's whole line: an absolute box placed on grid lines is measured from the content edge, so the tick sat on
+  table.grid.list tbody tr:not(.under):has(> td.pick) > td.pick {
+    /* :has() as well, or tr:has(> td.state) > td:first-child (grid-column 1) wins and the tick sits on the name (live 18 Dec, /fees)
+       not the first-child's whole line: an absolute box placed on grid lines is measured from the content edge, so the tick sat on
        the name it should stand beside (Families and Fees on a phone, 18 Dec) */
     grid-column: auto;
     position: absolute;
