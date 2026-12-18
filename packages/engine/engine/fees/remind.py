@@ -15,7 +15,7 @@ from html import escape
 from typing import TypedDict
 from urllib.parse import quote, urlsplit
 
-from engine.core import db, settings
+from engine.core import db, settings, templates
 from engine.fees.charges import LIVE
 
 COUNTRY = (
@@ -74,7 +74,12 @@ def rupees(amount: Decimal) -> str:
 
 
 def message(
-    parent_first_name: str, children: list[str], lines: list[Line], due: Decimal, pay_link: str | None = None
+    parent_first_name: str,
+    children: list[str],
+    lines: list[Line],
+    due: Decimal,
+    pay_link: str | None = None,
+    template: dict | None = None,
 ) -> str:
     """The message, plain text, in this order (dates written as '30 Nov 2026', amounts with `rupees`):
 
@@ -108,21 +113,14 @@ def message(
     tail = [f"- Balance due: {rupees(due)}"]
     if lines:
         tail.append(f"- Due date: {_day(min(ln.due_on for ln in lines))}")
-    return "\n".join(
-        [
-            f"Hello {parent_first_name},",
-            f"Greetings from Cornerstone School. This is a gentle reminder about {about}",
-            "",
-            *rows,
-            *tail,
-            "",
-            "Please pay the balance at the earliest. If anything is unclear or you need help, just reply here and we "
-            "will be glad to help.",
-            *([f"Pay here by UPI or bank transfer: {pay_link}"] if pay_link else []),
-            "Warm regards,",
-            "Cornerstone School office",
-        ]
-    )
+    values = {
+        "parent": parent_first_name,
+        "about": about,
+        "lines": "\n".join([*rows, *tail]),
+        "pay_line": f"Pay here by UPI or bank transfer: {pay_link}" if pay_link else "",
+    }
+    # the words are the school's template (ADR 0258), seeded with the words above; the lines and amounts are code's
+    return templates.render(template or templates.seeded("fee_reminder.whatsapp"), values)[1]
 
 
 def reminders(conn: db.Conn, *, by: str) -> tuple[list[Reminder], Counts]:
@@ -243,6 +241,7 @@ def _family_reminders(
     children = [
         first for _, first in dict.fromkeys((i, ln.child) for i, ln in zip(ids, lines) if i is not None)
     ]
+    words = templates.get(conn, "fee_reminder.whatsapp", parents[0]["tenant_id"])
     made = []
     for i, p in enumerate(parents):
         link = None
@@ -253,7 +252,7 @@ def _family_reminders(
                 (p["tenant_id"], p["id"], hashlib.sha256(token.encode()).hexdigest(), by),
             )
             link = f"{site}/pay/{token}"
-        text = message(p["first_name"], children, lines, due, link)
+        text = message(p["first_name"], children, lines, due, link, words)
         link = f"https://wa.me/{COUNTRY}{p['phone']}?text={quote(text, safe='')}"
         made.append(Reminder(family, p["first_name"], p["phone"], due, text, link))
     return made

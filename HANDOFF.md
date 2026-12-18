@@ -775,3 +775,10 @@ per-child table the issue proposed; u66's "records the number" branch goes once 
 - `children/assessments/[key]/page.tsx`: the week plan joins the first parallel read; class, prescriptions, packs, today, names, edits and files now one parallel wait (were 7 waits in turn). Approve redirects here, so each Approve redraw is shorter too.
 - Unverified until live: timings measured after deploy, sequentially, 2 s apart.
 - Also: the bar's class list (`lib/choices.ts`, every page) kept 5 min and the Assessments "checks overdue" number kept 1 min per person (`overdueSummary`). Live pg_stat_statements for one Assessments load: list papers 1.28 s, overdue 1.0 s, class list 0.35-0.47 s of DB time.
+
+
+## 2026-12-18 — item_papers_idx (ADR 0258, stability thread)
+- Migration 20270507090000: item (id) include (skill_set_code, difficulty), Nimish OK 11:14 IST. Measure /children/assessments on live after release.
+
+- 18 Dec: web pool 4 -> 8 connections, idle 20 s (live logs: 96 connection waits of ~3 s on Assessments pages, 03:00-06:00 UTC).
+- Pool 8 is a stopgap (coordinator, 18 Dec): the fix is the papers query itself (index ADR 0258 live 06:10 UTC; next: one papersCte read per assessment page). Supavisor bounds server connections; engine session pooler untouched.
