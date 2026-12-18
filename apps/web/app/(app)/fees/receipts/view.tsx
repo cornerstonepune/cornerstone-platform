@@ -17,7 +17,7 @@ export function ReceiptView({ r, said, back }: { r: Opened; said?: string; back:
     <div className="b-rcpt-view" data-receipt-view={r.no}>
       <Receipt r={r} />
       <aside className="b-rcpt-acts" aria-label="Send or print this receipt">
-        {said ? <p className="m-0 font-[600]" role="status">{said}</p> : null}
+        {said ? <p className="m-0 font-semibold" role="status">{said}</p> : null}
         {phones.map((p) => (
           <Button key={p.id} asChild icon="whatsapp" className="min-w-0 whitespace-normal">
             <a href={whatsapp(p.phone as string, p.first, r, r.school)} target="_blank" rel="noopener">

@@ -98,7 +98,7 @@ export function Receipt({ r }: { r: Receipt }) {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           {r.signature ? <img src={`data:image/png;base64,${r.signature.png}`} alt={r.signature.name ? `Signature of ${r.signature.name}` : "Signature"} className="b-rcpt-sig" /> : <span className="b-rcpt-sig" aria-hidden="true" />}
           {r.signature?.name ? <p className="m-0">{r.signature.name}</p> : null}
-          <p className="m-0 font-[650]">Authorised signatory</p>
+          <p className="m-0 font-semibold">Authorised signatory</p>
           <p className="b-rcpt-note">For {issuer}</p>
         </footer>
         {r.status === "cancelled" ? (
