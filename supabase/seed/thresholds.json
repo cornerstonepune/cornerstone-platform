@@ -351,6 +351,12 @@
    "description": "Every fixed case of notice_draft passes its checks by code and holds its must-have words (ADR 0257): a person still reads, edits and publishes each draft"
   },
   {
+   "key": "eval.playbook_draft.passed",
+   "value": 1,
+   "unit": "proportion",
+   "description": "Every fixed case of playbook_draft passes its checks by code (steps, roles, days, no child's name) and holds its must-have words (ADR 0260): a person still reads, edits and saves each draft"
+  },
+  {
    "key": "eval.parent_report.held",
    "value": 1,
    "unit": "proportion",
