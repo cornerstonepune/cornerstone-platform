@@ -55,14 +55,16 @@ export function ClaimForm({ categories, subcategories, campuses, today, start, f
     });
   };
 
+  // 18 Dec (live: the form used the left half, the right blank): from 1024px the bill is its own dashed column on the left, the
+  // details beside it in two columns, as an expense form reads (what you paid, then what it was for).
   return (
-    <form onSubmit={submit} noValidate className="b-form md:grid-cols-2 md:items-start md:max-w-3xl md:gap-x-[var(--space-4)]" data-claim-form>
+    <form onSubmit={submit} noValidate className="b-form md:grid-cols-2 md:items-start md:max-w-3xl md:gap-x-[var(--space-4)] lg:max-w-5xl lg:grid-cols-[minmax(0,18rem)_minmax(0,1fr)_minmax(0,1fr)]" data-claim-form>
       {errors.whole ? (
-        <p role="alert" data-error className="text-[var(--state-late)] md:col-span-2">
+        <p role="alert" data-error className="text-[var(--state-late)] md:col-span-2 lg:col-start-2">
           {errors.whole}
         </p>
       ) : null}
-      <fieldset className="b-field md:col-span-2" data-field="bill">
+      <fieldset className="b-field md:col-span-2 lg:col-span-1 lg:col-start-1 lg:row-start-1 lg:row-span-6 lg:h-full lg:content-start lg:rounded-[var(--radius-control)] lg:border lg:border-dashed lg:border-[var(--line-control)] lg:p-[var(--space-3)]" data-field="bill">
         <legend className="b-label">The bill</legend>
         {bill ? (
           <div className="flex items-center gap-[var(--space-2)]" data-bill-chosen>
@@ -96,7 +98,7 @@ export function ClaimForm({ categories, subcategories, campuses, today, start, f
         )}
       </fieldset>
       {/* a heading between the bill and the details: on a phone the form is one long column (live probe, 10 Dec) */}
-      <h2 className="m-0 text-[length:var(--text-title-small)] font-semibold md:col-span-2">What it was for</h2>
+      <h2 className="m-0 text-[length:var(--text-title-small)] font-semibold md:col-span-2 lg:col-start-2">What it was for</h2>
       <Row name="amount" label="Amount (₹)" error={errors.amount}>
         <input id="claim-amount" name="amount" value={v.amount} onChange={set("amount")} inputMode="decimal" autoComplete="off" placeholder="0.00" {...bad("amount")} />
       </Row>
@@ -137,7 +139,7 @@ export function ClaimForm({ categories, subcategories, campuses, today, start, f
       <Row name="note" label="Note (optional)">
         <textarea id="claim-note" name="note" value={v.note} onChange={set("note")} rows={3} maxLength={500} className="py-[var(--space-1)]" />
       </Row>
-      <div className="md:col-span-2">
+      <div className="md:col-span-2 lg:col-start-2">
         <button type="submit" className="btn w-full min-[701px]:w-auto" disabled={pending} data-ux="action" data-file-claim>
           {pending ? "Filing…" : "File the claim"}
         </button>

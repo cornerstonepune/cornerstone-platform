@@ -69,6 +69,7 @@ export default async function ClassesPage({ searchParams }: Props) {
       title="Classes and children"
       purpose="Each class, its grade, children and educators. Move a child to another class; every move is kept."
       action={<p className="m-0 text-[length:var(--text-label)]">Move a child: open the class, then press Move on the child&rsquo;s row.</p>}
+      panelHalf
       panel={
         <DetailPanel
           open={
