@@ -30,7 +30,7 @@ from zoneinfo import ZoneInfo
 
 import psycopg
 
-from engine.core import db, settings
+from engine.core import db, settings, templates
 from engine.desk import alerts, clock, tickets
 
 log = logging.getLogger("engine.desk.tick")
@@ -76,19 +76,23 @@ def class_words(label: str | None) -> str:
     return label.removeprefix("class-").replace("-", " ").upper() if label else "the office's"
 
 
-def alert(ticket: dict[str, Any], late_min: int, step: int, site: str | None) -> tuple[str, str]:
-    """The subject and body of one alert: level, type, class, how late, which reminder, a link; no name, no words."""
-    kind = ticket["type_label"] or "not sorted yet"
-    subject = f"Level {ticket['level']} parent ticket waiting {late_words(late_min)}"
-    lines = [
-        f"A level {ticket['level']} ({ticket['level_label']}) parent ticket has had no reply for {late_words(late_min)} past its deadline.",
-        f"Type: {kind}",
-        f"Class: {class_words(ticket['class_label'])}",
-        f"Reminder: {step}",
-    ]
-    if site:
-        lines.append(f"Open it: {site}/children/parents?t={ticket['id']}")
-    return subject, "\n".join(lines) + "\n"
+def alert(
+    ticket: dict[str, Any], late_min: int, step: int, site: str | None, template: dict[str, Any] | None = None
+) -> tuple[str, str]:
+    """The subject and body of one alert: level, type, class, how late, which reminder, a link; no name, no words. The
+    words are the school's template `ticket_late.email` (ADR 0258); the seeded one when none is given."""
+    t = template or templates.seeded("ticket_late.email")
+    values = {
+        "level": ticket["level"],
+        "level_label": ticket["level_label"],
+        "late": late_words(late_min),
+        "type": ticket["type_label"] or "not sorted yet",
+        "class_name": class_words(ticket["class_label"]),
+        "step": step,
+        "open_line": f"Open it: {site}/children/parents?t={ticket['id']}" if site else "",
+    }
+    subject, body = templates.render(t, values)
+    return subject or "", body
 
 
 def _recipients(conn: db.Conn, tenant: db.Id, roles: list[str]) -> list[str]:
@@ -144,7 +148,9 @@ def _escalate(
                 roles.append(t["owner_role"])
             to = _recipients(conn, tenant, roles)
             if to:
-                subject, body = alert(t, int(late_min), step, site)
+                subject, body = alert(
+                    t, int(late_min), step, site, templates.get(conn, "ticket_late.email", tenant)
+                )
                 n = mail.send(to, subject, body)
                 if n == 0 and mail.configured:
                     note = "the email could not be sent"
