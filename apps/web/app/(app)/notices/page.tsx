@@ -21,6 +21,7 @@ import { dateWords } from "@/lib/week";
 import { choices, isOwner } from "../messages/data";
 import { ApproveStep, StopStep, TestStep } from "../messages/row-actions";
 import { Composer } from "./composer";
+import { NoticesTabs } from "./notices-tabs";
 import { noticeRows, type Row, type Stand } from "./data";
 import { WithdrawButton } from "./notice-forms";
 
@@ -170,6 +171,7 @@ export default async function Notices({ searchParams }: { searchParams: Promise<
   const waiting = count("waiting");
   return (
     <Screen stage="Parents" title="Notices" purpose="Tell families something once: on their Home page, and by email and WhatsApp when you pick them." next={null}>
+      <NoticesTabs />
       {q.refused ? (
         <Notice tone="terracotta" alert>
           {REFUSED[q.refused] ?? REFUSED.other}

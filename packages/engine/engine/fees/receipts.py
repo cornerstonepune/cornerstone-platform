@@ -9,7 +9,7 @@ of sending and never kept; a child's first name only through `pii.read_child` (i
 import base64
 from decimal import Decimal
 
-from engine.core import db, settings
+from engine.core import db, settings, templates
 from engine.fees import receipt_pdf
 
 BATCH = 25  # emails a minute at most
@@ -117,18 +117,23 @@ def _official(conn, tenant) -> dict:
     }
 
 
-def email_words(r: receipt_pdf.Receipt, first: str) -> tuple[str, str]:
-    """→ (subject, plain words) of a receipt's email; the receipt itself is the attached PDF."""
+def email_words(r: receipt_pdf.Receipt, first: str, template: dict | None = None) -> tuple[str, str]:
+    """→ (subject, plain words) of a receipt's email from its template (ADR 0258: the school's own, else the seeded
+    words); the receipt itself is the attached PDF. `when` is the receipt's own words, never the template's."""
     when = (
         f"received on or before {receipt_pdf.day(r.known_by or r.issued_on)}, as per school records"
         if r.mode == receipt_pdf.BASIS_WORDS
         else f"received on {receipt_pdf.day(r.paid_on)}"
     )
-    text = (
-        f"Dear {first},\n\nThank you. Please find attached receipt {r.no} for {receipt_pdf.rupees(r.amount)}, "
-        f"{when}.\n\nWarm regards,\n{r.school}\n"
-    )
-    return f"Fee receipt {r.no} · {r.school}", text
+    values = {
+        "first": first,
+        "receipt": r.no,
+        "amount": receipt_pdf.rupees(r.amount),
+        "when": when,
+        "school": r.school,
+    }
+    subject, text = templates.render(template or templates.seeded("fee_receipt.email"), values)
+    return subject or "", text
 
 
 def preview(conn, tenant, receipt_no: str, first: str) -> dict[str, str]:
@@ -142,13 +147,13 @@ def preview(conn, tenant, receipt_no: str, first: str) -> dict[str, str]:
     if got is None:
         raise LookupError("no such receipt")
     r = receipt(conn, got["payment_id"])
-    subject, text = email_words(r, first)
+    subject, text = email_words(r, first, templates.get(conn, "fee_receipt.email", tenant))
     return {"subject": subject, "text": text, "attachment": "Receipt-" + r.no.replace("/", "-") + ".pdf"}
 
 
 def _send(mail, conn, payment_id, to: str, first: str, reply_to: str | None) -> str | None:
     r = receipt(conn, payment_id)
-    subject, text = email_words(r, first)
+    subject, text = email_words(r, first, templates.get(conn, "fee_receipt.email"))
     name = "Receipt-" + r.no.replace("/", "-") + ".pdf"
     return mail.send_one(to, subject, text, None, (name, "application/pdf", receipt_pdf.pdf(r)), reply_to)
 
