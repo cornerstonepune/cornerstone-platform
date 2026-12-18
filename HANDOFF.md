@@ -2,6 +2,13 @@
 **Updated:** 2026-12-18 · **By:** layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
+## 18 Dec: Work, part 1 — database (thread "Build events, tasks, playbooks and staff chat", branch plan/work-and-playbooks)
+- ADR 0260; migration 20270510090000_work.sql: playbook, playbook_step, school_event, task, chat_thread, chat_member,
+  chat_message + doors; rights work/events/playbooks; config work.on (pilot: owner, founder, coordinator, head).
+- Staff WhatsApp numbers: staff_phone / staff_phone_set (+91 and ten digits), pii.staff.phone_ok_at. Live had 1 of 21 numbers.
+- Seven SO-work-* drawings in design/wireframes. Next: web pages (Work menu line, On me tab), engine (morning note, urgent
+  fallback, chat push), Setup › Staff number field. Waiting on Nimish: January events, playbook keepers, Supabase Storage OK.
+
 ## 18 Dec: two live breaks after PR 1709 (thread "Fix My day, activity panel, fees and receipt layouts")
 - /fees on a phone: the row's tick sat on the family name: tr:has(> td.state) > td:first-child (grid-column 1) out-ranked the
   td.pick rule, so the absolute tick was placed from the content edge. The pick rule now carries :has(> td.pick) too.
