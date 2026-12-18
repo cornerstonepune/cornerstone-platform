@@ -6,7 +6,7 @@ import { sql } from "./db";
 // objective to lessons to questions"). For a subject whose chain is built (it has units, ADR 0195), every step of the chain counted per
 // objective: linked to Cambridge, has a live lesson, has active questions (through a live link of their kind), assessed (a child's answer reached it), and whether the unit is
 // signed. Only objectives placed in a unit count: the ones in no unit are school events and projects, placed nowhere by design.
-// Reads are kept like the tree's (CURRICULUM_SECONDS, cleared by any edit the website makes); the engine's writes show within a minute.
+// Reads are kept like the tree's (CURRICULUM_SECONDS, cleared by any edit the website makes); the engine's writes show within 15 minutes.
 
 const kept = { revalidate: CURRICULUM_SECONDS, tags: [CURRICULUM_TAG] };
 
