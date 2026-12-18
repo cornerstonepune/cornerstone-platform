@@ -7,9 +7,11 @@ from pathlib import Path
 
 import typer
 
+from engine.adapters import llm
 from engine.adapters.llm import LLMError
 from engine.checks import bars
 from engine.core import db
+from engine.desk import notice_draft
 from engine.w1_bank import (
     cli_lo_match,
     cli_map,
@@ -223,7 +225,31 @@ def _eval_objective_suggest(version: int, *_: object) -> None:
     return held(objective_suggest.PURPOSE, {"passed": of(r["passed"], r["n"])})
 
 
+def _eval_notice_draft(version: int, *_: object) -> None:
+    """notice_draft: the fixed cases answered once each; a case passes every check by code and carries the words it must."""
+    with db.connect() as conn:
+
+        def model(vars_: dict, v: int | None) -> dict:
+            return llm.generate(conn, notice_draft.PURPOSE, vars_, version=v, about=vars_["ask"][:80])
+
+        try:
+            r = notice_draft.evaluate(model, version or None)
+        except LLMError as e:
+            conn.commit()
+            typer.echo(f"MODEL  {e}", err=True)
+            raise typer.Exit(1)
+        conn.commit()  # the flow_run rows: what the eval spent; nothing else is written
+    for row in r["rows"]:
+        typer.echo(
+            f"  {'OK' if not row['problems'] else 'MISS':<5}{row['case']:<18}{row['title']}"
+            + (f"  ({'; '.join(row['problems'])})" if row["problems"] else "")
+        )
+    typer.echo(f"notice_draft v{version or 'active'}: {r['passed']}/{r['n']} passed")
+    return held(notice_draft.PURPOSE, {"passed": of(r["passed"], r["n"])})
+
+
 BY_VERSION = {
+    notice_draft.PURPOSE: _eval_notice_draft,
     generate.PURPOSE: _eval_english_generate,
     objective_suggest.PURPOSE: _eval_objective_suggest,
     story_shape.PURPOSE: _eval_story_shape,

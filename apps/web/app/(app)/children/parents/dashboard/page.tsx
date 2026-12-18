@@ -3,6 +3,7 @@
 // only from the kit. Every number comes from the database's `ticket_dashboard` doors, which keep to the caller's classes: an educator sees only
 // theirs. No parent, no child and no words are on this page: a ticket holds none.
 import { Screen } from "@/components/app-frame";
+import { TicketsTabs } from "@/components/frame/tickets-tabs";
 import { DataTable } from "@/components/data-table";
 import { EmptyState } from "@/components/empty-state";
 import { EntityLink } from "@/components/entity-link";
@@ -82,6 +83,7 @@ export default async function TicketDashboard({ searchParams }: Props) {
   const why = `Rows are the chosen grouping. Red marks only what needs someone: late now above zero, deadlines missed at ${MISSED_RED}% or more. ${period === "term" ? "Term is the last 90 days. " : ""}Open and late now count every open ticket, whatever the period.${desk.every ? "" : " You see only the classes you teach."}`;
   return (
     <Screen stage="Parents" title="Parent tickets: how we're doing" purpose="Which parent messages take longest, where deadlines are missed, and whether it is getting better. Pick a period and how to group." next={null}>
+      <TicketsTabs />
       <StatTiles label="Parent tickets" stats={stats} />
       <Section title={`By ${GROUP_WORDS[by].toLowerCase()}`} count={shown.length} why={why} label="Parent ticket numbers">
         <FilterBar action={HERE} filters={[]} segments={segments} inline />

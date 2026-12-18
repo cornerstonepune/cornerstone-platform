@@ -108,6 +108,7 @@ export type EngineRoutes = {
   "POST /desk/chats/{conversation}/class": { every?: boolean; label: string };
   "POST /desk/chats/{conversation}/close": { labels?: string[]; every?: boolean; signer?: string };
   "POST /desk/messages/{message_id}/test": { staff_id: string; phone?: string | null; email?: string | null };
+  "POST /desk/notices/draft": { ask?: string; audio_b64?: string | null; filename?: string };
   "POST /desk/requests": { kind: string; phone: string; text: string; child?: string | null; first_day?: string | null; last_day?: string | null };
   "POST /feedback/screenshot": null;
   "POST /feedback/screenshot/get": { note_id: string };

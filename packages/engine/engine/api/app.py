@@ -45,6 +45,7 @@ from engine.api.routes import (
     money_claims,
     money_queue,
     money_rules,
+    notices,
     offers,
     page,
     paper_edit,
@@ -145,6 +146,7 @@ app.include_router(money_claims.keyed)
 app.include_router(fees.keyed)
 app.include_router(desk.keyed)
 app.include_router(desk.hook)
+app.include_router(notices.keyed)
 app.include_router(admissions.router)
 app.include_router(money_queue.keyed)
 app.include_router(money_rules.keyed)

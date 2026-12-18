@@ -1,0 +1,17 @@
+{
+  "about": "Fixed cases for `engine eval notice_draft` (engine/desk/notice_draft.py, ADR 0257): what a staff member said, today's date and the school's grades. A case passes when the draft passes every check by code and its title or words carry every word in `must` (case aside).",
+  "cases": [
+    {"id": "annual-day", "today": "Friday, 18 December 2026", "grades": "PG, Nursery, K1, K2, Grade 1, Grade 2, Grade 3, Grade 4",
+     "ask": "annual day is on 10th january saturday at gurukul campus, 4:30 to 7 in the evening, children should come in uniform by quarter to four, costumes we give at school, only two seats per family", "must": ["10 January", "4:30", "uniform", "two"]},
+    {"id": "relative-day", "today": "Friday, 18 December 2026", "grades": "PG, Nursery, K1, K2, Grade 1, Grade 2",
+     "ask": "school is closed next monday because of a water tank repair, all grades", "must": ["21 December", "closed"]},
+    {"id": "hinglish", "today": "Monday, 4 January 2027", "grades": "PG, Nursery, K1, K2, Grade 1, Grade 2",
+     "ask": "K1 aur K2 ke bachchon ka picnic hai Thursday ko, 8 January, tiffin aur water bottle bhejna, cap bhi, bus 9 baje nikalegi", "must": ["8 January", "water bottle", "cap", "9"]},
+    {"id": "no-invented-time", "today": "Wednesday, 6 January 2027", "grades": "Grade 1, Grade 2, Grade 3",
+     "ask": "parent teacher meeting for grade 1 to 3 on 16 january, slots will be shared by the class educator", "must": ["16 January", "educator"]},
+    {"id": "reminder", "today": "Tuesday, 5 January 2027", "grades": "PG, Nursery, K1, K2, Grade 1, Grade 2",
+     "ask": "remind parents that winter jackets must have the child's name label, many jackets are getting mixed up", "must": ["name", "jacket"]},
+    {"id": "deadline", "today": "Monday, 11 January 2027", "grades": "PG, Nursery, K1, K2, Grade 1, Grade 2, Grade 3, Grade 4",
+     "ask": "fee for the third instalment is due by 20 january, pay on the console pay link or at the office", "must": ["20 January", "pay"]}
+  ]
+}
