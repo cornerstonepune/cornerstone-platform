@@ -26,3 +26,4 @@ papers, Parent tickets dashboard, Documents, Assessments (empty-state pages on a
 
 ## Follow-up (18 Dec, after PR 1710)
 - Staging layout sweep (issue 1712): Families "Class now" at 8rem spilled 3px for "Nursery Gurukul" / "K2 Gurukul" / "PG Neev". Widened to 8.5rem.
+- Live check 1440: a family row was still ~118px because each fee cell stacked paid / bar+percent / late / to come. The percent line is gone (bar right under the paid figure, percent in its title), so a cell is at most 3 lines.

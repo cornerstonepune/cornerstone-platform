@@ -30,3 +30,6 @@
 @media (max-width: 767px) {
   table.grid.list.fam-table tbody tr:not(.under) > td:not(.pick) { grid-column: 1 / -1; }
 }
+/* 18 Dec (live check): the percent took a line of its own in every fee cell and set the row's height; the bar's length and colour
+   say the share, the figure's title gives the percent */
+.fam-money .b-share-pct { display: none; }
