@@ -4282,6 +4282,78 @@
           }
         }
       }
+    },
+    {
+      "purpose": "playbook_draft",
+      "version": 1,
+      "model": "claude-sonnet-5-5",
+      "active": false,
+      "text_file": "prompts/playbook_draft.v1.txt",
+      "json_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "purpose",
+          "steps",
+          "unclear"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "purpose": {
+            "type": "string"
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "title",
+                "role_code",
+                "days_before",
+                "instructions",
+                "dos",
+                "donts"
+              ],
+              "properties": {
+                "title": {
+                  "type": "string"
+                },
+                "role_code": {
+                  "type": "string"
+                },
+                "days_before": {
+                  "type": "integer"
+                },
+                "instructions": {
+                  "type": "string"
+                },
+                "dos": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "donts": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "unclear": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
     }
   ]
 }

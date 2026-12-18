@@ -1,0 +1,32 @@
+{
+  "about": "Fixed cases for `engine eval playbook_draft` (engine/work/playbook_draft.py, ADR 0260): last year's files for an event (made-up text, made-up names only), the school's roles and the made-up children whose names a draft must never carry. A case passes when the draft passes every check by code and its words carry every word in `must` (case aside).",
+  "roles": [
+    {"code": "coordinator", "label": "Coordinator"},
+    {"code": "class_teacher", "label": "Class teacher"},
+    {"code": "accounts", "label": "Accounts"},
+    {"code": "facilities", "label": "Facilities"},
+    {"code": "front_office", "label": "Front office"}
+  ],
+  "children": ["Anaya", "Bhavik", "Chirag", "Diya", "Eshaan", "Almondson", "Basilson"],
+  "cases": [
+    {"id": "annual-day-pager", "event": "Annual Day",
+     "files": [{"name": "annual-day-instructions.txt", "text": "ANNUAL DAY 2026, 10 January. Instruction sheet.\nSend the invitation to parents 14 days before. Class teachers rehearse each item twice a week for the last 3 weeks. Facilities sets the stage and chairs the day before (1 day). Front office hands out two passes per family at the gate. Do not let children wear their own costumes, costumes come from school. After the event the coordinator writes thank-you notes to the volunteers within 3 days."}],
+     "must": ["invitation", "stage", "pass", "thank"]},
+    {"id": "sports-day-evaluation", "event": "Sports Day",
+     "files": [{"name": "sports-day-evaluation.txt", "text": "Sports Day evaluation (made-up). What went well: water stations every 30 minutes. What did not: the sound system failed at 9 am and nobody had tested it. Next year test the sound system 2 days before. Medals ordered late by accounts; order them 21 days before. Heat: keep Nursery to 40 minutes only. Anaya from Grade 2 fell during the relay, so keep a first-aid person near the track."},
+      {"name": "sports-day-schedule.csv", "text": "time,item,who\n8:00,Gates open,front_office\n8:30,March past,class_teacher\n9:00,Races Grade 1-2,class_teacher\n11:00,Prize giving,coordinator"}],
+     "must": ["sound system", "medal", "water"]},
+    {"id": "whatsapp-chat", "event": "Learning Showcase",
+     "files": [{"name": "WhatsApp Chat with Showcase team.txt", "text": "12/11/2025, 9:02 am - Asha Almond: Showcase is on 6 Dec. Parents must be told by 20 Nov.\n12/11/2025, 9:05 am - Bina Basil: I will print the programme, needs 3 days.\n12/11/2025, 9:10 am - Chetan Clove: Chairs are with facilities, ask them a week before.\n20/11/2025, 4:00 pm - Asha Almond: Message to parents went out today.\n5/12/2025, 6:00 pm - Dev Dill: Tomorrow tables need to be in the hall by 7 am.\n8/12/2025, 10:00 am - Asha Almond: Feedback form to parents within 2 days after."}],
+     "must": ["programme", "chairs", "feedback"]},
+    {"id": "contradiction", "event": "Founders' Day",
+     "files": [{"name": "founders-day-notes.txt", "text": "Founders' Day, the school's birthday. The first note says invitations go out 10 days before. The second note says invitations go out 3 weeks before. A cake is ordered by the front office. Decoration is by facilities, the day before. Nobody wrote who tells the parents."}],
+     "must": ["invitation", "cake"]},
+    {"id": "hinglish-chat", "event": "Picnic",
+     "files": [{"name": "picnic-chat.txt", "text": "Esha Elder: picnic 8 January ko hai, bus ki booking 15 din pehle karni hai (accounts).\nFarah Fennel: parents se permission slip 7 din pehle lena hai, class teacher lega.\nGopal Ginger: first aid box aur water bottles ek din pehle ready rakhna.\nEsha Elder: Bhavik ki mummy ne bola tiffin mein nuts nahi bhejna, sabko bata do."}],
+     "must": ["bus", "permission", "first aid"]},
+    {"id": "thin-material", "event": "Parent Teacher Meeting",
+     "files": [{"name": "ptm-notes.txt", "text": "PTM last term: slots shared by class teachers a week before. Reports printed and kept ready the day before. Front office keeps the visitors' register at the gate. Parents said waiting was long, so keep slots to 10 minutes."}],
+     "must": ["slots", "report", "register"]}
+  ]
+}

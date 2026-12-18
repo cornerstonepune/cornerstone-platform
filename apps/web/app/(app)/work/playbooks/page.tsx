@@ -9,7 +9,8 @@ import { requireStaff } from "@/lib/auth";
 import { needRight, requireRight } from "@/lib/rights";
 import type { Column } from "@/lib/ux-rules";
 import { playbooks, type PlaybookLine } from "@/lib/work";
-import { keeperChoices, monthOf } from "./data";
+import { keeperChoices, monthOf, rolesOfSchool } from "./data";
+import { DraftFromFiles } from "./draft-dialog";
 import { PlaybookEditor } from "./editors";
 
 // Work › Playbooks (ADR 0260): how the school does things, kept: the steps of a recurring job, who does each and when, what to send. All staff
@@ -18,10 +19,15 @@ export default async function PlaybooksPage({ searchParams }: { searchParams: Pr
   await requireStaff();
   await needRight("work");
   const asked = await searchParams;
-  const [all, keeper, staff] = await Promise.all([playbooks(), requireRight("playbooks"), keeperChoices()]);
+  const [all, keeper, staff, roles] = await Promise.all([playbooks(), requireRight("playbooks"), keeperChoices(), rolesOfSchool()]);
   const kind = asked.kind === "event" || asked.kind === "job" ? asked.kind : "";
   const rows = all.filter((p) => !kind || p.kind === kind);
-  const make = keeper ? <PlaybookEditor staff={staff} primary /> : undefined;
+  const make = keeper ? (
+    <>
+      <DraftFromFiles roles={roles} />
+      <PlaybookEditor staff={staff} primary />
+    </>
+  ) : undefined;
 
   const cols: Column<PlaybookLine>[] = [
     {
