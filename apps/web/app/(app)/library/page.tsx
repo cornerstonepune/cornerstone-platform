@@ -8,7 +8,7 @@ import { Section } from "@/components/section";
 import { levels } from "@/lib/levels";
 import { bankGridKept, itemCount, items, type BankRow } from "@/lib/queries-bank";
 import { deadline } from "@/lib/deadline";
-import { Proposals } from "./proposals";
+import { openProposals, Proposals } from "./proposals";
 import { requireStaff } from "@/lib/auth";
 import { gradesOf, ownClasses, scopeOf } from "@/lib/scope";
 import { gradeOf, grades } from "@/lib/queries";
@@ -30,6 +30,8 @@ export default async function LibraryPage({ searchParams }: Props) {
   await needRight("assessments");
   const me = await requireStaff();
   const q = await searchParams;
+  // the engine's proposals are read beside the bank's own reads, never after them
+  const proposalsRead = openProposals();
   const find = q.find?.trim().slice(0, 80) || undefined;
   const scope = scopeOf(me);
   const [mine, g, grid, { order }, { words }, labels] = await deadline(
@@ -72,6 +74,7 @@ export default async function LibraryPage({ searchParams }: Props) {
   // an answer that is one number reads as a number, right-aligned under its heading
   const oneNumber = (it: (typeof rows)[number]) => it.responses.length === 1 && !it.responses[0].label && it.responses[0].answer !== null && /^[\d,.\-−]+$/.test(String(it.responses[0].answer)) && !it.responses[0].tolerance;
 
+  const proposals = await proposalsRead;
   return (
     <>
       <CurriculumTabs counts={false} />
@@ -80,13 +83,13 @@ export default async function LibraryPage({ searchParams }: Props) {
         title="Question bank"
         purpose="Every question ready to print, by grade, subject, topic, skill and level. Open one to see it as it prints."
         details={{ href: "/setup/question-bank", label: "The bank by skill and level" }}
+        action={proposals?.length ? <Link href="/library?proposals=1#proposals" className="b-nchipc" data-tone="act" data-proposals-link><b>{proposals.length}</b> proposals from children&rsquo;s answers to decide</Link> : undefined}
       >
         {q.error ? (
           <p role="alert" className="text-[length:var(--text-label)]">
             {q.error}
           </p>
         ) : null}
-        <Proposals />
         <Section id="questions" label="Questions" title={`${where}${find ? `, with “${find}”` : ""}`} aside={<span className="fact">{listing ? `${n(total)} questions` : `${n(sum(ofSkill, level))} questions`}</span>}>
           {/* the choices are one filter row over the one table (P6): the level as tags with counts, grade, subject, topic and skill as dropdowns */}
           <FilterBar
@@ -223,6 +226,7 @@ export default async function LibraryPage({ searchParams }: Props) {
             </>
           )}
         </Section>
+        <Proposals all={proposals} open={q.proposals === "1"} />
       </Screen>
     </>
   );

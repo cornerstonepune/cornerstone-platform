@@ -12,6 +12,13 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 - /fees/receipts?r= now renders Fees with the family's drawer open on a "Receipt" tab (receipts/view.tsx): the official receipt
   (logo, letterhead + signature from config fees.receipt_header / fees.receipt_signature, as the PDF) with send/print beside it.
   Address unchanged, so every pinned link holds. Without the fees right it shows the same view on its own page.
+- No email goes unseen (Nimish 18 Dec): row Email icon, "Email to parents…" and the list's "Email receipts…" open EmailCheck
+  (to + address, subject, words, PDF name from engine POST /fees/receipts/preview), then one Send; the actions refuse without seen=1.
+  The words are still email_words() in engine/fees/receipts.py; templates belong to thread "Merge notices and messages".
+## 18 Dec 2026: Fees Next due fits at 1440 (branch plan/receipts-fit-2)
+- Live layout after PR 1697: the table fits its card now, but late rows spilled ("₹17,000 · 18 days late", up to 20 px). A late row
+  now says the figure, then "N days late" on its own line; the oldest late date is the cell's title. Receipt header on live (config):
+  Creducation School Foundation / Cornerstone Gurukul, Sus, Pune 411021 / PAN AAMCC5282D; signatory Akanksha Rawat (Nimish 18 Dec).
 
 ## 17 Dec 2026: first live layout run (layout sweep thread, branch claude/live-layout-fixes)
 - Run 50121974802 (18:07-18:22 UTC): 118 breaks on 3 of 90 routes. Fixed: Messages Written/Sent dates nowrap 8rem; skill-set

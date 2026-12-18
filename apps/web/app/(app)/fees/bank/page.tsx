@@ -8,6 +8,8 @@ import { EmptyState } from "@/components/empty-state";
 import { Fold } from "@/components/fold";
 import { NotYours } from "@/components/not-yours";
 import { Notice } from "@/components/parts";
+import { FileDrop } from "@/components/drop-zone";
+import { StatTiles } from "@/components/stat-tile";
 import { StatusChip } from "@/components/status-chip";
 import { requireStaff } from "@/lib/auth";
 import { rupees } from "@/lib/money-format";
@@ -107,28 +109,46 @@ export default async function BankTallyPage({ searchParams }: Props) {
       {q.refused === "note" ? <Notice tone="terracotta" alert>Say why: nothing was changed.</Notice> : null}
       {q.refused === "match" ? <Notice tone="terracotta" alert>The database refused that match: nothing was changed.</Notice> : null}
       {q.refused === "done" ? <Notice tone="terracotta" alert>That was already done: nothing was changed.</Notice> : null}
-      <p className="mb-1">
-        <strong>{takeaway}</strong>
-      </p>
-      <p className={`${MUTED} mb-4`}>
-        {t.latest ? `Statements up to ${day(t.latest)}` : "No statement yet"} · {t.lines} lines · {t.matched} matched ({pct}%) · {t.aside} set aside
-      </p>
-      <form action={uploadStatement} className="mb-6 flex flex-wrap items-end gap-2">
-        <label className="flex flex-col gap-1">
-          Bank statement (CSV)
-          <div className="b-field"><input type="file" name="statement" accept=".csv,text/csv" /></div>
-        </label>
-        <ActionButton kind="upload" primary>Upload statement</ActionButton>
-      </form>
-      <Section label="Proposed: confirm" title="Proposed: confirm" count={prop.length} why="Oldest first. Confirm each one, or set it aside with a reason.">
-        {table("Proposed: confirm", proposedColumns, prop, (r) => r.id, "Nothing proposed.")}
-      </Section>
-      <Section label="Bank lines with no payment" title="Bank lines with no payment" count={none.length}>
-        {table("Bank lines with no payment", noneColumns, none, (r) => r.id, "Every bank line has a payment or is set aside.")}
-      </Section>
-      <Section label="Recorded transfers with no bank line" title="Recorded transfers with no bank line" count={notIn.length}>
-        {table("Recorded transfers with no bank line", notInColumns, notIn, (r) => r.id, "Every recorded transfer is in the bank.")}
-      </Section>
+      <div className="b-filestep">
+        <section aria-label="Upload a statement" className="b-filestep-help">
+          <h2>Upload a statement</h2>
+          <form action={uploadStatement}>
+            <FileDrop name="statement" label="Bank statement (CSV)" accept=".csv,text/csv" hint="The money-in lines are read; lines already here are skipped.">
+              <ActionButton kind="upload" primary>Upload statement</ActionButton>
+            </FileDrop>
+          </form>
+        </section>
+        <section aria-label="Where the tally stands" className="b-filestep-help">
+          <h2>Where the tally stands</h2>
+          <p>
+            <strong>{takeaway}</strong>
+          </p>
+          <StatTiles
+            label="The tally at a glance"
+            stats={[
+              { n: t.lines, line: t.latest ? `Bank lines, up to ${day(t.latest)}` : "Bank lines · no statement yet", icon: "table" },
+              { n: t.matched, line: `Matched · ${pct}%`, tone: t.lines && t.matched === t.lines ? "ok" : undefined },
+              { n: t.proposed + t.noPayment, line: "Wait for a person", tone: t.proposed + t.noPayment ? "wait" : undefined },
+              { n: t.aside, line: "Set aside" },
+            ]}
+          />
+        </section>
+      </div>
+      {/* a list with lines takes the full width; the lists with nothing in them sit side by side, one short line each */}
+      {(() => {
+        const parts = [
+          { n: prop.length, el: <Section key="p" label="Proposed: confirm" title="Proposed: confirm" count={prop.length} why={prop.length ? "Oldest first. Confirm each one, or set it aside with a reason." : undefined}>{table("Proposed: confirm", proposedColumns, prop, (r) => r.id, "Nothing proposed.")}</Section> },
+          { n: none.length, el: <Section key="n" label="Bank lines with no payment" title="Bank lines with no payment" count={none.length}>{table("Bank lines with no payment", noneColumns, none, (r) => r.id, "Every bank line has a payment or is set aside.")}</Section> },
+          { n: notIn.length, el: <Section key="t" label="Recorded transfers with no bank line" title="Recorded transfers with no bank line" count={notIn.length}>{table("Recorded transfers with no bank line", notInColumns, notIn, (r) => r.id, "Every recorded transfer is in the bank.")}</Section> },
+        ];
+        const empty = parts.filter((p) => !p.n);
+        return (
+          <>
+            {parts.filter((p) => p.n).map((p) => p.el)}
+            {empty.length ? <div className="b-empties">{empty.map((p) => p.el)}</div> : null}
+          </>
+        );
+      })()}
       <Fold summary={`Matched (${doneN})`} open={false}>
         {doneN > done.length ? <p className={`${MUTED} mb-2`}>Showing the newest {done.length} of {doneN}.</p> : null}
         {table("Matched", matchedColumns, done, (r) => r.id, "Nothing matched yet.")}

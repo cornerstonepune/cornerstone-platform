@@ -74,14 +74,16 @@ export default async function Leave({ searchParams }: { searchParams: Promise<Q>
   );
   const yours = (
     <Section key="yours" title="Your requests" count={mine.length} why="Newest first. A waiting request can be withdrawn." label="Your requests">
-      {mine.length ? <DataTable label="Your requests" columns={mineColumns} rows={mine} rowKey={(x) => x.id} limit={mine.length} more={{ page: 1, href: () => HERE }} /> : <EmptyState>You have not asked for leave yet. Ask above: the coordinator sees it at once.</EmptyState>}
+      {mine.length ? <DataTable label="Your requests" columns={mineColumns} rows={mine} rowKey={(x) => x.id} limit={mine.length} more={{ page: 1, href: () => HERE }} /> : <EmptyState>You have not asked for leave yet. Ask here: the coordinator sees it at once.</EmptyState>}
     </Section>
   );
   return (
     <Screen stage="My day" title="Leave" purpose={decides ? "Decide leave, then name who covers the gaps." : "Ask for leave and see the answer."} next={null} panel={panel}>
       {takeaway ? <p className="m-0 mb-[var(--space-3)] text-body">{takeaway}</p> : null}
       {outcomeNotice}
-      {decide ? [decide.node, ask, yours] : [ask, yours]}
+      {decide ? decide.node : null}
+      {/* asking and your answers side by side while you have none to list (18 Dec); a list of requests takes the full width under the form */}
+      {mine.length ? [ask, yours] : <div className="b-pair">{ask}{yours}</div>}
     </Screen>
   );
 }

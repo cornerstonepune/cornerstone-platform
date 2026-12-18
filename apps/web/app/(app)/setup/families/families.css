@@ -6,7 +6,10 @@
   .data-table table.grid.fam-table :is(td, th):not(.pick) { padding-inline: var(--space-1); }
 }
 .fam-lines, .fam-money { display: grid; align-content: start; }
-.fam-ln { display: flex; align-items: center; gap: var(--space-1); min-height: var(--space-6); white-space: nowrap; }
+.fam-ln { display: flex; align-items: center; gap: var(--space-1); min-height: var(--space-5); white-space: nowrap; }
+/* the paid figure, its bar and percent are one block; what is left is the line under it (18 Dec: a row as tall as its children) */
+.fam-money { gap: var(--space-0); }
+.fam-paid { white-space: nowrap; }
 .fam-faint, .fam-camp { color: var(--ink-faint); }
 .fam-camp { font-size: var(--text-label); }
 .fam-name { font-weight: 600; }
@@ -19,10 +22,6 @@
 .fam-table td.num .fam-ln { justify-content: flex-end; }
 .fam-table td.num .fam-money { justify-items: end; }
 .fam-table td.num .fam-money .b-share { justify-self: stretch; }
-/* a parent is a small block, the name over the phone; a long name wraps inside the column instead of pushing the table wider
-   (live 17 Dec: the table ran 326 px past its card and the parents' names were cut off at the left) */
-.fam-people { display: grid; gap: var(--space-1); }
-.fam-person { display: grid; line-height: var(--lh-label); padding-block: var(--space-0); }
 .fam-wrap { display: block; white-space: normal; overflow-wrap: anywhere; padding-block: var(--space-0); }
 /* a daycare or club chip wraps its words inside the column rather than running past its edge */
 .fam-chips .b-svc { white-space: normal; max-width: 100%; }

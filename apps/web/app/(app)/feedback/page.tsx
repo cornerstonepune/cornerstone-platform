@@ -45,6 +45,8 @@ export default async function ReportPage({ searchParams }: Props) {
       purpose="Tell the team what is broken or what you would like. They decide what is built."
       next={{ href: routeOnly(q.from ?? "/my-day"), label: "Back to the page you came from" }}
     >
+      {/* the note and what you sent side by side (18 Dec: a form down the left of an empty page) */}
+      <div className="b-pair">
       <Section title="Write a note" why="One note at a time, in your own words." label="Write a note">
         <ReportForm from={routeOnly(q.from ?? "/")} maxChars={maxChars} />
       </Section>
@@ -63,6 +65,7 @@ export default async function ReportPage({ searchParams }: Props) {
           <EmptyState>Nothing sent yet. What you send shows here, and whether it was taken up or done.</EmptyState>
         )}
       </Section>
+      </div>
     </Screen>
   );
 }
