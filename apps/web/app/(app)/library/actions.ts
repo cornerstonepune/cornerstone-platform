@@ -73,12 +73,12 @@ export async function decideProposal(formData: FormData): Promise<void> {
   if (!/^[0-9a-f-]{36}$/.test(id) || !verdict) redirect("/library");
   // a mistake adopted is named by the person adopting it; the engine refuses one without a name
   const note = String(formData.get("name") ?? "").trim().slice(0, 300);
-  let next = "/library";
+  let next = "/library?proposals=1#proposals";
   try {
     const res = await engineSend(`/bank/proposal/${id}/decide`, { verdict, by: me.email, note });
     if (!res.ok) {
       const why = ((await res.json().catch(() => ({}))) as { detail?: string }).detail ?? "it could not be decided";
-      next = `/library?error=${encodeURIComponent(`Nothing was changed: ${why}.`)}`;
+      next = `/library?proposals=1&error=${encodeURIComponent(`Nothing was changed: ${why}.`)}#proposals`;
     }
   } catch (e) {
     next = `/library?error=${encodeURIComponent(e instanceof EngineDown ? e.message : "The engine could not be reached. Nothing was changed.")}`;

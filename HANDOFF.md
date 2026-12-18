@@ -2,6 +2,11 @@
 **Updated:** 2026-12-18 · **By:** layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
+## 18 Dec 2026: Fees Next due fits at 1440 (branch plan/receipts-fit-2)
+- Live layout after PR 1697: the table fits its card now, but late rows spilled ("₹17,000 · 18 days late", up to 20 px). A late row
+  now says the figure, then "N days late" on its own line; the oldest late date is the cell's title. Receipt header on live (config):
+  Creducation School Foundation / Cornerstone Gurukul, Sus, Pune 411021 / PAN AAMCC5282D; signatory Akanksha Rawat (Nimish 18 Dec).
+
 ## 17 Dec 2026: first live layout run (layout sweep thread, branch claude/live-layout-fixes)
 - Run 50121974802 (18:07-18:22 UTC): 118 breaks on 3 of 90 routes. Fixed: Messages Written/Sent dates nowrap 8rem; skill-set
   footer date nowrap; Send receipts page since removed by the receipts rework. Live sweep log no longer prints break text (names).
