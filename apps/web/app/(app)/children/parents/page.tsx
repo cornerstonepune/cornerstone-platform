@@ -6,6 +6,7 @@ import { NotYours } from "@/components/not-yours";
 import { requireRight } from "@/lib/rights";
 import type { ReactNode } from "react";
 import { Screen } from "@/components/app-frame";
+import { TicketsTabs } from "@/components/frame/tickets-tabs";
 import { ChatThread, type ChatMessage } from "@/components/chat-thread";
 import { DataTable } from "@/components/data-table";
 import { DetailPanel } from "@/components/detail-panel";
@@ -54,6 +55,7 @@ export default async function ParentsTickets({ searchParams }: Props) {
   const { body, panel } = await desk(q);
   return (
     <Screen stage="Parents" title="Parents' tickets" purpose="Parents' WhatsApp messages for the classes you teach today: answer, note for staff, or close." next={null} panel={panel}>
+      <TicketsTabs />
       {body}
     </Screen>
   );

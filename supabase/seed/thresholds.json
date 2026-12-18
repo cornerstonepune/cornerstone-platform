@@ -345,6 +345,12 @@
    "description": "Every fixed case of objective_suggest passes its checks by code (ADR 0254): a person still reads and saves each proposal on the Curriculum Map"
   },
   {
+   "key": "eval.notice_draft.passed",
+   "value": 1,
+   "unit": "proportion",
+   "description": "Every fixed case of notice_draft passes its checks by code and holds its must-have words (ADR 0257): a person still reads, edits and publishes each draft"
+  },
+  {
    "key": "eval.parent_report.held",
    "value": 1,
    "unit": "proportion",

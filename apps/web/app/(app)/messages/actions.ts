@@ -13,7 +13,7 @@ import { audienceOf, type Audience } from "./format";
 export type Said = { ok: boolean; said: string; id?: string };
 export type Reach = { families: number; emails: number; phones: number; whatsapp_left: number; no_address: number };
 
-const HERE = "/messages";
+const HERE = "/notices"; // Messages is part of Notices (ADR 0257)
 const UUID = /^[0-9a-f-]{36}$/;
 const MOST = 4 * 1024 * 1024 - 64 * 1024;
 const TYPES: Record<string, string> = { ".pdf": "application/pdf", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png" };

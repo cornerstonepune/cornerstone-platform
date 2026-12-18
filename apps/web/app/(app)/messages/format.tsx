@@ -10,6 +10,8 @@ export type Audience = {
   fees?: "overdue" | "clear" | null;
   email_parents?: "both" | "one";
   whatsapp_parents?: "both" | "one";
+  on?: string; // the event's day, "YYYY-MM-DD" (ADR 0257): message_approve puts it on the Home notice
+  until?: string; // the Home page's last day
 };
 
 /** Only the keys the door reads, each list cut to 60, empty ones dropped. */
@@ -20,6 +22,7 @@ export function audienceOf(a: Audience): Audience {
   if (a.fees === "overdue" || a.fees === "clear") out.fees = a.fees;
   out.email_parents = a.email_parents === "one" ? "one" : "both";
   out.whatsapp_parents = a.whatsapp_parents === "both" ? "both" : "one";
+  for (const k of ["on", "until"] as const) if (typeof a[k] === "string" && /^\d{4}-\d{2}-\d{2}$/.test(a[k])) out[k] = a[k];
   return out;
 }
 

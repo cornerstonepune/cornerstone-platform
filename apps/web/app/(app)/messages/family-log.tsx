@@ -29,7 +29,7 @@ export async function FamilyMessages({ family }: { family: string }) {
   ];
   return (
     <Section title="Messages from the school" count={rows.length} why="Every email and WhatsApp the school sent this family from Parents › Messages." label="Messages from the school">
-      {rows.length ? <DataTable label="Messages from the school" columns={cols} rows={rows} rowKey={(r) => `${r.id}-${r.channel}-${r.sent_at}`} limit={rows.length} more={{ page: 1, href: () => "/messages" }} /> : <EmptyState>No message sent to this family yet.</EmptyState>}
+      {rows.length ? <DataTable label="Messages from the school" columns={cols} rows={rows} rowKey={(r) => `${r.id}-${r.channel}-${r.sent_at}`} limit={rows.length} more={{ page: 1, href: () => "/notices" }} /> : <EmptyState>No message sent to this family yet.</EmptyState>}
     </Section>
   );
 }

@@ -218,9 +218,15 @@ export async function hopedPercent(): Promise<number> {
 }
 
 /** One notice of `pii.parent_notices(parent)`: the school's words for this family, events first by day, then news newest first. */
-export type ParentNotice = { id: string; title: string; body: string; on_date: string | null; until_date: string; grades: string[] | null };
+export type ParentNotice = { id: string; title: string; body: string; on_date: string | null; until_date: string; grades: string[] | null; file_name?: string | null };
+/** With the file a notice's message carried, if any (ADR 0257): its name only; /parent/notices/<id>/file serves it. */
 export async function parentNotices(parent: string): Promise<ParentNotice[]> {
-  return [...(await sql<ParentNotice[]>`select id::text, title, body, on_date::text, until_date::text, grades from pii.parent_notices(${parent})`)];
+  return [
+    ...(await sql<ParentNotice[]>`
+      select n.id::text, n.title, n.body, n.on_date::text, n.until_date::text, n.grades,
+             (select m.file_name from parent_message m where m.notice_id = n.id and m.file_name is not null limit 1) as file_name
+      from pii.parent_notices(${parent}) n`),
+  ];
 }
 
 /** One child's year with an agreed fee (ADR 0228; Nimish 14 Dec 2026: the parent sees the school's fee, the concession and the agreed

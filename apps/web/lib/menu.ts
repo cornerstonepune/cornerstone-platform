@@ -117,8 +117,8 @@ export const SECTIONS: readonly Section[] = [
     group: "office",
     tabOf: "families", // a tab of Parents (ADR 0216)
     pages: [
-      { label: "Notices", href: "/notices", match: ["/notices"], guide: false },
-      { label: "Messages", href: "/messages", match: ["/messages"], guide: false }, // email + WhatsApp to parents (ADR 0243)
+      // one place to tell families something: Home page, email and WhatsApp (ADR 0243, merged into Notices by ADR 0257)
+      { label: "Notices", href: "/notices", match: ["/notices", "/messages"], guide: false },
     ],
   },
   {

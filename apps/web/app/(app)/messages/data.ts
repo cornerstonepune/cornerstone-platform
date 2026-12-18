@@ -3,7 +3,7 @@
 import { sql } from "@/lib/db";
 import { school, today } from "@/lib/queries-coordinator";
 
-export type Choice = { id: string; name: string; families: number };
+export type Choice = { id: string; name: string; families: number; grade: string };
 export type Choices = { grades: Choice[]; campuses: Choice[]; classes: Choice[]; total: number };
 
 export async function choices(): Promise<Choices> {
@@ -12,12 +12,12 @@ export async function choices(): Promise<Choices> {
     from family_child fc join child_now c on c.id = fc.child_id and c.active left join child_grade g on g.child_id = c.id
     where fc.tenant_id = ${school()}`;
   const [grades, campuses, classes, [{ total }]] = await Promise.all([
-    sql<Choice[]>`with f as (${fam}) select gr.code as id, coalesce(gr.name, gr.code) as name, count(distinct f.family_id)::int as families
+    sql<Choice[]>`with f as (${fam}) select gr.code as id, coalesce(gr.name, gr.code) as name, gr.code as grade, count(distinct f.family_id)::int as families
       from grade gr join f on f.band = gr.code where gr.tenant_id = ${school()} group by gr.code, gr.name, gr.ord order by gr.ord`,
-    sql<Choice[]>`with f as (${fam}) select cp.id::text as id, cp.name, count(distinct f.family_id)::int as families
+    sql<Choice[]>`with f as (${fam}) select cp.id::text as id, cp.name, '' as grade, count(distinct f.family_id)::int as families
       from campus cp join f on f.campus_id = cp.id where cp.tenant_id = ${school()} group by cp.id, cp.name order by cp.name`,
-    sql<Choice[]>`with f as (${fam}) select sc.id::text as id, sc.grade_code || ' ' || sc.label as name, count(distinct f.family_id)::int as families
-      from school_class sc join f on f.class_id = sc.id where sc.tenant_id = ${school()} group by sc.id, sc.grade_code, sc.label order by 2`,
+    sql<Choice[]>`with f as (${fam}) select sc.id::text as id, sc.label as name, sc.grade_code as grade, count(distinct f.family_id)::int as families
+      from school_class sc join f on f.class_id = sc.id where sc.tenant_id = ${school()} group by sc.id, sc.grade_code, sc.label order by 3, 2`,
     sql<{ total: number }[]>`with f as (${fam}) select count(distinct family_id)::int as total from f`,
   ]);
   return { grades, campuses, classes, total };

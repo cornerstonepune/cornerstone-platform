@@ -1,4 +1,5 @@
 import type { ParentNotice } from "@/app/parent/data";
+import { EmailWords } from "@/app/(app)/messages/format";
 import { GradeChip } from "@/components/grade-chip";
 
 const tile = (iso: string) => {
@@ -17,7 +18,18 @@ export function NoticeLine({ n, full, grade }: { n: ParentNotice; full?: boolean
       </span>
       <span className="grid min-w-0 flex-1 gap-[var(--space-1)]">
         <strong>{n.title}</strong>
-        <span className={full ? "whitespace-pre-line text-[var(--ink-muted)]" : "truncate text-[var(--ink-muted)]"}>{full ? n.body : n.body.split("\n")[0]}</span>
+        {full ? (
+          <span className="text-[var(--ink-muted)]">
+            <EmailWords md={n.body} />
+          </span>
+        ) : (
+          <span className="truncate text-[var(--ink-muted)]">{n.body.split("\n")[0].replace(/\*\*|(?<![\w*])_|_(?![\w*])/g, "")}</span>
+        )}
+        {n.file_name ? (
+          <a href={`/parent/notices/${n.id}/file`} className="text-[var(--link)]" data-notice-file="">
+            📎 {n.file_name}
+          </a>
+        ) : null}
         {full && n.grades && grade ? (
           <span className="flex flex-wrap gap-[var(--space-1)]">
             {n.grades.map((c) => (
