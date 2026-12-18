@@ -771,3 +771,4 @@ per-child table the issue proposed; u66's "records the number" branch goes once 
 - Migration 20270507090000: item (id) include (skill_set_code, difficulty), Nimish OK 11:14 IST. Measure /children/assessments on live after release.
 
 - 18 Dec: web pool 4 -> 8 connections, idle 20 s (live logs: 96 connection waits of ~3 s on Assessments pages, 03:00-06:00 UTC).
+- Pool 8 is a stopgap (coordinator, 18 Dec): the fix is the papers query itself (index ADR 0258 live 06:10 UTC; next: one papersCte read per assessment page). Supavisor bounds server connections; engine session pooler untouched.
