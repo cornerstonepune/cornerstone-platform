@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useState, type ReactNode } from "react";
+import { FileDrop } from "@/components/drop-zone";
 import { DataTable } from "@/components/data-table";
 import Link from "@/components/link";
 import { Notice } from "@/components/parts";
@@ -17,7 +18,7 @@ const CHIP: Record<Kind, State> = { ready: "ready", pick: "pickFamily", already:
 const MUTED = "text-[length:var(--text-label)] text-[var(--ink-muted)]";
 const cents = (rows: Checked[]) => rows.reduce((s, r) => s + Math.round(Number(r.amount) * 100), 0) / 100;
 
-export function UploadForm() {
+export function UploadForm({ help }: { help?: ReactNode }) {
   const [checked, check, checking] = useActionState(checkFile, null);
   // The save notice belongs to the check it was made for: a new check clears it.
   const [saved, save, saving] = useActionState(async (prev: (SaveState & { of?: string }) | null, form: FormData) => ({ ...(await savePayments(prev, form)), of: String(form.get("check")) }), null);
@@ -29,15 +30,19 @@ export function UploadForm() {
     );
   return (
     <>
-      <form action={check} className="mb-4 flex flex-wrap items-end gap-2">
-        <label className="grid gap-1">
-          Payments file (.csv)
-          <input type="file" name="file" accept=".csv" className="b-field min-h-[var(--space-6)]" />
-        </label>
-        <ActionButton kind="check" primary disabled={checking}>
-          Check the file
-        </ActionButton>
-      </form>
+      <div className="b-filestep">
+        <section aria-label="Step 2: the file" className="b-filestep-help">
+          <h2>Upload and check the file</h2>
+          <form action={check}>
+            <FileDrop name="file" label="Payments file (.csv)" hint="Every row is checked first; nothing is saved until you choose.">
+              <ActionButton kind="check" primary disabled={checking}>
+                Check the file
+              </ActionButton>
+            </FileDrop>
+          </form>
+        </section>
+        {help}
+      </div>
       {checked?.notice ? <Notice tone="terracotta" alert>{checked.notice}</Notice> : null}
       {saved?.notice && saved.of === checked?.id ? <Notice tone="terracotta" alert>{saved.notice}</Notice> : null}
       {checked?.rows ? <Preview key={checked.id} id={checked.id} rows={checked.rows} recorded={checked.recorded ?? []} save={save} saving={saving} /> : null}
