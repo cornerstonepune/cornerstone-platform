@@ -19,7 +19,7 @@ export default async function Templates() {
   if (!(await requireRight("notices"))) return <NotYours what="Message templates" right />;
   const [all, owner] = await Promise.all([templates(), me.id ? isOwner(me.id) : Promise.resolve(false)]);
   return (
-    <Screen stage="Parents" title="Message templates" purpose="The words of every message the system sends to families. Change them here; the next message uses them." next={null}>
+    <Screen stage="Parents" title="Message templates" purpose="The words of every message the system sends to families and staff. Change them here; the next message uses them." next={null}>
       <NoticesTabs />
       {all.map((t) => (
         <Section

@@ -15,6 +15,7 @@ export function TemplateEditor({ t, owner }: { t: Template; owner: boolean }) {
   const [busy, start] = useTransition();
   const area = useRef<HTMLTextAreaElement>(null);
   const email = t.channel === "email";
+  const who = t.to === "Staff" ? "a staff member" : "a parent";
   const wrong = problems(t, email ? subject : null, body);
   const changed = body !== t.body || (email && subject !== (t.subject ?? ""));
   const put = (name: string) => {
@@ -61,8 +62,8 @@ export function TemplateEditor({ t, owner }: { t: Template; owner: boolean }) {
           <p className="m-0 text-[length:var(--text-label)] text-[var(--ink-muted)]">Only a founder (Owner) changes these words.</p>
         )}
       </div>
-      <figure className="m-0 grid content-start gap-[var(--space-1)]" aria-label={`What a parent sees: ${t.label}`}>
-        <figcaption className="text-[length:var(--text-label)] text-[var(--ink-muted)]">What a parent sees, with sample details</figcaption>
+      <figure className="m-0 grid content-start gap-[var(--space-1)]" aria-label={`What ${who} sees: ${t.label}`}>
+        <figcaption className="text-[length:var(--text-label)] text-[var(--ink-muted)]">What {who} sees, with sample details</figcaption>
         <div className="grid gap-[var(--space-2)] rounded-[var(--radius-control)] bg-[var(--surface)] p-[var(--space-3)]" data-preview="">
           {email ? <p className="m-0 font-semibold">{fill(subject, t.sample)}</p> : null}
           <p className="m-0 whitespace-pre-wrap break-words">{fill(body, t.sample)}</p>

@@ -9,6 +9,7 @@ import { sendMail } from "./mail";
 import { passwordProblem, setPassword } from "./password";
 import { askedTooOften, emailFor, LINK_COOKIE, makeLink, recordAsk, sayMail, spend, tokenHash } from "./password-links";
 import { staffList } from "./queries";
+import { fill, template } from "./templates";
 
 // Setting your own password: the three things a person does (goals/auth-email-password.yaml) — ask for a link when
 // the password is forgotten, set a new one from the link, and change the one you have. The pages are under /login,
@@ -28,13 +29,14 @@ function address(head: Headers): string {
   return head.get("x-forwarded-for")?.split(",")[0]?.trim() || head.get("x-real-ip") || "unknown";
 }
 
-function words(site: string, token: string, purpose: "reset" | "first", minutes: string): string {
-  const link = `${site}/login/link?token=${encodeURIComponent(token)}`;
+/** Today's words, the seed of the templates `staff_first_password.email` and `staff_reset_password.email` (ADR 0258); used only
+ *  while the school has no such template yet, so a missing row never stops a reset. */
+function seeded(link: string, purpose: "reset" | "first", minutes: string): { subject: string; body: string } {
   const why =
     purpose === "first"
       ? "You have been added to the Cornerstone assessment site as staff. Set your password here:"
       : "Someone asked to set a new password for your Cornerstone assessment account. Set it here:";
-  return [
+  const body = [
     why,
     "",
     link,
@@ -44,14 +46,24 @@ function words(site: string, token: string, purpose: "reset" | "first", minutes:
     "",
     "Cornerstone assessment — staff only",
   ].join("\n");
+  return { subject: purpose === "first" ? "Set your Cornerstone password" : "Set a new Cornerstone password", body };
+}
+
+/** The email's subject and words: the school's template, filled with the link and how long it works. */
+async function words(site: string, token: string, purpose: "reset" | "first", minutes: string): Promise<{ subject: string; body: string }> {
+  const link = `${site}/login/link?token=${encodeURIComponent(token)}`;
+  const t = await template(purpose === "first" ? "staff_first_password.email" : "staff_reset_password.email");
+  if (!t) return seeded(link, purpose, minutes);
+  const values = { link, minutes };
+  return { subject: fill(t.subject ?? "", values), body: fill(t.body, values) };
 }
 
 /** Sends the link after the answer has gone back, so a staff email and an email nobody holds take the same time: the
  *  sending itself is what takes long enough to tell them apart. What became of it lands on the link's own row. */
 function sendAfterAnswering(to: string, token: string, purpose: "reset" | "first", site: string, minutes: string) {
-  const subject = purpose === "first" ? "Set your Cornerstone password" : "Set a new Cornerstone password";
   after(async () => {
-    const mail = await sendMail(to, subject, words(site, token, purpose, minutes));
+    const { subject, body } = await words(site, token, purpose, minutes);
+    const mail = await sendMail(to, subject, body);
     await sayMail(tokenHash(token), mail);
   });
 }
