@@ -14,10 +14,16 @@ export const rightsVocabulary = cache(async (): Promise<RightRow[]> => {
 });
 
 /** The person's rights, asked once per request. Dev bypass (no database identity) holds every right. */
+/** The rights of Work (ADR 0260), held only while the pilot switch opens Work to the person. */
+const WORK_RIGHTS: readonly string[] = ["work", "events", "playbooks"];
+
 export const myRights = cache(async (): Promise<string[]> => {
   if ((await currentStaff())?.devBypass) return (await rightsVocabulary()).map((r) => r.code);
-  const [row] = await sql<{ rights: string[] }[]>`select public.my_rights() as rights`;
-  return row?.rights ?? [];
+  // Work's rights count only while Work is open to the person (ADR 0260: the pilot switch, config `work.on`), so the menu line, the pages and
+  // their actions all close together. One round trip.
+  const [row] = await sql<{ rights: string[]; work: boolean }[]>`select public.my_rights() as rights, public.work_open() as work`;
+  const all = row?.rights ?? [];
+  return row?.work ? all : all.filter((r) => !WORK_RIGHTS.includes(r));
 });
 
 /** Whether the person holds `code`: the one check at the top of each page of the menu. */

@@ -15,6 +15,13 @@ import { AddPerson } from "./add-person";
 import { personOpened } from "./person-panel";
 import type { Column } from "@/lib/ux-rules";
 import { needRight } from "@/lib/rights";
+import { sql } from "@/lib/db";
+
+/** The person's WhatsApp number (ADR 0260), read through its door: theirs, or anyone's for whoever keeps Staff. */
+async function staffPhone(id: string): Promise<{ phone: string | null; confirmed: boolean } | null> {
+  const [r] = await sql<{ phone: string | null; phone_ok_at: Date | null }[]>`select phone, phone_ok_at from public.staff_phone(${id}::uuid)`;
+  return r ? { phone: r.phone, confirmed: !!r.phone_ok_at } : null;
+}
 
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
 const HERE = "/setup/staff";
@@ -35,12 +42,13 @@ export default async function StaffPage({ searchParams }: Props) {
   const shown = all.filter((p) => (!q.role || p.roleLabel === q.role) && (!text || `${p.name} ${p.email}`.toLowerCase().includes(text)));
   const want = parseOpen(q.open) ?? (q.person ? { kind: "person", id: q.person } : null);
   const open = want?.kind === "person" ? all.find((p) => p.id === want.id) : undefined;
-  const [grants, held, options, changes, facts] = await Promise.all([
+  const [grants, held, options, changes, facts, phone] = await Promise.all([
     open ? grantsOf(open.id) : Promise.resolve([]),
     rolesHeld(),
     open ? givable(me.email) : Promise.resolve(null),
     q.changes === "1" ? grantChanges() : Promise.resolve([]),
     schoolFacts(),
+    open ? staffPhone(open.id) : Promise.resolve(null),
   ]);
   // a grant is signed with the coordinator's staff id (the engine's give), older ones with a word: the name when the list knows the id
   const names = new Map(all.map((p) => [p.id, p.name]));
@@ -88,7 +96,7 @@ export default async function StaffPage({ searchParams }: Props) {
       action={<AddPerson roles={held} />}
       panel={
         <DetailPanel
-          open={open ? personOpened(open, { grants, options, byName, tab: q.tab, closeHref: here() }) : null}
+          open={open ? personOpened(open, { grants, options, byName, tab: q.tab, closeHref: here(), phone }) : null}
           summary={{ title: "The staff", stats: [] }}
         />
       }

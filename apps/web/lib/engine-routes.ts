@@ -281,5 +281,6 @@ export type EngineRoutes = {
   "POST /week/declaration/propose": { section: string; note: string };
   "POST /week/prescribe": { section: string; week: string; skill_set: string; kind?: string };
   "POST /week/render": { section: string; week: string; kind?: string; out?: string; actor?: string };
+  "POST /work/playbooks/draft": { event?: string; files?: { name: string; b64: string }[] };
   "POST /worksheet/{code}/for.pdf": { children: string[]; week: string; by: string };
 };

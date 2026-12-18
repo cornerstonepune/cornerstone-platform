@@ -14,6 +14,7 @@ pytestmark = pytest.mark.skipif(not os.getenv("DATABASE_URL"), reason="needs DAT
 MONEY_AND_FAMILIES = {"fees", "care", "receipts", "families", "notices", "setup", "roles"}
 TEACHING = {
     "today",
+    "work",  # Work (ADR 0260): one's own tasks, events and staff chat
     "register",
     "tickets",
     "timetable",
@@ -59,6 +60,7 @@ def test_a_curriculum_lead_opens_teaching_and_curriculum_and_nothing_of_money_fa
         "leave",
         "money",
         "stock",
+        "work",
     }
     row = c.execute(
         "select access_group, label from role where tenant_id = %s and code = 'curriculum_lead'",

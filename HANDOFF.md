@@ -2,6 +2,16 @@
 **Updated:** 2026-12-18 · **By:** layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
+## 18 Dec: Work (thread "Build events, tasks, playbooks and staff chat", branch plan/work-and-playbooks, PR 1720)
+- ADR 0260; migration 20270510090000_work.sql: 7 tables + doors; rights work/events/playbooks count only while config work.on
+  opens Work to the person (lib/rights.ts filters them; public.work_open()). Pilot: owner, founder, coordinator, head.
+- Web: menu line Work (/work events, /work/events/[id], /work/tasks/[id], /work/playbooks(/[id]), /work/chat + since poll), On me =
+  My day's first tab (?show=onme), Setup › Staff WhatsApp number tab. Reads in lib/work.ts; writes only through the doors.
+- Tests: packages/engine/tests/test_work.py (9), apps/web/tests/u260-*.spec.ts (23) pass locally; u15 "Today lists everything"
+  failed once locally (classpaper row count 0), not yet known if it fails on main too.
+- Not built yet: engine nudges (7:30 note, urgent fallback 30 min unseen, chat push), AI draft from files, chat files (needs
+  Supabase Storage OK), Nudge on People. Waiting on Nimish: January events, playbook keepers, Storage OK.
+
 ## 18 Dec: two live breaks after PR 1709 (thread "Fix My day, activity panel, fees and receipt layouts")
 - /fees on a phone: the row's tick sat on the family name: tr:has(> td.state) > td:first-child (grid-column 1) out-ranked the
   td.pick rule, so the absolute tick was placed from the content edge. The pick rule now carries :has(> td.pick) too.

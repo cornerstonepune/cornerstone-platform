@@ -215,6 +215,37 @@ WEB_CALLS = {
     "my_sections",  # the class labels of the classes a person may see (CP-4)
     "sheet_code_exists",  # a yes or no: is there a paper with this printed code (the paper page's "not found" or "another class's")
     "grade_is_wholly",  # a yes or no, never a child: is every class of a grade among these (the levels page)
+    # Work: events, tasks, playbooks and staff chat, and a member of staff's WhatsApp number (ADR 0260)
+    "chat_for",
+    "playbooks_list",
+    "playbook_steps",
+    "playbook_save",
+    "playbook_step_save",
+    "playbook_remove",
+    "events_list",
+    "event_preview",
+    "event_make",
+    "event_set",
+    "tasks_list",
+    "task_get",
+    "task_add",
+    "task_set",
+    "task_done",
+    "task_seen",
+    "tasks_bulk",
+    "chats_list",
+    "chat_messages",
+    "chat_send",
+    "chat_read",
+    "chat_direct",
+    "chat_room",
+    "chat_people",
+    "chat_since",
+    "staff_phone",
+    "staff_phone_set",
+    "work_open",
+    "chat_file_add",
+    "chat_file",
 }
 
 
