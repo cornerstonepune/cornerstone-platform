@@ -5,6 +5,7 @@ import type { Opened } from "@/components/detail-panel";
 import type { Givable } from "@/lib/grants";
 import type { Grant, StaffLine } from "@/lib/queries-coordinator";
 import { AddGrant, EndGrant } from "./grant-forms";
+import { PhoneForm } from "./phone-form";
 
 // One member of staff in the detail panel of Staff (page charter Part C, "Staff · Classes: keep, Workspace"): tabs Grants (every grant they
 // were given, open or ended, with End on an open one and Add a class or role under them) · Roles (what they hold today, and the three whole counts
@@ -12,7 +13,14 @@ import { AddGrant, EndGrant } from "./grant-forms";
 
 export function personOpened(
   p: StaffLine,
-  o: { grants: readonly Grant[]; options: Givable | null; byName: (by: string) => string; tab?: string; closeHref: string },
+  o: {
+    grants: readonly Grant[];
+    options: Givable | null;
+    byName: (by: string) => string;
+    tab?: string;
+    closeHref: string;
+    phone?: { phone: string | null; confirmed: boolean } | null;
+  },
 ): Opened {
   const endable = new Set(o.options?.roles.map((r) => r.code));
   const held = o.grants.filter((g) => g.open);
@@ -74,6 +82,7 @@ export function personOpened(
     tabs: [
       { key: "grants", label: "Classes and roles", body: grants },
       { key: "roles", label: "Roles", body: roles },
+      { key: "phone", label: "WhatsApp", body: <PhoneForm key={p.id} staffId={p.id} phone={o.phone?.phone ?? null} confirmed={o.phone?.confirmed ?? false} /> },
     ],
     tab: o.tab,
   };
