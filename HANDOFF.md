@@ -7,6 +7,10 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
   footer date nowrap; Send receipts page since removed by the receipts rework. Live sweep log no longer prints break text (names).
   layout-live.yml DISABLED by hand during the 18:15 UTC outage; re-enabled after this merges (back-off is on main).
 
+## 17 Dec 2026: Fees list fits its card again (branch plan/receipts-fit)
+- Layout check after PR 1681: the families table was 188 px wider than its card at 1440. Owed column dropped (it is Paid +
+  Balance; the paid bar names the year's total), Next due 9.75rem, Receipt 8.5rem with icon-only WhatsApp/Email (words for
+  screen readers and tooltips). u147/u185 assert the owed through the paid bar. u147 t1 fails locally on main too (year toggle).
 
 ## 18 Dec night: live screen review, batch 1 (thread "Review every live screen critically and fix", branch claude/project-thread-6qnf8l)
 - Classes listed in the school's order (grade table: PG, Nursery, K1, K2, Grade 1...) on Children and Attendance, not the alphabet
