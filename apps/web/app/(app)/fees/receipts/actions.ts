@@ -51,6 +51,8 @@ export async function emailReceipt(f: FormData): Promise<void> {
   // the Fees list and a family's Details send from where they are (Nimish 17 Dec); only a Fees address is gone back to
   const from = String(f.get("back") ?? "");
   const here = /^\/fees(\/|\?|$)/.test(from) && !from.startsWith("//") ? from.slice(0, 400) : `/fees/receipts?r=${encodeURIComponent(no)}`;
+  // never sent unseen (Nimish 18 Dec): only the Send under the email's check (./view EmailCheck) carries seen
+  if (f.get("seen") !== "1") redirect(`/fees/receipts?r=${encodeURIComponent(no)}&preview=email`);
   const n = await queue(me.email, no);
   if (!n) back(here, "Nothing to send: no parent of this family has an email, or it was already sent.");
   back(here, `${n} ${n === 1 ? "email" : "emails"} queued.${await sendNow()}`);
@@ -63,6 +65,8 @@ export async function emailChosen(f: FormData): Promise<void> {
   await mustHold("receipts");
   const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   const families = f.getAll("family").map(String).filter((x) => UUID.test(x)).slice(0, 500);
+  // never sent unseen (Nimish 18 Dec): the list's Email receipts opens the check (/fees/receipts?family=…), whose Send carries seen
+  if (f.get("seen") !== "1") back("/fees", "Nothing was sent. Press Email receipts again to see the emails before they go.");
   const n = families.length ? await queue(me.email, null, families) : 0;
   back("/fees", n ? `${n} receipt ${n === 1 ? "email" : "emails"} queued.${await sendNow()}` : "Nothing to send: no receipt of those families is waiting for an email, or no parent has one.");
 }

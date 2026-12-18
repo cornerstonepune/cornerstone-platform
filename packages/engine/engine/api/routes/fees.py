@@ -205,6 +205,22 @@ def receipt_test(body: ReceiptTest, conn=Depends(get_conn, scope="function")) ->
     return {"sent": why}
 
 
+class ReceiptPreview(BaseModel):
+    receipt_no: str
+    first: str
+
+
+@keyed.post("/receipts/preview")
+def receipt_preview(body: ReceiptPreview, conn=Depends(get_conn, scope="function")) -> dict:
+    """A receipt email's subject, words and attachment name as the parent named would get them; nothing is sent or kept.
+    → {subject, text, attachment}. 404: no such receipt."""
+    tenant = db.one(conn, "select id from tenant where slug = %s", (db.tenant_slug(),))["id"]
+    try:
+        return receipts.preview(conn, tenant, body.receipt_no.strip(), body.first.strip()[:60] or "parent")
+    except LookupError:
+        raise HTTPException(404, "No such receipt.") from None
+
+
 @keyed.post("/receipts/send")
 def receipts_send(conn=Depends(get_conn, scope="function")) -> dict:
     """The next batch of queued receipt emails, now (ADR 0252): the office's press sends the first batch at once and the

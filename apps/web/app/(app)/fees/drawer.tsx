@@ -18,7 +18,8 @@ import { AgreeFee } from "./agree-fee";
 import { requireRight } from "@/lib/rights";
 import { FixPayment } from "./fix-payment";
 import { ChangeLine } from "./change-line";
-import { whatsapp } from "./receipts/data";
+import { one, whatsapp } from "./receipts/data";
+import { ReceiptView } from "./receipts/view";
 import { ReceiptSend } from "./receipts/send-icons";
 
 const WHY: Record<string, string> = {
@@ -57,7 +58,9 @@ const sameRef = (t: Twin) => `Same reference as the ${t.last || "unnamed"} famil
 type Keep = { q?: string; status?: string; year?: string; page?: string; grade?: string; class?: string; age?: string };
 
 /** The family's drawer (SO-fee-desk v2): what is open to check, the year's exact calculation (each child's lines, owed, each payment, paid, balance, due now), the instalments, then the payment form. `id` is a family, or "new" to choose one. `here` is this drawer's address, where a correction or a check comes back to. */
-export async function FeeDrawer({ id, early, plan, families, years, actor, keep, closeHref, here, day, refused, said, done, tab }: {
+export async function FeeDrawer({ id, early, plan, families, years, actor, keep, closeHref, here, day, refused, said, done, tab, receipt }: {
+  /** a receipt of this family opened in place (Nimish 18 Dec: no page of its own): its tab comes first and opens */
+  receipt?: { r: NonNullable<Awaited<ReturnType<typeof one>>>; said?: string; check?: Parameters<typeof ReceiptView>[0]["check"] };
   id: string; early?: Promise<readonly [Awaited<ReturnType<typeof oneAccount>>, Awaited<ReturnType<typeof reminder>>]>; tab?: string; plan: Year; families: Option[]; years: string[]; actor: string; keep: Keep; closeHref: string; here: string; day: string; refused?: string; said?: string; done: Recorded | null;
 }) {
   // the account, the parents' reminder (the engine) and the right to agree a fee are read together (17 Dec: one after another made a cold open slow)
@@ -362,9 +365,10 @@ export async function FeeDrawer({ id, early, plan, families, years, actor, keep,
         closeHref,
         lead: a ? notices : <>{notices}{form}</>,
         actions: a ? <Link href={`/fees/${id}?year=${encodeURIComponent(a.year)}`}>Open the full account</Link> : undefined,
-        tab: tab ?? undefined,
+        tab: receipt ? (tab && tab !== "receipt" ? tab : "receipt") : (tab ?? undefined),
         tabs: a
           ? [
+              ...(receipt ? [{ key: "receipt", label: `Receipt ${receipt.r.no.split("/").pop()}`, body: <ReceiptView r={receipt.r} said={receipt.said} check={receipt.check} back={`${here}&tab=payments`} /> }] : []),
               { key: "overview", label: "Overview", body: <div className="b-pair"><div className="grid gap-[var(--space-3)]">{check}{overview}{remind}</div>{form}</div> },
               { key: "fee", label: "Fee and instalments", body: lines },
               { key: "payments", label: "Payments", body: paid },

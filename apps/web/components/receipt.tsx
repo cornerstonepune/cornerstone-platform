@@ -13,6 +13,8 @@ export type Receipt = {
   /** the day an earlier receipt (an E number, ADR 0252) was issued, for a payment made before receipts began */
   issuedOn?: string | null;
   from: string[]; kids: string[];
+  /** the official receipt's letterhead lines and the signatory's signature (config fees.receipt_header / fees.receipt_signature) */
+  letterhead?: string[]; signature?: { png: string; name: string | null } | null;
   /** the family and its children, where the page may link their names (ADR 0186); a receipt drawn without it is plain words */
   link?: { family: string; kids: string[] };
 };
@@ -33,65 +35,78 @@ export function modeWords(r: Pick<Receipt, "route" | "reference" | "bank" | "sta
   return "Cash";
 }
 
+/** The official receipt (Nimish 17 Dec), as the parent's PDF draws it (packages/engine/engine/fees/receipt_pdf.py): the logo and the
+ *  school's letterhead, FEE RECEIPT with its number and day, who paid for whom, the amount in figures and words, how it was paid, its
+ *  lines and total, and the authorised signatory's signature. Black on white, the brand's clay on the title and the rule only, so it
+ *  reads the same printed. */
 export function Receipt({ r }: { r: Receipt }) {
-  const rule = "border-[var(--ink)]";
+  const issuer = r.letterhead?.[0] ?? r.school;
   return (
     <>
-      <style>{"@page { size: A5 portrait; margin: 10mm; } @media print { body * { visibility: hidden; } [data-receipt], [data-receipt] * { visibility: visible; } [data-receipt] { position: absolute; inset: 0 auto auto 0; width: 148mm; box-shadow: none; } }"}</style>
-    <article data-receipt className={`@container relative grid gap-[var(--space-3)] border ${rule} bg-[var(--panel)] p-[var(--space-4)] text-[var(--ink)]`}>
-      <header className={`flex flex-col items-start justify-between @md:flex-row gap-[var(--space-2)] border-b ${rule} pb-[var(--space-2)]`}>
-        <div>
-          <h2 className="m-0">{r.school}</h2>
-          <p className="m-0 font-[600]">RECEIPT</p>
+      <style>{"@page { size: A5 portrait; margin: 10mm; } @media print { body * { visibility: hidden; } [data-receipt], [data-receipt] * { visibility: visible; } [data-receipt] { position: absolute; inset: 0 auto auto 0; width: 148mm; box-shadow: none; border: 0; } }"}</style>
+      <article data-receipt className="b-rcpt" data-block="Receipt">
+        <header className="b-rcpt-head">
+          <div className="b-rcpt-from">
+            {/* the lockup exactly as given (docs/brand/cornerstone-logo), never recoloured; a vector the server never resizes */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/brand/Cornerstone-logo-lockup-colour.svg" alt={r.school} className="b-rcpt-logo" />
+            {(r.letterhead ?? []).map((l) => (
+              <p key={l} className="b-rcpt-letter">{l}</p>
+            ))}
+          </div>
+          <div className="b-rcpt-what">
+            <p className="b-rcpt-kind">FEE RECEIPT</p>
+            <p className="b-rcpt-no">Receipt {r.no}</p>
+            <p className="b-rcpt-when">{whenWords(r)}</p>
+          </div>
+        </header>
+        <p className="m-0">
+          Received with thanks from {list(r.link ? r.from.map((n) => <EntityLink key={n} kind="family" id={r.link?.family}>{n}</EntityLink>) : r.from)}
+          {r.kids.length ? <> for {list(r.link ? r.kids.map((n, i) => <EntityLink key={i} kind="child" id={r.link?.kids[i]}>{n}</EntityLink>) : r.kids)}</> : ""}
+        </p>
+        <div className="b-rcpt-amount">
+          <p className="b-rcpt-big">{rupees(r.amount)}</p>
+          <p className="m-0">{r.words}</p>
         </div>
-        <p className="m-0 shrink-0 @md:text-right">
-          <span>Receipt {r.no}</span>
-          <br />
-          <span>{whenWords(r)}</span>
+        <p className="m-0">
+          <span className="b-rcpt-label">Paid by </span>
+          <span>{modeWords(r)}</span>
         </p>
-      </header>
-      <p className="m-0">
-        Received from {list(r.link ? r.from.map((n) => <EntityLink key={n} kind="family" id={r.link?.family}>{n}</EntityLink>) : r.from)}
-        {r.kids.length ? <> for {list(r.link ? r.kids.map((n, i) => <EntityLink key={i} kind="child" id={r.link?.kids[i]}>{n}</EntityLink>) : r.kids)}</> : ""}
-      </p>
-      <div className={`border-2 ${rule} p-[var(--space-2)]`}>
-        <p className="m-0 text-[length:var(--text-title-section)] font-[600]">{rupees(r.amount)}</p>
-        <p className="m-0">{r.words}</p>
-      </div>
-      <p className="m-0">{modeWords(r)}</p>
-      <table className="w-full border-collapse">
-        <tbody>
-          {r.applied.map((a, i) => (
-            <tr key={i}>
-              <td className="py-[var(--space-0)]">{a.label}</td>
-              <td className="py-[var(--space-0)] text-right">{rupees(a.amount)}</td>
+        <table className="b-rcpt-lines">
+          <tbody>
+            {r.applied.map((a, i) => (
+              <tr key={i}>
+                <td>{a.label}</td>
+                <td className="b-num">{rupees(a.amount)}</td>
+              </tr>
+            ))}
+            <tr className="b-rcpt-total">
+              <td>Total</td>
+              <td className="b-num">{rupees(r.amount)}</td>
             </tr>
-          ))}
-          <tr className={`border-t ${rule} font-[600]`}>
-            <td className="pt-[var(--space-1)]">Total</td>
-            <td className="pt-[var(--space-1)] text-right">{rupees(r.amount)}</td>
-          </tr>
-        </tbody>
-      </table>
-      {r.balanceAfter === null ? null : <p className="m-0">Balance after this payment: {rupees(r.balanceAfter)}</p>}
-      {r.issuedOn ? (
-        <p className="m-0 text-[length:var(--text-secondary)]">
-          Issued {dateWords(r.issuedOn)} for a payment made before the school began numbering receipts.
-          {r.basis === "school_records" ? " The school's fee records hold no date or reference for it." : ""}
-        </p>
-      ) : null}
-      <footer className="mt-[var(--space-4)] grid justify-items-end gap-[var(--space-1)]">
-        <p className={`m-0 border-t ${rule} pt-[var(--space-1)]`}>For {r.school}</p>
-        <p className="m-0 text-[length:var(--text-secondary)]">This is a computer-made receipt.</p>
-      </footer>
-      {r.status === "cancelled" ? (
-        <p
-          className={`pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 -rotate-12 m-0 whitespace-nowrap border-4 ${rule} bg-[var(--panel)] px-[var(--space-3)] py-[var(--space-1)] text-[length:var(--text-title-section)] font-[700]`}
-        >
-          CANCELLED · {r.why === "bounced" ? "cheque bounced" : "reversed"} {dateWords(r.on)}
-        </p>
-      ) : null}
-    </article>
+          </tbody>
+        </table>
+        {r.balanceAfter === null ? null : <p className="m-0">Balance after this payment: <span className="b-num">{rupees(r.balanceAfter)}</span></p>}
+        {r.issuedOn ? (
+          <p className="b-rcpt-note">
+            Issued {dateWords(r.issuedOn)} for a payment made before the school began numbering receipts.
+            {r.basis === "school_records" ? " The school's fee records hold no date or reference for it." : ""}
+          </p>
+        ) : null}
+        <footer className="b-rcpt-sign">
+          {/* the signature is a small PNG from config, inline (data:), so there is nothing for next/image to optimise */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {r.signature ? <img src={`data:image/png;base64,${r.signature.png}`} alt={r.signature.name ? `Signature of ${r.signature.name}` : "Signature"} className="b-rcpt-sig" /> : <span className="b-rcpt-sig" aria-hidden="true" />}
+          {r.signature?.name ? <p className="m-0">{r.signature.name}</p> : null}
+          <p className="m-0 font-semibold">Authorised signatory</p>
+          <p className="b-rcpt-note">For {issuer}</p>
+        </footer>
+        {r.status === "cancelled" ? (
+          <p className="b-rcpt-stamp">
+            CANCELLED · {r.why === "bounced" ? "cheque bounced" : "reversed"} {dateWords(r.on)}
+          </p>
+        ) : null}
+      </article>
     </>
   );
 }

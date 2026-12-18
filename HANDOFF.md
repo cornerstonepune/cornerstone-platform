@@ -2,6 +2,19 @@
 **Updated:** 2026-12-18 · **By:** layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
+## 18 Dec: My day full width, activity panel parts, Fees cells, receipt at the family (thread "Fix My day, activity panel, fees and receipt layouts")
+- My day: lessons side by side in time order on the left (grid of cards, time on top); Check in, Attendance, Parents, Assess in a right
+  column from 75rem (components/day-flow.css .b-day); phone unchanged. Whole week has its icon in the Your day header.
+- Lesson panel (components/lesson-panel.tsx Part): each part a rule + icon tile; aim on the activity tint; steps in numbered circles;
+  Lay out as chips; Watch for drawn by page-part Words (idea + slips). Same parts in My day's Plan panel.
+- Fees list: Next due three short lines; Receipt number on its own line (label size), icons + "+n more" under it; Details over Remind;
+  widths cut so the table fits 1440 with the menu OPEN (measured locally: 1166 px table in its card, 0 overflow).
+- /fees/receipts?r= now renders Fees with the family's drawer open on a "Receipt" tab (receipts/view.tsx): the official receipt
+  (logo, letterhead + signature from config fees.receipt_header / fees.receipt_signature, as the PDF) with send/print beside it.
+  Address unchanged, so every pinned link holds. Without the fees right it shows the same view on its own page.
+- No email goes unseen (Nimish 18 Dec): row Email icon, "Email to parents…" and the list's "Email receipts…" open EmailCheck
+  (to + address, subject, words, PDF name from engine POST /fees/receipts/preview), then one Send; the actions refuse without seen=1.
+  The words are still email_words() in engine/fees/receipts.py; templates belong to thread "Merge notices and messages".
 ## 18 Dec 2026: Fees Next due fits at 1440 (branch plan/receipts-fit-2)
 - Live layout after PR 1697: the table fits its card now, but late rows spilled ("₹17,000 · 18 days late", up to 20 px). A late row
   now says the figure, then "N days late" on its own line; the oldest late date is the cell's title. Receipt header on live (config):

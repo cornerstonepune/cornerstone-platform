@@ -1,6 +1,6 @@
 /* My day as the day runs (ADR 0239): the steps strip, the timeline of lessons and the step blocks under it. Tokens only. */
 @layer components {
-  .b-flow { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-1); margin: var(--space-2) 0 var(--space-3); max-width: 44rem; list-style: none; padding: 0; }
+  .b-flow { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-1); margin: var(--space-2) 0 var(--space-3); list-style: none; padding: 0; }
   /* a phone: each step as wide as its word ("Attendance" ran 6 px out of a fifth of a 390 px screen on live, 17 Dec) */
   @media (max-width: 599px) { .b-flow { grid-template-columns: repeat(5, auto); justify-content: space-between; } }
   .b-flow a { display: grid; gap: var(--space-1); color: var(--ink-muted); font-size: var(--text-caption); font-weight: 600; text-decoration: none; text-align: center; min-height: var(--tap); align-content: center; }
@@ -9,7 +9,18 @@
   .b-flow a[data-step="now"] { color: var(--ink); }
   .b-flow a[data-step="now"]::before { background: var(--action); }
 
-  .b-step { max-width: 44rem; }
+  /* the page's full width (Nimish 18 Dec: "its in half"). One column on a phone, in the day's order; from a laptop's width the lessons
+     take the left, side by side in time order, and check in, attendance, parents and assess stand in a column on the right. */
+  .b-day { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); align-items: start; }
+  .b-day > .b-sec + .b-sec { margin-top: 0; }
+  @media (min-width: 75rem) {
+    .b-day[data-day-layout="steps"] { grid-template-columns: minmax(0, 1fr) minmax(20rem, 26rem); grid-template-rows: auto auto auto 1fr; column-gap: var(--space-5); }
+    .b-day[data-day-layout="steps"] > #step-day { grid-column: 1; grid-row: 1 / span 4; }
+    .b-day[data-day-layout="steps"] > .b-sec:not(#step-day) { grid-column: 2; }
+  }
+  /* a step's box (b-step is the stepper's pill in blocks.css: sharing its name drew these cards as ovals on live, 18 Dec) */
+  .b-daystep { max-width: 44rem; }
+  .b-day .b-daystep { max-width: none; }
   .b-step-n { display: inline-grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: var(--action); color: var(--action-ink); font-size: var(--text-caption); font-weight: 700; margin-right: var(--space-1); vertical-align: 1px; }
   .b-step-n[data-done] { background: var(--state-ok); }
   .b-flow-line { margin: 0 0 var(--space-2); color: var(--ink-muted); }
@@ -20,7 +31,7 @@
   .b-flow-done { display: flex; align-items: center; gap: var(--space-2); color: var(--state-ok); font-weight: 600; }
 
   /* the day as a timeline: one card per lesson in period order, the subject's dot, "Now" on the lesson running */
-  .b-tl { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); max-width: 44rem; }
+  .b-tl { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
   .b-tl > li { display: grid; grid-template-columns: 3rem minmax(0, 1fr); gap: var(--space-2); align-items: start; }
   .b-tl-t { font-variant-numeric: tabular-nums; color: var(--ink-muted); font-size: var(--text-secondary); padding-top: var(--space-2); display: grid; gap: var(--space-1); justify-items: start; }
   .b-tl-now { background: var(--action); color: var(--action-ink); border-radius: var(--radius-small); font-size: var(--text-caption); font-weight: 700; padding: 0 var(--space-1); }
@@ -34,6 +45,15 @@
   .b-tl-name { font-weight: 600; font-size: var(--text-lead); line-height: var(--lh-lead); }
   .b-tl-name a { color: var(--ink); }
   .b-tl-acts { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+  /* wide: the lessons side by side in time order, each card with its time on top, every card of a row the same height */
+  @media (min-width: 48rem) {
+    .b-tl { grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: var(--space-3); }
+    .b-tl > li { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; gap: var(--space-1); align-items: stretch; }
+    .b-tl-t { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1); padding-top: 0; font-weight: 650; color: var(--ink); }
+    .b-tl-t .b-tl-end::before { content: "– "; }
+    .b-tl-card { grid-template-rows: auto 1fr auto; }
+    .b-tl-acts { align-self: end; }
+  }
 
   .b-told { list-style: none; margin: 0 0 var(--space-3); padding: 0; display: grid; gap: var(--space-2); }
   .b-told li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-2); align-items: start; }

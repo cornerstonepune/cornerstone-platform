@@ -6,6 +6,8 @@ import { StackBar } from "./stack-bar";
 import { StatusChip } from "./status-chip";
 import { LessonPicker } from "./lesson-picker";
 import { MachineMark } from "./origin";
+import { Words } from "./page-part/part";
+import { Icon, type IconName } from "@/lib/icons";
 import { OUTCOME_ORDER, outcomeWords } from "./outcome-states";
 import type { LessonView } from "@/lib/lesson-view";
 import { scaleLook, levelState } from "@/lib/state-scale";
@@ -20,35 +22,43 @@ import { Recorder } from "@/app/(app)/voice/record/recorder";
 // an activity sit at the top of the panel, never inside the timetable's blocks. Words of the levels are the activity's own; their colours
 // are the site's one state scale. Names only where the lesson page already shows them (the class's own educator's roster).
 const NOT_WRITTEN = "Not written";
-const H = "text-[length:var(--text-label)] font-semibold text-[var(--ink-muted)]";
 
-/** `machine`: the words were made by the machine (CP-48): the heading carries its one symbol. */
-export function Part({ title, machine, children }: { title: string; machine?: boolean; children: ReactNode }) {
+/** `machine`: the words were made by the machine (CP-48): the heading carries its one symbol. `icon`: the part's own symbol in an
+ *  activity-coloured tile, so the panel reads as parts at a glance, not a wall of text (Nimish 18 Dec: "bland, just some bunch of txt"). */
+export function Part({ title, machine, icon, children }: { title: string; machine?: boolean; icon?: IconName; children: ReactNode }) {
   return (
-    <section className="grid gap-[var(--space-1)]" aria-label={title}>
-      <h3 className={H}>
-        {title}
-        {machine ? <> <MachineMark /></> : null}
+    <section className="b-apart" aria-label={title} data-block="ActivityPart">
+      <h3 className="b-apart-h">
+        {icon ? (
+          <span className="b-apart-i" aria-hidden="true">
+            <Icon name={icon} size={16} />
+          </span>
+        ) : null}
+        <span>{title}</span>
+        {machine ? <MachineMark /> : null}
       </h3>
-      {children}
+      <div className="b-apart-b">{children}</div>
     </section>
   );
 }
 
-/** What the activity is for, in a line (the activity's page part, or the engine's outcome). */
+/** What the activity is for, in a line (the activity's page part, or the engine's outcome): the panel's lead, on the activity's tint. */
 export const OutcomePart = ({ v }: { v: LessonView }) => (
-  <Part title="What it is for" machine={v.objective?.source === "drafted"}>
-    <p data-part="outcome">{v.objective?.text || v.full?.outcome || "Not written yet."}</p>
+  <Part title="What it is for" icon="objective" machine={v.objective?.source === "drafted"}>
+    <p className="b-apart-lead" data-part="outcome">{(v.objective?.text || v.full?.outcome || "Not written yet.").replace(/^[•\-\s]+/, "")}</p>
   </Part>
 );
 
-/** The steps as numbered bullets when the page part has them, else the school's text as written. */
+/** The steps, each in its own numbered circle, when the page part has them; else the school's text as written. */
 export const StepsPart = ({ v }: { v: LessonView }) => (
-  <Part title="Run it" machine={v.steps?.source === "drafted"}>
+  <Part title="Run it" icon="play" machine={v.steps?.source === "drafted"}>
     {v.steps?.items.length ? (
-      <ol className="list-decimal pl-[var(--space-4)]" data-part="steps">
-        {v.steps.items.map((i) => (
-          <li key={i}>{i}</li>
+      <ol className="b-asteps" data-part="steps">
+        {v.steps.items.map((i, n) => (
+          <li key={`${n}-${i}`}>
+            <span className="b-asteps-n" aria-hidden="true">{n + 1}</span>
+            <span>{i.replace(/^suggested:\s*/i, "")}</span>
+          </li>
         ))}
       </ol>
     ) : (
@@ -57,9 +67,10 @@ export const StepsPart = ({ v }: { v: LessonView }) => (
   </Part>
 );
 
+/** What children mix up: the idea, then each slip with how to spot it (the activity page's own drawing of it). */
 export const WatchPart = ({ v }: { v: LessonView }) => (
-  <Part title="Watch for" machine={v.thinking?.source === "drafted"}>
-    <p>{v.thinking?.text || "Nothing written yet."}</p>
+  <Part title="Watch for" icon="search" machine={v.thinking?.source === "drafted"}>
+    <div className="b-awatch">{v.thinking?.text ? <Words part={v.thinking} /> : <p className="b-muted">Nothing written yet.</p>}</div>
   </Part>
 );
 
@@ -81,14 +92,15 @@ export function RubricRows({ levels, hideEmpty }: { levels: readonly string[]; h
   );
 }
 
-/** What to lay out: the page part's items with their quantities, else the school's text. */
+/** What to lay out: one chip per thing with its count, else the school's text. */
 export const MaterialsPart = ({ v }: { v: LessonView }) =>
   v.page?.materials.items.length ? (
-    <ul className="list-disc pl-[var(--space-4)]" data-part="materials">
+    <ul className="b-achips" data-part="materials">
       {v.page.materials.items.map((m) => (
         <li key={m.name}>
-          {m.name}
-          {m.quantity ? ` · ${m.quantity}${m.unit ? ` ${m.unit}` : ""}` : ""}
+          <Icon name="materials" size={14} />
+          <span>{m.name}</span>
+          {m.quantity ? <b className="b-num">{`× ${m.quantity}${m.unit ? ` ${m.unit}` : ""}`}</b> : null}
         </li>
       ))}
     </ul>
@@ -143,16 +155,16 @@ export function lessonPanel(v: LessonView, o: { key: string; closeHref: string; 
     <>
       <OutcomePart v={v} />
       <StepsPart v={v} />
-      <Part title="Lay out">
+      <Part title="Lay out" icon="materials">
         <MaterialsPart v={v} />
       </Part>
       <WatchPart v={v} />
-      <Part title="How to mark">
+      <Part title="How to mark" icon="checklist">
         <RubricRows levels={levels} />
         <RecordNote v={v} />
       </Part>
       {planner.length ? (
-        <Part title="The planner's lines">
+        <Part title="The planner's lines" icon="note">
           <ul className="list-disc pl-[var(--space-4)]" data-part="planner">
             {planner.map((l) => (
               <li key={l}>{l}</li>

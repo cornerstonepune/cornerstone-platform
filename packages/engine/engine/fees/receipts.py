@@ -131,6 +131,21 @@ def email_words(r: receipt_pdf.Receipt, first: str) -> tuple[str, str]:
     return f"Fee receipt {r.no} · {r.school}", text
 
 
+def preview(conn, tenant, receipt_no: str, first: str) -> dict[str, str]:
+    """What a parent's receipt email says, before anyone sends it (Nimish 18 Dec: never send unseen) → {subject, text,
+    attachment}: the very words `_send` uses. LookupError: no such receipt."""
+    got = db.one(
+        conn,
+        "select payment_id from fee_receipt where tenant_id = %s and receipt_no = %s",
+        (tenant, receipt_no),
+    )
+    if got is None:
+        raise LookupError("no such receipt")
+    r = receipt(conn, got["payment_id"])
+    subject, text = email_words(r, first)
+    return {"subject": subject, "text": text, "attachment": "Receipt-" + r.no.replace("/", "-") + ".pdf"}
+
+
 def _send(mail, conn, payment_id, to: str, first: str, reply_to: str | None) -> str | None:
     r = receipt(conn, payment_id)
     subject, text = email_words(r, first)
