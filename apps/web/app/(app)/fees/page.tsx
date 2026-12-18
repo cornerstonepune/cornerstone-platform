@@ -318,7 +318,6 @@ export default async function FeesPage({ searchParams }: Props) {
               tone={(f) => (f.status === "overdue" ? "act" : f.status === "soon" ? "wait" : f.status === "full" ? "ok" : undefined)}
               wide
               tableClass="words"
-              actionsWidth="11.75rem"
               select={{
                 // remind many at once: the chosen families' WhatsApp links on one page, each opened by hand (nothing is sent from the console)
                 form: "fees-pick", name: "family", value: (f) => f.id, label: (f) => `${f.last || "Unnamed"} family`, noun: ["family", "families"],
