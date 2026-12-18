@@ -25,7 +25,8 @@ MAX_TITLE = 60
 MAX_WORDS = 1000
 MAX_ASK = 2000
 MAX_AUDIO = 8 * 1024 * 1024
-HEARD_TERMS = ["Cornerstone", "Gurukul", "Neev", "Annual Day", "PTM", "Nursery", "K1", "K2"]
+# Words to listen for, plus the school's grade names read from `grade`
+HEARD_TERMS = ["Cornerstone", "Gurukul", "Neev", "Annual Day", "PTM"]
 
 
 class Refused(Exception):
@@ -69,11 +70,11 @@ def ask_model(model: Model, vars_: dict[str, str], version: int | None = None) -
     return {"title": title, "words": words, "problems": problems(title, words)}
 
 
-def heard(hear: Hear, audio: bytes, filename: str) -> str:
+def heard(hear: Hear, audio: bytes, filename: str, grades: list[str] | None = None) -> str:
     """A recording's words, or Refused when it is too big. `hear`'s own error goes up to the route."""
     if len(audio) > MAX_AUDIO:
         raise Refused("The recording is over 8 MB. Keep it under two minutes.")
-    return hear(audio, filename or "note.webm", HEARD_TERMS).strip()
+    return hear(audio, filename or "note.webm", HEARD_TERMS + (grades or [])).strip()
 
 
 def draft(
@@ -87,18 +88,18 @@ def draft(
 ) -> dict[str, Any]:
     """A person's ask (typed, spoken or both) answered with a title and words, or Refused. `model` and `hear` raise their own
     errors (no active prompt, no credit, speech down): the route says them."""
-    said = heard(hear, audio, filename) if audio else ""
-    ask = "\n".join(x for x in (ask.strip(), said) if x)
-    if not ask:
-        raise Refused("Say or type what the notice is about.")
-    if len(ask) > MAX_ASK:
-        raise Refused(f"Keep it under {MAX_ASK} characters.")
     grades = [
         r["name"]
         for r in conn.execute(
             "select coalesce(name, code) as name from grade where tenant_id = %s order by ord", (t,)
         ).fetchall()
     ]
+    said = heard(hear, audio, filename, grades) if audio else ""
+    ask = "\n".join(x for x in (ask.strip(), said) if x)
+    if not ask:
+        raise Refused("Say or type what the notice is about.")
+    if len(ask) > MAX_ASK:
+        raise Refused(f"Keep it under {MAX_ASK} characters.")
     today = db.one(conn, f"select {settings.TODAY_SQL} as d")["d"]
     got = ask_model(model, variables(ask, today, grades))
     if got["problems"]:

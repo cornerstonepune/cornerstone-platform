@@ -348,7 +348,7 @@
    "key": "eval.notice_draft.passed",
    "value": 1,
    "unit": "proportion",
-   "description": "Every fixed case of notice_draft passes its checks by code and carries its must-have words (ADR 0257): a person still reads, edits and publishes each draft"
+   "description": "Every fixed case of notice_draft passes its checks by code and holds its must-have words (ADR 0257): a person still reads, edits and publishes each draft"
   },
   {
    "key": "eval.parent_report.held",
