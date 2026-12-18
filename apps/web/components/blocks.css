@@ -678,6 +678,63 @@
   .b-sec-aside { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
   .b-sec-aside > a { display: inline-flex; align-items: center; min-height: var(--tap); }
 
+  /* An activity read in a panel (lesson-panel.tsx Part; Nimish 18 Dec: the lesson's side panel was "bland, just some bunch of txt"): each
+     part under a rule with its symbol on the activity's tint; the aim as a lead on that tint; steps in numbered circles; things to lay
+     out as chips with their counts; what children mix up with each slip's keyword marked. */
+  .b-apart { display: grid; gap: var(--space-2); padding: var(--space-3) 0; border-top: 1px solid var(--line); min-width: 0; }
+  .b-apart:first-child { border-top: 0; padding-top: 0; }
+  .b-apart-h { display: flex; align-items: center; gap: var(--space-2); margin: 0; font-size: var(--text-title-small); line-height: var(--lh-lead); font-weight: 650; color: var(--ink); }
+  .b-apart-i { display: inline-grid; place-items: center; width: var(--space-6); height: var(--space-6); flex: none; border-radius: var(--radius-small); background: var(--kind-activity-bg); color: var(--kind-activity); }
+  .b-apart-b { display: grid; gap: var(--space-2); min-width: 0; }
+  .b-apart-b > p { margin: 0; }
+  .b-apart-lead { margin: 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius-control); background: var(--kind-activity-bg); color: var(--ink); font-size: var(--text-lead); line-height: var(--lh-lead); font-weight: 550; }
+  .b-asteps { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+  .b-asteps > li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-2); align-items: start; }
+  .b-asteps-n { display: inline-grid; place-items: center; width: var(--space-4); height: var(--space-4); border-radius: var(--radius-pill); background: var(--action-soft); color: var(--action-soft-ink); font-size: var(--text-caption); font-weight: 700; font-variant-numeric: tabular-nums; }
+  .b-achips { display: flex; flex-wrap: wrap; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
+  .b-achips > li { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--space-6); padding: 0 var(--space-2); border: 1px solid var(--line-control); border-radius: var(--radius-pill); background: var(--panel); color: var(--ink); font-size: var(--text-secondary); }
+  .b-achips > li > svg { color: var(--kind-activity); }
+  .b-achips > li > b { color: var(--ink-muted); font-weight: 600; }
+  .b-achips[data-kind="skill"] > li { border-color: transparent; background: var(--kind-activity-bg); }
+  .b-awatch { display: grid; gap: var(--space-2); padding: var(--space-2) var(--space-3); border-radius: var(--radius-control); background: var(--surface); }
+  .b-awatch p { margin: 0; }
+  .b-awatch mark { background: var(--state-wait-bg); color: var(--state-wait); font-weight: 600; padding: 0 var(--space-0); border-radius: var(--radius-small); }
+  .b-awatch .pp-slip { margin-top: 0; }
+  .b-awatch .pp-steps { margin: 0; }
+  .b-aties { display: grid; gap: var(--space-3); }
+  .b-aties-h { margin: 0 0 var(--space-1); font-size: var(--text-label); font-weight: 650; color: var(--ink-muted); }
+  .b-alist { display: grid; gap: var(--space-1); margin: 0; padding-left: var(--space-4); list-style: disc; }
+
+  /* The official fee receipt on screen (components/receipt.tsx), drawn as the parent's PDF is: the logo and letterhead, FEE RECEIPT in
+     the brand's clay over a clay rule, the amount boxed, the lines with a total, and the signatory at the foot. White paper, ink text. */
+  .b-rcpt { position: relative; display: grid; gap: var(--space-3); width: 100%; max-width: 40rem; padding: var(--space-5); border: 1px solid var(--line); border-radius: var(--radius-small); background: var(--panel); color: var(--brand-basalt); }
+  .b-rcpt p { margin: 0; }
+  .b-rcpt-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: var(--space-3); padding-bottom: var(--space-2); border-bottom: 2px solid var(--brand-clay); }
+  .b-rcpt-from { display: grid; gap: var(--space-0); }
+  .b-rcpt-logo { display: block; height: var(--space-7); width: auto; margin-bottom: var(--space-1); }
+  .b-rcpt-letter, .b-rcpt-note { font-size: var(--text-label); color: var(--ink-muted); }
+  .b-rcpt-what { display: grid; gap: var(--space-0); text-align: right; margin-left: auto; }
+  .b-rcpt-kind { font-size: var(--text-figure); font-weight: 700; letter-spacing: 0.06em; color: var(--brand-clay); }
+  .b-rcpt-no { font-weight: 650; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .b-rcpt-when { color: var(--ink-muted); font-size: var(--text-secondary); }
+  .b-rcpt-amount { display: grid; gap: var(--space-0); padding: var(--space-2) var(--space-3); border: 1.5px solid var(--brand-basalt); border-radius: var(--radius-small); }
+  .b-rcpt-big { font-size: var(--text-title-page); line-height: 1.2; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .b-rcpt-label { color: var(--ink-muted); }
+  .b-rcpt-lines { width: 100%; border-collapse: collapse; }
+  .b-rcpt-lines td { padding: var(--space-1) 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .b-rcpt-lines td.b-num { text-align: right; white-space: nowrap; padding-left: var(--space-3); }
+  .b-rcpt-total td { border-top: 1.5px solid var(--brand-basalt); border-bottom: 0; font-weight: 700; }
+  .b-rcpt-sign { display: grid; justify-items: end; gap: var(--space-0); margin-top: var(--space-2); text-align: right; }
+  .b-rcpt-sig { display: block; height: var(--space-7); width: auto; min-width: var(--space-7); }
+  .b-rcpt-stamp { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(-12deg); margin: 0; padding: var(--space-1) var(--space-3); border: 4px solid var(--brand-basalt); background: var(--panel); font-size: var(--text-title-section); font-weight: 700; white-space: nowrap; pointer-events: none; }
+  @media (max-width: 599px) { .b-rcpt { padding: var(--space-3); } .b-rcpt-what { text-align: left; margin-left: 0; } .b-rcpt-big { font-size: var(--text-figure); } }
+  /* the receipt with its ways out beside it (receipts/view.tsx): the paper on the left, send and print on the right; stacked on a phone */
+  .b-rcpt-view { display: grid; gap: var(--space-4); align-items: start; }
+  @media (min-width: 900px) { .b-rcpt-view { grid-template-columns: minmax(0, 40rem) minmax(14rem, 1fr); } }
+  .b-rcpt-acts { display: grid; gap: var(--space-2); align-content: start; }
+  .b-rcpt-acts > * { width: 100%; }
+  .b-rcpt-acts .btn, .b-rcpt-acts a[data-action], .b-rcpt-acts button { justify-content: flex-start; }
+
   @media (min-width: 768px) and (hover: hover) and (pointer: fine) {
     .b-hist button { width: calc(var(--tap) - var(--space-2)); height: calc(var(--tap) - var(--space-2)); }
   }

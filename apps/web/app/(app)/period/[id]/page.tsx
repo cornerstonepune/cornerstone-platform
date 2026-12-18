@@ -97,24 +97,24 @@ export default async function Period({ params, searchParams }: { params: Promise
               <>
                 <OutcomePart v={v} />
                 <StepsPart v={v} />
-                <Part title="Lay out">
+                <Part title="Lay out" icon="materials">
                   <MaterialsPart v={v} />
                 </Part>
                 <WatchPart v={v} />
-                <Part title="Connects to">
-                  <div className="grid gap-2" data-part="objectives">
+                <Part title="Connects to" icon="skill">
+                  <div className="b-aties" data-part="objectives">
                     <div>
-                      <h3 className="text-[length:var(--text-label)] text-[var(--ink-muted)]">Objectives</h3>
-                      {full?.objectives.length ? <ul className="list-disc pl-[var(--space-4)]">{full.objectives.map((o) => <li key={o}>{o}</li>)}</ul> : <p>None written for this activity.</p>}
+                      <h3 className="b-aties-h">Objectives</h3>
+                      {full?.objectives.length ? <ul className="b-alist">{full.objectives.map((o) => <li key={o}>{o}</li>)}</ul> : <p className="b-muted">None written for this activity.</p>}
                     </div>
                     <div>
-                      <h3 className="text-[length:var(--text-label)] text-[var(--ink-muted)]">Skills</h3>
-                      {full?.skills.length ? <ul className="list-disc pl-[var(--space-4)]">{full.skills.map((k) => <li key={k}>{k}</li>)}</ul> : <p>None linked to this activity.</p>}
+                      <h3 className="b-aties-h">Skills</h3>
+                      {full?.skills.length ? <ul className="b-achips" data-kind="skill">{full.skills.map((k) => <li key={k}><span>{k}</span></li>)}</ul> : <p className="b-muted">None linked to this activity.</p>}
                     </div>
                   </div>
                 </Part>
                 {planner.length ? (
-                  <Part title="The planner's lines">
+                  <Part title="The planner's lines" icon="note">
                     <ul className="list-disc pl-[var(--space-4)]" data-part="planner">
                       {planner.map((l) => (
                         <li key={l}>{l}</li>
@@ -125,7 +125,7 @@ export default async function Period({ params, searchParams }: { params: Promise
               </>
             ),
           },
-          { key: "rubric", label: "Rubric", body: <><RubricRows levels={levels} /><RecordNote v={v} /></> },
+          { key: "rubric", label: "Rubric", body: <Part title="How to mark" icon="checklist"><RubricRows levels={levels} /><RecordNote v={v} /></Part> },
           { key: "materials", label: "Materials", body: <MaterialsPart v={v} /> },
           {
             key: "history",

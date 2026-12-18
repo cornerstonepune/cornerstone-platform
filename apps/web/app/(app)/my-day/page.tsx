@@ -3,6 +3,7 @@ import { myRights, requireRight } from "@/lib/rights";
 import { homeFor } from "@/lib/page-rights";
 import { DetailPanel, parseOpen } from "@/components/detail-panel";
 import Link from "@/components/link";
+import { Icon } from "@/lib/icons";
 import { EmptyState } from "@/components/empty-state";
 import { Screen } from "@/components/app-frame";
 import { TaughtNotice } from "@/components/taught-notice";
@@ -91,13 +92,17 @@ export default async function MyDay({ searchParams }: { searchParams: Promise<Re
       {show === "lessons" && lessons.ok ? (
         <>
           {flow ? <FlowStrip steps={flow.steps} /> : null}
+          {/* the page's full width (Nimish 18 Dec: "its in half"): on a wide screen the lessons fill the left in time order, side by side,
+              and the other steps stand in a column on the right; on a phone one column in the day's order */}
+          <div className="b-day" data-day-layout={flow ? "steps" : "lessons"}>
           {flow?.check ? <CheckInStep n={1} check={flow.check} zone={flow.zone} mayNameWifi={flow.setup} firstName={me.name.split(" ")[0] ?? ""} /> : null}
-          <Section id="step-day" title={flow ? <StepTitle n={flow.check ? 2 : 1} words="Your day" done={!!list.length && list.every((l) => l.state === "done")} /> : "Lessons"} count={list.length} why={lessons.value.note && !list.length ? lessons.value.note : "A lesson opens its plan and materials. After it, record the rubric and how it went."} aside={<Link href="/timetable">Whole week</Link>} label={`Lessons on ${dayWords(day)}`}>
+          <Section id="step-day" title={flow ? <StepTitle n={flow.check ? 2 : 1} words="Your day" done={!!list.length && list.every((l) => l.state === "done")} /> : "Lessons"} count={list.length} why={lessons.value.note && !list.length ? lessons.value.note : "A lesson opens its plan and materials. After it, record the rubric and how it went."} aside={<Link href="/timetable" data-whole-week><Icon name="fortnight" size={16} />Whole week</Link>} label={`Lessons on ${dayWords(day)}`}>
             <Timeline lessons={list} open={lessonOpen} openHref={(l) => todayAt({ ...q, day }, { open: l.session_id === lessonOpen ? undefined : `lesson:${l.session_id}` })} looks={looks} subjectOf={(l) => (l.subject && labels.get(l.subject)) || l.name} classOf={(l) => classWords({ grade: l.class.grade, section: l.class.section, gradeName: names.name(l.class.grade) })} now={flow?.now ?? null} />
           </Section>
           {flow ? <AttendanceStep n={flow.check ? 3 : 2} registers={flow.registers} /> : null}
           {flow ? <ParentsStep n={flow.check ? 4 : 3} tickets={flow.tickets} names={flow.names} now={flow.at} /> : null}
           {flow ? <AssessStep n={flow.check ? 5 : 4} lines={flow.assess} /> : null}
+          </div>
         </>
       ) : null}
       {show === "lessons" ? null : tasks ? <MyBoard lanes={board} q={q} day={day} period={period} f={f} classes={classes} subjects={work?.subjects ?? []} /> : <p className="b-muted" data-unread="tasks">What waits on you could not be read just now.</p>}

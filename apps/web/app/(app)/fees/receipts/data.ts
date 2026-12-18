@@ -109,6 +109,13 @@ export async function one(no: string, actor: string): Promise<(Receipt & { payme
     select n.first_name as first, fc.child_id::text as id from family_child fc cross join lateral pii.read_child(fc.child_id, ${actor}) n
     where fc.family_id = ${r.family} order by n.first_name`;
   const [t] = await sql<{ name: string }[]>`select name from tenant where id = ${school()}`;
+  // the official receipt's letterhead and signature (Nimish 17 Dec; the same config the engine's PDF reads, ADR 0252)
+  const [o] = await sql<{ lines: unknown; png: string | null; signatory: string | null }[]>`
+    select (select value -> 'lines' from config where tenant_id = ${school()} and key = 'fees.receipt_header') as lines,
+           (select value ->> 'png' from config where tenant_id = ${school()} and key = 'fees.receipt_signature') as png,
+           (select value ->> 'name' from config where tenant_id = ${school()} and key = 'fees.receipt_signature') as signatory`;
+  const letterhead = Array.isArray(o?.lines) ? o.lines.filter((x): x is string => typeof x === "string" && x.trim() !== "") : [];
+  const signature = o?.png && /^[A-Za-z0-9+/=\s]+$/.test(o.png) ? { png: o.png.replace(/\s/g, ""), name: o.signatory ?? null } : null;
   const rest: Omit<typeof r, "family"> = { ...r };
   delete (rest as { family?: string }).family;
   // each line says its year and, where the family has more than one child, whose it is
@@ -119,7 +126,7 @@ export async function one(no: string, actor: string): Promise<(Receipt & { payme
     amount: Number(a.amount),
   }));
   return {
-    ...rest, applied, school: t?.name ?? "", from: parents.map((p) => `${p.first} ${p.last}`), kids: kids.map((k) => k.first),
+    ...rest, applied, school: t?.name ?? "", letterhead, signature, from: parents.map((p) => `${p.first} ${p.last}`), kids: kids.map((k) => k.first),
     link: { family: r.family, kids: kids.map((k) => k.id) }, parents: parents.map(({ id, first, phone, email }) => ({ id, first, phone, email })),
   };
 }

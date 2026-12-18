@@ -21,6 +21,7 @@ import { oneAccount } from "./[family]/data";
 import { FeeDrawer } from "./drawer";
 import { ReceiptSend } from "./receipts/send-icons";
 import { emailChosen } from "./receipts/actions";
+import { one } from "./receipts/data";
 import { Notice } from "@/components/parts";
 
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
@@ -69,6 +70,8 @@ export default async function FeesPage({ searchParams }: Props) {
   // the drawer's own reads start now, beside the list's, not after it (17 Dec: a cold Details open waited on both in turn)
   const early = drawer && drawer !== "new" ? Promise.all([oneAccount(drawer, me.email, plan.label), reminder(drawer, me.email)] as const) : undefined;
   early?.catch(() => undefined); // awaited (and its failure shown) by the drawer; this only stops an unawaited rejection if the page fails first
+  // a receipt opened in place, at its family (Nimish 18 Dec: no page of its own); /fees/receipts?r= opens the same
+  const opened = drawer && drawer !== "new" && q.receipt ? one(q.receipt.slice(0, 40), me.email) : null;
   const [grades, classes, fams, day, done, checks] = await Promise.all([
     gradeTable(plan),
     classOptions(plan),
@@ -84,6 +87,8 @@ export default async function FeesPage({ searchParams }: Props) {
     joining: q.joining === "new" ? "new" : undefined,
   };
   const [all, found] = await Promise.all([feeSummary(plan, cut), feeLines(plan, q.q ?? "", me.email, cut)]);
+  const rcpt = opened ? await opened : null;
+  const receipt = rcpt && rcpt.link.family === drawer ? { r: rcpt, said: q.said?.slice(0, 300) } : undefined;
   const count = (s: Status) => found.filter((r) => r.status === s).length;
   const checked = new Set(checks.map((c) => c.id));
   const order = (r: FeeLine) => STATUSES.indexOf(r.status);
@@ -133,7 +138,7 @@ export default async function FeesPage({ searchParams }: Props) {
   const columns: Column<FeeLine>[] = [
     {
       // the family and the parent the office knows it by, one under the other; the name opens the Details window (ADR 0185 item 9)
-      key: "family", width: "9.75rem", label: "Family", keep: true, value: (f) => person(f.first, f.last),
+      key: "family", width: "9.25rem", label: "Family", keep: true, value: (f) => person(f.first, f.last),
       cell: (f) => (
         <div>
           {/* drawn through EntityLink without a link (inside): the name opens Details, and a screen of rows stays under 40 links (P6) */}
@@ -148,7 +153,7 @@ export default async function FeesPage({ searchParams }: Props) {
     { key: "grade", width: "6rem", label: "Grade", keep: true, status: true, value: (f) => f.kids.map((k) => k.grade).join(", "),
       cell: (f) => <div className="grid justify-items-center gap-[var(--space-1)]">{f.kids.map((k) => (k.code ? <GradeChip key={k.id} grade={k.code} label={k.grade ?? k.code} /> : <span key={k.id}>–</span>))}</div> },
     {
-      key: "status", width: "9rem", label: "Status", keep: true, status: true, value: (f) => f.status,
+      key: "status", width: "7.5rem", label: "Status", keep: true, status: true, value: (f) => f.status,
       cell: (f) => {
         const [state, words]: [State, string | undefined] =
           f.status === "overdue" ? ["feeOverdue", undefined]
@@ -158,8 +163,8 @@ export default async function FeesPage({ searchParams }: Props) {
         return <StatusChip state={state} words={words} />;
       },
     },
-    { key: "balance", width: "7rem", label: "Balance", keep: true, num: true, lead: true, value: (f) => f.balance, cell: (f) => rs(f.balance) },
-    { key: "paid", width: "7rem", label: "Paid", keep: true, num: true, value: (f) => f.paid,
+    { key: "balance", width: "6.5rem", label: "Balance", keep: true, num: true, lead: true, value: (f) => f.balance, cell: (f) => rs(f.balance) },
+    { key: "paid", width: "6.5rem", label: "Paid", keep: true, num: true, value: (f) => f.paid,
       cell: (f) => {
         const share = Number(f.owed) > 0 ? (Number(f.paid) / Number(f.owed)) * 100 : 100;
         const due = Number(f.dueSoFar);
@@ -174,7 +179,7 @@ export default async function FeesPage({ searchParams }: Props) {
     // no Owed column: it is Paid + Balance, and the paid bar says the year's total (Nimish 17 Dec: no duplicate information)
     {
       // one line: what is due next and when, the days late in the state's colour; the instalment's name is the cell's title
-      key: "next", width: "9.75rem", label: "Next due", keep: true, value: (f) => f.nextOn,
+      key: "next", width: "8.75rem", label: "Next due", keep: true, value: (f) => f.nextOn,
       cell: (f) => {
         if (!f.nextOn) return <span className={MUTED}>Nothing due</span>;
         // late money is said as one figure: everything past its date, from the oldest late date (live review 18 Dec: the oldest
@@ -185,23 +190,28 @@ export default async function FeesPage({ searchParams }: Props) {
         const left = between(day, on);
         const [words, tone] = left < 0 ? [`${daysWord(-left)} late`, "text-[var(--state-late)]"] : left === 0 ? ["today", "text-[var(--state-wait)]"] : [`in ${daysWord(left)}`, left <= plan.soon ? "text-[var(--state-wait)]" : "text-[var(--ink-muted)]"];
         return (
-          <span className="block whitespace-nowrap" title={late ? `Everything past its date, the oldest due ${dmy(on)}` : `${f.nextLabel ?? "Instalment"}, due ${dmy(on)}`}>
-            <span className="num">{rs(amt)}</span> · <span className={tone}>{words}</span>
-            <span className={`${MUTED} block`}>{late ? `since ${dmy(on)}` : dmy(on)}</span>
+          // three short lines, each never wrapped and each inside the cell (Nimish 18 Dec: "₹2,20,000 · 18 days late" on one line ran
+          // into the Receipt column): the amount, how late or how soon in the state's colour, then the date
+          <span className="grid whitespace-nowrap" title={late ? `Everything past its date, the oldest due ${dmy(on)}` : `${f.nextLabel ?? "Instalment"}, due ${dmy(on)}`}>
+            <span className="num">{rs(amt)}</span>
+            <span className={`text-[length:var(--text-label)] font-semibold ${tone}`}>{words}</span>
+            <span className={MUTED}>{late ? `since ${dmy(on)}` : dmy(on)}</span>
           </span>
         );
       },
     },
     {
       // the family's newest receipt, sent from this row (Nimish 17 Dec): WhatsApp opens the chat, Email queues the PDF; older ones under Details › Payments
-      key: "receipt", width: "8.5rem", label: "Receipt", keep: true, value: (f) => f.receipt ?? "",
+      // the number on its own line at label size (it is 14 characters and never wraps), then the send icons and "+n more" under it
+      // (Nimish 18 Dec: the number crowded its icons and the "+1" ran past the cell)
+      key: "receipt", width: "9.5rem", label: "Receipt", keep: true, value: (f) => f.receipt ?? "",
       cell: (f) => f.receipt ? (
         <div className="grid gap-[var(--space-1)]">
-          <span className="whitespace-nowrap">
-            <Link href={`/fees/receipts?r=${encodeURIComponent(f.receipt)}`}>{f.receipt}</Link>
-            {f.receipts > 1 ? <> · <PlaceLink href={`${open(f.id)}&tab=payments`} title={`All ${f.receipts} receipts`}>+{f.receipts - 1}</PlaceLink></> : null}
+          <Link href={`/fees/receipts?r=${encodeURIComponent(f.receipt)}`} className="num whitespace-nowrap text-[length:var(--text-label)]">{f.receipt}</Link>
+          <span className="flex flex-wrap items-center gap-[var(--space-1)]">
+            <ReceiptSend icons no={f.receipt} wa={f.waTo ? [f.waTo] : []} email={f.emailable} back={href({ ...keep, rows: q.rows })} sent={f.receiptSent} />
+            {f.receipts > 1 ? <PlaceLink href={`${open(f.id)}&tab=payments`} title={`All ${f.receipts} receipts`} className="whitespace-nowrap text-[length:var(--text-label)]">+{f.receipts - 1} more</PlaceLink> : null}
           </span>
-          <ReceiptSend icons no={f.receipt} wa={f.waTo ? [f.waTo] : []} email={f.emailable} back={href({ ...keep, rows: q.rows })} sent={f.receiptSent} />
         </div>
       ) : <span className={MUTED}>No receipt yet</span>,
     },
@@ -232,8 +242,8 @@ export default async function FeesPage({ searchParams }: Props) {
         </>
       }
     >
-      {q.said ? <Notice tone="neem">{q.said.slice(0, 300)}</Notice> : null}
-      {drawer ? <FeeDrawer id={drawer} early={early} plan={plan} families={fams} years={years} actor={me.email} keep={keep} closeHref={href(keep)} here={open(drawer)} day={day} refused={q.refused} said={q.done} done={done} tab={q.tab} /> : null}
+      {q.said && !receipt ? <Notice tone="neem">{q.said.slice(0, 300)}</Notice> : null}
+      {drawer ? <FeeDrawer receipt={receipt} id={drawer} early={early} plan={plan} families={fams} years={years} actor={me.email} keep={keep} closeHref={href(keep)} here={open(drawer)} day={day} refused={q.refused} said={q.done} done={done} tab={q.tab} /> : null}
       <StatTiles
         label="Fees summary"
         stats={[
@@ -320,15 +330,17 @@ export default async function FeesPage({ searchParams }: Props) {
                   </>
                 ),
               }}
+              // Details over Remind, one under the other (18 Dec: side by side they pushed the table past a 1440 screen with the menu open)
+              actionsWidth="6.5rem"
               actions={(f) => (
-                <>
+                <span className="grid w-full gap-[var(--space-1)]">
                   <Button asChild variant="outline" size="sm">
                     <PlaceLink href={open(f.id)}>Details</PlaceLink>
                   </Button>
                   {f.status === "overdue" && !f.held ? (
                     <ActionLink kind="send" small href={`${HERE}/${f.id}/whatsapp`} target="_blank" rel="noopener">Remind</ActionLink>
                   ) : null}
-                </>
+                </span>
               )}
             />
             </div>
