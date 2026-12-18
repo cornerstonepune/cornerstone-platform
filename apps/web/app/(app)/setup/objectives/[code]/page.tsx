@@ -76,7 +76,7 @@ export default async function ObjectiveScreen({ params, searchParams }: { params
       {chain ? (
         <section className="card grid gap-[var(--space-2)]" data-card id="where" aria-labelledby="h-where">
           <h2 id="h-where" className="text-[length:var(--text-body)] font-semibold">Where it sits</h2>
-          <ObjectiveChain c={chain} />
+          <ObjectiveChain c={chain} unit={place.crumbs.length > 3 ? place.crumbs[place.crumbs.length - 1] : undefined} />
         </section>
       ) : null}
       <div className="grid items-start gap-[var(--space-3)] md:grid-cols-2" data-objective-lists>
