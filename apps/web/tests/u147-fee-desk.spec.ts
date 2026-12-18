@@ -1,6 +1,6 @@
 /**
  * U147 — SO-fee-desk v2, /fees (ADR 0151; was /setup/fees, ADR 0144). Four checks, never layout:
- *   1 the office opens it: every column's heading shows, the family's owed, paid and balance show as the fee rows state them,
+ *   1 the office opens it: every column's heading shows, the family's paid and balance show as the fee rows state them (the owed in the paid bar),
  *     and each of the four status tags is the one its charges and payments call for; the Overdue chip keeps only the overdue family
  *   2 recording a payment from the family's Details window moves paid and balance; a cheque with no number is refused, nothing recorded
  *   3 the old addresses under Setup lead to the new ones
@@ -39,11 +39,12 @@ test("1. the office sees every column, the family's fees and the right status ta
   await page.goto(`/fees?year=2027-28&q=${TAG}`);
   await expect(page.getByRole("heading", { level: 1, name: "Fees", exact: true })).toBeVisible();
   await expect(page.getByRole("group", { name: "Year" }).locator('[aria-current="page"]')).toHaveText("2027-28");
-  for (const h of ["Family", "Children", "Grade", "Status", "Next due", "Owed", "Paid", "Balance"])
+  for (const h of ["Family", "Children", "Grade", "Status", "Next due", "Paid", "Balance", "Receipt"])
     await expect(table(page).getByRole("columnheader", { name: h, exact: true })).toBeVisible();
   const line = row(page, TAG);
   await expect(line).toContainText(`Riya${TAG}`);
-  await expect(line).toContainText(/₹2,88,500/);
+  // the year's owed is Paid + Balance; its paid bar names it (no Owed column, Nimish 17 Dec)
+  await expect(line.getByRole("img", { name: /of the year's ₹2,88,500 is paid/ })).toBeVisible();
   await expect(line).toContainText(/₹77,500/);
   await expect(line).toContainText(/₹2,11,000/);
 

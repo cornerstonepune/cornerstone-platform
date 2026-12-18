@@ -171,10 +171,10 @@ export default async function FeesPage({ searchParams }: Props) {
           </ShareBar>
         );
       } },
-    { key: "owed", width: "7rem", label: "Owed", keep: true, num: true, value: (f) => f.owed, cell: (f) => rs(f.owed) },
+    // no Owed column: it is Paid + Balance, and the paid bar says the year's total (Nimish 17 Dec: no duplicate information)
     {
       // one line: what is due next and when, the days late in the state's colour; the instalment's name is the cell's title
-      key: "next", width: "11.75rem", label: "Next due", keep: true, value: (f) => f.nextOn,
+      key: "next", width: "9.75rem", label: "Next due", keep: true, value: (f) => f.nextOn,
       cell: (f) => {
         if (!f.nextOn) return <span className={MUTED}>Nothing due</span>;
         // late money is said as one figure: everything past its date, from the oldest late date (live review 18 Dec: the oldest
@@ -194,14 +194,14 @@ export default async function FeesPage({ searchParams }: Props) {
     },
     {
       // the family's newest receipt, sent from this row (Nimish 17 Dec): WhatsApp opens the chat, Email queues the PDF; older ones under Details › Payments
-      key: "receipt", width: "12rem", label: "Receipt", keep: true, value: (f) => f.receipt ?? "",
+      key: "receipt", width: "8.5rem", label: "Receipt", keep: true, value: (f) => f.receipt ?? "",
       cell: (f) => f.receipt ? (
         <div className="grid gap-[var(--space-1)]">
           <span className="whitespace-nowrap">
             <Link href={`/fees/receipts?r=${encodeURIComponent(f.receipt)}`}>{f.receipt}</Link>
             {f.receipts > 1 ? <> · <PlaceLink href={`${open(f.id)}&tab=payments`} title={`All ${f.receipts} receipts`}>+{f.receipts - 1}</PlaceLink></> : null}
           </span>
-          <ReceiptSend no={f.receipt} wa={f.waTo ? [f.waTo] : []} email={f.emailable} back={href({ ...keep, rows: q.rows })} sent={f.receiptSent} />
+          <ReceiptSend icons no={f.receipt} wa={f.waTo ? [f.waTo] : []} email={f.emailable} back={href({ ...keep, rows: q.rows })} sent={f.receiptSent} />
         </div>
       ) : <span className={MUTED}>No receipt yet</span>,
     },
