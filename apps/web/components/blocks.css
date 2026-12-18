@@ -836,17 +836,6 @@
   .b-fit[data-fit="ok"] { background: var(--state-ok-bg); color: var(--state-ok); }
   .b-fit[data-fit="wait"] { background: var(--state-wait-bg); color: var(--state-wait); }
   .b-fit[data-fit="quiet"] { background: var(--state-quiet-bg); color: var(--state-quiet); }
-  table.b-held { width: auto; max-width: 100%; }
-  table.b-held td { vertical-align: top; }
-  table.b-held td.b-held-words { min-width: 16rem; max-width: 44rem; }
-  /* on a phone each statement is a small card: its framework and code on a line, its words under, then the fit */
-  @media (max-width: 767px) {
-    table.b-held, table.b-held tbody { display: block; width: 100%; }
-    table.b-held thead { display: none; }
-    table.b-held tr { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); padding-block: var(--space-2); border-bottom: 1px solid var(--line); }
-    table.b-held td { display: block; padding: 0; border: 0; background: none; }
-    table.b-held td.b-held-words { flex: 1 1 100%; min-width: 0; }
-  }
 }
 
 /* What an activity builds toward (18 Dec): objectives and skills told apart at a glance, each a column with its kind's icon, colour,

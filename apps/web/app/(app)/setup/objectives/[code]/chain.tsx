@@ -1,4 +1,6 @@
+import { DataTable } from "@/components/data-table";
 import { GradeChip } from "@/components/grade-chip";
+import type { Column } from "@/lib/ux-rules";
 import { MachineIf, MachineMark } from "@/components/origin";
 import type { Chain, Statement } from "@/lib/objective-chain";
 import { ORIGIN_WORDS } from "@/lib/origin";
@@ -63,40 +65,19 @@ export function ObjectiveChain({ c }: { c: Chain }) {
 }
 
 function Statements({ rows }: { rows: Statement[] }) {
+  const columns: Column<Statement>[] = [
+    { key: "framework", label: "Framework", keep: true, value: (s) => s.frameworkName, cell: (s) => <span className="b-tagc" data-tone="frame" title={s.frameworkName}>{shortName(s.frameworkName)}</span> },
+    { key: "code", label: "Code", keep: true, value: (s) => s.printed ?? s.code, cell: (s) => <code className="b-code">{s.printed ?? s.code}</code> },
+    {
+      key: "words", label: "What it says", keep: true, line: true, value: (s) => s.text,
+      cell: (s) => (s.text && s.text !== (s.printed ?? s.code) ? s.text : <span className="b-muted">{s.text ? "the code is its words" : "words held privately"}</span>),
+    },
+    { key: "fit", label: "Fit", keep: true, value: (s) => s.relation, cell: (s) => <span className="b-fit" data-fit={FIT[s.relation] ?? "quiet"}>{s.relation.replace(/_/g, " ")}</span> },
+    { key: "by", label: "Linked by", keep: true, value: (s) => (s.origin ? ORIGIN_WORDS[s.origin] : null), cell: (s) => (s.origin === "machine" ? <MachineMark /> : <span className="b-muted">{s.origin ? ORIGIN_WORDS[s.origin] : "—"}</span>) },
+  ];
   return (
-    <div className="data-table">
-      <table className="grid b-held" aria-label="Held against" data-chain-statements>
-        <thead>
-          <tr>
-            <th scope="col">Framework</th>
-            <th scope="col">Code</th>
-            <th scope="col">What it says</th>
-            <th scope="col">Fit</th>
-            <th scope="col">Linked by</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((s) => (
-            <tr key={`${s.framework}~${s.code}~${s.relation}`}>
-              <td>
-                <span className="b-tagc" data-tone="frame" title={s.frameworkName}>
-                  {shortName(s.frameworkName)}
-                </span>
-              </td>
-              <td>
-                <code className="b-code">{s.printed ?? s.code}</code>
-              </td>
-              <td className="words b-held-words">{s.text && s.text !== (s.printed ?? s.code) ? s.text : <span className="b-muted">{s.text ? "the code is its words" : "words held privately"}</span>}</td>
-              <td>
-                <span className="b-fit" data-fit={FIT[s.relation] ?? "quiet"}>
-                  {s.relation.replace(/_/g, " ")}
-                </span>
-              </td>
-              <td>{s.origin === "machine" ? <MachineMark /> : <span className="b-muted">{s.origin ? ORIGIN_WORDS[s.origin] : "—"}</span>}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+    <div data-chain-statements aria-label="Held against" role="group">
+      <DataTable label="Held against" columns={columns} rows={rows} rowKey={(s) => `${s.framework}~${s.code}~${s.relation}`} limit={rows.length} more={{ page: 1, href: () => "" }} />
     </div>
   );
 }
