@@ -187,6 +187,12 @@ begin
   return v;
 end $$;
 
+-- Whether Work is open to the signed-in person (the menu line, the On me tab): the pilot switch and the right `work`.
+create or replace function public.work_open() returns boolean
+language sql stable security definer set search_path = public, pg_temp as $$
+  select internal.work_me() is not null
+$$;
+
 -- Whether the signed-in person may run this event: its owner, or someone with the right `events`.
 create or replace function internal.work_runs(p_event uuid) returns boolean
 language sql stable security definer set search_path = public, pg_temp as $$
@@ -954,7 +960,7 @@ revoke all on function internal.work_me(), internal.work_need(), internal.work_r
   public.chats_list(), public.chat_messages(uuid, timestamptz, integer), public.chat_send(uuid, text, jsonb, uuid[], text),
   public.chat_read(uuid), public.chat_direct(uuid), public.chat_room(uuid, text, uuid[], uuid[]), public.chat_people(uuid),
   public.chat_since(timestamptz), public.staff_phone(uuid), public.staff_phone_set(uuid, text),
-  internal.indian_mobile(text) from public;
+  internal.indian_mobile(text), public.work_open() from public;
 revoke all on playbook, playbook_step, school_event, task, chat_thread, chat_member, chat_message from public;
 
 do $$ begin
@@ -971,7 +977,8 @@ do $$ begin
       public.task_set(uuid, jsonb), public.task_done(uuid, uuid[], text), public.task_seen(uuid), public.tasks_bulk(uuid[], jsonb),
       public.chats_list(), public.chat_messages(uuid, timestamptz, integer), public.chat_send(uuid, text, jsonb, uuid[], text),
       public.chat_read(uuid), public.chat_direct(uuid), public.chat_room(uuid, text, uuid[], uuid[]), public.chat_people(uuid),
-      public.chat_since(timestamptz), public.staff_phone(uuid), public.staff_phone_set(uuid, text) to app_web;
+      public.chat_since(timestamptz), public.staff_phone(uuid), public.staff_phone_set(uuid, text),
+      public.work_open() to app_web;
   end if;
   if exists (select from pg_roles where rolname = 'app_engine') then
     -- the engine's ticker: late and urgent alerts, the morning note, pushes for new messages

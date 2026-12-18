@@ -40,7 +40,7 @@ https://claude.ai/artifact/ESJAGqeywGFFF88fo9BMfA (v2).
    their home).
 
 ## Consequences
-- Table budget +7 tables, +36 functions (supabase/table-budget.json). Rights `work`, `events`, `playbooks` added to
+- Table budget +7 tables, +37 functions (supabase/table-budget.json). Rights `work`, `events`, `playbooks` added to
   `access.rights` and to `internal.role_rights` for new schools.
 - Screens: SO-work-on-me, SO-work-events, SO-work-event, SO-work-new-event, SO-work-task, SO-work-playbooks, SO-work-chat
   (design/wireframes). A ninth menu line "Work" (Events, Playbooks, Chat) after My day; On me is My day's first tab.

@@ -243,6 +243,7 @@ WEB_CALLS = {
     "chat_since",
     "staff_phone",
     "staff_phone_set",
+    "work_open",
 }
 
 
