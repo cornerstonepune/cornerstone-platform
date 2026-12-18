@@ -468,6 +468,8 @@
 
   /* ---------- The machine symbol (CP-48): one mark on whatever the machine made or linked ---------- */
   .b-machine { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--ink-muted); vertical-align: middle; }
+  /* the short form: a small amber tag that says what the sparkle means (it waits for a person to read it) */
+  .b-machine[data-tag] { flex: none; gap: var(--space-0); padding: 0 var(--space-1) 0 var(--space-0); min-height: 22px; border-radius: var(--radius-pill); background: var(--state-wait-bg); color: var(--state-wait); font-size: var(--text-label); line-height: var(--lh-label); font-weight: 600; white-space: nowrap; }
 
   /* ---------- DetailPanel (page charter A2): the right side, a thing's detail in tabs ---------- */
   /* The page's summary band (a DetailPanel with nothing chosen, 13 Nov 2026): its numbers as one row of compact tiles, its extra facts beside
@@ -767,4 +769,107 @@
     .b-cmap-col { max-height: 50vh; border-right: 0; border-bottom: 1px solid var(--line); }
     .b-cmap-detail { max-height: none; }
   }
+}
+
+/* ContactPeek (18 Dec): a person's name, one line, with phone, WhatsApp and email a hover or tap away (components/contact-peek.tsx).
+   The card is fixed to the screen (its place set on open), so a table's scroll box never cuts it off. */
+@layer components {
+  .b-contact { display: inline; }
+  .b-contact-name { display: inline; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; text-decoration: underline dotted var(--ink-faint); text-underline-offset: 3px; }
+  .b-contact-name:hover, .b-contact-name[aria-expanded="true"] { text-decoration-color: var(--ink); }
+  .b-contact-rel { color: var(--ink-faint); font-size: var(--text-label); }
+  .b-contact-pop { display: none; }
+  .b-contact-pop[data-open] { position: fixed; z-index: 60; display: grid; gap: var(--space-0); width: 18rem; padding: var(--space-1); border: 1px solid var(--line-control); border-radius: var(--radius-control); background: var(--ground); color: var(--ink); box-shadow: var(--shadow-pop); font-size: var(--text-secondary); white-space: normal; text-align: left; }
+  .b-contact-line { display: flex; align-items: center; gap: var(--space-1); min-height: var(--tap); padding-inline: var(--space-1); border-radius: var(--radius-small); color: var(--ink); text-decoration: none; }
+  a.b-contact-line:hover, a.b-contact-line:focus-visible { background: var(--surface); }
+  .b-contact-line svg { flex: none; color: var(--ink-muted); }
+  .b-contact-none { color: var(--ink-faint); }
+  .b-contact-mail { min-width: 0; overflow-wrap: anywhere; }
+}
+
+/* FileDrop (18 Dec): one file for a form; a wide dashed zone with the file's name, and the form's button inside it, at its right
+   (under it on a phone). The input itself is invisible: the whole zone is its label. */
+@layer components {
+  .b-filedrop { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); padding: var(--space-3); border: 1.5px dashed var(--line-control); border-radius: var(--radius-control); background: var(--ground); }
+  .b-filedrop[data-over], .b-filedrop:focus-within { border-color: var(--action); background: var(--surface); }
+  .b-filedrop-pick { position: relative; display: flex; flex: 1 1 18rem; align-items: center; gap: var(--space-2); min-width: 0; min-height: var(--tap); cursor: pointer; color: var(--ink-muted); }
+  .b-filedrop-pick > svg { flex: none; color: var(--action); }
+  .b-filedrop-words { display: grid; min-width: 0; }
+  .b-filedrop-words strong { color: var(--ink); }
+  .b-filedrop-words > span { overflow-wrap: anywhere; }
+  .b-filedrop-hint { font-size: var(--text-label); color: var(--ink-faint); }
+  .b-filedrop-pick input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+  .b-filedrop-act { display: flex; flex: none; flex-wrap: wrap; gap: var(--space-2); }
+  @media (max-width: 767px) { .b-filedrop-act { flex: 1 1 100%; } .b-filedrop-act > * { flex: 1; justify-content: center; } }
+}
+
+/* A file step (18 Dec): the file and its button on the left, what the file must hold on the right, side by side on a wide screen so
+   the page uses its width; on a phone the file comes first. What the check found takes the full width under both. */
+@layer components {
+  .b-filestep { display: grid; gap: var(--space-4); align-items: start; margin-bottom: var(--space-4); }
+  @media (min-width: 1024px) { .b-filestep { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+  .b-filestep-help { display: grid; gap: var(--space-1); }
+  .b-filestep-help h2 { font-size: var(--text-title-section); font-weight: 600; }
+}
+
+/* Lists with nothing in them, side by side (18 Dec): each its heading and one quiet line, instead of three short boxes stacked down
+   the left of an empty page. A list with lines in it is drawn full width above them. */
+@layer components {
+  .b-empties { display: grid; gap: var(--space-2) var(--space-4); grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); align-items: start; }
+  .b-empties > .b-sec { margin-block: 0; }
+}
+
+/* Attributes as tags (18 Dec): a thing's place as a row of small labelled tags (grade on its stage colour, subject, topic, capability)
+   instead of "Grade: G1" lines of free text. A framework is a short tag, a statement's number a code, its fit a coloured chip. */
+@layer components {
+  .b-attrs { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin: 0; padding: 0; list-style: none; }
+  .b-attr { display: grid; gap: var(--space-0); align-content: start; min-width: 0; }
+  .b-attr-wide { flex: 1 1 20rem; }
+  .b-attr-l { color: var(--ink-faint); font-size: var(--text-label); line-height: var(--lh-label); font-weight: 600; letter-spacing: 0.02em; text-transform: uppercase; }
+  .b-attr-v { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); min-height: 28px; }
+  .b-tagc { display: inline-flex; align-items: center; min-height: 26px; padding: 0 var(--space-2); border-radius: var(--radius-pill); background: var(--surface); color: var(--ink); font-size: var(--text-secondary); line-height: var(--lh-label); font-weight: 600; }
+  .b-tagc[data-none] { background: none; border: 1px dashed var(--line-control); color: var(--ink-faint); font-weight: 400; }
+  .b-tagc[data-tone="cap"] { background: var(--action-soft); color: var(--action-soft-ink); font-weight: 500; white-space: normal; padding-block: var(--space-0); }
+  .b-tagc[data-tone="frame"] { background: var(--state-quiet-bg); color: var(--state-quiet); white-space: nowrap; }
+  .b-code { padding: 0 var(--space-0); border-radius: var(--radius-small); background: var(--surface); color: var(--ink); font-family: var(--font-num); font-size: var(--text-label); white-space: nowrap; }
+  .b-fit { display: inline-flex; align-items: center; min-height: 24px; padding: 0 var(--space-2); border-radius: var(--radius-pill); font-size: var(--text-label); font-weight: 600; white-space: nowrap; }
+  .b-fit[data-fit="ok"] { background: var(--state-ok-bg); color: var(--state-ok); }
+  .b-fit[data-fit="wait"] { background: var(--state-wait-bg); color: var(--state-wait); }
+  .b-fit[data-fit="quiet"] { background: var(--state-quiet-bg); color: var(--state-quiet); }
+  table.b-held { width: auto; max-width: 100%; }
+  table.b-held td { vertical-align: top; }
+  table.b-held td.b-held-words { min-width: 16rem; max-width: 44rem; }
+  /* on a phone each statement is a small card: its framework and code on a line, its words under, then the fit */
+  @media (max-width: 767px) {
+    table.b-held, table.b-held tbody { display: block; width: 100%; }
+    table.b-held thead { display: none; }
+    table.b-held tr { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); padding-block: var(--space-2); border-bottom: 1px solid var(--line); }
+    table.b-held td { display: block; padding: 0; border: 0; background: none; }
+    table.b-held td.b-held-words { flex: 1 1 100%; min-width: 0; }
+  }
+}
+
+/* What an activity builds toward (18 Dec): objectives and skills told apart at a glance, each a column with its kind's icon, colour,
+   count and one plain line on what it is. */
+@layer components {
+  .b-tie { padding: var(--space-2); border-radius: var(--radius-control); background: var(--surface); }
+  .b-tiehead { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); font-weight: 600; }
+  .b-tie[data-kind="objective"] .b-tiehead > svg { color: var(--kind-objective); }
+  .b-tie[data-kind="skill"] .b-tiehead > svg { color: var(--kind-skill); }
+  .b-tiehead-n { color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+  .b-tiehead-why { margin-left: auto; color: var(--ink-faint); font-size: var(--text-label); font-weight: 400; }
+}
+
+/* One proposal from children's answers, one row (18 Dec): what the code found with its examples, the name box, the two decisions. */
+@layer components {
+  .b-propose { display: grid; gap: var(--space-1) var(--space-3); align-items: center; padding-block: var(--space-2); border-bottom: 1px solid var(--line); }
+  @media (min-width: 1024px) { .b-propose { grid-template-columns: minmax(0, 3fr) minmax(12rem, 1.2fr) auto; } }
+}
+
+/* A form and its list side by side (18 Dec): on a wide screen the form keeps its readable width on the left and what it made sits on
+   the right, instead of a form down the left of an empty page; on a phone the form comes first. */
+@layer components {
+  .b-pair { display: grid; gap: var(--space-3) var(--space-6); align-items: start; }
+  @media (min-width: 1024px) { .b-pair { grid-template-columns: minmax(0, 30rem) minmax(0, 1fr); } }
+  .b-pair > .b-sec { margin-block: 0; min-width: 0; }
 }

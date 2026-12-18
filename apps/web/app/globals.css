@@ -859,6 +859,9 @@ table.grid tbody tr[data-tone="wait"] td.lead {
     padding-left: calc(var(--tap) + var(--space-1));
   }
   table.grid.list tbody tr:not(.under) > td.pick {
+    /* not the first-child's whole line: an absolute box placed on grid lines is measured from the content edge, so the tick sat on
+       the name it should stand beside (Families and Fees on a phone, 18 Dec) */
+    grid-column: auto;
     position: absolute;
     left: 0;
     top: var(--space-1);

@@ -16,6 +16,7 @@ import { rs } from "@/app/(app)/fees/data";
 import { ActionButton, ActionLink } from "@/components/ui/action";
 import { PrintChosen } from "@/components/print-chosen";
 import { Tip } from "@/components/tip";
+import { ContactPeek } from "@/components/contact-peek";
 import { requireStaff } from "@/lib/auth";
 import { formStatus } from "@/lib/joining-form";
 import { namesMayShow } from "@/lib/queries-coordinator";
@@ -48,10 +49,10 @@ const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "
 /** "2026-10-10" as "10-Oct". */
 const dayMon = (iso: string) => `${iso.slice(8, 10)}-${MONTHS[Number(iso.slice(5, 7)) - 1]}`;
 /** A grade on its stage colour, then its campus in faint words; a space between them (a row reads "K1 Neev"). */
-const Class = ({ code, grade, campus }: { code: string; grade: string; campus: string | null }) => (
+const Class = ({ code, grade, campus, same }: { code: string; grade: string; campus: string | null; same?: boolean }) => (
   <>
     <GradeChip grade={code} label={grade} />
-    {campus ? <>{" "}<span className="fam-camp">{campus}</span></> : null}
+    {campus ? <>{" "}<span className={same ? "sr-only" : "fam-camp"}>{campus}</span></> : null}
   </>
 );
 /** ₹ 1.83 cr, ₹ 4.50 L, ₹ 12,345: the stat strip's short money. */
@@ -138,10 +139,12 @@ export default async function FamiliesPage({ searchParams }: Props) {
       cell: (f) => {
         const m: Money | undefined = f.money[p.id];
         if (!m) return <div className={`${MUTED} fam-ln`}>no fees</div>;
+        // two lines: what is paid with its bar and percent under it, then what is left (late in red, else what is still to come)
         return (
           <div className="fam-money">
-            <div className="fam-ln" title={`${rs(m.paid)} of ${rs(m.owed)} paid`}><strong className="num">{rs(m.paid)}</strong><span className={MUTED}>paid</span></div>
-            <ShareBar band share={m.owed > 0 ? (m.paid / m.owed) * 100 : 0} rest={m.balance > 0 && m.late > 0 ? "act" : "quiet"} label={`${rs(m.paid)} of ${rs(m.owed)} paid`} />
+            <ShareBar band share={m.owed > 0 ? (m.paid / m.owed) * 100 : 0} rest={m.balance > 0 && m.late > 0 ? "act" : "quiet"} label={`${rs(m.paid)} of ${rs(m.owed)} paid`}>
+              <span className="fam-paid" title={`${rs(m.paid)} of ${rs(m.owed)} paid`}><strong className="num">{rs(m.paid)}</strong> <span className={MUTED}>paid</span></span>
+            </ShareBar>
             {m.balance <= 0 ? (
               <div className="fam-ln fam-ok">paid up</div>
             ) : (
@@ -176,15 +179,15 @@ export default async function FamiliesPage({ searchParams }: Props) {
       ),
     },
     {
-      // one parent a block: the name (with how they are related), their phone under it; the phone search still finds them
-      key: "parents", label: "Parents", keep: true, width: "9.5rem",
+      // one parent a line: the name (with how they are related); phone, WhatsApp and email open on a hover or tap over the name
+      // (Nimish 18 Dec), so a family's row is as tall as its children, not its phone numbers. The phone search still finds them.
+      key: "parents", label: "Parents", keep: true, width: "10rem",
       value: (f) => f.parents.map((p) => `${person(p.first, p.last)} ${p.phone ?? ""}`).join(" "),
       cell: (f) => (
-        <div className="fam-people">
+        <div className="fam-lines">
           {f.parents.map((p, i) => (
-            <div key={i} className="fam-person">
-              <span>{p.last && p.last !== f.parents[0]?.last ? person(p.first, p.last) : p.first}{p.relation ? <span className="fam-faint"> {p.relation}</span> : null}</span>
-              <span className="num fam-faint">{p.phone ?? "no phone"}</span>
+            <div key={i} className="fam-ln">
+              <ContactPeek name={(p.last && p.last !== f.parents[0]?.last ? person(p.first, p.last) : p.first) || "Parent"} relation={p.relation} phone={p.phone} email={p.email} />
             </div>
           ))}
         </div>
@@ -202,7 +205,7 @@ export default async function FamiliesPage({ searchParams }: Props) {
       ),
     },
     {
-      key: "now", label: "Class now", keep: true, width: "8.5rem",
+      key: "now", label: "Class now", keep: true, width: "8rem",
       value: (f) => f.kids.map((k) => words(k.ng, k.nc)).join(" "),
       cell: (f) => (
         <div className="fam-lines">
@@ -212,7 +215,7 @@ export default async function FamiliesPage({ searchParams }: Props) {
       ),
     },
     {
-      key: "next", label: "Next year", width: "8.5rem",
+      key: "next", label: "Next year", width: "7.5rem",
       value: (f) => f.kids.map((k) => words(k.xg, k.xc)).join(" "),
       cell: (f) => (
         <div className="fam-lines">
@@ -220,7 +223,8 @@ export default async function FamiliesPage({ searchParams }: Props) {
             <div key={i} className="fam-ln">
               {k.xg && k.xgc ? (
                 <>
-                  <Class code={k.xgc} grade={k.xg} campus={k.xc} />
+                  {/* the campus once: next year names it only when it changes (a screen reader still hears it) */}
+                  <Class code={k.xgc} grade={k.xg} campus={k.xc} same={k.xc === k.nc} />
                   {k.xs === "office" ? <span className="fam-faint" title="Set by the office">· office</span> : null}
                 </>
               ) : k.dayOnly ? (
@@ -238,7 +242,7 @@ export default async function FamiliesPage({ searchParams }: Props) {
     },
     {
       // the joining form (ADR 0234): per child, signed, how far, or not asked yet; the office opens the parent's WhatsApp with the link
-      key: "joining", label: "Onboarding form", width: "11.25rem",
+      key: "joining", label: "Onboarding form", width: "9.5rem",
       // never an empty column: a family with no form asked yet still has its Send (sorting reads the signed count first)
       value: (f) => `${f.kids.filter((k) => JOINING.get(k.id)?.signed_at).length} of ${f.kids.length}`,
       cell: (f) => <JoiningCell f={f} joining={JOINING} here={HERE} dayMon={dayMon} />,

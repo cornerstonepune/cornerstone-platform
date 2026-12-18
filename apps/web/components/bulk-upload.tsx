@@ -2,7 +2,8 @@
 
 // The upload form every bulk upload shares (SO-bulk-upload, ADR 0220): choose the file, see every row checked, then save the rows that are ready
 // and the ones the person chose. The engine judges each row (lib/bulk-send.ts); this only shows the verdicts and sends back what was kept.
-import { useActionState, useState } from "react";
+import { useActionState, useState, type ReactNode } from "react";
+import { FileDrop } from "@/components/drop-zone";
 import { CategoryPick, pickOf, type Pick } from "@/components/bulk-category";
 import { DataTable } from "@/components/data-table";
 import Link from "@/components/link";
@@ -22,7 +23,7 @@ const CHIP_WORDS: Partial<Record<RowKind, string>> = { choice: "Pick one" };
 const MUTED = "text-[length:var(--text-label)] text-[var(--ink-muted)]";
 const n = (k: number, [one, many]: [string, string]) => `${k} ${k === 1 ? one : many}`;
 
-export function BulkUpload({ spec, check, save }: { spec: BulkSpec; check: Act<CheckState>; save: Act<SaveState> }) {
+export function BulkUpload({ spec, check, save, help }: { spec: BulkSpec; check: Act<CheckState>; save: Act<SaveState>; help?: ReactNode }) {
   const [checked, checkAct, checking] = useActionState(check, null);
   // a save notice belongs to the check it was made for: a new check clears it
   const [saved, saveAct, saving] = useActionState(async (prev: (SaveState & { of?: string }) | null, form: FormData) => ({ ...(await save(prev, form)), of: String(form.get("check")) }), null);
@@ -34,16 +35,19 @@ export function BulkUpload({ spec, check, save }: { spec: BulkSpec; check: Act<C
     );
   return (
     <>
-      <form action={checkAct} className="mb-4 flex flex-wrap items-end gap-2">
-        <label className="grid gap-1">
-          {spec.file}
-          <input type="file" name="file" accept=".csv,text/csv" className="b-field min-h-[var(--space-6)]" />
-          <span className={MUTED}>Excel: Save As, then CSV. Up to 500 rows.</span>
-        </label>
-        <ActionButton kind="check" primary disabled={checking}>
-          Check the file
-        </ActionButton>
-      </form>
+      <div className="b-filestep">
+        <section aria-label="Step 2: the file" className="b-filestep-help">
+          <h2>Choose the file, check it, then save</h2>
+          <form action={checkAct}>
+            <FileDrop name="file" label={spec.file} hint="Excel: Save As, then CSV. Up to 500 rows.">
+              <ActionButton kind="check" primary disabled={checking}>
+                Check the file
+              </ActionButton>
+            </FileDrop>
+          </form>
+        </section>
+        {help}
+      </div>
       {checked?.notice ? (
         <Notice tone="terracotta" alert>
           {checked.notice}

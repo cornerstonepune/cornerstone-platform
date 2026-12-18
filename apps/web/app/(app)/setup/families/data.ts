@@ -7,7 +7,7 @@ import { school, today } from "@/lib/queries-coordinator";
 export type Next = { id: string; label: string };
 export type Exception = { id: string; sourceRow: number | null; first: string; last: string; familyId: string | null; familyName: string | null; reason: string; programmeText: string };
 export type Kid = { id: string; first: string | null; ng: string | null; ngc: string | null; nc: string | null; xg: string | null; xgc: string | null; xc: string | null; xs: string | null; dayOnly?: boolean };
-export type Who = { relation: string | null; first: string | null; last: string | null; phone: string | null };
+export type Who = { relation: string | null; first: string | null; last: string | null; phone: string | null; email?: string | null };
 /** A fee year of one family: what is billed, paid and left, and the date of the oldest step already past its date and unpaid (ISO), or null. */
 /** One family's fee year: `late` is what is unpaid on steps already due (a part of `balance`; the rest falls due later). */
 export type Money = { owed: number; paid: number; balance: number; late: number; lateSince: string | null };
@@ -129,7 +129,7 @@ export async function familyList(q: string, next: Next | null, plans: Plan[], ti
   const digits = /^[\d\s+()-]+$/.test(want) ? want.replace(/\D/g, "") : "";
   const parents = await sql<(Who & { family: string })[]>`
     with found as (select c from pii.find_children(${school()}, ${want}, ${actor}) c)
-    select f.id::text as family, p.relation, pp.first_name as first, pp.last_name as last, pp.phone
+    select f.id::text as family, p.relation, pp.first_name as first, pp.last_name as last, pp.phone, pp.email
     from family f
     left join parent p on p.family_id = f.id
     left join pii.parent pp on pp.parent_id = p.id

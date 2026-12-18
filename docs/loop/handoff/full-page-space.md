@@ -1,0 +1,25 @@
+# Handoff: full-page-space (18 Dec 2026)
+
+Nimish, 18 Dec 08:18-08:28 IST, 8 live screenshots: pages use half their width and run long; buttons stranded away from their task.
+Thread "Use full page space across the console".
+
+Batch 1 (this PR):
+- Families: one line a parent; phone, WhatsApp and email open on a hover or tap over the name (new kit part `components/contact-peek.tsx`,
+  card fixed to the screen so a table's scroll box never cuts it). Class now / Next year narrower; next year names the campus only when it
+  changes (sr-only otherwise). Fee cell: paid with its bar under it, then late / to come. Onboarding column narrower.
+- Every CSV upload (Upload payments, stock, catalogue, claims, objectives, activities) and Bank tally: `FileDrop` (components/drop-zone.tsx),
+  the file and its button in one zone; the template help beside it (`.b-filestep`). Bank tally: tally as stat tiles beside the upload; empty
+  lists side by side (`.b-empties`).
+- Objective page: "Where it sits" no longer folded, first on the page: grade/subject/topic/capability as tags (`.b-attrs`), framework
+  statements as a table (framework tag, code, words, fit chip, who linked). Phone: each statement a small card.
+- Activity page: Objectives and Skills told apart (kind icon, count, one line on what each is, tinted columns).
+- The bare sparkle is now an "AI draft" tag everywhere (`MachineMark`, title still "Made by the machine").
+- Question bank (/library): "What children's answers propose" moved to a fold at the foot; a count chip by the title links to it; deciding
+  one comes back with the fold open.
+- Leave and Report a problem: form and its list side by side (`.b-pair`).
+- Kit bug: phone card tick sat on the row's name (td.pick took the first-child's 1/-1 grid area, so `left: 0` measured from the content edge).
+
+Not here: Notices / Messages / Tickets (other thread), My day, period panel, Fees list, receipt (thread "Fix My day, activity panel, fees and
+receipt layouts"), demo data (cleanup thread).
+Sweep: /tmp empty-half measure (share of 100 px bands whose content ends before 60% of the width); worst real pages after this PR: Upload
+papers, Parent tickets dashboard, Documents, Assessments (empty-state pages on a seeded copy), Classes table, Stock. Batch 2.

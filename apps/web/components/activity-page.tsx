@@ -7,6 +7,7 @@ import { PartForm } from "./educator/page-answers";
 import { Fold } from "./fold";
 import { KeyValue } from "./key-value";
 import { MachineIf, MachineMark } from "./origin";
+import { ICON_SIZE, Icon } from "@/lib/icons";
 import type { ActivityEdit } from "@/lib/activity-edit";
 import type { ActivityFacts, ActivityPage, Linked } from "@/lib/teaching";
 
@@ -86,13 +87,13 @@ function Connects({ v }: { v: ActivityView }) {
     );
   return (
     <div className="grid gap-[var(--space-3)] md:grid-cols-2" data-ties>
-      <div className="grid content-start gap-[var(--space-1)]" data-ties="objectives">
-        <h3 className="font-semibold">Objectives</h3>
+      <div className="b-tie grid content-start gap-[var(--space-1)]" data-kind="objective" data-ties="objectives">
+        <h3 className="b-tiehead" data-kind="objective"><Icon name="objective" size={ICON_SIZE.row} />Objectives <span className="b-tiehead-n">{v.facts.objectives.length}</span><span className="b-tiehead-why">what the child learns</span></h3>
         {list(v.facts.objectives, "objective", "No objective linked yet.")}
         {e && (!v.kind || v.kind === "objective") ? <AddLink w={w} kind="objective" choices={e.objectives} find={v.kind === "objective" ? (v.find ?? "") : ""} action={v.at()} /> : null}
       </div>
-      <div className="grid content-start gap-[var(--space-1)]" data-ties="skills">
-        <h3 className="font-semibold">Skills</h3>
+      <div className="b-tie grid content-start gap-[var(--space-1)]" data-kind="skill" data-ties="skills">
+        <h3 className="b-tiehead" data-kind="skill"><Icon name="skill" size={ICON_SIZE.row} />Skills <span className="b-tiehead-n">{v.facts.skills.length}</span><span className="b-tiehead-why">what the child can show</span></h3>
         {list(v.facts.skills, "skill", "No skill linked yet.")}
         {e && (!v.kind || v.kind === "skill") ? <AddLink w={w} kind="skill" choices={e.skills} find={v.kind === "skill" ? (v.find ?? "") : ""} action={v.at()} /> : null}
       </div>

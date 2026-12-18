@@ -1,7 +1,6 @@
 import { notFound } from "next/navigation";
 import Link from "@/components/link";
 import { Approve } from "@/components/activity/status-bar";
-import { Fold } from "@/components/fold";
 import { Crumbs } from "@/components/crumbs";
 import { Screen } from "@/components/app-frame";
 import { ObjectiveEdit } from "@/components/curriculum/objective-edit";
@@ -20,8 +19,8 @@ import { ObjectiveChain } from "./chain";
 import { needRight } from "@/lib/rights";
 
 // One learning objective (Nimish, 19 Nov 2026; CP-64 before it): the path, the title, grade and subject, a slim bar (Approve and Edit for a
-// reviewer), and two lists side by side: the skills it builds and the activities that build toward it, each row a link; where it sits is
-// folded. The system reads a child's state on the skills; it never scores the objective itself, so no number, percentage or state is drawn
+// reviewer), where it sits as tags (18 Dec, no longer folded), and two lists side by side: the skills it builds and the activities that build
+// toward it, each row a link. The system reads a child's state on the skills; it never scores the objective itself, so no number, percentage or state is drawn
 // for the objective (tests/u73-teaching-pages.spec.ts, a scan of the page's own words).
 const day = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 const SHOWN = 5;
@@ -73,6 +72,13 @@ export default async function ObjectiveScreen({ params, searchParams }: { params
           <Link href={here} className="btn secondary w-fit" scroll={false}>Done</Link>
         </section>
       ) : null}
+      {/* where it sits first, as tags (18 Dec): the grade, subject, topic and capability read at a glance, the framework statements under them */}
+      {chain ? (
+        <section className="card grid gap-[var(--space-2)]" data-card id="where" aria-labelledby="h-where">
+          <h2 id="h-where" className="text-[length:var(--text-body)] font-semibold">Where it sits</h2>
+          <ObjectiveChain c={chain} />
+        </section>
+      ) : null}
       <div className="grid items-start gap-[var(--space-3)] md:grid-cols-2" data-objective-lists>
         <section className="card grid content-start gap-[var(--space-1)]" data-card aria-labelledby="h-skills">
           <h2 id="h-skills" className="min-h-[var(--tap)] text-[length:var(--text-body)] font-semibold">Skills it builds</h2>
@@ -112,11 +118,6 @@ export default async function ObjectiveScreen({ params, searchParams }: { params
         </section>
       </div>
       {more && !all ? <Link href={`${here}?all=1`} className="btn secondary w-fit" scroll={false}>Show all</Link> : null}
-      {chain ? (
-        <Fold id="where" summary="Where it sits">
-          <ObjectiveChain c={chain} />
-        </Fold>
-      ) : null}
     </Screen>
   );
 }

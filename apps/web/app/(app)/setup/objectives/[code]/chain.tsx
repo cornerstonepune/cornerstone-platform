@@ -1,37 +1,102 @@
-import { MachineIf } from "@/components/origin";
-import type { Chain } from "@/lib/objective-chain";
+import { GradeChip } from "@/components/grade-chip";
+import { MachineIf, MachineMark } from "@/components/origin";
+import type { Chain, Statement } from "@/lib/objective-chain";
 import { ORIGIN_WORDS } from "@/lib/origin";
 
 // Where an objective sits (CP-64): its grade, subject, topic, capability and the framework statements it is held against. What it builds
 // and what builds toward it are the page's two lists, not drawn twice (Nimish, 19 Nov 2026). Words only where the school holds them: a framework whose
 // words may not be republished shows its statement's printed number.
+// 18 Dec (Nimish: "so much free text"): the place is a row of tagged attributes, and the statements a table: the framework as a short tag
+// (its full name on hover), the statement's number as a code, its words, and how well the objective fits it as a coloured chip.
+
+/** How well an objective fits a statement, as a state: meets and extends are green, partly meets amber, a step on the way grey. */
+const FIT: Record<string, "ok" | "wait" | "quiet"> = { meets: "ok", extends: "ok", partly_meets: "wait", on_step: "quiet", evidence_for: "quiet" };
+/** A framework's short name for its tag: the words before a colon, else its name up to a four-digit syllabus number ("… 0096"). */
+const shortName = (name: string) => {
+  const head = name.split(":")[0].trim();
+  const num = head.match(/^(.*?\b\d{4})\b/);
+  return num ? num[1].replace(/\s+(Primary|Lower Secondary|Secondary)\s+\w+/i, "") : head;
+};
+
+function Attr({ label, children, data }: { label: string; children: React.ReactNode; data: string }) {
+  return (
+    <li className="b-attr" {...{ [data]: "" }}>
+      <span className="b-attr-l">{label}</span>
+      <span className="b-attr-v">{children}</span>
+    </li>
+  );
+}
+
 export function ObjectiveChain({ c }: { c: Chain }) {
   return (
-    <section className="grid gap-[var(--space-4)]" aria-label="Where it sits" data-chain>
-      <div className="grid content-start gap-[var(--space-2)]" data-chain-up>
-                <ol className="grid gap-[var(--space-1)]">
-          <li data-chain-grade>Grade: {c.band}</li>
-          <li data-chain-subject>Subject: {c.subject ?? "none yet"}</li>
-          <li data-chain-topic>Topic: {c.topic ?? "none yet"}</li>
+    <section className="grid gap-[var(--space-3)]" aria-label="Where it sits" data-chain>
+      <div className="grid content-start gap-[var(--space-3)]" data-chain-up>
+        <ul className="b-attrs">
+          <Attr label="Grade" data="data-chain-grade">
+            <GradeChip grade={c.band} label={c.band} />
+          </Attr>
+          <Attr label="Subject" data="data-chain-subject">
+            {c.subject ? <span className="b-tagc">{c.subject}</span> : <span className="b-tagc" data-none>none yet</span>}
+          </Attr>
+          <Attr label="Topic" data="data-chain-topic">
+            {c.topic ? <span className="b-tagc">{c.topic}</span> : <span className="b-tagc" data-none>none yet</span>}
+          </Attr>
           {c.capability ? (
-            <li data-chain-capability>
-              Capability: {c.capability.name}
-              {c.capability.words.length ? ` (${c.capability.words.join(", ")})` : ""} <MachineIf origin={c.capability.origin} />
+            <li className="b-attr b-attr-wide" data-chain-capability>
+              <span className="b-attr-l">
+                <span className="sr-only">Capability: </span>
+                <span aria-hidden="true">Capability</span>
+              </span>
+              <span className="b-attr-v">
+                <span className="b-tagc" data-tone="cap" title={c.capability.words.length ? c.capability.words.join(", ") : undefined}>
+                  {c.capability.name}
+                </span>
+                <MachineIf origin={c.capability.origin} />
+              </span>
             </li>
           ) : null}
-        </ol>
-        {c.statements.length ? (
-          <ul className="grid gap-[var(--space-1)]" aria-label="Held against" data-chain-statements>
-            {c.statements.map((s) => (
-              <li key={`${s.framework}~${s.code}~${s.relation}`}>
-                <strong>{s.frameworkName}</strong> {s.printed ?? s.code}: {s.text ?? "words held privately"} <span className="b-muted">({s.relation.replace(/_/g, " ")}{s.origin ? `, ${ORIGIN_WORDS[s.origin].toLowerCase()}` : ""})</span> <MachineIf origin={s.origin} />
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="b-muted" data-chain-no-statements>Held against no framework statement yet.</p>
-        )}
+        </ul>
+        {c.statements.length ? <Statements rows={c.statements} /> : <p className="b-muted" data-chain-no-statements>Held against no framework statement yet.</p>}
       </div>
     </section>
+  );
+}
+
+function Statements({ rows }: { rows: Statement[] }) {
+  return (
+    <div className="data-table">
+      <table className="grid b-held" aria-label="Held against" data-chain-statements>
+        <thead>
+          <tr>
+            <th scope="col">Framework</th>
+            <th scope="col">Code</th>
+            <th scope="col">What it says</th>
+            <th scope="col">Fit</th>
+            <th scope="col">Linked by</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((s) => (
+            <tr key={`${s.framework}~${s.code}~${s.relation}`}>
+              <td>
+                <span className="b-tagc" data-tone="frame" title={s.frameworkName}>
+                  {shortName(s.frameworkName)}
+                </span>
+              </td>
+              <td>
+                <code className="b-code">{s.printed ?? s.code}</code>
+              </td>
+              <td className="words b-held-words">{s.text && s.text !== (s.printed ?? s.code) ? s.text : <span className="b-muted">{s.text ? "the code is its words" : "words held privately"}</span>}</td>
+              <td>
+                <span className="b-fit" data-fit={FIT[s.relation] ?? "quiet"}>
+                  {s.relation.replace(/_/g, " ")}
+                </span>
+              </td>
+              <td>{s.origin === "machine" ? <MachineMark /> : <span className="b-muted">{s.origin ? ORIGIN_WORDS[s.origin] : "—"}</span>}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
