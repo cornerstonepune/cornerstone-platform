@@ -49,10 +49,10 @@ function next(r: Row): string {
   const m = r.message;
   if (!m) return "";
   if (m.channels.includes("whatsapp")) {
-    if (m.template_state === "rejected") return "Meta refused the WhatsApp words: write it again";
-    if (m.template_state !== "approved") return "Meta is checking the WhatsApp words";
+    if (m.template_state === "rejected") return "Meta refused: rewrite it";
+    if (m.template_state !== "approved") return "Meta checking WhatsApp";
   }
-  return m.tested_at ? "tested · a founder approves" : "send yourself the test";
+  return m.tested_at ? "tested · founder approves" : "send yourself the test";
 }
 
 function State({ r }: { r: Row }) {
@@ -142,7 +142,7 @@ export default async function Notices({ searchParams }: { searchParams: Promise<
         ),
     },
     { key: "by", label: "By", width: "8rem", phone: false, value: (r) => r.by },
-    { key: "state", label: "State", keep: true, status: true, width: "12rem", value: (r) => r.stand, cell: (r) => <State r={r} /> },
+    { key: "state", label: "State", keep: true, status: true, width: "14rem", value: (r) => r.stand, cell: (r) => <State r={r} /> },
     {
       key: "do",
       label: "Do",

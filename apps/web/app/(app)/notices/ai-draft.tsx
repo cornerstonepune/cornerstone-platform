@@ -27,7 +27,7 @@ export function AiDraft({ onDraft }: { onDraft: (d: { title: string; words: stri
   return (
     <section aria-label="Draft it for me" className="grid gap-[var(--space-2)] rounded-[var(--radius-control)] bg-[var(--kind-note-bg)] p-[var(--space-3)]" data-ai-draft="">
       <div className="flex flex-wrap items-center gap-[var(--space-2)]">
-        <span className="min-w-0 flex-1">
+        <span className="min-w-0 grow basis-64">
           <strong>Draft it for me</strong>
           <span className="block text-[length:var(--text-label)] text-[var(--ink-muted)]">Say or type what it is about, in any language. AI writes the title and words; you check them.</span>
         </span>
@@ -53,7 +53,7 @@ export function AiDraft({ onDraft }: { onDraft: (d: { title: string; words: stri
         </label>
       </div>
       <div className="flex flex-wrap items-end gap-[var(--space-2)]">
-        <div className="b-field min-w-0 flex-1">
+        <div className="b-field min-w-0 grow basis-64">
           <label htmlFor="notice-ask">Or type what it is about</label>
           <input id="notice-ask" value={ask} maxLength={2000} onChange={(e) => setAsk(e.target.value)} placeholder="Annual day 10 Jan, Gurukul, 4:30 to 7, uniform, two seats a family" />
         </div>
