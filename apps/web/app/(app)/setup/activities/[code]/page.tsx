@@ -10,10 +10,11 @@ import { openTo } from "@/lib/educator/data";
 import { screenHref } from "@/lib/built";
 import { activityEdit } from "@/lib/activity-edit";
 import { nextToApprove, placeOf, type Crumb } from "@/lib/detail-trail";
-import { activityFacts, activityPage, objectiveOf } from "@/lib/teaching";
+import { activityFacts, activityPage, activitySiblings, objectiveOf } from "@/lib/teaching";
 import { needRight } from "@/lib/rights";
 
-// One activity on one page (Nimish, 19 Nov 2026; CP-53 before it): the full path, the title, one line of what it is for, grade and subject, and a
+// One activity on one page (Nimish, 19 Nov 2026; CP-53 before it; 17 Dec 2026 "so convoluted": the topic's activities beside it, this one lit,
+// and the parts on one sheet in the order a teacher uses them): the full path, the title, one line of what it is for, grade and subject, and a
 // slim bar that says what AI drafted with Approve and Approve, then next; a line naming the objective it serves; then the sections (components/activity-page.tsx), each reading
 // clean with its own Edit. An educator who does not review sees the same page read only. `?edit=<section>` opens one section's form;
 // `?from=<objective>` is the objective the path runs through when the activity belongs to several. An old `?tab=` address still opens it.
@@ -27,7 +28,7 @@ export default async function ActivityScreen({ params, searchParams }: { params:
   await openTo(me);
   const page = await activityPage(code);
   if (!page) notFound();
-  const [facts, gate] = await Promise.all([activityFacts(me, page.code), gateFor(me.email)]);
+  const [facts, gate, beside] = await Promise.all([activityFacts(me, page.code), gateFor(me.email), activitySiblings(page.code)]);
   const here = `/setup/activities/${encodeURIComponent(page.code)}`;
   const base = { back: q.back, from: q.from };
   const at = (more: Record<string, string | undefined> = {}) => {
@@ -43,10 +44,14 @@ export default async function ActivityScreen({ params, searchParams }: { params:
   const lo = via ? await objectiveOf(me, via.code) : null;
   const place = lo ? await placeOf(lo) : null;
   const trail: Crumb[] = lo && place ? [...place.crumbs, { label: lo.title, href: objectiveHref(lo.code) }] : [{ label: "Curriculum", href: "/setup/curriculum" }];
-  const sibs = lo?.activities ?? [];
+  // the activities beside it: its grade's activities of the same topic, this one lit (an early-years objective belongs to one activity)
+  const sibs = beside?.rows ?? [];
   const at_ = sibs.findIndex((a) => a.code === page.code);
-  const to = (i: number) => (sibs[i] ? `${here.replace(encodeURIComponent(page.code), encodeURIComponent(sibs[i].code))}?from=${encodeURIComponent(lo!.code)}` : null);
-  const [prev, next] = [at_ > 0 ? to(at_ - 1) : null, at_ >= 0 && at_ < sibs.length - 1 ? to(at_ + 1) : null];
+  const hrefOf = (c: string) => `/setup/activities/${encodeURIComponent(c)}`;
+  const [prev, next] = [at_ > 0 ? hrefOf(sibs[at_ - 1].code) : null, at_ >= 0 && at_ < sibs.length - 1 ? hrefOf(sibs[at_ + 1].code) : null];
+  // a long topic shows the 12 around this one, and a link to the whole list
+  const from = Math.max(0, Math.min(at_ - 5, sibs.length - 12));
+  const shown = sibs.slice(from, from + 12);
   const waitsParts = page.parts.filter((p) => p.source === "drafted").length;
   const waitsLinks = [...facts.objectives, ...facts.skills].filter((l) => l.origin === "machine" || l.own === "machine").length;
   const waiting = waitsParts + waitsLinks > 0;
@@ -65,16 +70,43 @@ export default async function ActivityScreen({ params, searchParams }: { params:
       action={waiting ? <StatusBar code={page.code} name={page.name} parts={waitsParts} links={waitsLinks} reviews={reviews} here={at()} next={after ? { ...after, href: nextHref } : null} /> : undefined}
       next={q.back?.startsWith("/timetable?") ? { href: q.back, label: "Back to the day" } : lo ? { href: objectiveHref(lo.code), label: "Back to the objective" } : { href: "/setup/curriculum", label: "Curriculum" }}
     >
-      {lo ? (
-        <nav aria-label="Activities of this objective" className="flex flex-wrap items-center gap-[var(--space-2)]" data-siblings>
-          {prev ? <Link href={prev} className="btn secondary">‹ Previous</Link> : null}
-          <span>
-            <span className="text-[var(--ink-muted)]">{sibs.length > 1 && at_ >= 0 ? `Activity ${at_ + 1} of ${sibs.length} for ` : "An activity for "}</span>
-            <Link href={objectiveHref(lo.code)} className="font-semibold" data-for-objective>{lo.title}</Link>
+      {sibs.length > 1 ? (
+        <nav aria-label="Activities beside this one" className="flex items-center gap-[var(--space-2)] lg:hidden" data-siblings>
+          {prev ? <Link href={prev} className="btn secondary" aria-label="Previous activity">‹</Link> : null}
+          <span className="flex-1 text-center">
+            <span className="text-[var(--ink-muted)]">Activity {at_ + 1} of {sibs.length} in </span>
+            <b>{page.section}</b>
           </span>
-          {next ? <Link href={next} className="btn secondary">Next ›</Link> : null}
+          {next ? <Link href={next} className="btn secondary" aria-label="Next activity">›</Link> : null}
         </nav>
       ) : null}
+      <div className={`grid min-w-0 items-start gap-[var(--space-3)] ${sibs.length > 1 ? "lg:grid-cols-[18rem_minmax(0,1fr)]" : ""}`} data-activity-layout>
+        {sibs.length > 1 ? (
+          <nav aria-label={`${page.section} activities`} className="card grid content-start gap-[var(--space-1)] max-lg:hidden" data-card data-topic-list>
+            <span className="text-[length:var(--text-eyebrow)] font-semibold uppercase tracking-wide text-[var(--ink-muted)]">{[edit.grades[0]?.name, page.section].filter(Boolean).join(" · ")}</span>
+            <h2 className="text-[length:var(--text-title-small)] font-semibold">{sibs.length} activities</h2>
+            <ol className="grid gap-[var(--space-0)]">
+              {shown.map((a) => {
+                const here_ = a.code === page.code;
+                return (
+                  <li key={a.code}>
+                    <Link href={hrefOf(a.code)} aria-current={here_ ? "page" : undefined} className={`flex min-h-[var(--tap)] items-center gap-[var(--space-2)] rounded-[var(--radius-control)] px-[var(--space-2)] ${here_ ? "bg-[var(--kind-activity-bg)] font-semibold text-[var(--ink)]" : "text-[var(--ink)] hover:bg-[var(--surface)]"}`} data-sibling={a.code}>
+                      <span className="b-num w-[var(--space-4)] shrink-0 text-right text-[length:var(--text-label)] text-[var(--ink-muted)]">{sibs.indexOf(a) + 1}</span>
+                      <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{a.name}</span>
+                      {a.waits ? <span className="size-[var(--space-1)] shrink-0 rounded-full bg-[var(--state-wait)]" title="AI's draft waits for a person" data-waits /> : null}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ol>
+            {shown.length < sibs.length ? (
+              <Link href={`/setup/curriculum?view=appendix&grade=${encodeURIComponent(beside!.band)}`} className="min-h-[var(--tap)] content-center text-[var(--link)]">
+                All {sibs.length} in the list
+              </Link>
+            ) : null}
+            {shown.some((a) => a.waits) ? <p className="text-[length:var(--text-label)] text-[var(--ink-muted)]"><span className="mr-[var(--space-1)] inline-block size-[var(--space-1)] rounded-full bg-[var(--state-wait)]" />AI&rsquo;s draft waits for a person</p> : null}
+          </nav>
+        ) : null}
       <ActivitySections
         page={page}
         facts={facts}
@@ -90,6 +122,7 @@ export default async function ActivityScreen({ params, searchParams }: { params:
         objectiveHref={(c) => `${objectiveHref(c)}`}
         skillHref={skillHref}
       />
+      </div>
     </Screen>
   );
 }

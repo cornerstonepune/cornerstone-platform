@@ -2,7 +2,7 @@ import type { Opened } from "@/components/detail-panel";
 import { KeyValue } from "@/components/key-value";
 import { StatusChip } from "@/components/status-chip";
 import { dayWords } from "@/lib/money-queue";
-import { stockAt, qty, WORD_STATE, type Move, type StockItem } from "@/lib/stock-words";
+import { stockAt, amount, WORD_STATE, type Move, type StockItem } from "@/lib/stock-words";
 import { StockForm } from "./stock-form";
 
 // An item opened on the right (CP-82): where it stands in words, the four things a keeper does to it, and its history. The engine's words are shown as sent.
@@ -15,12 +15,12 @@ export function itemPanel({ item, campus, kept, moves, classes, claims, reasons,
     kind: "activity",
     icon: "materials",
     title: item.name,
-    line: `${qty(item.on_hand)} ${item.unit} on hand`,
+    line: `${amount(item.on_hand, item.unit)} on hand`,
     closeHref: stockAt("/stock", { campus: kept.length > 1 ? campus : undefined, q }),
     lead: (
       <p className="flex flex-wrap items-baseline gap-[var(--space-1)]" data-item-standing>
         <StatusChip state={WORD_STATE[item.word]} words={item.word} compact />
-        <span className="b-muted">{item.minimum === null ? "No minimum set." : `Minimum ${qty(item.minimum)} ${item.unit}.`}</span>
+        <span className="b-muted">{item.minimum === null ? "No minimum set." : `Minimum ${amount(item.minimum, item.unit)}.`}</span>
       </p>
     ),
     actions: (
@@ -38,8 +38,8 @@ export function itemPanel({ item, campus, kept, moves, classes, claims, reasons,
         body: (
           <KeyValue
             rows={[
-              { label: "On hand", value: `${qty(item.on_hand)} ${item.unit}`, num: true },
-              { label: "Minimum", value: item.minimum === null ? "None set" : `${qty(item.minimum)} ${item.unit}`, num: true },
+              { label: "On hand", value: `${amount(item.on_hand, item.unit)}`, num: true },
+              { label: "Minimum", value: item.minimum === null ? "None set" : `${amount(item.minimum, item.unit)}`, num: true },
               { label: "Where", value: campus },
             ]}
           />

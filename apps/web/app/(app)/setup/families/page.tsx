@@ -133,7 +133,7 @@ export default async function FamiliesPage({ searchParams }: Props) {
   const feeCells = (p: Plan): Column<FamilyLine>[] => [
     {
       key: `fees-${p.id}`, label: `${p.label} fees`, keep: true, num: true, width: "8.5rem",
-      tone: (f) => { const m: Money | undefined = f.money[p.id]; return !m ? undefined : m.balance > 0 && m.lateSince ? "act" : undefined; },
+      tone: (f) => { const m: Money | undefined = f.money[p.id]; return !m ? undefined : m.balance > 0 && m.late > 0 ? "act" : undefined; },
       value: (f) => (f.money[p.id] ? f.money[p.id].balance : null),
       cell: (f) => {
         const m: Money | undefined = f.money[p.id];
@@ -141,13 +141,23 @@ export default async function FamiliesPage({ searchParams }: Props) {
         return (
           <div className="fam-money">
             <div className="fam-ln" title={`${rs(m.paid)} of ${rs(m.owed)} paid`}><strong className="num">{rs(m.paid)}</strong><span className={MUTED}>paid</span></div>
-            <ShareBar band share={m.owed > 0 ? (m.paid / m.owed) * 100 : 0} rest={m.balance > 0 && m.lateSince ? "act" : "quiet"} label={`${rs(m.paid)} of ${rs(m.owed)} paid`} />
+            <ShareBar band share={m.owed > 0 ? (m.paid / m.owed) * 100 : 0} rest={m.balance > 0 && m.late > 0 ? "act" : "quiet"} label={`${rs(m.paid)} of ${rs(m.owed)} paid`} />
             {m.balance <= 0 ? (
               <div className="fam-ln fam-ok">paid up</div>
             ) : (
-              <div className={`fam-ln${m.lateSince ? " fam-late" : ""}`} title={m.lateSince ? `Late since ${dayMon(m.lateSince)}` : undefined}>
-                <span className="num">{rs(m.balance)}</span> {m.lateSince ? "late" : "due"}
-              </div>
+              <>
+                {/* only what is already due counts as late; the rest of the year is "to come", never "late" */}
+                {m.late > 0 ? (
+                  <div className="fam-ln fam-late" title={m.lateSince ? `Late since ${dayMon(m.lateSince)}` : undefined}>
+                    <span className="num">{rs(Math.min(m.late, m.balance))}</span> late
+                  </div>
+                ) : null}
+                {m.balance > m.late ? (
+                  <div className={`${MUTED} fam-ln`}>
+                    <span className="num">{rs(m.balance - Math.max(m.late, 0))}</span> to come
+                  </div>
+                ) : null}
+              </>
             )}
           </div>
         );

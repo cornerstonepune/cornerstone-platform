@@ -72,7 +72,7 @@ async function Confirm({ code, level, kind, words }: { code: string; level: stri
   const res = await engineGet(
     `/skill/${code}/kind/touches?kind=${encodeURIComponent(kind)}${level ? `&level=${encodeURIComponent(level)}` : ""}`,
   ).catch(() => null);
-  if (!res?.ok) return <Notice tone="terracotta">The engine could not be reached, so nothing can be stopped just now.</Notice>;
+  if (!res?.ok) return <Notice tone="terracotta">The school&apos;s system could not be reached, so nothing can be stopped just now.</Notice>;
   const t = (await res.json()) as Touches;
   const where = level ? `at ${level}` : `at every level (${t.levels.join(", ")})`;
   return (

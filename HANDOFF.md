@@ -1,11 +1,37 @@
 # HANDOFF
-**Updated:** 2026-12-17 · **By:** layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
+**Updated:** 2026-12-18 · **By:** layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
 ## 17 Dec 2026: Fees list fits its card again (branch plan/receipts-fit)
 - Layout check after PR 1681: the families table was 188 px wider than its card at 1440. Owed column dropped (it is Paid +
   Balance; the paid bar names the year's total), Next due 9.75rem, Receipt 8.5rem with icon-only WhatsApp/Email (words for
   screen readers and tooltips). u147/u185 assert the owed through the paid bar. u147 t1 fails locally on main too (year toggle).
+
+## 18 Dec night: live screen review, batch 1 (thread "Review every live screen critically and fix", branch claude/project-thread-6qnf8l)
+- Classes listed in the school's order (grade table: PG, Nursery, K1, K2, Grade 1...) on Children and Attendance, not the alphabet
+  (lib/class-grades.ts inSchoolOrder). Setup: "grants open" -> "classes and roles held"; Classes row says how many children have
+  no class (146 active, 11 without); dropped the two stat pills (skill offers, teaching fortnights) that had no job on Setup.
+- Staff person panel tab "Grants" -> "Classes and roles". My day: the Assess step no longer lists Me time/Music as subjects without
+  a bank; the register line no longer contradicts the lessons shown. Error page: plain words (no "engine"), and app/(app)/error.tsx
+  keeps the menu around a page that could not load.
+- Batch 2: stock units in the plural, How it works plain (no 'Jev', no 'The engine'), one notice hint, a missing page says so in
+  words with a way back (app/not-found.tsx keeps the pinned text), Leave no longer claims every class has an educator.
+
+
+## 17 Dec: the activity page reads plainly (thread "Make the curriculum Activities view clear", Screens S36-activity)
+- /setup/activities/<code>: the topic's activities (same grade + strand, lib/teaching.ts activitySiblings) listed beside it, this one lit,
+  12 around it + "All N in the list"; phone gets "Activity i of n in <topic>" with ‹ ›. Parts on one sheet: Builds toward, then 1 Lay out,
+  2 Run it, 3 Watch for, 4 How to mark; each Edit is a quiet text link (tests pin one Edit per part: u109/u73/u100/u129).
+- Why topic, not objective: an early-years objective belongs to one activity (LO-K2-0139-1), and lessons (table `lesson`) are maths
+  only and not linked to activities. Specs u100/u109/u129/u73/m1-09/u125/m1-13c/u94 pass locally (47/47).
+## 17 Dec 18:15-18:30 UTC: live pages failed with an idle database (pooler connections leaked)
+- A page gives up at 8 s (DatabaseSlow), but its statement limit was 15 s. The function answered and stopped with the
+  statement still running; when the server cancelled it, nobody rolled back, and the session sat "idle in transaction
+  (aborted)" for minutes holding a pooler connection. A sweep plus a crawl leaked enough to fill the pooler.
+- lib/db.ts: statement limit 7 s (under the page's 8 s); a slow connection wait or query is logged (times + first words).
+- docs/ux/layout-sweep.mjs --live: 2 s between pages, 30 s after a failed page, stops after three in a row.
+- Open (Nimish's OK needed, live DB): a role-level idle_in_transaction_session_timeout (the per-transaction 10 s did
+  not end the aborted sessions); terminating stuck sessions was blocked by auto mode.
 
 ## 17 Dec 2026: receipts at family level + official receipt PDF (ADR 0252 amendment, branch plan/receipts-family)
 - Fees list: Receipt column (newest receipt, +N, WhatsApp + Email); Details › Payments same; ticked families "Email receipts".
@@ -47,6 +73,29 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
   server) with nothing moving. PlaceLink now wraps its words in useLinkStatus: pulse + progress pointer while loading (.place-link).
   Drawer reads now run together: oneAccount in 2 parallel rounds (was ~10 serial), and the page starts oneAccount + the engine
   reminder beside the list's reads (`early` prop). Live 17 Dec before: cold 12-26 s (DB stalls, stability thread), warm 1.2 s.
+
+## 17 Dec 2026: why model calls are slow on live: every Claude call falls through to Gemini
+- flow_run (live, last 3 days): no row answered by a claude-* model; all by gemini-3.5/3.6/3.7-flash
+  (llm.fallback_models), so each call first waits on the failing Claude model(s) (SDK max_retries=6, 180 s timeout).
+- llm.generate now keeps each passed-over model on the row: result.skipped = [{model, secs, why}]. Read it after one ask.
+
+## 17 Dec 2026: Ask AI v2 (claude-haiku-4-5, keeps numbers), seeded INACTIVE
+- Why: on the live server v1 (claude-sonnet-5-5, effort low) takes ~2 min a call (engine-eval run 50150075278: 13 min for 6,
+  5/6: "no-code" returned the same words). Live asks timed out at 90 s. v1 also cut "within 100" to "up to 20".
+- v2: same rules + keep every number/range unless asked; an undoable ask still returns plainer words. New gold case "range".
+- v2 scored 7/7 on the server (engine-eval run 50158653624, 21:20 UTC) and is ACTIVE; v1 inactive.
+
+## 17 Dec 2026: Ask AI waits up to 90 s and keeps the ask
+- Live ~20:10 UTC: asks gave up at the engine's usual 30 s ("did not answer in time"); ask-ai.ts now waits 90 s.
+- The ask box emptied after each answer (React form reset): now a controlled textarea. Stale answer hidden while asking.
+
+## 17 Dec 2026: Ask AI works on live; numbers it drops are flagged
+- Checked live 18:58 UTC (LO-G1-0001): proposal shown. It turned "within 100" into "up to 20" for "make it simpler":
+  objective-ask.tsx now says under the proposal which numbers it no longer has. Prompt v2 (keep ranges unless asked) not done.
+
+## 17 Dec 2026: Ask AI said "engine could not be reached" on live
+- lib/engine.ts reached(): an engine 503 WITH a JSON {detail} (MissingSetting handler, app.py) is now the engine's answer, not "restarting".
+- ask-ai.ts shows the EngineDown words instead of one fixed line. Next: read the real reason on live and fix it.
 
 ## 17 Dec 2026: Activity page reads plainly (S36-activity)
 - Status bar: "Drafted by AI: N parts. Read it, then approve."; button "Approve, then next (N left)".
@@ -682,3 +731,9 @@ per-child table the issue proposed; u66's "records the number" branch goes once 
 - My day's Lessons tab, today: step strip, Check in, Your day (timeline, Now, Plan in place, Record on /period), Attendance (per class, parents told us), Parents waiting (tickets), Assess (maths -> /make/<class>, others "question bank coming"). Other days: the timeline only.
 - Table staff_checkin (migration 20270425090000, Nimish 16 Dec on the card: the Wi-Fi pop-up + a button). School addresses = config staff.school_networks; empty until a founder taps "This is the school's Wi-Fi" on My day at school.
 - Tests: u239-day-flow.spec.ts; u107 unchanged and green. Phone mock + shots: project files today-flow/.
+
+
+## 2026-12-17 night — one assessment's page asks its reads side by side (stability thread)
+- `children/assessments/[key]/page.tsx`: the week plan joins the first parallel read; class, prescriptions, packs, today, names, edits and files now one parallel wait (were 7 waits in turn). Approve redirects here, so each Approve redraw is shorter too.
+- Unverified until live: timings measured after deploy, sequentially, 2 s apart.
+- Also: the bar's class list (`lib/choices.ts`, every page) kept 5 min and the Assessments "checks overdue" number kept 1 min per person (`overdueSummary`). Live pg_stat_statements for one Assessments load: list papers 1.28 s, overdue 1.0 s, class list 0.35-0.47 s of DB time.

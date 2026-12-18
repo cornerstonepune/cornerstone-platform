@@ -132,7 +132,7 @@ export default async function StaffPage({ searchParams }: Props) {
           {changes.length ? (
             <DataTable label="Last changes to classes and roles" columns={changeColumns} rows={changes} rowKey={(c) => c.id} more={{ page: 1, href: () => HERE }} />
           ) : (
-            <p className="text-[length:var(--text-label)] text-[var(--ink-muted)]">No grant has been added or ended yet.</p>
+            <p className="text-[length:var(--text-label)] text-[var(--ink-muted)]">No class or role has been given or ended yet.</p>
           )}
         </section>
       ) : (

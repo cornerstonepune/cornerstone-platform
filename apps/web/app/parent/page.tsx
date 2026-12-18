@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import Link from "@/components/link";
 import { NoticeLine } from "@/components/notice-line";
 import { ParentCard, ParentFrame, ParentHead } from "@/components/parent-frame";
@@ -13,7 +14,7 @@ import { addDays, schoolWeekOf, tally, weekdayName } from "@/lib/parent-week";
 import { dayIn, schoolZone } from "@/lib/school-clock";
 import { subjectLooks } from "@/lib/subject-looks";
 import { parentForm, stillToFill } from "@/lib/joining-form";
-import { parentCareStatus, parentDays, parentHome, parentNotices, parentWeek, type CareStatus, type SentRequest, type WeekLesson } from "./data";
+import { parentCareStatus, parentDays, parentHome, parentNotices, parentYears, parentWeek, type CareStatus, type SentRequest, type WeekLesson } from "./data";
 
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
 
@@ -48,7 +49,7 @@ const SEND = [
 export default async function ParentHomePage({ searchParams }: Props) {
   const q = await searchParams;
   const me = await parentPage();
-  const { children, account, sent } = await parentHome(me.id);
+  const [{ children, account, sent }, years] = await Promise.all([parentHome(me.id), parentYears(me.id)]);
   // the shown child: ?child=<id> when it is one of the family's, else the first
   const shown = children.find((c) => c.child_id === q.child) ?? children[0];
   const zone = await schoolZone();
@@ -88,7 +89,6 @@ export default async function ParentHomePage({ searchParams }: Props) {
   const nextDay = coming[0]?.on_date;
   const month = tally(marked);
 
-  const year = Number(account?.owed ?? 0) > 0;
   // the page's one line says the one thing about money, so the Fees box below never contradicts it (#B4)
   const firstLine = account
     ? dueNow > 0
@@ -125,7 +125,7 @@ export default async function ParentHomePage({ searchParams }: Props) {
       <div className="mt-[var(--space-3)] grid items-start gap-[var(--space-3)] md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
         <div className="grid content-start gap-[var(--space-3)]">
           {account ? (
-            <ParentCard title="Fees" aside={year ? <span className="text-[length:var(--text-secondary)] text-[var(--ink-muted)]">This school year</span> : null}>
+            <ParentCard title="Fees">
               <p className="text-[length:var(--text-figure)] font-semibold">
               {dueNow > 0 ? (
                 <>
@@ -135,16 +135,16 @@ export default async function ParentHomePage({ searchParams }: Props) {
                 "You have paid ahead. Thank you."
               ) : balance === 0 && owed <= 0 ? (
                 // no fee raised yet is not "all paid" (17 Dec audit: a family with ₹0 for the year read "All paid for the year")
-                "No fees for this year yet."
+                "No fees raised yet."
               ) : balance === 0 ? (
-                "All paid for the year. Thank you."
+                "All paid. Thank you."
               ) : account.next_due ? (
                 <>
                   Next payment <span className="num">{rupees(account.next_amount ?? 0).replace(/\.00$/, "")}</span> on {day(account.next_due, { day: "numeric", month: "long" }, zone)}
                 </>
               ) : (
                 <>
-                  <span className="num">{rupees(balance).replace(/\.00$/, "")}</span> still to pay this year
+                  <span className="num">{rupees(balance).replace(/\.00$/, "")}</span> still to pay
                 </>
               )}
             </p>
@@ -155,10 +155,15 @@ export default async function ParentHomePage({ searchParams }: Props) {
             ) : null}
             {owed <= 0 ? null : <PaidSplit paid={rupees(account.paid)} remainingWords="Still to pay" remaining={rupees(Math.max(balance, 0))} share={owed > 0 ? (Number(account.paid) / owed) * 100 : 100} rest={rest} />}
               <dl className="grid grid-cols-[auto_1fr] gap-x-[var(--space-4)] gap-y-[var(--space-1)] border-t border-[var(--line)] pt-[var(--space-2)]">
-                <dt className="text-[var(--ink-muted)]">Fees for the year</dt>
-                <dd className="num text-right">{rupees(account.owed)}</dd>
-                <dt className="text-[var(--ink-muted)]">Paid</dt>
-                <dd className="num text-right">{rupees(account.paid)}</dd>
+                {/* each fee year on its own line: two years are never added up as "the year" (live review, 17-18 Dec) */}
+                {years.map((y) => (
+                  <Fragment key={y.year_label}>
+                    <dt className="text-[var(--ink-muted)]">{`Fees ${y.year_label}`}</dt>
+                    <dd className="num text-right">
+                      {rupees(y.paid)} <span className="text-[var(--ink-muted)]">paid of</span> {rupees(y.owed)}
+                    </dd>
+                  </Fragment>
+                ))}
                 <dt className="text-[var(--ink-muted)]">{balance < 0 ? "In credit" : "Balance"}</dt>
                 <dd className="flex flex-wrap items-center justify-end gap-[var(--space-1)] text-right">
                   {dueNow > 0 ? (
@@ -168,7 +173,8 @@ export default async function ParentHomePage({ searchParams }: Props) {
                   ) : (
                     <StatusChip state="approved" words="paid up" compact />
                   )}
-                  <span className="num">{rupees(balance < 0 ? -balance : balance)}</span>
+                  {/* money still owed already shows as "Still to pay" in the bar above: the row carries only its state (live review 18 Dec) */}
+                  {owed > 0 && balance > 0 ? null : <span className="num">{rupees(balance < 0 ? -balance : balance)}</span>}
                 </dd>
               </dl>
               <div className="flex flex-wrap items-center gap-[var(--space-3)] pt-[var(--space-1)]">

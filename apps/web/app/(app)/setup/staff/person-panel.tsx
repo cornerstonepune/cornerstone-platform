@@ -72,7 +72,7 @@ export function personOpened(
     line: `${p.roleLabel} · ${p.classes ? p.classes.join(", ") : "every class"}`,
     closeHref: o.closeHref,
     tabs: [
-      { key: "grants", label: "Grants", body: grants },
+      { key: "grants", label: "Classes and roles", body: grants },
       { key: "roles", label: "Roles", body: roles },
     ],
     tab: o.tab,

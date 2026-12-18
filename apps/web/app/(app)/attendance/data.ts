@@ -44,8 +44,8 @@ export async function registerDay(on: string, classes: string[] | null, named: S
   const staffId = new Map(people.map((s) => [s.email, s.id ?? null]));
   const hhmm = (d: Date) => d.toLocaleTimeString("en-GB", { timeZone: zone, hour: "2-digit", minute: "2-digit", hour12: false });
   const days: ClassDay[] = cls
-    .map((c) => ({ id: c.id, name: `${g.name(c.grade_code)} ${c.section}`, kids: [] as Kid[], takenAt: null as string | null, takenBy: null as string | null, takenById: null as string | null }))
-    .sort((a, b) => a.name.localeCompare(b.name));
+    .sort((a, b) => g.ord(a.grade_code) - g.ord(b.grade_code) || a.section.localeCompare(b.section, "en", { numeric: true }))
+    .map((c) => ({ id: c.id, name: `${g.name(c.grade_code)} ${c.section}`, kids: [] as Kid[], takenAt: null as string | null, takenBy: null as string | null, takenById: null as string | null }));
   for (const r of rows) {
     const day = days.find((d) => d.id === r.class_id)!;
     day.kids.push({ id: r.child_id, classId: r.class_id, name: first.get(r.child_id) ?? "", mark: r.mark, by: (r.marked_by && staff.get(r.marked_by)) || STAFF, byId: staffId.get(r.marked_by ?? "") ?? null, at: r.marked_at ? hhmm(r.marked_at) : null, told: r.told, words: r.told_words });

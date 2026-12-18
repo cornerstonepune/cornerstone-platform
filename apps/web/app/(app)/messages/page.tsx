@@ -77,7 +77,7 @@ export default async function Messages() {
     { key: "stop", label: "Stop", width: "6rem", keep: true, value: (m) => (m.state === "sending" ? "Stop" : ""), cell: (m) => (m.state === "sending" ? <StopStep id={m.id} /> : null) },
   ];
   return (
-    <Screen stage="Office" title="Messages" purpose="Tell families something on their Home page, by email and on WhatsApp. Every message is logged against each family." next={null}>
+    <Screen stage="Parents" title="Messages" purpose="Tell families something on their Home page, by email and on WhatsApp. Every message is logged against each family." next={null}>
       <Section title="Write a message" why="Each pick narrows who gets it. Nothing is sent until you have tested it and a founder approves." label="Write a message">
         <Composer choices={ch} number={NUMBER} />
       </Section>

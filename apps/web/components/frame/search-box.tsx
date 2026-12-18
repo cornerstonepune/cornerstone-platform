@@ -13,6 +13,15 @@ export function SearchBox() {
   const [typed, setTyped] = useState("");
   const [hits, setHits] = useState<Hit[] | null>(null);
   const [at, setAt] = useState(-1);
+  // on a phone the box is about 100px wide: "Find a child or paper" showed as "Find a" (live review 18 Dec), so it says "Search" there
+  const [narrow, setNarrow] = useState(false);
+  useEffect(() => {
+    const q = window.matchMedia("(max-width: 700px)");
+    const set = () => setNarrow(q.matches);
+    set();
+    q.addEventListener("change", set);
+    return () => q.removeEventListener("change", set);
+  }, []);
   const list = useId();
   const router = useRouter();
   const asked = useRef(0);
@@ -64,7 +73,7 @@ export function SearchBox() {
         aria-controls={list}
         aria-autocomplete="list"
         autoComplete="off"
-        placeholder="Find a child or paper"
+        placeholder={narrow ? "Search" : "Find a child or paper"}
         value={typed}
         onChange={(e) => setTyped(e.target.value.slice(0, 80))}
         onKeyDown={(e) => {

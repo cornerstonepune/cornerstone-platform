@@ -4217,9 +4217,32 @@
       "purpose": "objective_suggest",
       "version": 1,
       "model": "claude-sonnet-5-5",
-      "active": true,
+      "active": false,
       "text_file": "prompts/objective_suggest.v1.txt",
       "effort": "low",
+      "json_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "title",
+          "why"
+        ],
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "why": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "purpose": "objective_suggest",
+      "version": 2,
+      "model": "claude-haiku-4-5",
+      "active": true,
+      "text_file": "prompts/objective_suggest.v2.txt",
       "json_schema": {
         "type": "object",
         "additionalProperties": false,

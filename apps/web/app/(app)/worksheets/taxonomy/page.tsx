@@ -143,7 +143,7 @@ export default async function WorksheetsByTaxonomy({ searchParams }: Props) {
           </Tip>
         </span>
         <span>
-          Case <Tip term="case">Which case a question is, is measured from its numbers by the engine, never typed.</Tip>
+          Case <Tip term="case">Which case a question is, is measured from its numbers by the system, never typed.</Tip>
         </span>
       </p>
       <DataTable label={`Cases in §${ch} ${CHAPTERS[ch]}`} columns={columns} rows={rows} rowKey={(c) => c.code} extras={{ attrs: () => ({ "data-section": sec ?? "" }) }} more={{ page, href: at }} limit={TAXONOMY_ROWS} wide />
