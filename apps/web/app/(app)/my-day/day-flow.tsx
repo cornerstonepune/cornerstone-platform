@@ -53,7 +53,7 @@ export function CheckInStep({ n, check, zone, mayNameWifi, firstName }: { n: num
   const done = !!check.at;
   return (
     <Section id="step-checkin" label="Check in" title={<StepTitle n={n} words="Check in" done={done} />}>
-      <Card className="b-step" data-step-part="checkin">
+      <Card className="b-daystep" data-step-part="checkin">
         {done ? (
           <p className="b-flow-done" data-checked-in="">
             <Icon name="done" size={18} />
@@ -137,7 +137,7 @@ export function AttendanceStep({ n, registers }: { n: number; registers: ClassRe
   const done = !!registers?.length && registers.every((r) => r.open === 0);
   return (
     <Section id="step-register" label="Attendance" title={<StepTitle n={n} words="Attendance" done={done} />} why="Parents' absence notices are marked for you.">
-      <div className="b-step grid gap-[var(--space-3)]" data-step-part="register">
+      <div className="b-daystep grid gap-[var(--space-3)]" data-step-part="register">
         {registers === null ? <p className="b-muted">The register could not be read just now.</p> : null}
         {registers && !registers.length ? <p className="b-muted">No register is yours to take today. Every class&apos;s register is on <Link href="/attendance">Attendance</Link>.</p> : null}
         {registers?.map((r) => (
@@ -189,7 +189,7 @@ export function ParentsStep({ n, tickets, names, now }: { n: number; tickets: Ti
       count={tickets?.length}
       aside={<Link href="/children/parents">All tickets</Link>}
     >
-      <Card className="b-step" data-step-part="parents">
+      <Card className="b-daystep" data-step-part="parents">
         {tickets === null ? <p className="b-muted">Tickets could not be read just now.</p> : null}
         {tickets && !tickets.length ? <p className="b-flow-done">No parent is waiting on you.</p> : null}
         {shown.length ? (
@@ -227,7 +227,7 @@ export function AssessStep({ n, lines }: { n: number; lines: { key: string; subj
   const notYet = [...new Set(lines.filter((a) => !a.href).map((a) => a.subject))];
   return (
     <Section id="step-assess" label="Assess what you taught" title={<StepTitle n={n} words="Assess what you taught" />} why="Home assessments are made per child from what they need next.">
-      <Card className="b-step" data-step-part="assess">
+      <Card className="b-daystep" data-step-part="assess">
         {!lines.length ? <p className="b-muted">Nothing taught today to assess.</p> : null}
         {ready.length ? (
           <ul className="b-rows">
