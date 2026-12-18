@@ -5,6 +5,7 @@ import { EntityLink } from "@/components/entity-link";
 import { EmptyState } from "@/components/empty-state";
 import { Section } from "@/components/section";
 import { ChatThread } from "@/components/chat-thread";
+import { ChatFiles, type ChatFile } from "../../chat/files";
 import { requireStaff } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { needRight } from "@/lib/rights";
@@ -104,6 +105,18 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
           empty="No messages yet. Write the first."
           messages={talk.map((m) => ({ kind: m.kind === "system" || m.author_id === me.id ? "school" : "parent", who: m.kind === "system" ? "Work" : (m.author ?? "Someone"), when: when(m.created_at), text: m.withdrawn ? "Withdrawn." : m.body }))}
         />
+        {/* files sent in the task's chat (kit ChatThread draws words only): each with who sent it and when */}
+        {talk.some((m) => !m.withdrawn && m.files?.length) ? (
+          <div className="mt-[var(--space-2)] grid gap-[var(--space-1)]" data-task-files>
+            <h3 className="m-0 text-[length:var(--text-label)] text-[var(--ink-muted)]">Files in this conversation</h3>
+            {talk.filter((m) => !m.withdrawn && m.files?.length).map((m) => (
+              <div key={m.id} className="grid gap-[var(--space-0)]">
+                <span className="text-[length:var(--text-caption)] text-[var(--ink-muted)]">{m.author ?? "Someone"} · {when(m.created_at)}</span>
+                <ChatFiles files={m.files as unknown as ChatFile[]} />
+              </div>
+            ))}
+          </div>
+        ) : null}
         <div className="mt-[var(--space-2)]"><ChatBox id={t.id} /></div>
       </Section>
     </Screen>

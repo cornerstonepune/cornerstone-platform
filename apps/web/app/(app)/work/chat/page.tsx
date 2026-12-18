@@ -9,11 +9,12 @@ import { schoolZone } from "@/lib/school-clock";
 import { chatPeople, chats, messages, staffNames, type ChatKind, type ChatLine } from "@/lib/work";
 import { NewChat } from "./new-chat";
 import { ChatPoll } from "./poll";
+import type { ChatFile } from "./files";
 import { Thread, type Line } from "./thread";
 
 // Work › Chat (ADR 0260, drawing SO-work-chat): staff talk where the work is. Two panes on a wide screen (the list, and the open chat beside
 // it, `?t=<thread>`); one on a phone (the list, then the chat with a way back). Chats are made by the console: a class's, an event's, a
-// task's, Staff notices; people make direct chats and (leaders) rooms. Any line can become a task. No files yet (no storage agreed).
+// task's, Staff notices; people make direct chats and (leaders) rooms. Any line can become a task. Files (photos, PDFs, Office files, 4 MB each) are kept in the database like the Documents, not in storage.
 const KIND: Record<ChatKind, string> = { direct: "Direct", room: "Room", class: "Class", event: "Event", task: "Task", notices: "Staff notices" };
 const SHOWS = ["unread", "mentions", "classes", "events"] as const;
 type Show = (typeof SHOWS)[number];
@@ -55,6 +56,7 @@ export default async function ChatPage({ searchParams }: { searchParams: Promise
     when: when(m.created_at, true),
     task: m.kind === "system" ? m.task_id : null,
     withdrawn: m.withdrawn,
+    files: (m.files ?? []) as unknown as ChatFile[],
   }));
   const rows = show ? all.filter(KEEP[show]) : all;
   const count = (s: Show) => all.filter(KEEP[s]).length;

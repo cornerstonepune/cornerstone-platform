@@ -11,14 +11,47 @@ import Link from "@/components/link";
 import { Button } from "@/components/ui/button";
 import { ActionButton } from "@/components/ui/action";
 import { Menu } from "@/components/ui/menu";
-import { makeTask, sendMessage } from "./actions";
+import { attachFile, makeTask, sendMessage } from "./actions";
+import { ChatFiles, sizeWords, type ChatFile } from "./files";
 
-export type Line = { id: string; mine: boolean; author: string; system: boolean; body: string; when: string; task: string | null; withdrawn: boolean };
+export type Line = { id: string; mine: boolean; author: string; system: boolean; body: string; when: string; task: string | null; withdrawn: boolean; files: ChatFile[] };
 type Person = { id: string; name: string };
 
 const FIELD = "min-h-[var(--tap)] rounded-[var(--radius-control)] border border-[var(--line-control)] bg-[var(--panel)] px-[var(--space-2)] text-[var(--ink)]";
 const LABEL = "grid gap-[var(--space-1)] text-[length:var(--text-label)] text-[var(--ink-muted)]";
 const fresh = () => (typeof globalThis.crypto?.randomUUID === "function" ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`);
+
+// A picture wider than this is scaled down in the browser before it is sent. This database is on a small plan with a tight disk budget and
+// every file is kept in it (4 MB at most): a phone photo is 3 to 6 MB at 4000 px, a 1600 px one is a few hundred KB and reads the same on a screen.
+const WIDEST = 1600;
+const MOST = 4 * 1024 * 1024 - 64 * 1024;
+const SCALED = new Set(["image/jpeg", "image/png", "image/webp"]);
+const ACCEPT = "image/*,application/pdf,.pdf,.doc,.docx,.xls,.xlsx,.pptx,.txt,.csv,.heic,.heif";
+
+async function shrunk(file: File): Promise<File> {
+  if (!SCALED.has(file.type)) return file;
+  try {
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, WIDEST / Math.max(bitmap.width, bitmap.height));
+    if (scale === 1) {
+      bitmap.close();
+      return file;
+    }
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    canvas.getContext("2d")?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close();
+    const type = file.type === "image/png" ? "image/png" : "image/jpeg";
+    const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, type, 0.85));
+    if (!blob || blob.size >= file.size) return file;
+    const stem = file.name.replace(/\.[^.]+$/, "");
+    return new File([blob], `${stem}.${type === "image/png" ? "png" : "jpg"}`, { type });
+  } catch {
+    return file; // a picture this browser cannot read is sent as it is
+  }
+}
+
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /** A line's words, line breaks kept, each @Name of the thread's people marked. */
@@ -44,6 +77,9 @@ export function Thread({ thread, lines, people, staff, mayPost, label }: { threa
   const key = useRef(fresh());
   const [busy, go] = useTransition();
   const [said, setSaid] = useState<string | null>(null);
+  const [attached, setAttached] = useState<{ id: string; name: string; size: number }[]>([]);
+  const [uploading, setUploading] = useState(0);
+  const pick = useRef<HTMLInputElement>(null);
   const end = useRef<HTMLLIElement>(null);
   const box = useRef<HTMLTextAreaElement>(null);
   const [target, setTarget] = useState<Line | null>(null);
@@ -74,15 +110,37 @@ export function Thread({ thread, lines, people, staff, mayPost, label }: { threa
     });
   };
 
+  const attach = async (list: FileList | null) => {
+    const files = [...(list ?? [])];
+    if (pick.current) pick.current.value = "";
+    if (!files.length) return;
+    setSaid(null);
+    setUploading((n) => n + files.length);
+    for (const original of files) {
+      const file = await shrunk(original);
+      if (file.size > MOST) {
+        setSaid(`${original.name} is over 4 MB. Choose a smaller one.`);
+      } else {
+        const form = new FormData();
+        form.set("file", file);
+        const r = await attachFile(thread, form).catch(() => ({ ok: false, said: "That file could not be attached.", file: undefined }));
+        if (r.ok && r.file) setAttached((a) => [...a, { id: r.file as string, name: file.name, size: file.size }]);
+        else setSaid(r.said);
+      }
+      setUploading((n) => n - 1);
+    }
+  };
+
   const send = () => {
-    if (busy || !text.trim()) return;
+    if (busy || uploading || (!text.trim() && !attached.length)) return;
     const mentions = [...picked].filter(([, name]) => text.includes(`@${name}`)).map(([id]) => id);
     setSaid(null);
     go(async () => {
-      const r = await sendMessage(thread, text, mentions, key.current);
+      const r = await sendMessage(thread, text, mentions, key.current, attached.map((a) => a.id));
       if (!r.ok) return setSaid(r.said);
       setText("");
       setPicked(new Map());
+      setAttached([]);
       key.current = fresh();
       router.refresh();
     });
@@ -130,6 +188,7 @@ export function Thread({ thread, lines, people, staff, mayPost, label }: { threa
               <p data-said className="m-0 whitespace-pre-line break-words text-[var(--ink)]">
                 {m.withdrawn ? <em>Withdrawn</em> : <Words text={m.body} names={names} />}
               </p>
+              {!m.withdrawn ? <ChatFiles files={m.files} /> : null}
             </Card>
           ),
         )}
@@ -156,7 +215,29 @@ export function Thread({ thread, lines, people, staff, mayPost, label }: { threa
               ))}
             </ul>
           ) : null}
+          {attached.length || uploading ? (
+            <ul aria-label="Files to send" data-attached className="m-0 flex list-none flex-wrap gap-[var(--space-1)] p-0">
+              {attached.map((a) => (
+                <li key={a.id} className="flex min-h-[var(--tap)] items-center gap-[var(--space-1)] rounded-[var(--radius-pill)] bg-[var(--surface)] px-[var(--space-2)] text-[length:var(--text-secondary)]">
+                  <span className="min-w-0 break-all">{a.name}</span>
+                  <span className="whitespace-nowrap text-[var(--ink-muted)]">{sizeWords(a.size)}</span>
+                  <button type="button" aria-label={`Do not send ${a.name}`} onClick={() => setAttached((x) => x.filter((y) => y.id !== a.id))} className="min-h-[var(--tap)] min-w-[var(--tap)]">
+                    ×
+                  </button>
+                </li>
+              ))}
+              {uploading ? (
+                <li role="status" className="flex min-h-[var(--tap)] items-center text-[var(--ink-muted)]">
+                  Attaching {uploading === 1 ? "a file" : `${uploading} files`}…
+                </li>
+              ) : null}
+            </ul>
+          ) : null}
           <div className="flex items-end gap-[var(--space-2)]">
+            <input ref={pick} type="file" multiple accept={ACCEPT} aria-label="Files to attach" data-attach className="sr-only" tabIndex={-1} onChange={(e) => void attach(e.target.files)} />
+            <Button type="button" variant="outline" aria-label="Attach a photo or file" disabled={busy} onClick={() => pick.current?.click()}>
+              Attach
+            </Button>
             <textarea
               ref={box}
               name="body"
@@ -177,7 +258,7 @@ export function Thread({ thread, lines, people, staff, mayPost, label }: { threa
               }}
               className={`${FIELD} max-h-40 min-w-0 flex-1 resize-none py-[var(--space-2)]`}
             />
-            <ActionButton kind="send" primary disabled={busy || !text.trim()} data-send>
+            <ActionButton kind="send" primary disabled={busy || uploading > 0 || (!text.trim() && !attached.length)} data-send>
               Send
             </ActionButton>
           </div>
