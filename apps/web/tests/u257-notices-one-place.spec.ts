@@ -26,7 +26,7 @@ test.afterAll(async () => {
   await sql.end();
 });
 
-test("1. Messages lands on Notices, and Parents has three tabs @core", async ({ browser }) => {
+test("1. Messages lands on Notices, and Parents has three tabs", async ({ browser }) => {
   const ctx = await signedIn(browser, COORDINATOR.email);
   const page = await ctx.newPage();
   await page.goto("/messages");
