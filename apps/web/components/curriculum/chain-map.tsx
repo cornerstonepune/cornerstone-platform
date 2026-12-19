@@ -8,6 +8,8 @@ import { treeAt } from "@/app/(app)/setup/curriculum/tree-path";
 import { requireStaff } from "@/lib/auth";
 import { objectiveOf } from "@/lib/teaching";
 import { ObjectiveDetailColumn, ObjectiveEditColumn } from "./objective-detail";
+import { GradeReadout } from "./grade-readout";
+import { Tip } from "@/components/tip";
 
 type Q = Record<string, string | undefined>;
 const HERE = "/setup/curriculum";
@@ -19,11 +21,18 @@ const HERE = "/setup/curriculum";
 // addresses (grade=, subject=, unit=, open=), for every subject whose chain is not built yet and for editing an objective in its panel.
 
 const STEPS = [
-  ["cambridge", "Cambridge", "Meets or partly meets a Cambridge statement"],
-  ["lesson", "Lesson", "Has a live lesson"],
-  ["questions", "Questions", "Enough active questions at every level"],
-  ["assessed", "Assessed", "A child's answer has reached it"],
+  ["cambridge", "Cambridge", "Objectives that meet or partly meet a line of the Cambridge framework. \"Goes beyond\" is shown on the objective but not counted here."],
+  ["lesson", "Lesson", "Objectives with at least one live lesson an educator can teach from."],
+  ["questions", "Questions", "Objectives with enough questions to test them: the set number of active questions at every level."],
+  ["assessed", "Assessed", "Objectives a child's checked answer has reached. It grows by itself as papers are checked; nothing to do here."],
 ] as const;
+/** What the columns that are not steps mean: one sentence each, shown behind the ⓘ in the header (Nimish, 19 Dec 2026). */
+const TIPS = {
+  objectives: "The grade's taught objectives in this subject. School events and projects are left out. Every other column counts out of this number, except Units signed.",
+  unit: "Objectives placed in a unit, the ordered block a class is taught in. An objective in no unit is never planned into a week.",
+  whole: "Objectives that have everything: in a unit, a Cambridge line, a live lesson and enough questions. This is the number to grow.",
+  signed: "Counts units, not objectives. A unit is signed when the subject's signer has read its objectives and their order at the Studio's gate.",
+};
 /** What a missing step is called: the filters above the units say it in these words. */
 const MISSING: Record<"cambridge" | "lesson" | "questions", string> = { cambridge: "No Cambridge link", lesson: "No lesson", questions: "Short of questions" };
 
@@ -37,6 +46,16 @@ const share = (n: number, of: number) => (of ? n / of : 0);
 /** Green from 80%, amber from 50%, red under: the one threshold of the map (as the fee bars, frontend rules). */
 const stateOf = (n: number, of: number) => (of === 0 ? "quiet" : share(n, of) >= 0.8 ? "ok" : share(n, of) >= 0.5 ? "wait" : "late");
 const say = (n: number) => n.toLocaleString("en-IN");
+
+/** A column header: centred words with an ⓘ that says what the column counts (Nimish, 19 Dec 2026: "eye icons ... centre aligned"). */
+function Head({ words, tip }: { words: string; tip: string }) {
+  return (
+    <th scope="col" className="c">
+      {words}
+      <Tip term={words}>{tip}</Tip>
+    </th>
+  );
+}
 
 /** A step counted: the number, of how many, and a bar in the step's state. */
 function Count({ n, of, what }: { n: number; of: number; what: string }) {
@@ -84,7 +103,7 @@ export async function ChainMap({ q }: { q: Q }) {
     <Screen
       stage=""
       title="Curriculum"
-      purpose="Follow a subject from grade to unit to objective, its lesson and questions. Red shows where it breaks; pick it to see why."
+      purpose="Follow a subject from grade to unit to objective, its lesson and questions. Each number counts objectives that have that step; the lines under the grades say what is missing and what to do."
       action={
         subjects.length > 1 ? (
           <div className="b-seg" data-segments role="group" aria-label="Subject">
@@ -111,15 +130,13 @@ export async function ChainMap({ q }: { q: Q }) {
             <thead>
               <tr>
                 <th scope="col">Grade</th>
-                <th scope="col" className="r">Objectives</th>
-                <th scope="col" className="r" title="Placed in a unit">In a unit</th>
+                <Head words="Objectives" tip={TIPS.objectives} />
+                <Head words="In a unit" tip={TIPS.unit} />
                 {STEPS.map(([k, w, long]) => (
-                  <th key={k} scope="col" className="r" title={long}>
-                    {w}
-                  </th>
+                  <Head key={k} words={w} tip={long} />
                 ))}
-                <th scope="col" className="r" title="In a unit, Cambridge, a live lesson and enough questions">Everything</th>
-                <th scope="col" className="r" title="Units signed by the subject's signer">Units signed</th>
+                <Head words="Ready to teach" tip={TIPS.whole} />
+                <Head words="Units signed" tip={TIPS.signed} />
               </tr>
             </thead>
             <tbody>
@@ -128,7 +145,7 @@ export async function ChainMap({ q }: { q: Q }) {
                 // every cell opens the grade below; a step with a gap opens it with that gap's filter on
                 const cell = (gap?: string) => `${at({ g: g.grade, gap })}#units`;
                 const Cell = ({ step, gap, children }: { step?: string; gap?: string; children: React.ReactNode }) => (
-                  <td className="r" data-step={step}>
+                  <td className="c" data-step={step}>
                     <Link href={cell(gap)} className="b-cmap-cell" aria-current={on ? "true" : undefined}>
                       {children}
                     </Link>
@@ -165,6 +182,7 @@ export async function ChainMap({ q }: { q: Q }) {
             </tbody>
           </table>
           </div>
+          {grade ? <GradeReadout g={grade} name={gName(grade.grade)} subject={subject.name} gapAt={(k) => `${at({ g: grade.grade, gap: k })}#units`} /> : null}
         </section>
 
         {grade ? (
