@@ -27,7 +27,8 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 - Fail before and after locally (not this change): u13 test 5 (/library maps to curriculum; /work pages unreached), u101 7,
   u123 1, u17 question bank, u51 Assessments, u65 grid, u230 2, u260-events 1 (owner select label matches "Date").
 - Curriculum page sample (PR 1726) live: headers centred with an ⓘ, grade read out in sentences with next steps.
-- Next: search-and-ask box in the top bar (B1b).
+- Merged as PR 1736 (cdbffb6). B1b: the bar's search offers the person's own pages by a word (lib/places.ts, matched in the
+  browser) and three jobs before typing (drawing SO-search-places, spec u266). No mic: browser speech may leave the school.
 
 ## 18 Dec: Work (thread "Build events, tasks, playbooks and staff chat", branch plan/work-and-playbooks, PR 1720)
 - ADR 0260; migration 20270510090000_work.sql: 7 tables + doors; rights work/events/playbooks count only while config work.on
