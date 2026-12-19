@@ -1,5 +1,5 @@
 # HANDOFF
-**Updated:** 2026-12-19 · **By:** parent notes thread, layout sweep thread, staging thread and others
+**Updated:** 2026-12-19 · **By:** parent notes thread, assessment cleanup thread, layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
 ## 19 Dec: Ticket types from the parent notes (thread "Turn parent notes into family profiles", ADR 0263)
@@ -11,6 +11,13 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 - Measured on the dump: 87% sorted, Fee 92% agreement; two fresh reviews fixed (raise deadline, reopen words, fee words private, false alarms). u233 test 1/2 fail on a re-run of a reused test DB ("1 h 59 min" vs
   "2 h"): passed on first run, not caused by this change.
 - Next: family profiles (Akanksha's notes + facts from the notes), parent WhatsApp menu by the 4 groups.
+
+## 19 Dec: stale + duplicate assessments (thread "Delete stale unuploaded assessments", branch claude/project-thread-7zm5v9)
+- Live data (Nimish's OK): 27 assessments (246 copies) made >10 days ago with no upload voided; 36 exact duplicate copies
+  (same child, kind, week, questions; none uploaded) voided. Export + restore.sql in project files assessment-cleanup/.
+- Cause of duplicates: /papers/make keyed idempotency on the form token `once`; a slow first Make (8.6 s) and three more presses,
+  each a new token, printed every child's paper four times (17 Dec). Fix: the key leaves `once` out, so the same `seen`
+  papers come back (`already`). Test tests/api/test_maker_no_double_make.py (not in core.txt: adding it needs a plan/ branch).
 
 ## 19 Dec: Curriculum map says what its numbers mean (thread "Remap the console by role")
 - Grades grid: headers centred, each with an ⓘ (components/tip.tsx) saying what it counts; counts centred; "Everything" -> "Ready to teach".
