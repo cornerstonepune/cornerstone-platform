@@ -7,7 +7,7 @@ import { engineGetWithin } from "@/lib/engine";
 import { byType, myTickets, type Ticket } from "@/lib/tickets";
 import { registerDay } from "@/app/(app)/attendance/data";
 
-export type ClassRegister = { id: string; name: string; label: string; total: number; here: number; away: number; late: number; open: number; told: { child: string; words: string; mark: string | null }[] };
+export type ClassRegister = { id: string; name: string; label: string; total: number; here: number; away: number; late: number; open: number; told: { child: string; words: string; mark: string | null }[]; kids: { id: string; name: string; mark: string | null }[] };
 
 /** Today's register of each class the person teaches (none for a desk reader, who sees the school on /attendance). */
 export async function myRegisters(email: string, today: string, zone: string): Promise<ClassRegister[] | null> {
@@ -30,6 +30,8 @@ export async function myRegisters(email: string, today: string, zone: string): P
       late: d.kids.filter((k) => k.mark === "late").length,
       open: d.kids.filter((k) => !k.mark).length,
       told: d.kids.filter((k) => k.told).map((k) => ({ child: k.name, words: k.words ?? "", mark: k.mark })),
+      // every child of the class, for Today's My class (who is away) and the note's child picker (ADR 0263)
+      kids: d.kids.map((k) => ({ id: k.id, name: k.name, mark: k.mark })),
     }));
   } catch {
     return null;
