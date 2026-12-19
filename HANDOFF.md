@@ -14,10 +14,11 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
 ## 19 Dec: Work assistant pilot (thread "Ask", branch plan/work-ask, ADR 0264)
 - Engine: POST /work/ask and /work/ask/voice (work/ask.py, work/ask_facts.py, routes/work_ask.py); intents from supabase/seed/work_ask_words.json;
-  model never sees a name ("Child A"); answers checked by code, else the facts as bullets; every question in ask_log (migration 20270520120000).
+  model never sees a name ("Child A"); answers checked by code, else the facts as bullets; every question in ask_log (migration 20270521130000).
 - Web: Ask box on My day (my-day/ask-on-me.tsx, one line in page.tsx), /work/ask, /work/ask/log; gate work.ask (public.ask_open, lib/rights askOpen).
 - Prompt work_ask v1 seeded INACTIVE (14 gold cases, bar eval.work_ask.passed=1): route answers 503 until `engine eval work_ask` passes, then flip active.
 - Unverified: a real model's answers (no key here), real Sarvam audio.
+- Review fixes: every word of a name (2+ letters, two-word names whole and by word) and staff names kept out; name read logged as 'work ask'; voice checks the day's cap before Sarvam; history puts a name back only for a child still readable.
 
 ## 19 Dec: stale + duplicate assessments (thread "Delete stale unuploaded assessments", branch claude/project-thread-7zm5v9)
 - Live data (Nimish's OK): 27 assessments (246 copies) made >10 days ago with no upload voided; 36 exact duplicate copies

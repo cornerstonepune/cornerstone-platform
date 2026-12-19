@@ -182,6 +182,102 @@ def test_a_child_in_my_class_is_asked_about_as_child_a_and_no_name_reaches_the_m
     assert row["people"] == {"Child A": k["children"]["1"]}
 
 
+def test_a_two_letter_name_and_each_word_of_a_two_word_first_name_never_reach_the_model_or_the_log(
+    open_school,
+):
+    w, c, k = open_school, open_school["conn"], open_school["k"]
+    names(w, "Sai Krishna", "Quillson")
+    seen(w, "1", "below")
+    m = Fake()
+    got = q(w, "How is Sai Krishna doing?", m)
+    assert got["people"] == {"Child A": k["children"]["1"]}  # the whole name finds the child
+    assert "Sai" not in m.payload and "Krishna" not in m.payload
+    alone = Fake()
+    assert q(w, "How is Sai doing?", alone)["people"] == {
+        "Child A": k["children"]["1"]
+    }  # "Sai" alone does too
+    assert "Sai" not in alone.payload
+    # a two-letter first name is found and kept out like any other
+    names(w, "Om", "Quillson")
+    short = Fake()
+    done = q(w, "How is Om doing?", short)
+    assert done["people"] == {"Child A": k["children"]["1"]}
+    assert not re.search(r"\bOm\b", short.payload)
+    # in any other question, in a task's title and in what the model answers
+    c.execute(
+        "insert into task (tenant_id, title, owner_id) values (%s, 'Call Om''s parents', %s)",
+        (k["tenant"], k["staff"]),
+    )
+    other = Fake()
+    got = q(w, "What is pending on me, Om?", other)
+    assert not re.search(r"\bOm\b", other.payload) and "a child" in other.payload
+    logged = c.execute("select question, answer from ask_log where id = %s", (got["id"],)).fetchone()
+    assert not re.search(r"\bOm\b", logged["question"] + logged["answer"])
+    leaky = Fake(answer="Om is doing well", used=["F1"])
+    shown = q(w, "How is Om doing?", leaky)
+    assert shown["answer"].startswith("I could not write this up safely")  # the check by code caught it
+    assert not re.search(r"\bOm\b", shown["answer"])
+
+
+def test_staff_names_are_kept_out_too_and_the_name_read_is_logged_as_the_assistants(open_school):
+    w, c, k = open_school, open_school["conn"], open_school["k"]
+    boss = c.execute("select name from pii.staff where staff_id = %s", (k["staff"],)).fetchone()["name"]
+    first = boss.split()[0]
+    c.execute(
+        "insert into task (tenant_id, title, owner_id) values (%s, %s, %s)",
+        (k["tenant"], f"Ask {first} for the keys", k["staff"]),
+    )
+    m = Fake()
+    got = q(w, f"What is pending on me, {first}?", m)
+    assert first not in m.payload and "a colleague" in m.payload
+    row = c.execute("select question from ask_log where id = %s", (got["id"],)).fetchone()
+    assert first not in row["question"]
+    bad = Fake(answer=f"{first} has things to do", used=["F1"])
+    assert q(w, "What is pending on me?", bad)["answer"].startswith("I could not write this up safely")
+    actors = {
+        r["actor"]
+        for r in c.execute(
+            "select actor from access_log where action in ('read_pii_child_names', 'read_pii_staff_names')"
+        ).fetchall()
+    }
+    assert actors == {"work ask"}  # not 'playbook draft'
+
+
+def test_the_history_puts_a_childs_name_back_only_while_the_person_may_still_read_about_them(open_school):
+    c, k = open_school["conn"], open_school["k"]
+    mine = k["children"]["1"]
+    other = c.execute("insert into child (tenant_id) values (%s) returning id", (k["tenant"],)).fetchone()[
+        "id"
+    ]
+    c.execute("select set_config('app.staff_id', %s, true)", (str(k["staff"]),))
+    readable = lambda ids: {  # noqa: E731
+        str(r["id"])
+        for r in c.execute("select public.ask_readable_children(%s::uuid[]) as id", (ids,)).fetchall()
+    }
+    assert readable([mine, str(other)]) == {str(mine)}  # a child of her own class, not one of nobody's
+    c.execute("update staff_role_grant set valid_to = current_date where staff_id = %s", (k["staff"],))
+    assert readable([mine, str(other)]) == set()  # the class is no longer hers: "Child A" stays "Child A"
+
+
+def test_the_voice_route_checks_the_days_questions_before_it_pays_for_the_recording(open_school, monkeypatch):
+    from engine.adapters import llm, speech
+
+    w, c = open_school, open_school["conn"]
+    c.execute("update prompt set active = true where purpose = 'work_ask'")
+    c.execute("update config set value = '1' where key = 'work.ask_daily_max'")
+    q(w, "What do I teach tomorrow?", Fake())
+    sent = []
+    monkeypatch.setattr(
+        speech, "transcribe", lambda *a, **kw: sent.append(1) or speech.Heard("x", "en-IN", "r")
+    )
+    monkeypatch.setattr(llm, "generate", lambda *a, **kw: {"answer": "x", "used": []})
+    import base64
+
+    got = _route(w, "ask/voice", audio_b64=base64.b64encode(b"audio").decode())
+    assert got.status_code == 429 and "enough questions" in got.json()["detail"]
+    assert sent == []  # the recording was never sent to the speech service
+
+
 def test_a_child_outside_my_classes_is_refused_and_nothing_of_them_is_read(open_school):
     w, c, k = open_school, open_school["conn"], open_school["k"]
     other = c.execute("insert into child (tenant_id) values (%s) returning id", (k["tenant"],)).fetchone()[

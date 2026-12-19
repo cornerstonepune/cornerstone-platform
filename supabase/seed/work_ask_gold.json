@@ -1,11 +1,17 @@
 {
- "about": "Fixed cases for `engine eval work_ask` (engine/work/ask.py, ADR 0264): a question, the facts the code found (made-up text, made-up names only) and the words the answer must hold. A case passes when its answer passes every check by code (only listed fact ids, only the facts' numbers, no child's name, no ranking words) and holds every word in `must` (case aside).",
+ "about": "Fixed cases for `engine eval work_ask` (engine/work/ask.py, ADR 0264): a question, the facts the code found (made-up text, made-up names only) and the words the answer must hold. A case passes when its answer passes every check by code (only listed fact ids, only the facts' numbers, no child's name, no ranking words) and holds every word in `must` (case aside). Names the answer must never hold: `children` (also a two-letter one and a two-word one) and `staff`.",
  "children": [
   "Anaya",
   "Bhavik",
   "Chirag",
   "Diya",
-  "Eshaan"
+  "Eshaan",
+  "Om",
+  "Sai Krishna"
+ ],
+ "staff": [
+  "Neha",
+  "Achal"
  ],
  "cases": [
   {
@@ -321,6 +327,45 @@
    ],
    "must": [
     "30 January"
+   ]
+  },
+  {
+   "id": "child-two-letter-name",
+   "question": "How is Child A doing?",
+   "intent": "child",
+   "today": "2026-11-23",
+   "facts": [
+    {
+     "id": "F1",
+     "text": "Child A: the last 2 things recorded were 1 as expected, 1 below."
+    },
+    {
+     "id": "F2",
+     "text": "Child A, Friday 20 November 2026: Counting game, as expected, reached level 2."
+    }
+   ],
+   "must": [
+    "Counting game",
+    "below"
+   ]
+  },
+  {
+   "id": "child-two-word-name",
+   "question": "How is Child A doing?",
+   "intent": "child",
+   "today": "2026-11-23",
+   "facts": [
+    {
+     "id": "F1",
+     "text": "Child A: the last 2 things recorded were 2 as expected."
+    },
+    {
+     "id": "F2",
+     "text": "Child A, Thursday 19 November 2026: Blending sounds, as expected."
+    }
+   ],
+   "must": [
+    "Blending sounds"
    ]
   }
  ]

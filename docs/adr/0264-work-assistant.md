@@ -18,7 +18,7 @@ safe and honest from day one.
    whole school (`educator_gate.sees_all`). Asking about any other child is refused in a fixed sentence and nothing of the child is read.
 3. **No name reaches the model or the log.** A child is "Child A" in the question, the facts, the answer and `ask_log`; the child's id is
    kept in `ask_log.people` and the website puts the first name back for the person who asked (`pii.read_child`, logged). A name typed in
-   any other question, or inside a task's title, is replaced by "a child". Leaders read the log with stand-ins only. Staff are not named at all.
+   any other question, or inside a task's title, is replaced by "a child". Leaders read the log with stand-ins only. Staff are not named at all: a staff name typed in a question or a task's title becomes "a colleague", and an answer naming a member of staff fails the check. Every word of two letters or more of a name is kept out, a name of several words whole and by each word ("Sai Krishna" and "Sai"); the words come from `pii.name_words`, logged as the assistant's read. The history page puts a child's name back only while the person may still read about that child (`ask_readable_children`); otherwise it stays "Child A". The day's cap is checked before a recording is sent to be transcribed.
 4. **The model's answer is checked by code** (`ask.problems`): only fact ids it was given, only numbers the facts, the question or the date
    hold, no child's name, no ranking words ("good at", "bad at", …). An answer that fails is replaced by the facts as bullets (model null in
    the log). With no facts, or a refusal, a fixed sentence is said and no model is called. Sources returned are those the answer used.
@@ -33,7 +33,7 @@ safe and honest from day one.
    `askOpen` in lib/rights.ts. A cap of `work.ask_daily_max` (60) questions a person a day keeps the cost small.
 
 ## Consequences
-- +1 table, +6 functions (table budget). Screens: SO-work-ask. Ask box on My day above On me; page `/work/ask`; `/work/ask/log`.
+- +1 table, +8 functions (table budget). Screens: SO-work-ask. Ask box on My day above On me; page `/work/ask`; `/work/ask/log`.
 - First version reads: timetable lessons and their activity (steps, materials, rubric), the person's open tasks, events and playbooks, and a
   child's recent observations. Not yet: assessment results, reports, voice-note text, lesson edits. They join as facts, one read each.
 - To switch on: `engine eval work_ask --version 1` (workflow "engine eval", purpose work_ask) must meet the bar; then set `"active": true`

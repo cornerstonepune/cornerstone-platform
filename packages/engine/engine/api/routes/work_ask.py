@@ -80,6 +80,10 @@ def ask_voice(body: Spoken, conn=Depends(get_conn, scope="function")) -> dict:
     except llm.LLMError:
         raise HTTPException(503, OFF) from None
     try:
+        ask.check_cap(conn, staff)  # nor is it paid for by someone with no questions left today
+    except ask.Refused as no:
+        raise HTTPException(no.status, str(no)) from None
+    try:
         audio = base64.b64decode(body.audio_b64, validate=True)
     except (binascii.Error, ValueError):
         raise HTTPException(422, "The recording could not be read. Try again.") from None

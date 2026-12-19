@@ -9,7 +9,7 @@
 --   thumbs). The engine writes the log; the website never writes the table directly.
 --
 -- A missing `work.ask` row means nobody (the seed carries the row for a new school).
--- ADDITIVE ONLY: one table, two config rows, six functions. Written to run twice.
+-- ADDITIVE ONLY: one table, two config rows, eight functions. Written to run twice.
 
 create table if not exists ask_log (
   id          uuid primary key default gen_random_uuid(),
@@ -95,7 +95,17 @@ begin
   if not found then raise exception 'that answer was not found'; end if;
 end $$;
 
--- The children (among `p_allowed`, the ones the person may be told about) that a name word names, whole word, first or last name. The
+-- Of these children, the ones the signed-in person may still read about (their learning records: the whole school, or their own
+-- classes today). The history page puts a child's name back only for these; any other stays "Child A".
+create or replace function public.ask_readable_children(p_ids uuid[]) returns setof uuid
+language sql stable security definer set search_path = public, pg_temp as $$
+  select c.id from child c
+  where internal.ask_me() is not null and c.id = any (coalesce(p_ids, '{}')) and c.tenant_id = public.my_tenant()
+    and (public.my_reach('learning') = 'all'
+         or (public.my_reach('learning') = 'own' and c.id = any (public.my_ids('learning', 'child'))))
+$$;
+
+-- The children (among `p_allowed`, the ones the person may be told about) that a name word names: any whole word of the first or last name. The
 -- engine passes the allowed ids and never learns of any other child; each child found is logged as a read (`find_child`).
 create or replace function pii.ask_find_children(p_tenant uuid, p_word text, p_allowed uuid[], p_actor text) returns setof uuid
 language plpgsql security definer set search_path = pii, public, pg_temp as $$
@@ -104,7 +114,8 @@ begin
   with found as (
     select c.child_id as id from pii.child c
     where c.tenant_id = p_tenant and c.child_id = any (p_allowed) and btrim(coalesce(p_word, '')) <> ''
-      and (lower(c.first_name) = lower(btrim(p_word)) or lower(c.last_name) = lower(btrim(p_word)))
+      and (lower(btrim(p_word)) = any (regexp_split_to_array(lower(btrim(coalesce(c.first_name, '') || ' ' || coalesce(c.last_name, ''))), '[^[:alnum:]]+')
+                                       || array[lower(btrim(c.first_name)), lower(btrim(c.last_name))]))
   ), logged as (
     insert into public.access_log (tenant_id, actor, child_id, action)
     select p_tenant, p_actor, f.id, 'find_child' from found f
@@ -114,7 +125,32 @@ end $$;
 
 revoke all on function pii.ask_find_children(uuid, text, uuid[], text) from public;
 
-revoke all on function internal.ask_me(), public.ask_open(), public.ask_history(integer),
+-- The words of the school's children's names (kind 'child') or staff names (kind 'staff'): every word of two letters or more of each
+-- name, and each name whole when it has several words, so the assistant can keep every one of them out of what the model sees and what is
+-- logged. Read for the purpose `p_actor` names and logged as such (one row a read).
+create or replace function pii.name_words(p_tenant uuid, p_kind text, p_actor text) returns setof text
+language plpgsql security definer set search_path = pii, public, pg_temp as $$
+begin
+  if p_kind not in ('child', 'staff') then raise exception 'child or staff'; end if;
+  insert into public.access_log (tenant_id, actor, action) values (p_tenant, p_actor, 'read_pii_' || p_kind || '_names');
+  return query
+  with names as (
+    select btrim(w) as n
+    from (select unnest(array[c.first_name, c.last_name]) as w from pii.child c where p_kind = 'child' and c.tenant_id = p_tenant
+          union all select s.name from pii.staff s where p_kind = 'staff' and s.tenant_id = p_tenant) x
+    where w is not null
+  )
+  select distinct y from (
+    select n as y from names where n ~ '\s'
+    union all select unnest(regexp_split_to_array(n, '[^[:alnum:]'']+')) from names
+    union all select unnest(regexp_split_to_array(n, '[^[:alnum:]]+')) from names
+  ) z where length(y) > 1;
+end $$;
+
+revoke all on function pii.name_words(uuid, text, text) from public;
+
+
+revoke all on function internal.ask_me(), public.ask_open(), public.ask_history(integer), public.ask_readable_children(uuid[]),
   public.ask_log_list(integer, timestamptz), public.ask_feedback(uuid, boolean) from public;
 revoke all on ask_log from public;
 
@@ -122,13 +158,13 @@ do $$ begin
   if exists (select from pg_roles where rolname = 'app_web') then
     -- the site reads every public table (CP-27) but reads this one only through the doors and never writes it
     revoke insert, update, delete, truncate on ask_log from app_web;
-    grant execute on function public.ask_open(), public.ask_history(integer), public.ask_log_list(integer, timestamptz),
+    grant execute on function public.ask_open(), public.ask_history(integer), public.ask_readable_children(uuid[]), public.ask_log_list(integer, timestamptz),
       public.ask_feedback(uuid, boolean) to app_web;
   end if;
   if exists (select from pg_roles where rolname = 'app_engine') then
     -- the engine writes a question and its answer and counts the day's questions; it never changes one
     grant select, insert on ask_log to app_engine;
-    grant execute on function pii.ask_find_children(uuid, text, uuid[], text) to app_engine;
+    grant execute on function pii.ask_find_children(uuid, text, uuid[], text), pii.name_words(uuid, text, text) to app_engine;
   end if;
   if exists (select from pg_roles where rolname = 'anon') then
     revoke all on ask_log from anon;

@@ -27,11 +27,15 @@ export function putBack(text: string, names: Record<string, string>): string {
   return out;
 }
 
-/** The names of the children an answer was about, by stand-in: one logged read each. A child that cannot be read is left as the stand-in. */
+/** The names of the children an answer was about, by stand-in: one logged read each, only for a child the person may still read about
+ *  (their classes today, or the whole school). Any other child, or one that cannot be read, is left as the stand-in. */
 export async function namesOf(people: Record<string, string>, email: string): Promise<Record<string, string>> {
   const out: Record<string, string> = {};
+  const ids = [...new Set(Object.values(people).filter((id) => /^[0-9a-f-]{36}$/i.test(id)))];
+  if (!ids.length) return out;
+  const may = new Set((await sql<{ id: string }[]>`select public.ask_readable_children(${ids}::uuid[])::text as id`).map((r) => r.id));
   for (const [stand, id] of Object.entries(people)) {
-    if (!/^[0-9a-f-]{36}$/i.test(id)) continue;
+    if (!may.has(id.toLowerCase())) continue;
     const [r] = await sql<{ first_name: string | null }[]>`select first_name from pii.read_child(${id}::uuid, ${email})`;
     if (r?.first_name) out[stand] = r.first_name;
   }

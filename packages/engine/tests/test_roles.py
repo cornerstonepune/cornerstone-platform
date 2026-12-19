@@ -249,6 +249,7 @@ WEB_CALLS = {
     "ask_history",
     "ask_log_list",
     "ask_feedback",
+    "ask_readable_children",
     "chat_file_add",
     "chat_file",
 }

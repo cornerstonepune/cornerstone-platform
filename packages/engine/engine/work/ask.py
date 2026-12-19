@@ -20,7 +20,6 @@ from psycopg.types.json import Json
 
 from engine.core import db, settings
 from engine.work import ask_facts as af
-from engine.work.playbook_draft import names_in
 
 Model = Callable[[dict[str, str], int | None], dict[str, Any]]  # (variables, version) -> the model's JSON
 
@@ -29,6 +28,7 @@ WORDS = "work_ask_words.json"
 MAX_QUESTION = 500
 MAX_ANSWER = 1500
 STAND_IN = "Child A"
+READ_AS = "work ask"  # what the pii door logs a read of the name words as
 
 
 class Refused(Exception):
@@ -41,6 +41,42 @@ class Refused(Exception):
 
 def _words(key: str) -> Any:
     return settings.seed(WORDS, key)
+
+
+class Names:
+    """The words no answer, question or log may carry: the children's names and the staff's, each word of two letters or more (a name
+    of several words is also kept whole). A child becomes "a child" and a member of staff "a colleague"."""
+
+    def __init__(self, kids: list[str] | None = None, staff: list[str] | None = None):
+        self.kids, self.staff = self._split(kids or []), self._split(staff or [])
+
+    @staticmethod
+    def _split(entries: list[str]) -> list[str]:
+        out: set[str] = set()
+        for e in entries:
+            e = " ".join(str(e).split())
+            if len(e) > 1 and " " in e:
+                out.add(e)
+            out.update(w for w in re.findall(r"[^\W\d_]+(?:['’][^\W\d_]+)*", e) if len(w) > 1)
+        return sorted(out)
+
+    @classmethod
+    def read(cls, conn: db.Conn, tenant: db.Id) -> "Names":
+        def words(kind: str) -> list[str]:
+            rows = conn.execute(
+                "select w from pii.name_words(%s, %s, %s) w", (tenant, kind, READ_AS)
+            ).fetchall()
+            return [r["w"] for r in rows]
+
+        return cls(words("child"), words("staff"))
+
+
+def names_in(text: str, words: list[str]) -> list[str]:
+    """The words (two letters or more) that stand as whole words in `text`, case aside."""
+    low = text.lower()
+    return sorted(
+        {n for n in words if len(n) > 1 and re.search(rf"(?<!\w){re.escape(n.lower())}(?!\w)", low)}
+    )
 
 
 # ---------------------------------------------------------------- who may ask
@@ -80,6 +116,13 @@ def _asked_today(conn: db.Conn, staff: Any) -> int:
     )["n"]
 
 
+def check_cap(conn: db.Conn, staff: Any) -> None:
+    """Refused (429) when the person has asked as many questions today as the school allows. The voice route asks this before the
+    recording is sent to be transcribed, so a person over their day's questions costs nothing."""
+    if _asked_today(conn, staff) >= int(settings.config(conn, "work.ask_daily_max", 60)):
+        raise Refused(_words("daily"), 429)
+
+
 # ---------------------------------------------------------------- reading the question
 
 
@@ -115,10 +158,10 @@ class Plan:
 
 
 def _child_plan(
-    conn: db.Conn, tenant: db.Id, staff: Any, actor: str, p: Plan, today: dt.date, names: list[str]
+    conn: db.Conn, tenant: db.Id, staff: Any, actor: str, p: Plan, today: dt.date, names: Names
 ) -> None:
     """The one child the question names, if the person may be told about them; otherwise a fixed sentence."""
-    found = names_in(p.question, names)
+    found = names_in(p.question, names.kids)
     if not found:
         p.said = _words("which_child")
         return
@@ -130,7 +173,7 @@ def _child_plan(
         p.said = _words("several")
     else:
         p.people[STAND_IN] = mine[0]
-        p.question = _stand_in_text(p.question, found, STAND_IN)
+        p.question = _clean(_stand_in_text(p.question, found, STAND_IN), names)
         p.facts = af.child_facts(conn, allowed[mine[0]], STAND_IN)
 
 
@@ -142,7 +185,7 @@ def make_plan(
     question: str,
     intent: str,
     today: dt.date,
-    names: list[str],
+    names: Names,
 ) -> Plan:
     p = Plan(question)
     forward = wants_tomorrow(question)
@@ -159,7 +202,7 @@ def make_plan(
         _child_plan(conn, tenant, staff, actor, p, today, names)
     if intent != "child":
         # a name typed in any other question never goes further than here
-        p.question = _stand_in_text(p.question, names_in(p.question, names), "a child")
+        p.question = _clean(p.question, names)
     return p
 
 
@@ -168,17 +211,24 @@ def make_plan(
 NUMBER = re.compile(r"\d+(?:[.:]\d+)*")
 
 
-def _scrub(text: str, names: list[str]) -> str:
-    """A name the school's children carry, said in a fact someone typed (a task's title), becomes "a child"."""
-    return _stand_in_text(text, names_in(text, names), "a child")
+def _clean(text: str, names: Names) -> str:
+    """A name the school's children or staff carry, typed in a question or in a fact someone wrote (a task's title), becomes "a child"
+    or "a colleague": no name goes to the model or into the log."""
+    text = _stand_in_text(text, names_in(text, names.kids), "a child")
+    return _stand_in_text(text, names_in(text, names.staff), "a colleague")
 
 
-def variables(p: Plan, intent: str, today: dt.date, names: list[str]) -> dict[str, str]:
-    facts = "\n".join(f"[{f.id}] {_scrub(f.text, names)}" for f in p.facts)
-    return {"today": af.day_words(today), "question": p.question, "intent": intent, "facts": facts}
+def variables(p: Plan, intent: str, today: dt.date, names: Names) -> dict[str, str]:
+    facts = "\n".join(f"[{f.id}] {_clean(f.text, names)}" for f in p.facts)
+    return {
+        "today": af.day_words(today),
+        "question": _clean(p.question, names),
+        "intent": intent,
+        "facts": facts,
+    }
 
 
-def problems(out: dict[str, Any], vars_: dict[str, str], ids: set[str], names: list[str]) -> list[str]:
+def problems(out: dict[str, Any], vars_: dict[str, str], ids: set[str], names: Names) -> list[str]:
     """Why the model's answer cannot be shown, in words; empty when it can."""
     answer, used = out.get("answer"), out.get("used")
     if not isinstance(answer, str) or not answer.strip():
@@ -191,8 +241,10 @@ def problems(out: dict[str, Any], vars_: dict[str, str], ids: set[str], names: l
     allowed = set(NUMBER.findall(vars_["facts"] + " " + vars_["question"] + " " + vars_["today"]))
     if extra := sorted(set(NUMBER.findall(answer)) - allowed):
         got.append(f"it has numbers the facts do not ({', '.join(extra)})")
-    if kids := names_in(answer, names):
+    if kids := names_in(answer, names.kids):
         got.append(f"it names a child ({', '.join(kids)})")
+    if crew := names_in(answer, names.staff):
+        got.append(f"it names a member of staff ({', '.join(crew)})")
     low = answer.lower()
     if bad := [b for b in _words("banned") if b in low]:
         got.append(f"it says {bad[0]!r}")
@@ -204,7 +256,7 @@ def fallback(p: Plan) -> str:
 
 
 def ask_model(
-    model: Model, p: Plan, intent: str, today: dt.date, names: list[str], version: int | None = None
+    model: Model, p: Plan, intent: str, today: dt.date, names: Names, version: int | None = None
 ) -> dict[str, Any]:
     """One answer from the model for these facts, checked: {"answer", "used", "problems"}."""
     vars_ = variables(p, intent, today, names)
@@ -238,7 +290,7 @@ def _fixed(intent: str, p: Plan) -> str:
 
 
 def _answer(
-    model: Model, meta: dict, p: Plan, intent: str, today: dt.date, names: list[str]
+    model: Model, meta: dict, p: Plan, intent: str, today: dt.date, names: Names
 ) -> tuple[str, list[dict[str, Any]]]:
     from engine.adapters.llm import LLMError  # the adapter's error only: the model itself is passed in
 
@@ -269,20 +321,17 @@ def ask(
         raise Refused(_words("unclear_voice") if via == "voice" else "Type your question first.")
     if len(question) > MAX_QUESTION:
         raise Refused(f"Keep the question under {MAX_QUESTION} characters.")
-    if _asked_today(conn, staff) >= int(settings.config(conn, "work.ask_daily_max", 60)):
-        raise Refused(_words("daily"), 429)
+    check_cap(conn, staff)
     tenant = db.one(conn, "select tenant_id from staff where id = %s", (staff,))["tenant_id"]
     today = today or settings.school_today(conn)
-    names = sorted(
-        r["w"] for r in conn.execute("select w from pii.child_name_words(%s) w", (tenant,)).fetchall()
-    )
+    names = Names.read(conn, tenant)
     intent = intent_of(question)
     p = make_plan(conn, tenant, staff, actor, question, intent, today, names)
     if intent == "unknown" or p.said or not p.facts:
         answer, sources = _fixed(intent, p), _sources(p, None)
     else:
         answer, sources = _answer(model, meta, p, intent, today, names)
-    kept = _stand_in_text(question, names_in(question, names), "a child") if not p.people else p.question
+    kept = _clean(question, names) if not p.people else p.question
     row = db.one(
         conn,
         "insert into ask_log (tenant_id, staff_id, question, via, intent, sources, people, answer, model, cost_inr, flow_run_id)"
@@ -318,7 +367,9 @@ def evaluate(model: Model, version: int | None = None) -> dict[str, Any]:
     """The fixed cases in supabase/seed/work_ask_gold.json, each answered once: a case passes when its answer passes every check by
     code and holds every word the case says it must (`must`, case aside)."""
     cases = settings.seed("work_ask_gold.json", "cases")
-    kids = settings.seed("work_ask_gold.json", "children")
+    kids = Names(
+        settings.seed("work_ask_gold.json", "children"), settings.seed("work_ask_gold.json", "staff")
+    )
     rows = []
     for c in cases:
         p = Plan(c["question"])

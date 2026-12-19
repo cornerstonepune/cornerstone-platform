@@ -132,3 +132,23 @@ test("6. with the pilot switch naming only owners the coordinator has no box and
     await back();
   }
 });
+
+test("7. the history puts a child's name back for someone who may read about that child", async ({ page }) => {
+  const name = `Zorba${TAG.slice(-4)}`;
+  const [{ id: kid }] = await sql<{ id: string }[]>`insert into child (tenant_id) values (${tenant}) returning id::text`;
+  await sql`insert into pii.child (tenant_id, child_id, first_name) values (${tenant}, ${kid}, ${name})`;
+  try {
+    await sql`
+      insert into ask_log (tenant_id, staff_id, question, intent, answer, people)
+      values (${tenant}, ${me}, ${`${TAG} How is Child A doing?`}, 'child', 'Child A is doing well.', ${sql.json({ "Child A": kid })})`;
+    await page.goto("/work/ask");
+    const row = page.locator("[data-ask-history]");
+    // the test coordinator reads the whole school (a grant from global-setup), so the name comes back
+    await expect(row).toContainText(`${TAG} How is ${name} doing?`);
+    await expect(row).toContainText(`${name} is doing well.`);
+  } finally {
+    await sql`delete from ask_log where question like ${`${TAG}%`}`;
+    await sql`delete from pii.child where child_id = ${kid}`;
+    await sql`delete from child where id = ${kid}`;
+  }
+});
