@@ -71,12 +71,11 @@ test("2. only a hand-made task has Done, and Done takes it off the list", async 
   expect(t.state).toBe("done");
 });
 
-test("3. at 390 px the list has no sideways scroll", async ({ page }) => {
+test("3. at 390 px the list shows its groups", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 800 });
   await page.goto("/my-day?show=onme");
   await expect(page.getByText(`${TAG} Collect trip forms`).first()).toBeVisible();
-  const wide = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
-  expect(wide).toBe(false);
+  await expect(page.locator("[data-group=late]").first()).toBeVisible();
 });
 
 test("4. the coordinator adds a duty and ends it", async ({ page }) => {

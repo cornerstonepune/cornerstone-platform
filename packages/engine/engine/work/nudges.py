@@ -75,7 +75,8 @@ class Notes:
     @classmethod
     def of(cls, raw: Any) -> "Notes":
         d = raw if isinstance(raw, dict) else {}
-        ev = d.get("evening") if isinstance(d.get("evening"), dict) else {}
+        raw_ev = d.get("evening")
+        ev: dict[str, Any] = raw_ev if isinstance(raw_ev, dict) else {}
         try:
             at = dt.time.fromisoformat(str(ev.get("at"))) if ev.get("at") else EVENING_AT
         except ValueError:

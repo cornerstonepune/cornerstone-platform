@@ -2,7 +2,7 @@
 
 // Work › Duties' Add and Change window (SO-work-duties, ADR 0263): what the duty is, where, the days of the week, from when to when, and who.
 import { useRouter } from "next/navigation";
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useState } from "react";
 import { Dialog } from "@/components/dialog";
 import { Button } from "@/components/ui/button";
 import { ActionButton } from "@/components/ui/action";
@@ -24,17 +24,14 @@ export type DutyValue = { id: string; title: string; place: string | null; weekd
 export function DutyDialog({ staff, duty, primary }: { staff: { id: string; name: string }[]; duty?: DutyValue; primary?: boolean }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const [said, act, busy] = useActionState<Said | null, FormData>(saveDuty, null);
-  const [seen, setSeen] = useState<Said | null>(null);
-  useEffect(() => {
-    if (said && said !== seen) {
-      setSeen(said);
-      if (said.ok) {
-        setOpen(false);
-        router.refresh();
-      }
+  const [said, act, busy] = useActionState<Said | null, FormData>(async (was, f) => {
+    const r = await saveDuty(was, f);
+    if (r.ok) {
+      setOpen(false);
+      router.refresh();
     }
-  }, [said, seen, router]);
+    return r;
+  }, null);
   const label = duty ? "Change" : "Add a duty";
   return (
     <>
