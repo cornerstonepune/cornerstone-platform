@@ -60,6 +60,8 @@ def kind(s, words):
         ("This is the third time nobody has responded, it is unacceptable", "grievance"),
         ("She is complaining of a stomach ache, please call if it gets worse", "health"),
         ("Thank you", None),
+        ("She looks so cute in the class photo", "photos"),  # "cute" is not a cut
+        ("Thank you for the execution of the annual day", "events"),
     ],
 )
 def test_the_schools_words_sort_a_message(school, words, want):
@@ -115,6 +117,33 @@ def test_later_words_raise_an_open_ticket_and_lesser_ones_leave_it(school):
     assert tr.levels(s, t["id"])[-2:] == [("typed", 3), ("level_up", 3)]
     tickets.parent_wrote(c, s["tenant"], chat, 6005, later, words="Thank you, and she forgot her bottle")
     assert (tr.the_ticket(s, 6005)["type_code"], tr.the_ticket(s, 6005)["level"]) == ("peer", 3)
+
+
+def test_words_inside_other_words_and_a_knock_at_home_are_not_an_injury_or_a_fight(school):
+    for words in (
+        "She looks so cute today",
+        "The plan was well executed",
+        "He hit his head at home yesterday",
+    ):
+        assert kind(school, words) not in ("injury", "peer"), words
+
+
+def test_words_after_a_reply_raise_the_ticket_on_the_new_levels_deadline(school):
+    s, c = school, school["c"]
+    chat = tr.Labels({6006: [K2F]})
+    tickets.parent_wrote(c, s["tenant"], chat, 6006, tr.NOW, words="We will be late for pickup today")
+    c.execute("update ticket set replied_at = %s where conversation = 6006", (tr.NOW,))
+    later = tr.NOW + dt.timedelta(hours=1)
+    said = tickets.parent_wrote(
+        c, s["tenant"], chat, 6006, later, words="He has an injury near his eye from school yesterday"
+    )
+    t = tr.the_ticket(s, 6006)
+    assert said == "raised" and (t["type_code"], t["level"]) == ("injury", 4)
+    assert t["replied_at"] is None and t["reply_due"] == later + dt.timedelta(
+        minutes=60
+    )  # level 4: 60 min, always
+    again = tickets.parent_wrote(c, s["tenant"], chat, 6006, later, words="Thank you")
+    assert again == "parent_wrote"
 
 
 def a_ticket(s, conversation, type_code, level=2, label=K2F):

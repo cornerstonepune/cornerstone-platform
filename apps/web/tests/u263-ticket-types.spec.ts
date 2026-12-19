@@ -7,7 +7,7 @@
 import { expect, test } from "@playwright/test";
 import { COORDINATOR, signedIn } from "./desk-rows";
 
-test("1. Setup › Tickets says who owns each type and whether the class sees it @core", async ({ browser }) => {
+test("1. Setup › Tickets says who owns each type and whether the class sees it", async ({ browser }) => {
   const context = await signedIn(browser, COORDINATOR.email);
   const page = await context.newPage();
   await page.goto("/setup/tickets");

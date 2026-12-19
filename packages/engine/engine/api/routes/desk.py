@@ -286,7 +286,7 @@ def _parent_wrote(conn, tenant: db.Id, chat: Chatwoot, conversation: int, event:
     (ADR 0237). Inside the message's once-only record, so a retried webhook alerts nobody again."""
     known = tickets.known(conn, tenant, tickets.sender_phone(event))
     said = tickets.parent_wrote(conn, tenant, chat, conversation, is_parent=known, words=classify.said(event))
-    if said in ("opened", "reopened"):
+    if said in ("opened", "reopened", "raised"):
         row = conn.execute(
             "select id from ticket where tenant_id = %s and conversation = %s and state = 'open'",
             (tenant, conversation),

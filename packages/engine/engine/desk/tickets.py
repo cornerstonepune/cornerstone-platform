@@ -211,7 +211,8 @@ def parent_wrote(
     is_parent: bool | None = None,
     words: str | None = None,
 ) -> str:
-    """A parent's message in this chat → "opened", "parent_wrote" or "reopened" (see the module's words). `is_parent`:
+    """A parent's message in this chat → "opened", "parent_wrote", "raised" (the words raised its level)
+    or "reopened" (see the module's words). `is_parent`:
     `known(...)` of the sender's number, used only when a ticket is opened. `words`: the message, only to sort it."""
     now = now or utc_now()
     open_one = conn.execute(
@@ -222,12 +223,12 @@ def parent_wrote(
     ).fetchone()
     if open_one:
         event(conn, tenant, open_one["id"], "parent_wrote", ENGINE, at=now)
-        _raise_by_words(conn, tenant, open_one, words, now)
         if open_one["replied_at"] is not None:  # the school had answered; the parent is waiting again
             conn.execute(
                 "update ticket set replied_at = null, reply_due = %s, updated_at = now() where id = %s",
                 (price(conn, tenant, open_one["level"], now), open_one["id"]),
             )
+        raised = _raise_by_words(conn, tenant, open_one, words, now)  # after: its deadline is the new level's
         if open_one["class_label"] is None:  # the router may have labelled the chat since the ticket opened
             label = _classes(chat.labels(conversation))
             if label:
@@ -235,7 +236,7 @@ def parent_wrote(
                     "update ticket set class_label = %s, updated_at = now() where id = %s",
                     (label, open_one["id"]),
                 )
-        return "parent_wrote"
+        return "raised" if raised else "parent_wrote"
     again = conn.execute(
         "select id, level from ticket where tenant_id = %s and conversation = %s and state = 'resolved'"
         " and resolved_at > %s order by resolved_at desc limit 1 for update",
@@ -259,14 +260,14 @@ def parent_wrote(
 
 def _raise_by_words(
     conn: db.Conn, tenant: db.Id, t: dict[str, Any], words: str | None, now: dt.datetime
-) -> None:
+) -> bool:
     """An open ticket whose parent now writes words of a more serious type than its own takes that type, and its level
     if higher, with a new deadline from now (as ticket_set_type does for a person, with the engine as the actor)."""
     said = classify.classify(conn, tenant, words)
     if said is None or said.code == t["type_code"]:
-        return
+        return False
     if t["type_code"] is not None and said.level <= (t["type_level"] or 0):
-        return
+        return False
     conn.execute("update ticket set type_code = %s, updated_at = now() where id = %s", (said.code, t["id"]))
     up = said.level > t["level"]
     event(conn, tenant, t["id"], "typed", ENGINE, note=said.code, level=said.level if up else None, at=now)
@@ -276,6 +277,7 @@ def _raise_by_words(
             (said.level, price(conn, tenant, said.level, now), t["id"]),
         )
         event(conn, tenant, t["id"], "level_up", ENGINE, note="type " + said.code, level=said.level, at=now)
+    return up
 
 
 class Inbox(Chat, Protocol):
