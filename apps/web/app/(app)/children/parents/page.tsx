@@ -272,7 +272,7 @@ async function desk(q: Q): Promise<{ body: ReactNode; panel?: ReactNode }> {
     },
     { key: "class", width: "8rem", label: "Class", keep: true, phone: false, value: (r) => r.labels.map((l) => names.get(l) ?? "").filter(Boolean).join(", ") || "no class yet", cell: (r) => (r.labels.length ? mine(r, all.find((c) => c.key === "class")!) : <StatusChip state="noClassYet" compact />) },
     { key: "last", label: "Last message", phone: false, value: (r) => `${r.last_from === "school" ? "You: " : r.last_from === "note" ? "Note: " : ""}${r.last}`, cell: (r) => <span data-said>{`${r.last_from === "school" ? "You: " : r.last_from === "note" ? "Note: " : ""}${r.last}`}</span> },
-    { key: "owner", width: "10.5rem", label: "Who replies", keep: true, value: (r) => reply(r).words, cell: (r) => <span className={`whitespace-nowrap${reply(r).mine ? " font-semibold text-[var(--action)]" : ""}`} data-who-replies={reply(r).mine ? "me" : "other"}>{reply(r).words}</span> },
+    { key: "owner", width: "8.5rem", label: "Who replies", keep: true, value: (r) => reply(r).words, cell: (r) => <span className={reply(r).mine ? "font-semibold text-[var(--action)]" : undefined} data-who-replies={reply(r).mine ? "me" : "other"}>{reply(r).words}</span> },
     { key: "state", width: "8.5rem", label: "State", status: true, keep: true, value: (r) => r.state, cell: (r) => <StatusChip state={r.state === "waiting" ? "waitingOnUs" : "answered"} compact /> },
   ];
 
@@ -285,7 +285,7 @@ async function desk(q: Q): Promise<{ body: ReactNode; panel?: ReactNode }> {
       {outcome(q, who)}
       {refused}
       <p className="m-0 text-[length:var(--text-secondary)] text-[color:var(--ink-muted)]" data-quiet-hours>
-        Parents are told replies come in school hours: {hours}. Outside them nothing falls due.
+        Replies fall due in school hours only, as parents are told: {hours}.
       </p>
       <p>
         <strong>{takeaway}</strong>
