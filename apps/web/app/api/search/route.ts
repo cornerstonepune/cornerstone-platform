@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { currentStaff } from "@/lib/auth";
+import { myRights } from "@/lib/rights";
 import { suggest } from "@/lib/search";
 
 // The bar's typeahead (docs/frontend/screens.json `bar`): the typed term arrives in the body of a POST and is answered with at
@@ -14,5 +15,5 @@ export async function POST(request: Request) {
   } catch {
     return NextResponse.json({ detail: "Send the search as JSON." }, { status: 400 });
   }
-  return NextResponse.json({ hits: await suggest(me, typed) }, { headers: { "Cache-Control": "no-store" } });
+  return NextResponse.json({ hits: await suggest(me, typed, await myRights()) }, { headers: { "Cache-Control": "no-store" } });
 }
