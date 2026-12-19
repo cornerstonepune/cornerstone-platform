@@ -1,6 +1,16 @@
 # HANDOFF
-**Updated:** 2026-12-19 · **By:** assessment cleanup thread, layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
+**Updated:** 2026-12-19 · **By:** menu-by-role thread, parent notes thread, assessment cleanup thread, layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
+
+## 19 Dec: Ticket types from the parent notes (thread "Turn parent notes into family profiles", ADR 0263)
+- Migration 20270521090000: ticket_type gains owner_role, escalate_roles, class_sees, words, example; 18 types from 5,446
+  parent conversations (+ concern form, other); fees -> founders, daycare/transport/uniform/admissions -> ops, kept from class.
+- engine/desk/classify.py sorts a parent's WhatsApp words by the rows (most serious level wins); tickets.parent_wrote takes
+  `words`, opens at the words' type or raises an open ticket. Escalation and my_tickets use the type's owner at its level.
+- Setup › Tickets shows Owner, Told when late, Class sees, Sorting words. Tests: test_ticket_types_from_notes.py, u263.
+- Measured on the dump: 87% sorted, Fee 92% agreement; two fresh reviews fixed (raise deadline, reopen words, fee words private, false alarms). u233 test 1/2 fail on a re-run of a reused test DB ("1 h 59 min" vs
+  "2 h"): passed on first run, not caused by this change.
+- Next: family profiles (Akanksha's notes + facts from the notes), parent WhatsApp menu by the 4 groups.
 
 ## 19 Dec: Work assistant pilot (thread "Ask", branch plan/work-ask, ADR 0264)
 - Engine: POST /work/ask and /work/ask/voice (work/ask.py, work/ask_facts.py, routes/work_ask.py); intents from supabase/seed/work_ask_words.json;
@@ -16,12 +26,18 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
   each a new token, printed every child's paper four times (17 Dec). Fix: the key leaves `once` out, so the same `seen`
   papers come back (`already`). Test tests/api/test_maker_no_double_make.py (not in core.txt: adding it needs a plan/ branch).
 
-## 19 Dec: Curriculum map says what its numbers mean (thread "Remap the console by role")
-- Grades grid: headers centred, each with an ⓘ (components/tip.tsx) saying what it counts; counts centred; "Everything" -> "Ready to teach".
-- Under the grid, the open grade read out in sentences (components/curriculum/grade-readout.tsx): ready of total, then each gap
-  biggest first with its meaning, "See which" (the unit filter) and the next step button (Studio / Sign-off / lessons queue).
-- u230 test 2 fails locally before and after this change: getByRole('region', { name: "Objective" }) also matches "Objectives".
-- Next in this thread: one information-architecture blueprint by role (educator, coordinator, founder, office, parent).
+## 19 Dec: Menu by role (thread "Remap the console by role", ADR 0266, drawing SO-menu-by-role)
+- Rail headings Today / Classes / Lessons / Office (lib/menu.ts `place`); one Messages line = Parent questions + Staff chat +
+  Notices (tab row from ADR 0265); Families its own Office line, no tab row.
+- Family home is /setup/families/<id> first, Fees second (lib/entities.ts). Phone bar: My day, Children, Assessments, Messages + More.
+- Rail groups are plain divs (a labelled region "Classes" clashed with pages' own "Classes" regions).
+- Fail before and after locally (not this change): u13 test 5 (/library maps to curriculum; /work pages unreached), u101 7,
+  u123 1, u17 question bank, u51 Assessments, u65 grid, u230 2, u260-events 1 (owner select label matches "Date").
+- Curriculum page sample (PR 1726) live: headers centred with an ⓘ, grade read out in sentences with next steps.
+- Merged as PR 1736 (cdbffb6). B1b: the bar's search offers the person's own pages by a word (lib/places.ts, matched in the
+  browser) and three jobs before typing (drawing SO-search-places, spec u266). No mic: browser speech may leave the school.
+- PR 1739 merged. Then: "who is absent today" lists today's absent/leave children in the person's classes, and a parent's name
+  finds the family (Families right) — lib/search.ts, no model. Sentence questions stay the assistant's (ADR 0264, PR 1729).
 
 ## 18 Dec: Work (thread "Build events, tasks, playbooks and staff chat", branch plan/work-and-playbooks, PR 1720)
 - ADR 0260; migration 20270510090000_work.sql: 7 tables + doors; rights work/events/playbooks count only while config work.on

@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>SO-menu-by-role — the menu by role (ADR 0266)</title>
+<link rel="stylesheet" href="../../docs/frontend/wireframes/kit.css">
+<style>
+body{font-family:var(--font-body);color:var(--ink);background:var(--ground);padding:var(--space-4)}
+.roles{display:flex;gap:var(--space-4);flex-wrap:wrap}
+.role{border:1px solid var(--line);border-radius:var(--radius-card);padding:var(--space-3);min-width:16rem}
+.rail ul{list-style:none;padding:0;margin:0 0 var(--space-2)}
+.rail li{padding:var(--space-1) var(--space-2)}
+h3{font-size:var(--text-eyebrow);text-transform:uppercase;color:var(--ink-muted);margin:var(--space-2) 0 0}
+.foot{border-top:1px solid var(--line);padding-top:var(--space-1);color:var(--ink-muted)}
+.tabs{display:flex;gap:var(--space-3);border-bottom:1px solid var(--line);padding:var(--space-1) 0}
+.tabs b{border-bottom:2px solid var(--action)}
+</style></head><body>
+<h1>The menu by role (ADR 0266)</h1>
+<p>Four headings by when a person needs them. Lines follow each role's rights (default rights shown).</p>
+<div class="roles">
+<section class="role"><h2>Founder / coordinator</h2><div class="rail">
+<h3>Today</h3><ul><li>My day</li><li>Events</li><li>Messages</li></ul>
+<h3>Classes</h3><ul><li>Children</li><li>Attendance</li></ul>
+<h3>Lessons</h3><ul><li>Assessments</li><li>Curriculum</li><li>Timetable</li></ul>
+<h3>Office</h3><ul><li>Families</li><li>Fees</li></ul>
+<p class="foot">School setup · Help · Fold</p></div></section>
+<section class="role"><h2>Educator</h2><div class="rail">
+<h3>Today</h3><ul><li>My day</li><li>Messages</li></ul>
+<h3>Classes</h3><ul><li>Children</li><li>Attendance</li></ul>
+<h3>Lessons</h3><ul><li>Assessments</li><li>Curriculum</li><li>Timetable</li></ul>
+<p class="foot">School setup · Help · Fold</p></div></section>
+<section class="role"><h2>Office</h2><div class="rail">
+<h3>Today</h3><ul><li>Messages</li></ul>
+<h3>Classes</h3><ul><li>Children</li><li>Attendance</li></ul>
+<h3>Office</h3><ul><li>Families</li><li>Fees</li></ul>
+<p class="foot">School setup · Help · Fold</p></div></section>
+</div>
+<h2>Messages: one line, three tabs</h2>
+<div class="tabs"><b>Parents</b><span>Staff</span><span>Notices</span></div>
+<p>Each tab only for a person whose rights open its page.</p>
+<h2>Phone: four + More</h2>
+<div class="tabs"><b>My day</b><span>Children</span><span>Assessments</span><span>Messages</span><span>More</span></div>
+<p>A family's name opens the family page; Fees is one click from there.</p>
+</body></html>

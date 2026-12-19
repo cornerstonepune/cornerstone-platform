@@ -19,6 +19,7 @@ import { fmtDate } from "../answers";
 import { GoingWell, NextSteps, Signals, WorkingOn, type Report } from "./parts";
 import { PrintButton } from "./print-button";
 import { ChildTabs } from "../tabs";
+import { reportOf, reportWords } from "@/lib/queries-reports";
 import { MapKey, SkillMap } from "./skill-map";
 import { needRight } from "@/lib/rights";
 
@@ -79,7 +80,7 @@ export default async function ReportCard({ params }: Props) {
       />
       <Body>
         <div className="mb-4 grid gap-3 print:hidden">
-          <ChildTabs id={id} current="report" />
+          <ChildTabs id={id} current="report" says={{ parent: reportWords(await deadline(reportOf(id))).short }} />
           <div>
             <PrintButton />
           </div>

@@ -181,7 +181,11 @@ def tick(
     priced = tickets.price_open(conn, tenant)
     late = conn.execute(
         "select t.id, t.level, t.class_label, t.reply_due, ty.label as type_label, l.label as level_label,"
-        " l.owner_role, l.escalate_roles, l.repeat_minutes, l.max_reminders, l.clock"
+        # a type's own owner and escalation (ADR 0263) hold while the ticket sits at its type's level or lower
+        " case when t.level <= ty.level then coalesce(ty.owner_role, l.owner_role) else l.owner_role end as owner_role,"
+        " case when t.level <= ty.level then coalesce(ty.escalate_roles, l.escalate_roles) else l.escalate_roles end"
+        "   as escalate_roles,"
+        " l.repeat_minutes, l.max_reminders, l.clock"
         " from ticket t join ticket_level l on l.tenant_id = t.tenant_id and l.level = t.level"
         " left join ticket_type ty on ty.tenant_id = t.tenant_id and ty.code = t.type_code"
         " where t.tenant_id = %s and t.state = 'open' and t.replied_at is null and t.reply_due <= %s"

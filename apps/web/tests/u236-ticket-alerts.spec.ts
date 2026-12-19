@@ -64,13 +64,13 @@ test("1. the educator's bell, menu line and Tickets tab count what waits on them
   await expect(bell.locator("[data-bell-count]")).toHaveAttribute("data-late", "");
   await expect(bell.getByRole("button")).toContainText("2 parents waiting on you, 1 late");
   await expect(page.locator("[data-testid=tickets-waiting]:visible").first()).toHaveText("2");
-  await expect(page.getByRole("link", { name: /Tickets/ }).locator("[data-count]")).toHaveAttribute("data-count", "2");
+  await expect(page.locator("[data-messages-tabs]").getByRole("link", { name: /^Parents/ }).locator("[data-count]")).toHaveAttribute("data-count", "2"); // ADR 0265: the Parents tab of Messages
   await bell.getByRole("button").click();
   const rows = bell.locator("[data-bell-ticket]");
   await expect(rows).toHaveCount(2);
   await expect(rows.first()).toHaveAttribute("data-bell-ticket", ids[9361]); // late first
   await expect(rows.first()).toContainText("Late");
-  await expect(rows.first()).toContainText("Absence · K2 U236A");
+  await expect(rows.first()).toContainText("Absence / leave · K2 U236A");
   await expect(rows.nth(1)).toContainText("Level 2");
   await rows.first().click();
   await expect(page).toHaveURL(new RegExp(`/children/parents\\?t=${ids[9361]}`));

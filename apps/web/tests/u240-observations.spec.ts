@@ -1,6 +1,6 @@
 /**
  * U240 — a child's observations (ADR 0240). Checks, never layout:
- *   1 the coordinator adds an amber note from the child's Observations tab; it is listed with its area, theme, colour and "One note"
+ *   1 the coordinator adds an amber note from the child's Notes tab (was Observations; ADR 0268); it is listed with its area, theme, colour and "One note"
  *   2 three notes of the same theme on two days make a pattern, and the To support tag counts them, and What we are noticing says so in a sentence
  *   3 a red note says "Follow-up open"; closing it from Details says what was done, and the row says "Follow-up closed"
  *   4 a note withdrawn from Details leaves the table; "Marks and lesson notes" still shows the old timeline
@@ -49,7 +49,7 @@ async function add(page: import("@playwright/test").Page, area: string, theme: s
 
 test("1. an amber note added from the tab is listed with its area, theme, colour and One note", async ({ page }) => {
   await page.goto(tab());
-  await expect(page.getByRole("link", { name: /^Observations/ }).first()).toHaveAttribute("aria-current", "page");
+  await expect(page.locator("[data-child-tabs] [data-tab='notes']")).toHaveAttribute("aria-current", "page"); // the Notes tab (ADR 0268)
   await add(page, "Self-control", "Pushes in or grabs", "amber", "Pushed ahead in the lunch line; went back when asked");
   const row = rows(page).filter({ hasText: "Pushed ahead in the lunch line" });
   await expect(row).toContainText("Self-control");
