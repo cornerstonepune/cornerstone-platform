@@ -59,15 +59,20 @@
    "facts": [
     {
      "id": "F1",
-     "text": "These are your lessons on Monday 23 November 2026."
+     "text": "You have no lessons on Saturday 21 November 2026. The next day with lessons is Monday 23 November 2026."
     },
     {
      "id": "F2",
+     "text": "These are your lessons on Monday 23 November 2026."
+    },
+    {
+     "id": "F3",
      "text": "08:30-09:10, G1 C, art: Printing with leaves"
     }
    ],
    "must": [
-    "23 November"
+    "23 November",
+    "Printing with leaves"
    ]
   },
   {

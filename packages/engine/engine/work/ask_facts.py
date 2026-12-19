@@ -75,6 +75,8 @@ def plan_facts(conn: db.Conn, staff: Any, on: dt.date, forward: bool) -> Facts:
     day, got = teaching_day(conn, staff, on, forward)
     if not got:
         return facts
+    if day != on:
+        facts.add(f"You have no lessons on {day_words(on)}. The next day with lessons is {day_words(day)}.")
     facts.add(f"These are your lessons on {day_words(day)}.")
     for x in got["lessons"][:LESSONS_MOST]:
         facts.add(
@@ -112,6 +114,8 @@ def howto_facts(conn: db.Conn, staff: Any, on: dt.date, forward: bool, question:
         "day": day.isoformat(),
         "label": _lesson_line(lesson),
     }
+    if day != on:
+        facts.add(f"You have no lessons on {day_words(on)}. The next day with lessons is {day_words(day)}.")
     facts.add(f"The lesson is {_lesson_line(lesson)} on {day_words(day)}.", src)
     for label, value in (
         ("What it is for", a["outcome"]),
