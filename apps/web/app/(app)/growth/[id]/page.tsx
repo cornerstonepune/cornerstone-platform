@@ -52,7 +52,7 @@ export default async function ChildPage({ params, searchParams }: Props) {
   if (!isMine(await reachOf(me), await deadline(childSection(id)))) return <NotYours what="This child's class" />;
   const q = await searchParams;
   if (q.tab === "reports") redirect(`/growth/${id}/report`); // the tab's own address, as ?tab=learning opens Learning
-  const [child, skills, evidence, pending, papers, names, mistakes, sheets, staff, rules, report, g, states, topicPapers, levels, notes, areas, today] = await deadline(Promise.all([
+  const [child, skills, evidence, pending, papers, names, mistakes, sheets, staff, rules, report, g, states, topicPapers, levels, notes, areas, today, days] = await deadline(Promise.all([
     childHeader(id, me.email),
     childSkills(id),
     childEvidence(id),
@@ -73,6 +73,7 @@ export default async function ChildPage({ params, searchParams }: Props) {
     observationsOf(id).catch(() => null),
     observationAreas(),
     schoolToday(),
+    attendanceOf(id),
   ]));
   if (!child) notFound();
   // each paper opens its own screen under Assessments; the class, its picture under Children
@@ -106,7 +107,6 @@ export default async function ChildPage({ params, searchParams }: Props) {
   });
   const tab = childTab(q.tab);
   const who = <EntityLink kind="child" id={id}>{child.first_name}</EntityLink>;
-  const days = await deadline(attendanceOf(id));
   const here = days.filter((d) => d.status === "present").length;
   const away = days.filter((d) => d.status !== "present").length;
   const pct = here + away ? Math.round((100 * here) / (here + away)) : null;

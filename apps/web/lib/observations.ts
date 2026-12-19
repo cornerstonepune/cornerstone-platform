@@ -1,5 +1,6 @@
 // What adults see a child do (ADR 0240): a child's notes, read through the database's door, which keeps red notes' words to their writer
 // and those who mind the class, and counts each note's pattern; and the school's areas and themes (config observation.areas).
+import { unstable_cache } from "next/cache";
 import { sql } from "@/lib/db";
 import { school } from "@/lib/queries-coordinator";
 
@@ -54,7 +55,10 @@ export async function observationsOf(child: string): Promise<Observation[]> {
   return sql<Observation[]>`select * from public.observations_of(${child})`;
 }
 
-export async function observationAreas(): Promise<Area[]> {
+/** Seeded, kept 5 minutes across requests (19 Dec 2026: every child page asked; live database short of memory). */
+export const observationAreas = unstable_cache(observationAreasNow, ["observation-areas"], { revalidate: 300 });
+
+async function observationAreasNow(): Promise<Area[]> {
   const [row] = await sql<{ value: Area[] }[]>`select value from config where tenant_id = ${school()} and key = 'observation.areas'`;
   return Array.isArray(row?.value) ? row.value : [];
 }
