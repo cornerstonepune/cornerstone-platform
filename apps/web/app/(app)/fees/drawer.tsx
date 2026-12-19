@@ -48,7 +48,7 @@ const ROW = "flex flex-wrap items-baseline justify-between gap-[var(--space-2)]"
 /** One WhatsApp link per parent with a mobile; the site sends nothing. */
 const sendLinks = (family: string, send: Recorded["send"], no: string, amount: number, paidOn: string) =>
   send.parents.map((q) => (
-    <ActionAnchor key={q.id} kind="send" icon="whatsapp" small href={whatsapp(q.phone, q.first, { no, amount, paidOn, applied: [] }, send.school)} target="_blank" rel="noopener">WhatsApp <EntityLink kind="family" id={family} inside>{q.first}</EntityLink></ActionAnchor>
+    <ActionAnchor key={q.id} kind="send" icon="whatsapp" small href={whatsapp(q.phone, q.first, { no, amount, paidOn, applied: [] }, send.school, send.words)} target="_blank" rel="noopener">WhatsApp <EntityLink kind="family" id={family} inside>{q.first}</EntityLink></ActionAnchor>
   ));
 const days = (from: string, to: string) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
 const cents = (n: number) => Math.round(n * 100) / 100;

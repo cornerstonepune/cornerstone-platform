@@ -1,0 +1,194 @@
+// Work (ADR 0260): events, tasks, playbooks and staff chat. The one place the website reads them, always through the database's doors
+// (supabase/migrations/20270510090000_work.sql); it never writes a Work table directly. Pages check the right `work` (lib/page-rights.ts:
+// the menu line's key), which counts only while the pilot switch `work.on` opens Work to the person (lib/rights.ts).
+import { sql } from "./db";
+
+export type TaskState = "todo" | "doing" | "waiting" | "done";
+export const STATE_WORDS: Record<TaskState, string> = { todo: "To do", doing: "Doing", waiting: "Waiting", done: "Done" };
+
+export type TaskLine = {
+  id: string;
+  title: string;
+  owner_id: string | null;
+  owner: string | null;
+  asked_by: string;
+  asker: string | null;
+  due_on: string | null;
+  due_time: string | null;
+  state: TaskState;
+  urgent: boolean;
+  event_id: string | null;
+  event: string | null;
+  days_before: number | null;
+  has_how: boolean;
+  docs: number;
+  must_send: number;
+  messages: number;
+  source: "person" | "event" | "chat" | "ticket";
+  done_at: Date | null;
+  updated_at: Date;
+};
+
+export type TaskDoc = { document_id: string; need: "must_send" | "reference" | "fill_in"; title?: string };
+export type TaskHow = { instructions?: string | null; dos?: string[]; donts?: string[]; playbook?: string; keeper?: string | null };
+export type Task = Omit<TaskLine, "has_how" | "docs" | "must_send" | "messages" | "source" | "updated_at" | "days_before"> & {
+  how: TaskHow | null;
+  docs: TaskDoc[];
+  sent_docs: string[];
+  done_note: string | null;
+  may_run: boolean;
+};
+
+export type EventLine = {
+  id: string;
+  name: string;
+  on_date: string;
+  state: "planning" | "done" | "cancelled";
+  owner_id: string;
+  owner: string | null;
+  playbook: string | null;
+  tasks: number;
+  done: number;
+  late: number;
+  no_owner: number;
+  next_title: string | null;
+  next_due: string | null;
+};
+
+export type PlaybookLine = {
+  id: string;
+  name: string;
+  kind: "event" | "job";
+  purpose: string | null;
+  keeper_id: string | null;
+  keeper: string | null;
+  steps: number;
+  docs: number;
+  used: number;
+  last_used: string | null;
+  updated_at: Date;
+};
+
+export type PlaybookStep = {
+  id: string;
+  ord: number;
+  title: string;
+  role_code: string | null;
+  role_label: string | null;
+  days_before: number;
+  instructions: string | null;
+  dos: string[];
+  donts: string[];
+  docs: TaskDoc[];
+};
+
+export type PreviewLine = {
+  step_id: string | null;
+  task_id: string | null;
+  title: string;
+  role_code: string | null;
+  role_label: string | null;
+  days_before: number;
+  due_on: string;
+  owner_id: string | null;
+  owner: string | null;
+};
+
+export type ChatKind = "direct" | "room" | "class" | "event" | "task" | "notices";
+export type ChatLine = {
+  id: string;
+  kind: ChatKind;
+  title: string;
+  last_at: Date;
+  last_line: string | null;
+  last_by: string | null;
+  unread: number;
+  mentions_me: number;
+  school_class_id: string | null;
+  event_id: string | null;
+  task_id: string | null;
+};
+export type ChatMessage = {
+  id: string;
+  author_id: string | null;
+  author: string | null;
+  kind: "text" | "system";
+  body: string;
+  files: { file_id: string; name: string; mime: string; size: number }[];
+  mentions: string[];
+  task_id: string | null;
+  task_title: string | null;
+  task_state: TaskState | null;
+  created_at: Date;
+  withdrawn: boolean;
+};
+
+const DATE = (d: unknown) => (d instanceof Date ? d.toISOString().slice(0, 10) : (d as string | null));
+const dated = <T extends Record<string, unknown>>(rows: T[], keys: (keyof T)[]): T[] =>
+  rows.map((r) => {
+    const o = { ...r };
+    for (const k of keys) (o as Record<keyof T, unknown>)[k] = DATE(r[k]);
+    return o;
+  });
+
+/** Whether Work is open to the signed-in person (the pilot switch and the right `work`). */
+export async function workOpen(): Promise<boolean> {
+  const [r] = await sql<{ ok: boolean }[]>`select public.work_open() as ok`;
+  return !!r?.ok;
+}
+
+/** Tasks: 'mine' (On me), 'asked' (what I asked of others), 'event' (one event's), 'all' (every open task; right `events`). */
+export async function tasks(scope: "mine" | "asked" | "event" | "all", event: string | null = null): Promise<TaskLine[]> {
+  const rows = await sql<TaskLine[]>`select * from public.tasks_list(${scope}, ${event}::uuid)`;
+  return dated(rows, ["due_on"]);
+}
+
+export async function task(id: string): Promise<Task | null> {
+  const [r] = await sql<Task[]>`select * from public.task_get(${id}::uuid)`;
+  return r ? dated([r], ["due_on"])[0] : null;
+}
+
+export async function events(): Promise<EventLine[]> {
+  return dated(await sql<EventLine[]>`select * from public.events_list()`, ["on_date", "next_due"]);
+}
+
+export async function playbooks(): Promise<PlaybookLine[]> {
+  return dated(await sql<PlaybookLine[]>`select * from public.playbooks_list()`, ["last_used"]);
+}
+
+export async function playbookSteps(id: string): Promise<PlaybookStep[]> {
+  return sql<PlaybookStep[]>`select * from public.playbook_steps(${id}::uuid)`;
+}
+
+/** The tasks a new event would get, from a playbook or last year's event, for a date: the New event dialog's table. */
+export async function preview(from: { playbook?: string | null; event?: string | null }, on: string): Promise<PreviewLine[]> {
+  const rows = await sql<PreviewLine[]>`select * from public.event_preview(${from.playbook ?? null}::uuid, ${from.event ?? null}::uuid, ${on}::date)`;
+  return dated(rows, ["due_on"]);
+}
+
+export async function chats(): Promise<ChatLine[]> {
+  return sql<ChatLine[]>`select * from public.chats_list()`;
+}
+
+/** A thread's messages, newest last; `before` pages back. */
+export async function messages(thread: string, before: Date | null = null, limit = 60): Promise<ChatMessage[]> {
+  return sql<ChatMessage[]>`select * from public.chat_messages(${thread}::uuid, ${before}, ${limit})`;
+}
+
+export async function chatPeople(thread: string): Promise<{ staff_id: string; name: string; is_admin: boolean }[]> {
+  return sql`select * from public.chat_people(${thread}::uuid)`;
+}
+
+/** Everyone on the staff the person may give work to or mention: id and name, in name order. */
+export async function staffNames(): Promise<{ id: string; name: string }[]> {
+  return sql<{ id: string; name: string }[]>`select l.id::text, l.name from public.staff_list(${process.env.TENANT_SLUG ?? "cornerstone-pune"}) l order by l.name`;
+}
+
+/** The database's refusal, in its own words, as a sentence. */
+export const refusal = (e: unknown, otherwise = "That could not be saved.") => {
+  const m = e instanceof Error ? e.message.replace(/^[a-z_]+:\s*/, "") : "";
+  return m ? m.charAt(0).toUpperCase() + m.slice(1) + (m.endsWith(".") ? "" : ".") : otherwise;
+};
+
+/** Late: not done and its day has passed (school's day, the school's time zone). */
+export const isLate = (t: Pick<TaskLine, "state" | "due_on">, today: string) => t.state !== "done" && !!t.due_on && t.due_on < today;

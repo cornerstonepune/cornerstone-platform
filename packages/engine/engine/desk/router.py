@@ -16,7 +16,7 @@ import re
 import secrets
 from typing import Any, Protocol
 
-from engine.core import db
+from engine.core import db, templates
 
 SEND_ENV = "DESK_SEND"  # "on" (spaces, case aside) sends to parents; anything else, or unset: nothing
 TEAMS_ENV = "CHATWOOT_CLASS_TEAMS"  # JSON {"<class label>": <Chatwoot team id>}; unset → no team is assigned
@@ -154,11 +154,13 @@ def route(
             chat.assign_team(conversation, team)
     if sending_on(env) and env.get(SIGN_IN_ENV):
         token = new_link(conn, tenant, parent)
-        chat.send(conversation, link_words(env[SIGN_IN_ENV], token), private=False)
+        words = templates.get(conn, "sign_in_link.whatsapp", tenant)
+        chat.send(conversation, link_words(env[SIGN_IN_ENV], token, words), private=False)
     return "class" if label else "office"
 
 
-def link_words(url: str, token: str) -> str:
-    """The message the parent gets: f"Open your family's page: {url}?token={token}\\nThe link works once, for
-    {LINK_MINUTES} minutes." (no name)."""
-    return f"Open your family's page: {url}?token={token}\nThe link works once, for {LINK_MINUTES} minutes."
+def link_words(url: str, token: str, template: dict[str, Any] | None = None) -> str:
+    """The message the parent gets (no name): the school's template `sign_in_link.whatsapp` (ADR 0258), seeded with
+    f"Open your family's page: {url}?token={token}\\nThe link works once, for {LINK_MINUTES} minutes."."""
+    t = template or templates.seeded("sign_in_link.whatsapp")
+    return templates.render(t, {"link": f"{url}?token={token}", "minutes": LINK_MINUTES})[1]

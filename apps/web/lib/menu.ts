@@ -10,7 +10,7 @@ import type { IconName } from "./icons";
 /** `guide: false`: the page has no page of the Guide yet (packages/engine/tests/test_guide.py reads the entries written
  *  `{ href, label, ...`). `coordinator`: only the coordinator's menu lists it. */
 export type MenuPage = { href: string; label: string; match: readonly string[]; guide?: false; coordinator?: boolean };
-export type SectionKey = "today" | "register" | "tickets" | "timetable" | "children" | "assessments" | "curriculum" | "fees" | "families" | "notices" | "leave" | "money" | "stock" | "setup";
+export type SectionKey = "today" | "work" | "register" | "tickets" | "timetable" | "children" | "assessments" | "curriculum" | "fees" | "families" | "notices" | "leave" | "money" | "stock" | "setup";
 export type GroupKey = "today" | "teaching" | "office" | "staff";
 /** The rail's groups, in order. The last reads "Me" for anyone but the coordinator (`groupLabel`). */
 export const GROUPS: readonly { key: GroupKey; label: string }[] = [
@@ -39,6 +39,18 @@ export const SECTIONS: readonly Section[] = [
     icon: "today",
     group: "today",
     pages: [{ href: "/my-day", label: "My day", match: ["/my-day", "/period", "/notes", "/staff"] }],
+  },
+  {
+    // Work (ADR 0260): events, playbooks and staff chat; On me is My day's first tab. Its right `work` counts only while the pilot switch is open.
+    key: "work",
+    label: "Work",
+    icon: "checklist",
+    group: "today",
+    pages: [
+      { label: "Events", href: "/work", match: ["/work"], guide: false },
+      { label: "Playbooks", href: "/work/playbooks", match: ["/work/playbooks"], guide: false },
+      { label: "Chat", href: "/work/chat", match: ["/work/chat"], guide: false },
+    ],
   },
   {
     key: "tickets",

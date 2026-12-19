@@ -522,6 +522,63 @@
       "description": "The written methods that carry out another operation inside their own, and so use it: those that add their steps use addition, and a slip adding them counts against addition, not multiplication (assumption A11, ADR 0055); long division and chunking multiply and take away, so their slips count against multiplication and subtraction. Partitioning a number divided, and chunking's lots, put tens and ones together, which never regroups: no addition is carried out (ADR 0063)."
     },
     {
+      "key": "work.on",
+      "seed_once": true,
+      "value": {"roles": ["owner", "founder", "coordinator", "head"]},
+      "description": "Who sees Work (events, tasks, playbooks, staff chat; ADR 0260) while it is piloted: \"roles\" lists role codes, or is \"all\" for every member of staff with the right `work`. Seeded once: the school changes it."
+    },
+    {
+      "key": "work.notes",
+      "seed_once": true,
+      "value": {"push": true, "email": false, "whatsapp": false},
+      "description": "Which ways Work may nudge staff (ADR 0260): push to their phones; email; WhatsApp (only to a number its owner confirmed). Email and WhatsApp start off: the school switches them on. Seeded once: the school changes it."
+    },
+    {
+      "key": "work.notes.words",
+      "seed_once": true,
+      "value": {
+              "urgent": {
+                      "push_title": "Urgent task",
+                      "push_body": "{title}",
+                      "email_subject": "Urgent task: {title}",
+                      "email_body": "An urgent task was given to you and has not been opened yet:\n\n{title}\n\nOpen it: {link}",
+                      "whatsapp_template": "cs_work_urgent",
+                      "whatsapp_params": [
+                              "{title}",
+                              "{link}"
+                      ],
+                      "language": "en"
+              },
+              "late": {
+                      "push_title_one": "A task is late",
+                      "push_title_many": "{n} tasks are late",
+                      "push_body": "{titles}"
+              },
+              "morning": {
+                      "push_title": "Your day: {late} late, {today} due today, {urgent} urgent",
+                      "push_body": "{titles}",
+                      "email_subject": "Your day at school: {late} late, {today} due today, {urgent} urgent",
+                      "email_body": "Good morning.\n\nLate: {late}\nDue today: {today}\nUrgent: {urgent}\n\nFirst up:\n{titles}\n\nOpen your day: {link}",
+                      "whatsapp_template": "cs_work_morning",
+                      "whatsapp_params": [
+                              "{late}",
+                              "{today}",
+                              "{urgent}",
+                              "{titles}",
+                              "{link}"
+                      ],
+                      "language": "en"
+              },
+              "chat": {
+                      "push_title": "New message",
+                      "push_title_room": "New message in {room}",
+                      "push_title_mention": "You were mentioned",
+                      "push_body": "Open Work chat"
+              }
+      },
+      "description": "The words of Work nudges (ADR 0260): push, email and the approved WhatsApp templates (UTILITY) by name with the order of their values. Fields in braces are filled in when sent. Seeded once: the school changes it."
+    },
+    {
       "key": "skills.charges_by_kind.approved",
       "seed_once": true,
       "value": {},
@@ -2657,7 +2714,7 @@
     {
       "key": "access.rights",
       "description": "Roles and access (ADR 0174): the rights a role can be given on School setup > Roles and access, in the order the page lists them. `code` is what role.rights holds and what a menu line or page checks; `group` is the menu group it sits in; `sensitive` rights (money, parents' words, children's details, this page) ask for a reason when turned on. A right not here cannot be given.",
-      "value": [{"code": "today", "label": "My day", "group": "today", "sensitive": false}, {"code": "register", "label": "Register", "group": "today", "sensitive": false}, {"code": "tickets", "label": "Parent tickets", "group": "today", "sensitive": true}, {"code": "timetable", "label": "Timetable", "group": "teaching", "sensitive": false}, {"code": "children", "label": "Children", "group": "teaching", "sensitive": true}, {"code": "child_health", "label": "Development and support needs", "group": "teaching", "sensitive": true}, {"code": "assessments", "label": "Assessments", "group": "teaching", "sensitive": false}, {"code": "curriculum", "label": "Curriculum", "group": "teaching", "sensitive": false}, {"code": "fees", "label": "Fees", "group": "office", "sensitive": true}, {"code": "fee_terms", "label": "Agreed fees", "group": "office", "sensitive": true}, {"code": "care", "label": "Daycare and clubs", "group": "office", "sensitive": false}, {"code": "receipts", "label": "Receipts", "group": "office", "sensitive": false}, {"code": "families", "label": "Families", "group": "office", "sensitive": true}, {"code": "notices", "label": "Notices", "group": "office", "sensitive": false}, {"code": "leave", "label": "Leave", "group": "staff", "sensitive": false}, {"code": "money", "label": "Claims", "group": "staff", "sensitive": false}, {"code": "stock", "label": "Stock", "group": "staff", "sensitive": false}, {"code": "setup", "label": "School setup", "group": "setup", "sensitive": false}, {"code": "roles", "label": "Roles and access", "group": "setup", "sensitive": true}, {"code": "documents", "label": "Keep the documents", "group": "setup", "sensitive": false}]
+      "value": [{"code": "today", "label": "My day", "group": "today", "sensitive": false}, {"code": "register", "label": "Register", "group": "today", "sensitive": false}, {"code": "tickets", "label": "Parent tickets", "group": "today", "sensitive": true}, {"code": "timetable", "label": "Timetable", "group": "teaching", "sensitive": false}, {"code": "children", "label": "Children", "group": "teaching", "sensitive": true}, {"code": "child_health", "label": "Development and support needs", "group": "teaching", "sensitive": true}, {"code": "assessments", "label": "Assessments", "group": "teaching", "sensitive": false}, {"code": "curriculum", "label": "Curriculum", "group": "teaching", "sensitive": false}, {"code": "fees", "label": "Fees", "group": "office", "sensitive": true}, {"code": "fee_terms", "label": "Agreed fees", "group": "office", "sensitive": true}, {"code": "care", "label": "Daycare and clubs", "group": "office", "sensitive": false}, {"code": "receipts", "label": "Receipts", "group": "office", "sensitive": false}, {"code": "families", "label": "Families", "group": "office", "sensitive": true}, {"code": "notices", "label": "Notices", "group": "office", "sensitive": false}, {"code": "leave", "label": "Leave", "group": "staff", "sensitive": false}, {"code": "money", "label": "Claims", "group": "staff", "sensitive": false}, {"code": "stock", "label": "Stock", "group": "staff", "sensitive": false}, {"code": "setup", "label": "School setup", "group": "setup", "sensitive": false}, {"code": "roles", "label": "Roles and access", "group": "setup", "sensitive": true}, {"code": "documents", "label": "Keep the documents", "group": "setup", "sensitive": false}, {"code": "work", "label": "See and do one's own work", "group": "today", "sensitive": false}, {"code": "events", "label": "Run events and give work to anyone", "group": "setup", "sensitive": false}, {"code": "playbooks", "label": "Keep the playbooks", "group": "setup", "sensitive": false}]
     },
     {
       "key": "joining_form.parts",
@@ -2787,6 +2844,13 @@
       "seed_once": true,
       "description": "When notes make a pattern (ADR 0240; the migration 20270426090000 writes the same for every school): at least `notes` notes standing, of the same area, theme and colour, on at least `days` different days, within `weeks` weeks. One note is never a label; red notes are never a pattern (each is a follow-up).",
       "value": {"days": 2, "notes": 3, "weeks": 6}
-    }
+    },
+    {"key": "message.fee_receipt.email", "seed_once": true, "description": "Message template (ADR 0258): the email that sends a fee receipt's PDF. Edited by a founder on Notices > Templates; a load never writes over an edit.", "value": {"label": "Fee receipt", "to": "Parents", "channel": "email", "sent_from": "Fees > Receipts: Email", "subject": "Fee receipt {receipt} · {school}", "body": "Dear {first},\n\nThank you. Please find attached receipt {receipt} for {amount}, {when}.\n\nWarm regards,\n{school}\n", "fills": {"first": "the parent's first name", "receipt": "the receipt number", "amount": "the amount, in rupees", "when": "when it was received, as the receipt says it", "school": "the school's name"}, "needs": ["receipt", "amount"], "sample": {"first": "Asha", "receipt": "CS/26-27/0012", "amount": "₹45,000", "when": "received on 12 Dec 2026", "school": "Cornerstone School"}}},
+    {"key": "message.fee_receipt.whatsapp", "seed_once": true, "description": "Message template (ADR 0258): the WhatsApp words of a fee receipt (the office presses send in WhatsApp). Edited by a founder on Notices > Templates.", "value": {"label": "Fee receipt", "to": "Parents", "channel": "whatsapp", "sent_from": "Fees > Receipts: WhatsApp", "subject": null, "body": "Dear {first}, greetings from {school}. Thank you. Receipt {receipt}: {amount} {when}.{paid_for}\nWarm regards, {school}", "fills": {"first": "the parent's first name", "school": "the school's name", "receipt": "the receipt number", "amount": "the amount, in rupees", "when": "when it was received", "paid_for": "what it paid for: one fee in brackets, or a line per fee"}, "needs": ["receipt", "amount"], "sample": {"first": "Asha", "school": "Cornerstone School", "receipt": "CS/26-27/0012", "amount": "₹45,000", "when": "received on 12 Dec 2026", "paid_for": " (Term 2 fee)"}}},
+    {"key": "message.fee_reminder.whatsapp", "seed_once": true, "description": "Message template (ADR 0258): the WhatsApp fee reminder (the office presses send in WhatsApp). Edited by a founder on Notices > Templates.", "value": {"label": "Fee reminder", "to": "Parents", "channel": "whatsapp", "sent_from": "Fees: Remind", "subject": null, "body": "Hello {parent},\nGreetings from Cornerstone School. This is a gentle reminder about {about}\n\n{lines}\n\nPlease pay the balance at the earliest. If anything is unclear or you need help, just reply here and we will be glad to help.\n{pay_line}\nWarm regards,\nCornerstone School office", "fills": {"parent": "the parent's first name", "about": "whose fees, e.g. \"the fees for Aarav and Meera.\"", "lines": "a line per fee due, then the balance and the due date", "pay_line": "the pay link line, left out when pay links are off"}, "needs": ["lines"], "sample": {"parent": "Asha", "about": "the fees for Aarav.", "lines": "- Aarav: Term 2 fee ₹45,000\n- Balance due: ₹45,000\n- Due date: 10 Jan 2027", "pay_line": "Pay here by UPI or bank transfer: https://console.cornerstoneschool.in/pay/…"}}},
+    {"key": "message.sign_in_link.whatsapp", "seed_once": true, "description": "Message template (ADR 0258): the WhatsApp reply with a one-time link to the family's page, sent when a known parent first writes to the school number (only while desk sending is on). Edited by a founder on Notices > Templates; a load never writes over an edit.", "value": {"label": "Family page link", "to": "Parents", "channel": "whatsapp", "sent_from": "Automatic: a parent's first WhatsApp message to the school", "subject": null, "body": "Open your family's page: {link}\nThe link works once, for {minutes} minutes.", "fills": {"link": "the one-time link to the family's page", "minutes": "how many minutes the link works"}, "needs": ["link"], "sample": {"link": "https://console.cornerstoneschool.in/parent?token=…", "minutes": "10"}}},
+    {"key": "message.ticket_late.email", "seed_once": true, "description": "Message template (ADR 0258): the email to staff when a parent ticket has had no reply past its deadline. It never names a parent or a child. Edited by a founder on Notices > Templates; a load never writes over an edit.", "value": {"label": "Late ticket alert", "to": "Staff", "channel": "email", "sent_from": "Automatic: a parent ticket past its deadline", "subject": "Level {level} parent ticket waiting {late}", "body": "A level {level} ({level_label}) parent ticket has had no reply for {late} past its deadline.\nType: {type}\nClass: {class_name}\nReminder: {step}\n{open_line}\n", "fills": {"level": "the ticket's level, 1 to 4", "level_label": "the level's name", "late": "how late it is, e.g. 1 h 20 min", "type": "the ticket's type", "class_name": "the class, or the office's", "step": "which reminder this is", "open_line": "the line with the link to the ticket, left out when the site's address is not set"}, "needs": ["level", "late"], "sample": {"level": "4", "level_label": "Urgent", "late": "1 h 20 min", "type": "Grievance", "class_name": "K2 F", "step": "2", "open_line": "Open it: https://console.cornerstoneschool.in/children/parents?t=…"}}},
+    {"key": "message.staff_first_password.email", "seed_once": true, "description": "Message template (ADR 0258): the email that lets a newly added staff member set a password. Edited by a founder on Notices > Templates; a load never writes over an edit.", "value": {"label": "Staff: set your password", "to": "Staff", "channel": "email", "sent_from": "Automatic: a staff member is added", "subject": "Set your Cornerstone password", "body": "You have been added to the Cornerstone assessment site as staff. Set your password here:\n\n{link}\n\nThe link works once and runs out in {minutes}.\nIf you did not ask for this, nothing has changed: ignore this email and tell the educator coordinator.\n\nCornerstone assessment — staff only", "fills": {"link": "the one-time link", "minutes": "how long the link works, e.g. an hour"}, "needs": ["link"], "sample": {"link": "https://console.cornerstoneschool.in/login/link?token=…", "minutes": "seven days"}}},
+    {"key": "message.staff_reset_password.email", "seed_once": true, "description": "Message template (ADR 0258): the email with a link to set a new password, when a staff member asks for one. Edited by a founder on Notices > Templates; a load never writes over an edit.", "value": {"label": "Staff: new password", "to": "Staff", "channel": "email", "sent_from": "Sign in: Forgot password", "subject": "Set a new Cornerstone password", "body": "Someone asked to set a new password for your Cornerstone assessment account. Set it here:\n\n{link}\n\nThe link works once and runs out in {minutes}.\nIf you did not ask for this, nothing has changed: ignore this email and tell the educator coordinator.\n\nCornerstone assessment — staff only", "fills": {"link": "the one-time link", "minutes": "how long the link works, e.g. an hour"}, "needs": ["link"], "sample": {"link": "https://console.cornerstoneschool.in/login/link?token=…", "minutes": "an hour"}}}
   ]
 }

@@ -2,6 +2,23 @@
 **Updated:** 2026-12-18 · **By:** layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
+## 19 Dec: Curriculum map says what its numbers mean (thread "Remap the console by role")
+- Grades grid: headers centred, each with an ⓘ (components/tip.tsx) saying what it counts; counts centred; "Everything" -> "Ready to teach".
+- Under the grid, the open grade read out in sentences (components/curriculum/grade-readout.tsx): ready of total, then each gap
+  biggest first with its meaning, "See which" (the unit filter) and the next step button (Studio / Sign-off / lessons queue).
+- u230 test 2 fails locally before and after this change: getByRole('region', { name: "Objective" }) also matches "Objectives".
+- Next in this thread: one information-architecture blueprint by role (educator, coordinator, founder, office, parent).
+
+## 18 Dec: Work (thread "Build events, tasks, playbooks and staff chat", branch plan/work-and-playbooks, PR 1720)
+- ADR 0260; migration 20270510090000_work.sql: 7 tables + doors; rights work/events/playbooks count only while config work.on
+  opens Work to the person (lib/rights.ts filters them; public.work_open()). Pilot: owner, founder, coordinator, head.
+- Web: menu line Work (/work events, /work/events/[id], /work/tasks/[id], /work/playbooks(/[id]), /work/chat + since poll), On me =
+  My day's first tab (?show=onme), Setup › Staff WhatsApp number tab. Reads in lib/work.ts; writes only through the doors.
+- Tests: packages/engine/tests/test_work.py (9), apps/web/tests/u260-*.spec.ts (23) pass locally; u15 "Today lists everything"
+  failed once locally (classpaper row count 0), not yet known if it fails on main too.
+- Not built yet: engine nudges (7:30 note, urgent fallback 30 min unseen, chat push), AI draft from files, chat files (needs
+  Supabase Storage OK), Nudge on People. Waiting on Nimish: January events, playbook keepers, Storage OK.
+
 ## 18 Dec: two live breaks after PR 1709 (thread "Fix My day, activity panel, fees and receipt layouts")
 - /fees on a phone: the row's tick sat on the family name: tr:has(> td.state) > td:first-child (grid-column 1) out-ranked the
   td.pick rule, so the absolute tick was placed from the content edge. The pick rule now carries :has(> td.pick) too.
@@ -765,3 +782,11 @@ per-child table the issue proposed; u66's "records the number" branch goes once 
 - `children/assessments/[key]/page.tsx`: the week plan joins the first parallel read; class, prescriptions, packs, today, names, edits and files now one parallel wait (were 7 waits in turn). Approve redirects here, so each Approve redraw is shorter too.
 - Unverified until live: timings measured after deploy, sequentially, 2 s apart.
 - Also: the bar's class list (`lib/choices.ts`, every page) kept 5 min and the Assessments "checks overdue" number kept 1 min per person (`overdueSummary`). Live pg_stat_statements for one Assessments load: list papers 1.28 s, overdue 1.0 s, class list 0.35-0.47 s of DB time.
+
+
+## 2026-12-18 — item_papers_idx (ADR 0258, stability thread)
+- Migration 20270507090000: item (id) include (skill_set_code, difficulty), Nimish OK 11:14 IST. Measure /children/assessments on live after release.
+
+- 18 Dec: web pool 4 -> 8 connections, idle 20 s (live logs: 96 connection waits of ~3 s on Assessments pages, 03:00-06:00 UTC).
+- Pool 8 is a stopgap (coordinator, 18 Dec): the fix is the papers query itself (index ADR 0258 live 06:10 UTC; next: one papersCte read per assessment page). Supavisor bounds server connections; engine session pooler untouched.
+- 18 Dec 14:16 UTC "could not load" on Assessments: a curriculum page's background cache refill (item_objective, 13.7 s cold) ran beside it on the same server. Curriculum reads kept 15 min (were 1).

@@ -7,6 +7,9 @@ import { namesMayShow } from "@/lib/queries-coordinator";
 import { writeGrant, type Said } from "@/lib/grants";
 import { addStaff } from "@/lib/staff-add";
 import { mustHold } from "@/lib/rights";
+import { sql } from "@/lib/db";
+
+const HERE_PATH = "/setup/staff";
 
 /** The coordinator adds a member of staff on Staff and classes (the one rule is `lib/staff-add.ts`, shared with the old Staff page). Checked
  *  here, on the server, first: hiding the button is not the check. The person is put on the list with no password and emailed a link to
@@ -55,4 +58,21 @@ export async function endGrant(_before: Said, form: FormData): Promise<Said> {
   const said = await writeGrant("/staff/grants/end", { actor: me.email, grant_id: grant }, "Ended today. It stays on the list, with its dates.");
   if (said?.ok) revalidatePath("/", "layout");
   return said;
+}
+
+/** A member of staff's WhatsApp number, where the morning note and urgent nudges go (ADR 0260). The database keeps one shape (+91 and ten
+ *  digits) and refuses anything else in its own words; an empty box clears it. */
+export async function savePhone(_before: Said, form: FormData): Promise<Said> {
+  await mustHold("families");
+  await requireStaff();
+  const staff = text(form, "staff_id");
+  if (!UUID.test(staff)) return { ok: false, said: "Choose a person from the list." };
+  try {
+    const [r] = await sql<{ p: string | null }[]>`select public.staff_phone_set(${staff}::uuid, ${text(form, "phone")}) as p`;
+    revalidatePath(HERE_PATH);
+    return { ok: true, said: r?.p ? `Saved: ${r.p}. They are asked to confirm it on their first WhatsApp.` : "Number removed." };
+  } catch (e) {
+    const m = e instanceof Error ? e.message : "";
+    return { ok: false, said: m ? m.charAt(0).toUpperCase() + m.slice(1) + "." : "That could not be saved." };
+  }
 }

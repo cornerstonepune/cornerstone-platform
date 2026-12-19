@@ -6866,6 +6866,13 @@ CREATE INDEX item_generated_counts_idx ON public.item USING btree (skill_set_cod
 
 
 --
+-- Name: item_papers_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX item_papers_idx ON public.item USING btree (id) INCLUDE (skill_set_code, difficulty);
+
+
+--
 -- Name: item_result_capture_idx; Type: INDEX; Schema: public; Owner: -
 --
 

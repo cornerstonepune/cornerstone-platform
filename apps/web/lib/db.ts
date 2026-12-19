@@ -51,9 +51,12 @@ function connect(url: string): Sql {
     // The local copy the tests use (ADR 0025) runs on this machine without TLS; anything else must.
     ssl: ["127.0.0.1", "localhost"].includes(new URL(url).hostname) ? false : "require",
     prepare: false,
-    // Four connections keep a page's queries side by side now that none may stack.
-    max: Number(process.env.DB_POOL_MAX) || (SERVERLESS ? 4 : 3), // DB_POOL_MAX: the pooler check sets 1 to prove one connection is shared
-    idle_timeout: SERVERLESS ? 5 : 20,
+    // Eight connections keep a page's queries side by side now that none may stack. At four, live (18 Dec 2026, teachers'
+    // morning) logged 96 waits of 2.6-3.3 s for a connection on the Assessments pages behind one 2 s statement, while the
+    // database had room: the pooler (6543) shares its server connections, so a client connection costs it little.
+    // Kept 20 s idle, not 5: a page opened a few seconds after the last one no longer pays for new connections.
+    max: Number(process.env.DB_POOL_MAX) || (SERVERLESS ? 8 : 3), // DB_POOL_MAX: the pooler check sets 1 to prove one connection is shared
+    idle_timeout: 20,
     connect_timeout: 10,
     // a test run only: every statement noted for the spec that explains them (lib/test-hooks.ts)
     ...(testHooksOn() ? { debug: noteSaid } : {}),

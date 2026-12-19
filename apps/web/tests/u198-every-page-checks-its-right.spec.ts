@@ -39,8 +39,12 @@ function fixedPages(): string[] {
 }
 
 async function rightsOf(role: string): Promise<string[]> {
-  const [r] = await sql<{ rights: string[] }[]>`select rights from role where code = ${role} and tenant_id = (select id from tenant order by created_at limit 1)`;
-  return r.rights;
+  const [r] = await sql<{ rights: string[]; work: boolean }[]>`
+    select r.rights, coalesce(c.value -> 'roles' = '"all"'::jsonb or c.value -> 'roles' ? r.code, true) as work
+    from role r left join config c on c.tenant_id = r.tenant_id and c.key = 'work.on'
+    where r.code = ${role} and r.tenant_id = (select id from tenant order by created_at limit 1)`;
+  // Work's rights count only while its pilot switch opens Work to the role (ADR 0260, lib/rights.ts)
+  return r.work ? r.rights : r.rights.filter((x) => !["work", "events", "playbooks"].includes(x));
 }
 
 test.beforeAll(async () => {
