@@ -1,6 +1,13 @@
 # HANDOFF
-**Updated:** 2026-12-18 · **By:** layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
+**Updated:** 2026-12-19 · **By:** assessment cleanup thread, layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
+
+## 19 Dec: stale + duplicate assessments (thread "Delete stale unuploaded assessments", branch claude/project-thread-7zm5v9)
+- Live data (Nimish's OK): 27 assessments (246 copies) made >10 days ago with no upload voided; 36 exact duplicate copies
+  (same child, kind, week, questions; none uploaded) voided. Export + restore.sql in project files assessment-cleanup/.
+- Cause of duplicates: /papers/make keyed idempotency on the form token `once`; a slow first Make (8.6 s) and three more presses,
+  each a new token, printed every child's paper four times (17 Dec). Fix: the key leaves `once` out, so the same `seen`
+  papers come back (`already`). Test tests/api/test_maker_no_double_make.py (not in core.txt: adding it needs a plan/ branch).
 
 ## 18 Dec: Work (thread "Build events, tasks, playbooks and staff chat", branch plan/work-and-playbooks, PR 1720)
 - ADR 0260; migration 20270510090000_work.sql: 7 tables + doors; rights work/events/playbooks count only while config work.on

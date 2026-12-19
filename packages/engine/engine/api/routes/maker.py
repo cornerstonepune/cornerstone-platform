@@ -85,7 +85,11 @@ def papers_make(
         )
 
     try:
-        result, already = run_idempotent(conn, tenant_id, "papers_make", derive_key(request), request, run)
+        # the key is the papers asked for, not the form: a press of Make again from a page reloaded while the first
+        # was still answering is a new form token for the very papers `seen` names (live, 17 Dec 2026: four presses,
+        # four tokens, every child's paper printed four times), so the token is left out of the key
+        key = derive_key({k: v for k, v in request.items() if k != "once"})
+        result, already = run_idempotent(conn, tenant_id, "papers_make", key, request, run)
     except seen.Changed as e:
         raise HTTPException(status_code=412, detail=str(e)) from None
     except ValueError as e:
