@@ -198,7 +198,7 @@ export function Thread({ thread, lines, people, staff, mayPost, label, focus, ea
                 ) : null}
               </p>
               {m.replyTo ? (
-                <button type="button" data-quote={m.replyTo} onClick={() => toOriginal(m.replyTo as string)} className="block min-h-[var(--tap)] w-full min-w-0 rounded-[var(--radius-control)] border-l-4 border-[var(--line-control)] bg-[var(--surface)] px-[var(--space-2)] text-left text-[length:var(--text-secondary)]">
+                <button type="button" data-quote={m.replyTo} onClick={() => toOriginal(m.replyTo as string)} className="block min-h-[var(--tap)] w-full min-w-0 rounded-[var(--radius-control)] border border-[var(--line-control)] bg-[var(--surface)] px-[var(--space-2)] text-left text-[length:var(--text-secondary)]">
                   <strong className="block truncate">{m.replyAuthor || "Someone"}</strong>
                   <span className="block truncate text-[var(--ink-muted)]">{m.replyGone ? "Message deleted" : m.replyBody}</span>
                 </button>
@@ -281,7 +281,7 @@ export function Thread({ thread, lines, people, staff, mayPost, label, focus, ea
             </ul>
           ) : null}
           {replyTo ? (
-            <p data-replying className="m-0 flex min-h-[var(--tap)] min-w-0 items-center gap-[var(--space-2)] rounded-[var(--radius-control)] border-l-4 border-[var(--line-control)] bg-[var(--surface)] px-[var(--space-2)] text-[length:var(--text-secondary)]">
+            <p data-replying className="m-0 flex min-h-[var(--tap)] min-w-0 items-center gap-[var(--space-2)] rounded-[var(--radius-control)] border border-[var(--line-control)] bg-[var(--surface)] px-[var(--space-2)] text-[length:var(--text-secondary)]">
               <span className="min-w-0 flex-1 truncate">
                 Replying to <strong>{replyTo.mine ? "yourself" : replyTo.author}</strong>: {replyTo.body.split("\n")[0] || (replyTo.files[0]?.mime.startsWith("audio/") ? "Voice note" : "Attachment")}
               </span>
