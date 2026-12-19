@@ -29,6 +29,8 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 - Curriculum page sample (PR 1726) live: headers centred with an ⓘ, grade read out in sentences with next steps.
 - Merged as PR 1736 (cdbffb6). B1b: the bar's search offers the person's own pages by a word (lib/places.ts, matched in the
   browser) and three jobs before typing (drawing SO-search-places, spec u266). No mic: browser speech may leave the school.
+- PR 1739 merged. Then: "who is absent today" lists today's absent/leave children in the person's classes, and a parent's name
+  finds the family (Families right) — lib/search.ts, no model. Sentence questions stay the assistant's (ADR 0264, PR 1729).
 
 ## 19 Dec: Work reach (thread "Work reach", branch plan/work-reach, ADR 0262)
 - "Get alerts on this phone" card (work/phone-card.tsx) on On me and Work chat: install-first, Allow alerts, test alert, It arrived / didn't; shared hook lib/use-phone-alerts.ts (bell uses it too).
