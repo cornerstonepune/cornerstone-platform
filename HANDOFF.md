@@ -1,5 +1,5 @@
 # HANDOFF
-**Updated:** 2026-12-18 · **By:** layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
+**Updated:** 2026-12-19 · **By:** assessment cleanup thread, layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
 ## 19 Dec: Work assistant pilot (thread "Ask", branch plan/work-ask, ADR 0264)
@@ -8,6 +8,20 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 - Web: Ask box on My day (my-day/ask-on-me.tsx, one line in page.tsx), /work/ask, /work/ask/log; gate work.ask (public.ask_open, lib/rights askOpen).
 - Prompt work_ask v1 seeded INACTIVE (14 gold cases, bar eval.work_ask.passed=1): route answers 503 until `engine eval work_ask` passes, then flip active.
 - Unverified: a real model's answers (no key here), real Sarvam audio.
+
+## 19 Dec: stale + duplicate assessments (thread "Delete stale unuploaded assessments", branch claude/project-thread-7zm5v9)
+- Live data (Nimish's OK): 27 assessments (246 copies) made >10 days ago with no upload voided; 36 exact duplicate copies
+  (same child, kind, week, questions; none uploaded) voided. Export + restore.sql in project files assessment-cleanup/.
+- Cause of duplicates: /papers/make keyed idempotency on the form token `once`; a slow first Make (8.6 s) and three more presses,
+  each a new token, printed every child's paper four times (17 Dec). Fix: the key leaves `once` out, so the same `seen`
+  papers come back (`already`). Test tests/api/test_maker_no_double_make.py (not in core.txt: adding it needs a plan/ branch).
+
+## 19 Dec: Curriculum map says what its numbers mean (thread "Remap the console by role")
+- Grades grid: headers centred, each with an ⓘ (components/tip.tsx) saying what it counts; counts centred; "Everything" -> "Ready to teach".
+- Under the grid, the open grade read out in sentences (components/curriculum/grade-readout.tsx): ready of total, then each gap
+  biggest first with its meaning, "See which" (the unit filter) and the next step button (Studio / Sign-off / lessons queue).
+- u230 test 2 fails locally before and after this change: getByRole('region', { name: "Objective" }) also matches "Objectives".
+- Next in this thread: one information-architecture blueprint by role (educator, coordinator, founder, office, parent).
 
 ## 18 Dec: Work (thread "Build events, tasks, playbooks and staff chat", branch plan/work-and-playbooks, PR 1720)
 - ADR 0260; migration 20270510090000_work.sql: 7 tables + doors; rights work/events/playbooks count only while config work.on
