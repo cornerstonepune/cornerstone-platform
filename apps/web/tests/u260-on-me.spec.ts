@@ -47,7 +47,7 @@ test.afterAll(async () => {
 
 test("1. a task made for the coordinator shows under On me with its event, and the tab counts what is late", async ({ page }) => {
   await page.goto("/my-day?show=onme");
-  const tab = page.getByRole("link", { name: /^On me/ });
+  const tab = page.getByRole("link", { name: /^My jobs/ }); // On me reads My jobs (ADR 0263)
   await expect(tab).toBeVisible();
   const table = page.getByRole("table", { name: "Tasks on me" });
   const row = table.getByRole("row", { name: new RegExp(`${TAG} Send Grade 2 race list`) });
@@ -97,8 +97,8 @@ test("3. the quick add line makes a task in the database", async ({ page }) => {
 test("4. with Work open to owners only, the coordinator has no On me tab", async ({ page }) => {
   restore = await aSetting(sql, "work.on", { roles: ["owner"] });
   await page.goto("/my-day");
-  await expect(page.getByRole("link", { name: /^On me/ })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Lessons" }).first()).toBeVisible();
+  await expect(page.getByRole("link", { name: /^My jobs/ })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Today" }).first()).toBeVisible(); // the first tab reads Today (ADR 0263)
   await restore();
   restore = null;
 });
