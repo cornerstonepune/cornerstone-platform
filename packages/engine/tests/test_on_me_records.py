@@ -255,6 +255,61 @@ def test_done_writes_its_chat_line_even_when_the_chat_was_never_opened(c):
     assert [x["body"] for x in lines] == ["Done"]
 
 
+def test_a_task_given_a_new_date_forgets_it_told_its_asker_and_bulk_done_is_task_done(c):
+    ann, bea = person(c), person(c)
+    d0 = today(c)
+    t = a_task(c, ann, "Collect forms", d0 - dt.timedelta(days=1), owner=bea)  # Ann asked, Bea owns
+    c.execute('update task set alerted = \'{"asker_late": "x"}\' where id = %s', (t,))
+    rows.asking_as(c, ann)
+    one(c, "select public.task_set(%s, %s::jsonb)", (t, '{"due_on": "%s"}' % (d0 + dt.timedelta(days=3))))
+    assert (
+        one(c, "select alerted from task where id = %s", (t,))["alerted"] == {}
+    )  # late again later tells her again
+    # Done from the select bar is the same Done: the asker's mark is cleared and the chat line is written once
+    c.execute('update task set alerted = \'{"asker_done": "x"}\' where id = %s', (t,))
+    rows.asking_as(c, bea)
+    assert one(c, "select public.tasks_bulk(%s, '{\"done\": true}'::jsonb) as n", ([t],))["n"] == 1
+    assert one(c, "select state, alerted from task where id = %s", (t,)) == {"state": "done", "alerted": {}}
+    lines = c.execute(
+        "select m.body from chat_message m join chat_thread h on h.id = m.thread_id where h.task_id = %s and m.kind = 'system'",
+        (t,),
+    ).fetchall()
+    assert [x["body"] for x in lines].count("Done") == 1
+
+
+def test_the_evening_notes_door_reads_the_persons_real_rights(c):
+    t = rows.tenant(c)
+    bare = one(c, "select code from role where tenant_id = %s and not 'today' = any (rights) limit 1", (t,))
+    assert bare, "the seed has a role without My day"
+    ann, bob = person(c), person(c, role=bare["code"])
+
+    def rights(who):
+        return one(c, "select internal.rights_of(%s, %s, %s) as r", (who["ask_as"], t, today(c)))["r"]
+
+    assert "today" in rights(ann) and "today" not in rights(bob)  # the person's own role, not a fixed list
+    klass = rows.a_class(c, "OM-9Z", "G2")
+    grant(c, ann, klass)
+    lesson(c, klass, tomorrow(c))
+    got = c.execute(
+        "select * from public.on_me_for(%s, %s, %s, array['lesson']) where bucket = 'tomorrow'",
+        (ann["ask_as"], t, today(c)),
+    ).fetchall()
+    assert len(got) == 1  # she holds My day, so her evening note has the lesson
+    # a grant adds its role's rights on the days it is in force, as the signed-in door does
+    c.execute(
+        "update role set rights = array_remove(rights, 'today') where tenant_id = %s and code in ('educator', 'class_teacher')",
+        (t,),
+    )
+    assert "today" not in rights(ann)
+    assert (
+        c.execute(
+            "select * from public.on_me_for(%s, %s, %s, array['lesson']) where bucket = 'tomorrow'",
+            (ann["ask_as"], t, today(c)),
+        ).fetchall()
+        == []
+    )  # no My day, no lessons in the evening note either
+
+
 # ---------------------------------------------------------------- the evening note and the asker's alerts (engine/work)
 from engine.work import runner  # noqa: E402
 from tests.test_work_nudges import alerted, at, needs_db, new_task, school  # noqa: E402,F401
@@ -311,7 +366,8 @@ def test_the_evening_words_are_the_schools_template_not_code(school):  # noqa: F
     new_task(s, "teacher", "Book bus", due_on=TUESDAY + dt.timedelta(days=1))
     c.execute(
         "insert into config (tenant_id, key, value, description) values (%s, 'message.work_evening_tasks.push',"
-        ' \'{"label": "x", "channel": "push", "body": "{n} to do", "fills": {"n": ""}, "needs": ["n"]}\', \'test\')',
+        ' \'{"label": "x", "channel": "push", "body": "{n} to do", "fills": {"n": ""}, "needs": ["n"]}\', \'test\')'
+        " on conflict (tenant_id, key) do update set value = excluded.value",
         (t,),
     )
     runner.run(c, t, at(18, 0, TUESDAY), s["ways"], commit=False)
@@ -388,3 +444,33 @@ def test_whoever_asked_is_told_once_when_the_task_goes_late_and_its_chat_says_so
         (tid,),
     ).fetchall()
     assert [x["body"] for x in line] == ["Late: was due 01 Mar"]
+
+
+@needs_db
+def test_a_task_that_went_late_long_ago_or_before_this_shipped_is_not_news(school):  # noqa: F811
+    s = school
+    c, t = s["c"], s["tenant"]
+    push_only(s)
+    old = c.execute(
+        "insert into task (tenant_id, title, owner_id, asked_by, due_on) values (%s, 'Old thing', %s, %s, %s) returning id",
+        (t, s["entry"]["teacher"], s["entry"]["head"], TUESDAY - dt.timedelta(days=40)),
+    ).fetchone()["id"]
+    gone = c.execute(
+        "insert into task (tenant_id, title, owner_id, asked_by, state, done_at, done_by) values (%s, 'Old done', %s, %s, 'done', %s, %s)"
+        " returning id",
+        (
+            t,
+            s["entry"]["teacher"],
+            s["entry"]["head"],
+            at(9, 0, TUESDAY) - dt.timedelta(days=30),
+            s["entry"]["teacher"],
+        ),
+    ).fetchone()["id"]
+    done = runner.run(c, t, at(7, 30, TUESDAY), s["ways"], commit=False)
+    assert done["asker_late"] == 0 and done["asker_done"] == 0
+    assert not [x for x in s["ways"].push.sent if x[1]["tag"].startswith("work-work_task")]
+    n = c.execute(
+        "select count(*) as n from chat_message m join chat_thread h on h.id = m.thread_id where h.task_id = any(%s)",
+        ([old, gone],),
+    ).fetchone()["n"]
+    assert n == 0  # no "Late" line written into an old task's chat

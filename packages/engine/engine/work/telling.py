@@ -18,6 +18,9 @@ from engine.work.sending import Ways
 
 log = logging.getLogger("engine.work")
 EVENING_TABLE = "work_evening"
+LATE_WINDOW_DAYS = (
+    7  # a task that went late long ago is history, not news (the migration also marks those as told)
+)
 
 
 class Telling:
@@ -185,8 +188,8 @@ def run_asker(r: Telling, notes: nudges.Notes, done: dict[str, int]) -> None:
         "select id, title, asked_by as asker_id, owner_id, state, due_on, done_by, alerted from task"
         " where tenant_id = %s and asked_by is not null and owner_id is distinct from asked_by"
         " and ((state = 'done' and done_at > %s and not alerted ? 'asker_done')"
-        "      or (state <> 'done' and owner_id is not null and due_on < %s and not alerted ? 'asker_late'))",
-        (r.tenant, r.now - dt.timedelta(days=2), r.today),
+        "      or (state <> 'done' and owner_id is not null and due_on < %s and due_on >= %s and not alerted ? 'asker_late'))",
+        (r.tenant, r.now - dt.timedelta(days=2), r.today, r.today - dt.timedelta(days=LATE_WINDOW_DAYS)),
     ).fetchall()
     if not rows:
         return

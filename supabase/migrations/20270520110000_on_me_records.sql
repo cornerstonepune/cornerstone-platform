@@ -195,12 +195,25 @@ begin
   end if;
 end $$;
 
--- The same rows for one named person, for the engine's evening note: nobody is signed in there. `p_rights` are given by the caller.
+-- A named person's rights on a day (my_rights' own rule, for one given person: their staff row's role and each grant in force that day).
+create or replace function internal.rights_of(p_staff uuid, p_tenant uuid, p_day date) returns text[]
+language sql stable security definer set search_path = public, pg_temp as $$
+  select coalesce(array_agg(distinct x order by x), '{}')
+  from role ro
+  cross join lateral unnest(ro.rights) x
+  where ro.tenant_id = p_tenant and (
+       ro.code = (select s.role_code from staff s where s.id = p_staff and s.tenant_id = p_tenant)
+    or exists (select from staff_role_grant g where g.staff_id = p_staff and g.tenant_id = p_tenant and g.role_code = ro.code
+               and g.valid_from <= p_day and (g.valid_to is null or g.valid_to > p_day)))
+$$;
+
+-- The same rows for one named person, for the engine's evening note: nobody is signed in there, so the person's rights are read from their role and grants.
 create or replace function public.on_me_for(p_staff uuid, p_tenant uuid, p_today date, p_kinds text[])
 returns table (kind text, ref text, title text, detail text, on_date date, at_time time, urgent boolean, n integer, bucket text, extra jsonb)
 language sql stable security definer set search_path = public, pg_temp as $$
-  select * from internal.on_me_rows(p_staff, p_tenant, p_today, array['today'], p_kinds)
+  select * from internal.on_me_rows(p_staff, p_tenant, p_today, internal.rights_of(p_staff, p_tenant, p_today), p_kinds)
 $$;
+
 
 -- ------------------------------------------------------------------ the rota's doors
 
@@ -297,6 +310,14 @@ begin
   perform internal.chat_line(v_thread, 'Late: was due ' || coalesce(to_char(t.due_on, 'DD Mon'), 'earlier'), p_task);
 end $$;
 
+-- Tasks already late or already done when this ships are not news: mark them as told, so only a task that goes late or is done from now on
+-- tells its asker (the engine would otherwise write a "Late" line into every old task's chat on the first morning).
+update task set alerted = alerted || jsonb_build_object('asker_late', now())
+where asked_by is not null and owner_id is distinct from asked_by and owner_id is not null and state <> 'done'
+  and due_on < internal.school_day(tenant_id, now()) and not alerted ? 'asker_late';
+update task set alerted = alerted || jsonb_build_object('asker_done', now())
+where asked_by is not null and owner_id is distinct from asked_by and state = 'done' and not alerted ? 'asker_done';
+
 -- ------------------------------------------------------------------ the evening note's switch and words
 
 -- `work.notes` gains the evening note: {"evening": {"on": true, "at": "18:00"}}. A school that set its own row keeps every other word.
@@ -305,7 +326,7 @@ where key = 'work.notes' and jsonb_typeof(value) = 'object' and not value ? 'eve
 
 -- ------------------------------------------------------------------ who may
 
-revoke all on function internal.next_school_day(uuid, date), internal.on_me_rows(uuid, uuid, date, text[], text[]),
+revoke all on function internal.rights_of(uuid, uuid, date), internal.next_school_day(uuid, date), internal.on_me_rows(uuid, uuid, date, text[], text[]),
   public.on_me(date), public.on_me_for(uuid, uuid, date, text[]), public.duties_list(),
   public.duty_save(uuid, text, text, integer[], time, time, uuid, date), public.duty_end(uuid, date),
   public.task_late_line(uuid) from public;

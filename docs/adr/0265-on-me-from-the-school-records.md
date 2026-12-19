@@ -2,7 +2,7 @@
 
 Date: 2026-12-19. Status: accepted (Nimish, 19 Dec 2026: "a teacher should open the console the evening before and see tomorrow
 already laid out, without anyone typing it, and get told when work she asked for is done").
-Goal: none — proved by packages/engine/tests/test_on_me_records.py and apps/web/tests/u263-on-me-records.spec.ts
+Goal: none — proved by packages/engine/tests/test_on_me_records.py and apps/web/tests/u265-on-me-records.spec.ts
 Screens: SO-work-on-me, SO-work-duties
 
 ## Why
@@ -28,6 +28,10 @@ waiting and assessments. A teacher had two places to look and someone typed what
 5. **Tell the asker**: whoever asked for a task is pushed once when someone else marks it Done and once when it goes late (`task.alerted`
    keys `asker_done`, `asker_late`; words `message.work_task_done.push`, `work_task_late.push`). Done now writes its chat line even when the
    task's chat was never opened; a late task gets `Late: was due …` through `task_late_line`.
+
+   Only tasks that go late or are done from now on tell their asker: the migration marks every task already late or done as told, and the
+   runner looks back at most 7 days for a late task. Giving a task a new date clears the mark, so it tells again if it goes late again.
+   The evening note reads the person's own rights (`internal.rights_of`), as `my_rights` does for the signed-in one.
 
 ## Not chosen
 - A table of On me rows kept up to date: it would drift from the timetable and from the papers; a read is 16 ms.
