@@ -1140,6 +1140,7 @@
  "ticket_type.ticket_type_code_check": "CHECK ((code ~ '^[a-z][a-z0-9_]*$'::text))",
  "ticket_type.ticket_type_group_label_check": "CHECK ((btrim(group_label) <> ''::text))",
  "ticket_type.ticket_type_label_check": "CHECK ((btrim(label) <> ''::text))",
+ "ticket_type.ticket_type_owner_role_fkey": "FOREIGN KEY (tenant_id, owner_role) REFERENCES role(tenant_id, code)",
  "ticket_type.ticket_type_pkey": "PRIMARY KEY (tenant_id, code)",
  "ticket_type.ticket_type_tenant_id_fkey": "FOREIGN KEY (tenant_id) REFERENCES tenant(id) ON DELETE CASCADE",
  "ticket_type.ticket_type_tenant_id_level_fkey": "FOREIGN KEY (tenant_id, level) REFERENCES ticket_level(tenant_id, level)",

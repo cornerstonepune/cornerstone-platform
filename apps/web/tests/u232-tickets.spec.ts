@@ -17,7 +17,7 @@ import { CHATS, COORDINATOR, deskRows, EDUCATOR, LABEL_A, MINE, signedIn } from 
 import { CHATWOOT_PORT } from "../playwright.config";
 
 const sql = postgres(process.env.DATABASE_URL!, { max: 1 });
-const SOON = 9104; // level 2, due in 40 min, type transport
+const SOON = 9104; // level 2, due in 40 min, type pickup
 const LATE4 = 9105; // level 4, late
 const NONE = 9106; // no ticket
 const now = Math.floor(Date.now() / 1000);
@@ -73,7 +73,7 @@ test.beforeAll(async () => {
 });
 test.beforeEach(async () => {
   await chats();
-  tickets = { mine: await aTicket(MINE, 3, "concern", -25), soon: await aTicket(SOON, 2, "transport", 40), late4: await aTicket(LATE4, 4, "grievance", -70) };
+  tickets = { mine: await aTicket(MINE, 3, "concern", -25), soon: await aTicket(SOON, 2, "pickup", 40), late4: await aTicket(LATE4, 4, "grievance", -70) };
 });
 test.afterAll(async () => {
   await sql`update ticket_level set reply_minutes = ${reply} where level = 2`;
@@ -90,7 +90,7 @@ test("1. the queue shows level, type and due time, the tags filter it, and a cha
   await expect(late).toContainText("Head");
   const soon = page.getByRole("row").filter({ hasText: "Ira Ivy's mother" });
   await expect(soon).toContainText("Level 2 · Normal");
-  await expect(soon).toContainText("Transport");
+  await expect(soon).toContainText("Late, early or changed pickup");
   await expect(soon).toContainText(/in (39|40) min/);
   await expect(soon).toContainText("Class educators");
   const none = page.getByRole("row").filter({ hasText: "Kia Kite's mother" });
@@ -133,11 +133,11 @@ test("3. a ticket opened by its own id changes type, and takes the type's higher
   const context = await signedIn(browser, EDUCATOR.email);
   const page = await context.newPage();
   await page.goto(`/children/parents?t=${tickets.soon}`);
-  await expect(page.getByRole("combobox", { name: "Type" })).toHaveValue("transport");
-  await page.getByRole("combobox", { name: "Type" }).selectOption({ label: "Grievance" });
+  await expect(page.getByRole("combobox", { name: "Type" })).toHaveValue("pickup");
+  await page.getByRole("combobox", { name: "Type" }).selectOption({ label: "Complaint about the school" });
   await page.getByRole("button", { name: "Set the type" }).click();
   await expect(page.getByText("The ticket is sorted")).toBeVisible();
-  await expect(page.locator("[data-story]")).toContainText(/Sorted as Grievance by Asha/);
+  await expect(page.locator("[data-story]")).toContainText(/Sorted as Complaint about the school by Asha/);
   await expect(page.locator("[data-story]")).toContainText(/Level raised to level 4 by Asha/);
   const [row] = await sql<{ level: number; type_code: string }[]>`select level, type_code from ticket where id = ${tickets.soon}`;
   expect(row).toEqual({ level: 4, type_code: "grievance" });
