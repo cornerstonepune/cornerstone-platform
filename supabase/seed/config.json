@@ -528,6 +528,18 @@
       "description": "Who sees Work (events, tasks, playbooks, staff chat; ADR 0260) while it is piloted: \"roles\" lists role codes, or is \"all\" for every member of staff with the right `work`. Seeded once: the school changes it."
     },
     {
+      "key": "work.ask",
+      "seed_once": true,
+      "value": {"roles": ["owner", "founder", "coordinator", "head"]},
+      "description": "Who may ask the assistant (ADR 0264) while it is piloted: \"roles\" lists role codes, or the value is \"all\" for every member of staff Work is open to (work.on). A missing row means nobody. Seeded once: the school changes it."
+    },
+    {
+      "key": "work.ask_daily_max",
+      "seed_once": true,
+      "value": 60,
+      "description": "The most questions one member of staff may ask the assistant in a school day (ADR 0264): the cost stays small while it is piloted. Seeded once: the school changes it."
+    },
+    {
       "key": "work.notes",
       "seed_once": true,
       "value": {"push": true, "email": false, "whatsapp": false},

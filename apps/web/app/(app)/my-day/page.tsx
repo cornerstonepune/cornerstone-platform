@@ -32,6 +32,7 @@ import { KnowNote, todayAt, workPanel } from "./waiting-work";
 import { DayTabs } from "./day-tabs";
 import { events as workEvents, staffNames, tasks as workTasks } from "@/lib/work";
 import { OnMe, TAGS, waitingOnMe, type Tag } from "./on-me";
+import { AskOnMe } from "./ask-on-me";
 
 // My day (CP-69, specs/CP-69/spec.md; the page that was Today, one address `/my-day`, the old `/my-day` answers 308 here with its query).
 // One table per view (ADR 0213, P6; Nimish 10 Dec): tabs choose my lessons for the chosen day (each subject in its colour, a lesson opening
@@ -121,6 +122,7 @@ export default async function MyDay({ searchParams }: { searchParams: Promise<Re
           </div>
         </>
       ) : null}
+      {show === "onme" && mine ? <AskOnMe /> : null}
       {show === "onme" && mine ? <OnMe mine={mine} asked={asked} tag={tag as Tag} today={today} me={me.id ?? ""} people={people} events={owned.filter((e) => e.owner_id === me.id && e.state === "planning")} /> : null}
       {show !== "work" ? null : tasks ? <MyBoard lanes={board} q={q} day={day} period={period} f={f} classes={classes} subjects={work?.subjects ?? []} /> : <p className="b-muted" data-unread="tasks">What waits on you could not be read just now.</p>}
       {show === "work" && tasks ? <KnowNote me={me} f={f} subjects={work?.subjects ?? []} /> : null}
