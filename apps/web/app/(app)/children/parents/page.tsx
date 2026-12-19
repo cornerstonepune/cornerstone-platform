@@ -80,15 +80,24 @@ function said(at: number, zone: string): string {
  *  it is the signed-in person: their own role, or a class they teach today when no role owns it. */
 const OWNER_WORDS: Record<string, string> = { founder: "Founders", ops: "Office", office: "Office" };
 type Reply = { words: string; mine: boolean };
-function whoReplies(r: { labels: readonly string[]; ticket?: Ticket }, me: Desk, myRole: string, roles: Map<string, string>): Reply {
-  const said = (who: string, mine: boolean): Reply => ({ words: mine ? "You reply" : `${who} ${/s$/.test(who) ? "reply" : "replies"}`, mine });
+function whoReplies(r: { id: number; labels: readonly string[]; ticket?: Ticket }, me: Desk, mine: { roles: ReadonlySet<string>; typed: ReadonlySet<number> }, roles: Map<string, string>): Reply {
+  const said = (who: string, yes: boolean): Reply => ({ words: yes ? "You reply" : `${who} ${/s$/.test(who) ? "reply" : "replies"}`, mine: yes });
   const role = r.ticket?.owner_role;
-  if (role) return said(OWNER_WORDS[role] ?? roles.get(role) ?? role, role === myRole);
+  if (role) return said(OWNER_WORDS[role] ?? roles.get(role) ?? role, mine.roles.has(role));
+  // a chat seen only through its ticket's type (ADR 0238: Admissions → the office) is answered by whoever sees it that way
+  if (mine.typed.has(r.id)) return said("Office", true);
   if (r.labels.length) return said("Class educators", !me.every && me.classes.some((c) => r.labels.includes(c.label)));
   return said("Coordinator", me.every); // no class yet: whoever reads every class puts it in one (ADR 0236)
 }
 
 const refusal = (status: number) => (status === 503 ? NOT_SET_UP : NOT_ANSWERING);
+
+/** Every role the person holds today: their staff role and each live grant (a founder acting as head holds both). */
+async function rolesHeld(staffId: string | undefined, role: string): Promise<Set<string>> {
+  if (!staffId) return new Set([role]);
+  const rows = await sql<{ code: string }[]>`select distinct role_code as code from staff_role_grant where staff_id = ${staffId}::uuid and valid_to is null`;
+  return new Set([role, ...rows.map((x) => x.code)]);
+}
 
 /** The config row `desk.answer_within_hours`, as hours (never a number in code), or null when the row is not there. */
 async function aimHours(): Promise<number | null> {
@@ -166,8 +175,15 @@ async function desk(q: Q): Promise<{ body: ReactNode; panel?: ReactNode }> {
   for (const x of lost)
     rows.push({ id: 0, labels: x.class_label ? [x.class_label] : [], topic: x.type_code, who: "A parent's WhatsApp chat", child: null, last: "The chat is no longer on the WhatsApp desk", last_from: "parent", since: Math.floor(new Date(x.opened_at).getTime() / 1000), state: x.replied_at ? "answered" : "waiting", ticket: x });
   const lostOpen = ticketAsked && lost.some((x) => x.id === ticketAsked.id) ? ticketAsked : null;
-  const [zone, aim, types, roles, hours] = await Promise.all([schoolZone(), aimHours(), ticketTypes(), roleWords(), schoolHoursWords()]);
-  const reply = (r: QRow) => whoReplies(r, me, staff.role, roles);
+  const [zone, aim, types, roles, hours, held] = await Promise.all([schoolZone(), aimHours(), ticketTypes(), roleWords(), schoolHoursWords(), rolesHeld(staff.id, staff.role)]);
+  const reply = (r: QRow) => whoReplies(r, me, { roles: held, typed }, roles);
+  // where closing an open question goes: the list as it was, with its search and tags (ADR 0265 item 4)
+  const kept = new URLSearchParams();
+  if (show !== "waiting") kept.set("show", show);
+  if (/^(late|[1-4])$/.test(q.tag ?? "")) kept.set("tag", q.tag!);
+  if ((q.q ?? "").trim()) kept.set("q", (q.q ?? "").trim().slice(0, 80));
+  if (q.who === "me") kept.set("who", "me");
+  const back = kept.size ? `${HERE}?${kept}` : HERE;
   const now = Date.now();
   const waiting = rows.filter((r) => r.state === "waiting");
   const answered = rows.length - waiting.length;
@@ -179,9 +195,9 @@ async function desk(q: Q): Promise<{ body: ReactNode; panel?: ReactNode }> {
   let who = "the parent";
   let refused: ReactNode = null;
   if (lostOpen) {
-    opened = <DetailPanel modal open={await lostPanel(lostOpen, names, zone, show === "waiting" ? HERE : `${HERE}?show=${show}`, types, now)} summary={{ title: "Parents' tickets", stats: [] }} />;
+    opened = <DetailPanel modal open={await lostPanel(lostOpen, names, zone, back, types, now)} summary={{ title: "Parent questions", stats: [] }} />;
   } else if (formOpen) {
-    opened = <DetailPanel modal open={await formPanel(formOpen, names, zone, show === "waiting" ? HERE : `${HERE}?show=${show}`, types, now)} summary={{ title: "Parents' tickets", stats: [] }} />;
+    opened = <DetailPanel modal open={await formPanel(formOpen, names, zone, back, types, now)} summary={{ title: "Parent questions", stats: [] }} />;
   } else if (t) {
     try {
       const res = await engineGet(`/desk/chats/${t}?${typed.has(Number(t)) ? "labels=&every=true" : whose}`);
@@ -190,7 +206,7 @@ async function desk(q: Q): Promise<{ body: ReactNode; panel?: ReactNode }> {
         who = first(ticket.who);
         const mineTicket = byChat.get(Number(t));
         const story = mineTicket ? await ticketStory(mineTicket.id) : [];
-        opened = <DetailPanel modal open={ticketPanel(ticket, me, names, zone, show, signedAs(staff.name, me, ticket), mineTicket ? ticketBlock(mineTicket, story, types, t, zone, now) : null)} summary={{ title: "Parents' tickets", stats: [] }} />;
+        opened = <DetailPanel modal open={ticketPanel(ticket, me, names, zone, back, signedAs(staff.name, me, ticket), mineTicket ? ticketBlock(mineTicket, story, types, t, zone, now) : null)} summary={{ title: "Parent questions", stats: [] }} />;
       } else refused = <Notice tone="terracotta" alert>{res.status === 404 ? NOT_YOURS : refusal(res.status)}</Notice>;
     } catch (e) {
       if (!(e instanceof EngineDown)) throw e;
@@ -221,9 +237,8 @@ async function desk(q: Q): Promise<{ body: ReactNode; panel?: ReactNode }> {
   const words = (q.q ?? "").trim().slice(0, 80);
   const needle = words.toLowerCase();
   const onlyMine = q.who === "me";
-  const inShow = (show === "all" ? rows : rows.filter((r) => r.state === show))
-    .filter((r) => !needle || [r.who, r.child, r.last, r.ticket?.type_label].some((x) => x?.toLowerCase().includes(needle)))
-    .filter((r) => !onlyMine || reply(r).mine);
+  const searched = (show === "all" ? rows : rows.filter((r) => r.state === show)).filter((r) => !needle || [r.who, r.child, r.last, r.ticket?.type_label].some((x) => x?.toLowerCase().includes(needle)));
+  const inShow = searched.filter((r) => !onlyMine || reply(r).mine);
   // filter tags with counts over the one table: Late, and each level (a chat with no ticket is in none of them)
   const TAGS = ["late", "4", "3", "2", "1"] as const;
   const tagOf = TAGS.find((x) => x === q.tag);
@@ -241,8 +256,8 @@ async function desk(q: Q): Promise<{ body: ReactNode; panel?: ReactNode }> {
     options: TAGS.map((x) => ({ value: x, label: x === "late" ? "Late" : `Level ${x}`, count: inShow.filter((r) => hasTag(r, x)).length, state: x === "late" || x === "4" ? ("act" as const) : x === "3" ? ("wait" as const) : ("quiet" as const) })),
     value: tagOf ?? "all",
   };
-  // "You reply": the rows the signed-in person answers, counted before the search narrows nothing else
-  const byState = show === "all" ? rows : rows.filter((r) => r.state === show);
+  // "You reply": the rows the signed-in person answers, counted over what the search and the Late/level tag leave
+  const byState = tagOf ? searched.filter((r) => hasTag(r, tagOf)) : searched;
   const whoTags = {
     name: "who",
     label: "Who replies",
@@ -285,7 +300,7 @@ async function desk(q: Q): Promise<{ body: ReactNode; panel?: ReactNode }> {
       {outcome(q, who)}
       {refused}
       <p className="m-0 text-[length:var(--text-secondary)] text-[color:var(--ink-muted)]" data-quiet-hours>
-        Replies fall due in school hours only, as parents are told: {hours}.
+        Reply deadlines count school hours only: {hours}.
       </p>
       <p>
         <strong>{takeaway}</strong>
@@ -316,7 +331,7 @@ function signedAs(name: string, me: Desk, t: DeskTicket): string {
 
 /** One ticket opened beside the queue: who, class, topic and state, its chat, then the answer form (and, for the coordinator and
  *  head on a chat with no class, "Put in class", in a form of its own). */
-function ticketPanel(t: DeskTicket, me: Desk, names: Map<string, string>, zone: string, show: Show, signer: string, block: ReactNode) {
+function ticketPanel(t: DeskTicket, me: Desk, names: Map<string, string>, zone: string, back: string, signer: string, block: ReactNode) {
   const parent = first(t.who);
   const classes = t.labels.map((l) => names.get(l)).filter(Boolean).join(", ");
   const messages: ChatMessage[] = t.messages.map((m) => ({ kind: m.kind, who: m.kind === "parent" ? <EntityLink kind="ticket" id={String(t.id)}>{m.who}</EntityLink> : <EntityLink kind="staff" id={null}>{m.who}</EntityLink>, when: said(m.at, zone), text: m.text }));
@@ -379,7 +394,7 @@ function ticketPanel(t: DeskTicket, me: Desk, names: Map<string, string>, zone: 
     kind: "note" as const,
     title: [t.who, t.child].filter(Boolean).join(" · "),
     heading: <EntityLink kind="ticket" id={String(t.id)}>{[t.who, t.child].filter(Boolean).join(" · ")}</EntityLink>,
-    closeHref: show === "waiting" ? HERE : `${HERE}?show=${show}`,
+    closeHref: back,
     tabs: [{ key: "ticket", label: "Ticket", body }],
   };
 }

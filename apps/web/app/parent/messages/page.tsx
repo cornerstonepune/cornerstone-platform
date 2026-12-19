@@ -8,7 +8,6 @@ import { StatusChip } from "@/components/status-chip";
 import { ActionLink } from "@/components/ui/action";
 import { parentPage } from "@/lib/parent-session";
 import { schoolZone } from "@/lib/school-clock";
-import { schoolHoursWords } from "@/lib/school-hours";
 import { parentChats, parentHome, type ParentChat, type SentRequest } from "../data";
 
 // SO-parent-console, /parent/messages (ADR 0191; one kit, ADR 0213 B4): what the parent said to the school and what the school said back, on WhatsApp
@@ -36,7 +35,7 @@ function asked(r: SentRequest, zone: string): ChatMessage[] {
 export default async function ParentMessagesPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const q = await searchParams;
   const me = await parentPage();
-  const [chats, { sent }, zone, hours] = await Promise.all([parentChats(me.phone), parentHome(me.id), schoolZone(), schoolHoursWords()]);
+  const [chats, { sent }, zone] = await Promise.all([parentChats(me.phone), parentHome(me.id), schoolZone()]);
   const items: Item[] = [
     ...(chats ?? []).map((c) => ({ at: c.updated * 1000, key: `chat-${c.conversation}`, chat: c })),
     ...sent.map((r) => ({ at: new Date(r.answered_at ?? r.created_at).getTime(), key: `sent-${r.id}`, sent: r })),
@@ -49,10 +48,6 @@ export default async function ParentMessagesPage({ searchParams }: { searchParam
           New message
         </ActionLink>
       </ParentHead>
-      {/* quiet hours (ADR 0265 item 5): the hours the school's reply clock runs in, said once, so a parent knows when to expect an answer */}
-      <p className="m-0 max-w-180 text-[length:var(--text-secondary)] text-[color:var(--ink-muted)]" data-quiet-hours>
-        We reply in school hours: {hours}.
-      </p>
       {chats === null ? <Notice tone="bamboo">Your WhatsApp chats cannot be shown right now. What you sent from this page is below.</Notice> : null}
       {items.length === 0 ? (
         <ParentCard title="Nothing yet" className="max-w-180">

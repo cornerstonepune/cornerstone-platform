@@ -12,9 +12,7 @@ export const OPEN_TO_STAFF: readonly string[] = ["/setup", "/setup/how-it-works"
   // leaving "See as parent" only takes the person's own view cookie away
   "/setup/families/stop-viewing",
   // the school's documents (ADR 0235): every member of staff opens the ones they may; adding and changing them checks `documents`
-  "/setup/documents", "/setup/documents/file",
-  // the Messages door (ADR 0265): it only sends the person on to the first Messages tab they hold, which checks its own right
-  "/messages"];
+  "/setup/documents", "/setup/documents/file"];
 
 /** Addresses whose right is not their menu line's, longest prefix first wins as in `locate`. */
 const OWN: readonly (readonly [string, string])[] = [
