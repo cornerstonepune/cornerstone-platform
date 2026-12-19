@@ -152,6 +152,7 @@ export const ICONS = {
   register: UserCheck,
   leave: CalendarOff,
   tickets: MessagesSquare,
+  chat: MessageCircle,
   notices: Newspaper,
   more: Ellipsis,
   stock: Warehouse,

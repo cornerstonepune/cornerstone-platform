@@ -1,5 +1,5 @@
 # HANDOFF
-**Updated:** 2026-12-19 · **By:** parent notes thread, assessment cleanup thread, layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
+**Updated:** 2026-12-19 · **By:** menu-by-role thread, parent notes thread, assessment cleanup thread, layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
 ## 19 Dec: Ticket types from the parent notes (thread "Turn parent notes into family profiles", ADR 0263)
@@ -19,12 +19,15 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
   each a new token, printed every child's paper four times (17 Dec). Fix: the key leaves `once` out, so the same `seen`
   papers come back (`already`). Test tests/api/test_maker_no_double_make.py (not in core.txt: adding it needs a plan/ branch).
 
-## 19 Dec: Curriculum map says what its numbers mean (thread "Remap the console by role")
-- Grades grid: headers centred, each with an ⓘ (components/tip.tsx) saying what it counts; counts centred; "Everything" -> "Ready to teach".
-- Under the grid, the open grade read out in sentences (components/curriculum/grade-readout.tsx): ready of total, then each gap
-  biggest first with its meaning, "See which" (the unit filter) and the next step button (Studio / Sign-off / lessons queue).
-- u230 test 2 fails locally before and after this change: getByRole('region', { name: "Objective" }) also matches "Objectives".
-- Next in this thread: one information-architecture blueprint by role (educator, coordinator, founder, office, parent).
+## 19 Dec: Menu by role (thread "Remap the console by role", ADR 0266, drawing SO-menu-by-role)
+- Rail headings Today / Classes / Lessons / Office (lib/menu.ts `place`); one Messages line = Parent questions + Staff chat +
+  Notices (tab row from ADR 0265); Families its own Office line, no tab row.
+- Family home is /setup/families/<id> first, Fees second (lib/entities.ts). Phone bar: My day, Children, Assessments, Messages + More.
+- Rail groups are plain divs (a labelled region "Classes" clashed with pages' own "Classes" regions).
+- Fail before and after locally (not this change): u13 test 5 (/library maps to curriculum; /work pages unreached), u101 7,
+  u123 1, u17 question bank, u51 Assessments, u65 grid, u230 2, u260-events 1 (owner select label matches "Date").
+- Curriculum page sample (PR 1726) live: headers centred with an ⓘ, grade read out in sentences with next steps.
+- Next: search-and-ask box in the top bar (B1b).
 
 ## 19 Dec: staff chat basics (builder `work-chat-basics`, branch plan/work-chat-basics)
 - ADR 0261; migration 20270520090000_chat_basics.sql: reply, edit (15 min, old words in `edits`), delete, Seen by, voice notes
