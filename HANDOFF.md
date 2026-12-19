@@ -30,6 +30,15 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 - Merged as PR 1736 (cdbffb6). B1b: the bar's search offers the person's own pages by a word (lib/places.ts, matched in the
   browser) and three jobs before typing (drawing SO-search-places, spec u266). No mic: browser speech may leave the school.
 
+## 19 Dec: staff chat basics (builder `work-chat-basics`, branch plan/work-chat-basics)
+- ADR 0261; migration 20270521110000_chat_basics.sql: reply, edit (15 min, old words in `edits`), delete, Seen by, voice notes
+  (chat_file.secs, `chat_message.heard`, engine `POST /work/chat/hear`), search (`chat_search`), mute (`chat_member.muted_until`), the
+  poll sees edits/deletes/reads (`chat_thread.touched_at`). No table; functions 329 to 338.
+- Web: /work/chat thread.tsx (message menu, long press, reply chip, edit, delete, seen dialogs), voice.tsx (MediaRecorder, 4 min),
+  chat-menu.tsx (mute), search box in the Chat page, audio in files.tsx and the file route (byte ranges).
+- Tests: engine tests/test_chat_basics.py (15), web tests/u261-chat-basics.spec.ts (8, 390 px, fake microphone).
+- Unverified: a real phone's long press and Safari's recorder (mp4); Sarvam with a live key.
+
 ## 18 Dec: Work (thread "Build events, tasks, playbooks and staff chat", branch plan/work-and-playbooks, PR 1720)
 - ADR 0260; migration 20270510090000_work.sql: 7 tables + doors; rights work/events/playbooks count only while config work.on
   opens Work to the person (lib/rights.ts filters them; public.work_open()). Pilot: owner, founder, coordinator, head.
