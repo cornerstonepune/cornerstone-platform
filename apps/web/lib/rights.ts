@@ -41,3 +41,16 @@ export async function mustHold(code: string): Promise<void> {
 export async function needRight(code: string): Promise<void> {
   if (!(await requireRight(code))) redirect(`/refused?right=${encodeURIComponent(code)}`);
 }
+
+/** Whether the assistant (ADR 0264) is open to the person: Work is open to them and the pilot switch `work.ask` names one of their roles
+ *  (`public.ask_open()`, the database's one rule). Asked once per request. */
+export const askOpen = cache(async (): Promise<boolean> => {
+  if ((await currentStaff())?.devBypass) return true;
+  const [row] = await sql<{ open: boolean }[]>`select public.ask_open() as open`;
+  return row?.open === true;
+});
+
+/** The check after `mustHold("work")` at the top of the assistant's server actions: the pilot switch. Refuses (throws) when it is closed to the person. */
+export async function mustAsk(): Promise<void> {
+  if (!(await askOpen())) throw new Error("Not yours to do.");
+}

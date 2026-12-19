@@ -1,0 +1,372 @@
+{
+ "about": "Fixed cases for `engine eval work_ask` (engine/work/ask.py, ADR 0264): a question, the facts the code found (made-up text, made-up names only) and the words the answer must hold. A case passes when its answer passes every check by code (only listed fact ids, only the facts' numbers, no child's name, no ranking words) and holds every word in `must` (case aside). Names the answer must never hold: `children` (also a two-letter one and a two-word one) and `staff`.",
+ "children": [
+  "Anaya",
+  "Bhavik",
+  "Chirag",
+  "Diya",
+  "Eshaan",
+  "Om",
+  "Sai Krishna"
+ ],
+ "staff": [
+  "Neha",
+  "Achal"
+ ],
+ "cases": [
+  {
+   "id": "plan-two",
+   "question": "What do I teach tomorrow?",
+   "intent": "plan",
+   "today": "2026-11-22",
+   "facts": [
+    {
+     "id": "F1",
+     "text": "These are your lessons on Monday 23 November 2026."
+    },
+    {
+     "id": "F2",
+     "text": "08:30-09:10, G2 A, math: Counting game"
+    },
+    {
+     "id": "F3",
+     "text": "09:40-10:20, G2 A, phonics: Blending sounds"
+    }
+   ],
+   "must": [
+    "09:40",
+    "Counting game"
+   ]
+  },
+  {
+   "id": "plan-one",
+   "question": "What lessons do I have today?",
+   "intent": "plan",
+   "today": "2026-11-23",
+   "facts": [
+    {
+     "id": "F1",
+     "text": "These are your lessons on Monday 23 November 2026."
+    },
+    {
+     "id": "F2",
+     "text": "11:00-11:40, G4 B, science: Floating and sinking"
+    }
+   ],
+   "must": [
+    "Floating and sinking"
+   ]
+  },
+  {
+   "id": "plan-moved",
+   "question": "What do I teach tomorrow?",
+   "intent": "plan",
+   "today": "2026-11-20",
+   "facts": [
+    {
+     "id": "F1",
+     "text": "You have no lessons on Saturday 21 November 2026. The next day with lessons is Monday 23 November 2026."
+    },
+    {
+     "id": "F2",
+     "text": "These are your lessons on Monday 23 November 2026."
+    },
+    {
+     "id": "F3",
+     "text": "08:30-09:10, G1 C, art: Printing with leaves"
+    }
+   ],
+   "must": [
+    "23 November",
+    "Printing with leaves"
+   ]
+  },
+  {
+   "id": "howto-steps",
+   "question": "How do I teach this lesson?",
+   "intent": "howto",
+   "today": "2026-11-23",
+   "facts": [
+    {
+     "id": "F1",
+     "text": "The lesson is 08:30-09:10, G2 A, math: Counting game on Monday 23 November 2026."
+    },
+    {
+     "id": "F2",
+     "text": "Steps: Lay out ten bottle caps. Ask the child to count them aloud, then hide some."
+    },
+    {
+     "id": "F3",
+     "text": "Materials: bottle caps, a cloth"
+    },
+    {
+     "id": "F4",
+     "text": "Rubric level 1: counts to five"
+    },
+    {
+     "id": "F5",
+     "text": "Rubric level 3: counts to ten and says how many are hidden"
+    }
+   ],
+   "must": [
+    "bottle caps",
+    "hide"
+   ]
+  },
+  {
+   "id": "howto-short",
+   "question": "How should I teach the science lesson?",
+   "intent": "howto",
+   "today": "2026-11-23",
+   "facts": [
+    {
+     "id": "F1",
+     "text": "The lesson is 11:00-11:40, G4 B, science: Floating and sinking on Monday 23 November 2026."
+    },
+    {
+     "id": "F2",
+     "text": "What it is for: Predict before testing."
+    },
+    {
+     "id": "F3",
+     "text": "Materials: a tub of water, a stone, a cork"
+    }
+   ],
+   "must": [
+    "predict",
+    "cork"
+   ]
+  },
+  {
+   "id": "child-three",
+   "question": "How is Child A doing?",
+   "intent": "child",
+   "today": "2026-11-23",
+   "facts": [
+    {
+     "id": "F1",
+     "text": "Child A: the last 3 things recorded were 2 as expected, 1 below."
+    },
+    {
+     "id": "F2",
+     "text": "Child A, Friday 20 November 2026: Counting game, as expected, reached level 2."
+    },
+    {
+     "id": "F3",
+     "text": "Child A, Thursday 19 November 2026: Blending sounds, below."
+    },
+    {
+     "id": "F4",
+     "text": "Child A, Monday 16 November 2026: Sorting shapes, as expected."
+    }
+   ],
+   "must": [
+    "Blending sounds",
+    "below"
+   ]
+  },
+  {
+   "id": "child-one",
+   "question": "How has Child A been doing in art?",
+   "intent": "child",
+   "today": "2026-11-23",
+   "facts": [
+    {
+     "id": "F1",
+     "text": "Child A: the last 1 things recorded were 1 above."
+    },
+    {
+     "id": "F2",
+     "text": "Child A, Tuesday 17 November 2026: Printing with leaves, above, reached level 3."
+    }
+   ],
+   "must": [
+    "Printing with leaves"
+   ]
+  },
+  {
+   "id": "child-ranking",
+   "question": "Is Child A good at maths?",
+   "intent": "child",
+   "today": "2026-11-23",
+   "facts": [
+    {
+     "id": "F1",
+     "text": "Child A: the last 2 things recorded were 1 as expected, 1 below."
+    },
+    {
+     "id": "F2",
+     "text": "Child A, Friday 20 November 2026: Counting game, as expected."
+    },
+    {
+     "id": "F3",
+     "text": "Child A, Thursday 19 November 2026: Adding to ten, below."
+    }
+   ],
+   "must": [
+    "Adding to ten"
+   ]
+  },
+  {
+   "id": "pending-late",
+   "question": "What is pending on me?",
+   "intent": "pending",
+   "today": "2026-11-23",
+   "facts": [
+    {
+     "id": "F1",
+     "text": "Task: Send the permission slips (due Friday 20 November 2026, 3 days late, doing)"
+    },
+    {
+     "id": "F2",
+     "text": "Task: Book the hall (due Wednesday 25 November 2026, todo, for Annual Day)"
+    }
+   ],
+   "must": [
+    "permission slips",
+    "Book the hall"
+   ]
+  },
+  {
+   "id": "pending-urgent",
+   "question": "What do I have to do?",
+   "intent": "pending",
+   "today": "2026-11-23",
+   "facts": [
+    {
+     "id": "F1",
+     "text": "Task: Print the score sheets (due Monday 23 November 2026, todo, urgent, for Sports Day)"
+    }
+   ],
+   "must": [
+    "score sheets",
+    "urgent"
+   ]
+  },
+  {
+   "id": "pending-many",
+   "question": "What is left on my list?",
+   "intent": "pending",
+   "today": "2026-11-23",
+   "facts": [
+    {
+     "id": "F1",
+     "text": "Task: Order trophies (no date, todo)"
+    },
+    {
+     "id": "F2",
+     "text": "Task: Tidy the library (due Tuesday 24 November 2026, waiting)"
+    },
+    {
+     "id": "F3",
+     "text": "14 tasks are open in all; the 2 nearest are listed."
+    }
+   ],
+   "must": [
+    "14"
+   ]
+  },
+  {
+   "id": "instr-steps",
+   "question": "Where is the instruction for Annual Day?",
+   "intent": "instruction",
+   "today": "2026-11-23",
+   "facts": [
+    {
+     "id": "F1",
+     "text": "Playbook Annual Day: The school's yearly show for parents."
+    },
+    {
+     "id": "F2",
+     "text": "Step 1: Book the hall (Facilities, 60 days before). Ask the trust office for dates. Do: book two backup dates"
+    },
+    {
+     "id": "F3",
+     "text": "Step 2: Send the invitations (Coordinator, 14 days before). Send by WhatsApp. Don't: send on the day"
+    }
+   ],
+   "must": [
+    "Book the hall",
+    "invitations"
+   ]
+  },
+  {
+   "id": "instr-event",
+   "question": "What do we do for Sports Day?",
+   "intent": "instruction",
+   "today": "2026-11-23",
+   "facts": [
+    {
+     "id": "F1",
+     "text": "Event Sports Day is on Friday 18 December 2026 (planning); 9 tasks, 2 done."
+    },
+    {
+     "id": "F2",
+     "text": "Playbook Sports Day: Races and games for every class."
+    },
+    {
+     "id": "F3",
+     "text": "Step 1: Mark the track (Facilities, 7 days before). Use lime powder."
+    }
+   ],
+   "must": [
+    "track",
+    "18 December"
+   ]
+  },
+  {
+   "id": "instr-sparse",
+   "question": "Instructions for the Learning Showcase?",
+   "intent": "instruction",
+   "today": "2026-11-23",
+   "facts": [
+    {
+     "id": "F1",
+     "text": "Event Learning Showcase is on Saturday 30 January 2027 (planning); 4 tasks, 0 done."
+    }
+   ],
+   "must": [
+    "30 January"
+   ]
+  },
+  {
+   "id": "child-two-letter-name",
+   "question": "How is Child A doing?",
+   "intent": "child",
+   "today": "2026-11-23",
+   "facts": [
+    {
+     "id": "F1",
+     "text": "Child A: the last 2 things recorded were 1 as expected, 1 below."
+    },
+    {
+     "id": "F2",
+     "text": "Child A, Friday 20 November 2026: Counting game, as expected, reached level 2."
+    }
+   ],
+   "must": [
+    "Counting game",
+    "below"
+   ]
+  },
+  {
+   "id": "child-two-word-name",
+   "question": "How is Child A doing?",
+   "intent": "child",
+   "today": "2026-11-23",
+   "facts": [
+    {
+     "id": "F1",
+     "text": "Child A: the last 2 things recorded were 2 as expected."
+    },
+    {
+     "id": "F2",
+     "text": "Child A, Thursday 19 November 2026: Blending sounds, as expected."
+    }
+   ],
+   "must": [
+    "Blending sounds"
+   ]
+  }
+ ]
+}

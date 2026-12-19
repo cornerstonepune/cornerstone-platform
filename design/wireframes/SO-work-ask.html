@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SO-work-ask · Ask: a small assistant each member of staff can ask</title>
+<!-- ADR 0264 (the Work assistant). Waived SO drawing, drawn first. Made-up data; a child is "Child A" in everything kept. -->
+<link rel="stylesheet" href="../../apps/web/design-system/tokens.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:var(--space-3);background:var(--surface);color:var(--ink);font-family:var(--font-sans);font-size:var(--text-body);line-height:var(--lh-body)}
+h1{font-size:var(--text-title-page);margin:0 0 var(--space-2)}
+.three{margin:0 0 var(--space-4);padding:var(--space-card);background:var(--ground);border-radius:var(--radius-card);max-width:90ch;box-shadow:var(--shadow-card)}
+.three p{margin:0 0 var(--space-1)}
+section.state>h2{font-size:var(--text-title-section);margin:0 0 var(--space-1)}
+.see{color:var(--ink-muted);margin:0 0 var(--space-2);max-width:90ch}
+.frames{display:flex;flex-wrap:wrap;gap:var(--space-4);align-items:flex-start;margin:0 0 var(--space-5)}
+.frame{border:thin solid var(--line-control);border-radius:var(--radius-card);background:var(--ground);box-shadow:var(--shadow-card);padding:var(--space-3)}
+.phone{width:390px}.wide{width:760px}
+.ask{display:flex;gap:var(--space-2);align-items:flex-end;flex-wrap:wrap;margin:0 0 var(--space-2)}
+.ask label{flex:1;min-width:0;font-size:var(--text-label)}
+.in{display:block;width:100%;min-height:var(--tap);border:thin solid var(--line-control);border-radius:var(--radius-control);padding:0 var(--space-2);background:var(--ground);color:var(--ink-muted)}
+.btn{display:inline-flex;align-items:center;min-height:var(--tap);padding:0 var(--space-3);border-radius:var(--radius-control);border:thin solid var(--line-control);background:var(--ground);font-weight:var(--weight-label)}
+.btn.pri{background:var(--action);color:var(--action-ink);border-color:transparent}
+.btn.sm{font-size:var(--text-secondary)}
+.ans{display:grid;gap:var(--space-2)}
+.ans ul{margin:0;padding-left:var(--space-4)}
+.src{display:flex;gap:var(--space-2);flex-wrap:wrap}
+.cap{font-size:var(--text-caption);color:var(--ink-muted)}
+.hist p{margin:0 0 var(--space-0)}.hist>div{margin:0 0 var(--space-3)}
+table{width:100%;border-collapse:collapse;font-size:var(--text-secondary)}th,td{text-align:left;padding:var(--space-1);border-bottom:thin solid var(--line)}
+</style></head><body>
+<div class="doc">
+<h1>Ask · the assistant on My day and at /work/ask</h1>
+<div class="three">
+<p><b>What:</b> type a question or press the microphone: "What do I teach tomorrow?", "How do I teach this lesson?", "How is a child in my class doing?", "What is pending on me?", "Where is the instruction for an event?".</p>
+<p><b>Rule:</b> it answers only from the school's records and only what this person may see. Every answer links to the pages it came from. A child is "Child A" in what is kept; the name is shown only to the person who asked.</p>
+<p><b>Pilot:</b> config work.ask names the roles (owner, founder, coordinator, head to start). Leaders read everyone's questions to tune it.</p>
+</div>
+
+<section class="state"><h2>1 · On My day, above the On me list (phone and desktop)</h2>
+<p class="see">The box sits above the list. Examples show until a question is asked.</p>
+<div class="frames">
+<div class="frame phone">
+ <form class="ask"><label>Ask about your day, a lesson, a child, your tasks or an event<span class="in">What do I teach tomorrow?</span></label><span class="btn pri">Ask</span><span class="btn">🎤 Voice</span></form>
+ <p class="cap">Try: What do I teach tomorrow? · How do I teach this lesson? · What is pending on me?</p>
+</div></div></section>
+
+<section class="state"><h2>2 · An answer, with where it came from</h2>
+<p class="see">Short bullets from the facts only. Source buttons open the lesson, task, playbook or child page. Thumbs mark it helpful or not.</p>
+<div class="frames">
+<div class="frame phone"><div class="ans">
+ <p class="cap">I heard: what do I teach tomorrow</p>
+ <ul><li>Monday 23 November 2026: three lessons of yours.</li><li>09:40, Class 2 A, phonics: Blending sounds.</li><li>11:00, Class 2 A, maths: Counting game.</li></ul>
+ <div class="src"><span class="btn sm">Lesson 09:40</span><span class="btn sm">Lesson 11:00</span></div>
+ <div class="src"><span class="cap">Was this helpful?</span><span class="btn sm">👍</span><span class="btn sm">👎</span></div>
+</div></div>
+<div class="frame phone"><div class="ans">
+ <p>I can only tell you about children in your own classes.</p>
+ <p class="cap">Nothing about that child was read.</p>
+</div></div>
+<div class="frame phone"><div class="ans">
+ <p>That is not something I can answer yet. I can answer questions like these:</p>
+ <ul><li>What do I teach tomorrow?</li><li>How do I teach this lesson?</li><li>How is a child in my class doing? (say their name)</li><li>What is pending on me?</li><li>Where is the instruction for Annual Day?</li></ul>
+</div></div>
+</div></section>
+
+<section class="state"><h2>3 · /work/ask: your own history</h2>
+<p class="see">Only the person's own questions, newest first. Leaders also see a link to everyone's.</p>
+<div class="frames"><div class="frame wide">
+ <form class="ask"><label>Ask<span class="in">Type your question</span></label><span class="btn pri">Ask</span><span class="btn">🎤 Voice</span></form>
+ <div class="hist"><div><p><b>How is Child A doing?</b></p><p>Child A: the last 3 things recorded were 2 as expected, 1 below.</p><p class="src"><span class="btn sm">Child A's page</span></p><p class="cap">You marked this helpful.</p></div>
+ <div><p><b>What is pending on me?</b></p><p>Task: Send the slips (due Friday 20 November 2026, 3 days late).</p><p class="src"><span class="btn sm">Send the slips</span></p><p class="cap">Not rated.</p></div></div>
+</div></div></section>
+
+<section class="state"><h2>4 · /work/ask/log: everyone's questions (leaders, right events)</h2>
+<p class="see">To fine-tune: the question as kept, the answer, how it was read, the sources, the thumbs, what it cost. No names; only the role of who asked.</p>
+<div class="frames"><div class="frame wide"><table>
+<tr><th>Question</th><th>Read as</th><th>Answer</th><th>Sources</th><th>Role</th><th>Helpful</th><th>Cost ₹</th></tr>
+<tr><td>How is Child A doing?</td><td>child</td><td>Child A: the last 3 things recorded…</td><td>1</td><td>class_teacher</td><td>Yes</td><td>0.21</td></tr>
+<tr><td>Write my lesson plan</td><td>unknown</td><td>That is not something I can answer yet…</td><td>0</td><td>coordinator</td><td>No</td><td>0.00</td></tr>
+</table></div></div></section>
+</div></body></html>
