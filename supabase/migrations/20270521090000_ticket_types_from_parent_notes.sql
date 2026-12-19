@@ -10,15 +10,18 @@
 --   * a type carries the words that sort a parent's message into it (`words`, Python regular expressions with \b a
 --     word edge, matched without case by engine/desk/classify.py). The most serious level that matches wins; at one level, the type listed
 --     first. Rows, not code: Setup › Tickets shows them, and the school changes them there.
+--   * a type whose words keep a message from the class whatever else it says (`keeps_private`, fees only): "discuss
+--     the fee" is a fee ticket, not a meeting the class sees; it takes the most serious level its words matched.
 --   * `concern` stays only for the parent console's concern form (no words: injury, a fight and an unsettled child are
 --     their own types now, with different owners). `grievance` becomes "Complaint about the school".
--- ADDITIVE: five columns with defaults, four functions redefined (no new function, no new table).
+-- ADDITIVE: six columns with defaults, four functions redefined (no new function, no new table).
 
 alter table ticket_type add column if not exists owner_role text;
 alter table ticket_type add column if not exists escalate_roles text[];
 alter table ticket_type add column if not exists class_sees boolean not null default true;
 alter table ticket_type add column if not exists words text[] not null default '{}';
 alter table ticket_type add column if not exists example text;
+alter table ticket_type add column if not exists keeps_private boolean not null default false;
 
 do $$ begin
   alter table ticket_type add constraint ticket_type_owner_role_fkey
@@ -48,7 +51,7 @@ begin
   on conflict (tenant_id, level) do nothing;
 
   insert into ticket_type (tenant_id, code, group_label, label, level, ord, active, owner_role, escalate_roles,
-                           class_sees, seen_by, words, example)
+                           class_sees, seen_by, words, example, keeps_private)
   select p_tenant, v.code, v.grp, v.label, v.level, v.ord, true,
          (select r.code from role r where r.tenant_id = p_tenant and r.code = v.owner),
          case when v.escalate is null then null
@@ -56,7 +59,7 @@ begin
                          order by r.code) end,
          v.class_sees,
          array(select r.code from role r where r.tenant_id = p_tenant and r.code = any (v.seen) order by r.code),
-         v.words, v.example
+         v.words, v.example, v.code = 'fees'
   from (values
     -- Day to day: the class's educators
     ('absence', 'Day to day', 'Absence / leave', 1, 1, null, null::text[], true, array[]::text[],
@@ -118,7 +121,7 @@ begin
     -- Concerns: the coordinator, the head for an injury or a complaint
     ('meeting', 'Concerns', 'Meeting or call request', 3, 14, 'coordinator', array['head'], true, array[]::text[],
      array['(like|need|want|wanted) to (meet|talk|speak|discuss)', 'meet (you|with you)', 'speak (with|to) you',
-           'talk to you', '\b1.?[o0].?1\b', 'face to face', '(can|could) (we|you|someone) (meet|connect|talk|speak|call)',
+           'talk to you', '\bone.?on.?one\b', '\b1 ?(on|-|:) ?1\b', 'face to face', '(can|could) (we|you|someone) (meet|connect|talk|speak|call)',
            'call me (today|back|at|when)', 'let me know a (good|convenient|comfortable) time'],
      'I need to speak with you urgently. Can we meet today?'),
     ('upset', 'Concerns', 'Child upset or not settling', 3, 15, 'coordinator', array['head'], true, array[]::text[],
@@ -126,17 +129,17 @@ begin
            'clingy', 'not settl'],
      'Since a fight at school she cries before the bus every morning.'),
     ('peer', 'Concerns', 'Peer conflict', 3, 16, 'coordinator', array['head'], true, array[]::text[],
-     array['\bbull(y|ied|ying)', '\bslap', '\bbit(e|es|ing|ten)\b', '(?s)^(?!.*\bat home\b).*\bhit(s|ting)?\b', 'push(ed|es|ing)? (him|her)',
-           '\bfight', '\bteas(e|ed|ing)', '\bpinch', '\bkick', 'scratch',
+     array['\bbull(y|ied|ying)', '\bslap', '\bbit(e|es|ing|ten)\b', '(?s)^(?!.*\b(at (our |my |his |her |their )?home|in the park|won.?t be in school)\b).*\bhit(s|ting)?\b', 'push(ed|es|ing)? (him|her)',
+           '\bfight(s|ing)? (with|between|in|at)\b', '\b(a|had|got into|in) (a )?fight\b', '\bteas(e|ed|ing)', '\bpinch', '\bkick', 'scratch',
            '\b(boy|girl|child|kid|classmate)s? (has |had )?(hit|bit|scratch|push|injur|slap|kick|pinch|shov)'],
      'Another child slaps her every day. What is the school doing about it?'),
     ('injury', 'Concerns', 'Injury at school', 4, 17, 'head', array['founder', 'owner'], true, array[]::text[],
-     array['(?s)^(?!.*\bat home\b).*(injur|\bhurt|\bwound|bruise|\bbump|\bfell\b|\bfall\b|\bbleed|\bswell|\bcut\b|sprain)[^.!?\n]{0,120}\b(at|in|from|during) (the )?(school|daycare|day care|gurukul|neev|class|sports)',
-           '(?s)^(?!.*\bat home\b).*\b(at|in|from|during) (the )?(school|daycare|gurukul|neev|sports)[^.!?\n]{0,80}(injur|\bhurt|\bwound|bruise|\bbump|\bfell\b|\bfall\b|\bbleed)'],
+     array['(?s)^(?!.*\b(at (our |my |his |her |their )?home|in the park|won.?t be in school)\b).*(injur|\bhurt|\bwound|bruise|\bbump|\bfell\b(?! asleep)|\bfall\b|\bbleed|\bswell|\bcut\b|sprain)[^.!?\n]{0,120}\b(at|in|from|during) (the )?(school|daycare|day care|gurukul|neev|class|sports)',
+           '(?s)^(?!.*\b(at (our |my |his |her |their )?home|in the park|won.?t be in school)\b).*\b(at|in|from|during) (the )?(school|daycare|gurukul|neev|sports)[^.!?\n]{0,80}(injur|\bhurt|\bwound|bruise|\bbump|\bfell\b(?! asleep)|\bfall\b|\bbleed)'],
      'He has an injury near his eye from school yesterday.'),
     ('grievance', 'Concerns', 'Complaint about the school', 4, 18, 'head', array['founder', 'owner'], true,
      array[]::text[],
-     array['disappoint', 'unacceptable', '(i am|we are|i.?m|we.?re) not happy', 'not happy with', '(third|multiple|many) times',
+     array['disappointed (with|in|by|that) (the )?(school|you|this|how|your|nobody|no one)', 'unacceptable', '(i am|we are|i.?m|we.?re) not happy', 'not happy with', '(third|fourth|multiple|several) time',
            'again and again', 'careless', 'negligen', 'no response', '(raise|register|file) a complaint',
            'complaint (about|regarding|against)', 'taking this seriously', 'safety of (the )?(children|kids)'],
      'This is the third time and nobody has responded. This is unacceptable.'),
@@ -149,7 +152,7 @@ begin
     group_label = excluded.group_label, label = excluded.label, level = excluded.level, ord = excluded.ord,
     active = true, owner_role = excluded.owner_role, escalate_roles = excluded.escalate_roles,
     class_sees = excluded.class_sees, seen_by = excluded.seen_by, words = excluded.words, example = excluded.example,
-    updated_at = now()
+    keeps_private = excluded.keeps_private, updated_at = now()
   where p_bring;
 
 
@@ -186,7 +189,9 @@ language sql stable security definer set search_path = public, pg_temp as $$
   with today as (select internal.school_day(p_tenant, now()) as d),
   t as (select tk.class_label, tk.type_code,
                coalesce((select ty.class_sees from ticket_type ty
-                         where ty.tenant_id = p_tenant and ty.code = tk.type_code), true) as class_sees
+                         where ty.tenant_id = p_tenant and ty.code = tk.type_code), true) as class_sees,
+               coalesce((select cardinality(ty.seen_by) > 0 from ticket_type ty
+                         where ty.tenant_id = p_tenant and ty.code = tk.type_code), false) as has_seen_by
         from ticket tk where tk.id = p_ticket and tk.tenant_id = p_tenant),
   grants as (
     select g.staff_id, g.role_code, g.school_class_id
@@ -212,7 +217,7 @@ language sql stable security definer set search_path = public, pg_temp as $$
                                   and internal.class_label(sc.grade_code, sc.section) = t.class_label)
     union
     select g.staff_id from grants g, t
-    where p_roles is null and (t.class_label is null or not t.class_sees)
+    where p_roles is null and ((t.class_label is null and t.class_sees) or (not t.class_sees and not t.has_seen_by))
       and g.role_code in (select r.role_code from desk_reader r where r.tenant_id = p_tenant)
     union
     select g.staff_id from grants g, t

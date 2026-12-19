@@ -62,6 +62,10 @@ def kind(s, words):
         ("Thank you", None),
         ("She looks so cute in the class photo", "photos"),  # "cute" is not a cut
         ("Thank you for the execution of the annual day", "events"),
+        ("He is fighting a cold since Monday", "health"),
+        ("Paid 1001 by UPI", "fees"),
+        ("We would like to discuss the fee installment", "fees"),  # private beats a class-visible meeting
+        ("Sorry for the late reply, fee paid", "fees"),
     ],
 )
 def test_the_schools_words_sort_a_message(school, words, want):

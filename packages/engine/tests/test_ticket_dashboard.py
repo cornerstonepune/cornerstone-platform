@@ -149,9 +149,7 @@ def test_the_weekly_counts_are_eight_weeks_oldest_first_with_zeros(day):
     assert rows["pickup"]["tickets"] == 2 and rows["pickup"]["late_now"] == 1
     narrow = by_key(dash(s, "office", 1, "type"))  # in the last day: only the office's ticket E
     assert (
-        narrow["-"]["tickets"] == 1
-        and narrow["pickup"]["tickets"] == 0
-        and narrow["pickup"]["open_now"] == 2
+        narrow["-"]["tickets"] == 1 and narrow["pickup"]["tickets"] == 0 and narrow["pickup"]["open_now"] == 2
     )
 
 

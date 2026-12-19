@@ -2,14 +2,15 @@
 
 Each active `ticket_type` row carries `words`, regular expressions (Python's, `\\b` a word edge) matched without case
 against the message. Of the types that match, the most serious level wins (an injury beats an absence); at one level, the
-type listed first (`ord`). No match → None, and the ticket keeps the chat's label, else the school's usual level.
+type listed first (`ord`). A type that `keeps_private` (fees) wins over every other, at the most serious level matched,
+so a fee message never reaches the class however it is worded. No match → None, and the ticket keeps the chat's label, else the school's usual level.
 
 The rules came from 5,446 parent conversations (June 2025 to December 2026). The words are read here only to sort; they
 are never stored, logged or returned.
 """
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from engine.core import db
 
@@ -19,6 +20,7 @@ class Kind:
     code: str
     level: int
     ord: int
+    private: bool
     patterns: tuple[re.Pattern[str], ...]
 
 
@@ -36,10 +38,10 @@ def compile_words(words: list[str] | None) -> tuple[re.Pattern[str], ...]:
 def kinds(conn: db.Conn, tenant: db.Id) -> list[Kind]:
     """The school's active types that have words, in the order they are judged."""
     rows = conn.execute(
-        "select code, level, ord, words from ticket_type where tenant_id = %s and active and cardinality(words) > 0",
+        "select code, level, ord, keeps_private as private, words from ticket_type where tenant_id = %s and active and cardinality(words) > 0",
         (tenant,),
     ).fetchall()
-    return [Kind(r["code"], r["level"], r["ord"], compile_words(r["words"])) for r in rows]
+    return [Kind(r["code"], r["level"], r["ord"], r["private"], compile_words(r["words"])) for r in rows]
 
 
 def pick(types: list[Kind], text: str | None) -> Kind | None:
@@ -47,7 +49,13 @@ def pick(types: list[Kind], text: str | None) -> Kind | None:
     if not text or not text.strip():
         return None
     hits = [k for k in types if any(p.search(text) for p in k.patterns)]
-    return min(hits, key=lambda k: (-k.level, k.ord, k.code)) if hits else None
+    if not hits:
+        return None
+    top = min(hits, key=lambda k: (-k.level, k.ord, k.code))
+    private = [k for k in hits if k.private]
+    if not private:
+        return top
+    return replace(min(private, key=lambda k: (-k.level, k.ord, k.code)), level=top.level)
 
 
 def said(event_body: dict) -> str | None:
