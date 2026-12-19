@@ -26,8 +26,8 @@ const BEN = "Ben (K2 U233B educator)";
 
 type Seed = { conv: number; label: string; type: string; age: number; replied?: number; due: number; resolved?: number; actor?: string };
 const SEEDS: Seed[] = [
-  { conv: 9331, label: "class-k2-u233a", type: "transport", age: 2 * DAY, replied: 60, due: 600, resolved: 305, actor: ASHA },
-  { conv: 9332, label: "class-k2-u233a", type: "transport", age: 3 * DAY, replied: 180, due: 120, actor: ASHA }, // answered after its deadline
+  { conv: 9331, label: "class-k2-u233a", type: "pickup", age: 2 * DAY, replied: 60, due: 600, resolved: 305, actor: ASHA },
+  { conv: 9332, label: "class-k2-u233a", type: "pickup", age: 3 * DAY, replied: 180, due: 120, actor: ASHA }, // answered after its deadline
   { conv: 9333, label: "class-k2-u233a", type: "absence", age: DAY, due: DAY - 60 }, // unanswered, due an hour ago: late
   { conv: 9334, label: "class-k2-u233b", type: "absence", age: 4 * DAY, replied: 30, due: 600, resolved: 90, actor: BEN },
 ];
@@ -71,12 +71,12 @@ test("1. Group by type: counts, medians and missed deadlines, in the school's wo
   const page = await context.newPage();
   await page.goto("/children/parents/dashboard");
   await expect(page.getByRole("heading", { level: 1, name: "Parent tickets: how we're doing" })).toBeVisible();
-  const transport = row(page, /^Transport/);
+  const transport = row(page, /^Late, early/);
   // tickets, open now, late now, median first reply (60 and 180 min), median time to resolve (305 min, written "5 h 05 min"), missed, reopened
-  await expect(transport.getByRole("cell")).toHaveText(["Transport", "2", "1", "0", "2 h", "5 h 05 min", "50%", "0", ""]);
+  await expect(transport.getByRole("cell")).toHaveText(["Late, early or changed pickup", "2", "1", "0", "2 h", "5 h 05 min", "50%", "0", ""]);
   await expect(transport.locator("[data-missed=high]")).toHaveText("50%");
   const absence = row(page, /^Absence/);
-  await expect(absence.getByRole("cell")).toHaveText(["Absence", "1", "1", "1", "—", "—", "100%", "0", ""]);
+  await expect(absence.getByRole("cell")).toHaveText(["Absence / leave", "1", "1", "1", "—", "—", "100%", "0", ""]);
   await expect(absence.locator("[data-late-now]")).toHaveAttribute("data-late-now", "1");
   expect(await transport.locator("svg[data-spark]").count()).toBe(1);
   // a row's line is its last 8 weeks, oldest first; its label says them
@@ -93,12 +93,12 @@ test("2. switching to Group by class changes the rows and keeps the period @core
   const context = await signedIn(browser, COORDINATOR.email);
   const page = await context.newPage();
   await page.goto("/children/parents/dashboard?period=7");
-  await expect(row(page, /^Transport/)).toHaveCount(1);
+  await expect(row(page, /^Late, early/)).toHaveCount(1);
   await page.locator("[data-segments=by]").getByRole("link", { name: "Class" }).click();
   await expect(page).toHaveURL(/by=class/);
   await expect(page).toHaveURL(/period=7/);
   await expect(page.getByRole("columnheader", { name: "Class" })).toBeVisible();
-  await expect(row(page, /^Transport/)).toHaveCount(0);
+  await expect(row(page, /^Late, early/)).toHaveCount(0);
   await expect(row(page, /^K2 U233A/).getByRole("cell")).toHaveText(["K2 U233A", "3", "2", "1", "2 h", "5 h 05 min", "67%", "0", ""]);
   await expect(row(page, /^K2 U233B/).getByRole("cell")).toHaveText(["K2 U233B", "1", "0", "0", "30 min", "1 h 30 min", "0%", "0", ""]);
   await expect(row(page, /^K2 U233B/).locator("[data-missed=high]")).toHaveCount(0);
@@ -144,10 +144,10 @@ test("5. Late only keeps the rows with a late ticket, and the queue and its numb
   await expect(page.locator("[data-segments=show]").getByRole("link", { name: /^Late only 1$/ })).toBeVisible();
   await page.locator("[data-segments=show]").getByRole("link", { name: /^Late only/ }).click();
   await expect(row(page, /^Absence/)).toHaveCount(1);
-  await expect(row(page, /^Transport/)).toHaveCount(0);
+  await expect(row(page, /^Late, early/)).toHaveCount(0);
   // ADR 0257: How we're doing is inside Parents › Tickets, beside the queue, not a Parents tab of its own
   await expect(page.locator("[data-tickets-tabs]").getByRole("link", { name: "How we're doing" })).toHaveAttribute("aria-current", "page");
   await expect(page.locator("[data-tickets-tabs]").getByRole("link", { name: "Queue" })).toBeVisible();
-  await expect(page.locator("[data-parents-tabs]").getByRole("link", { name: "How we're doing" })).toHaveCount(0);
+  await expect(page.locator("[data-messages-tabs]").getByRole("link", { name: "How we're doing" })).toHaveCount(0); // ADR 0265: Messages' tabs
   await context.close();
 });

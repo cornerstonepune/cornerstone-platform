@@ -246,8 +246,8 @@ WEB_CALLS = {
     "work_open",
     "chat_file_add",
     "chat_file",
-    "on_me",  # On me from the school's records, one door (ADR 0265)
-    "duties_list",  # the duty rota and its three doors (ADR 0265)
+    "on_me",  # On me from the school's records, one door (ADR 0266)
+    "duties_list",  # the duty rota and its three doors (ADR 0266)
     "duty_save",
     "duty_end",
 }

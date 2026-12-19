@@ -1,4 +1,4 @@
-"""Work nudges, the evening note and the asker's alerts, the runner (ADR 0265). `evening.py` plans (pure); this reads the rows,
+"""Work nudges, the evening note and the asker's alerts, the runner (ADR 0266). `evening.py` plans (pure); this reads the rows,
 sends a push through `sending.py` with the words of the message templates (ADR 0258) and records each step the moment it is done:
 
 - the evening note, a `change_log` row per person per day (table_name "work_evening"), so it goes once a day;

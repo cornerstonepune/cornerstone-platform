@@ -44,7 +44,7 @@ def story(s, ticket):
 # --- what a school starts with --------------------------------------------------------------------------------------------
 
 
-def test_a_new_school_starts_with_the_four_levels_and_the_seven_types(school):
+def test_a_new_school_starts_with_the_four_levels_and_the_types_from_the_parent_notes(school):
     c, t = school["c"], school["tenant"]
     levels = {
         r["level"]: r for r in c.execute("select * from ticket_level where tenant_id = %s", (t,)).fetchall()
@@ -77,15 +77,12 @@ def test_a_new_school_starts_with_the_four_levels_and_the_seven_types(school):
             "select code, level from ticket_type where tenant_id = %s and active", (t,)
         ).fetchall()
     }
-    assert types == {
-        "absence": 2,
-        "concern": 3,
-        "grievance": 4,
-        "admissions": 1,
-        "transport": 2,
-        "events": 1,
-        "other": 2,
-    }
+    assert types == {  # ADR 0263: 18 types read from 5,446 parent conversations, the concern form, other
+        "absence": 1, "pickup": 2, "health": 2, "food": 2, "belongings": 1,
+        "fees": 2, "daycare": 2, "transport": 2, "uniform": 1, "admissions": 1,
+        "events": 1, "photos": 1, "academics": 2,
+        "meeting": 3, "upset": 3, "peer": 3, "injury": 4, "grievance": 4, "concern": 3, "other": 2,
+    }  # fmt: skip
 
 
 def test_the_seed_is_written_once_and_a_schools_edit_is_kept(school):
@@ -96,7 +93,7 @@ def test_the_seed_is_written_once_and_a_schools_edit_is_kept(school):
         "select reply_minutes from ticket_level where tenant_id = %s and level = 4", (t,)
     ).fetchone()
     assert got["reply_minutes"] == 45
-    assert c.execute("select count(*) as n from ticket_type where tenant_id = %s", (t,)).fetchone()["n"] == 7
+    assert c.execute("select count(*) as n from ticket_type where tenant_id = %s", (t,)).fetchone()["n"] == 20
 
 
 def test_the_two_settings_are_in_the_seed_file():
@@ -184,7 +181,7 @@ def test_a_form_opens_a_ticket_and_its_answer_replies_and_resolves_it(school):
         "form",
         None,
         "absence",
-        2,
+        1,
         "open",
     )
     assert t["class_label"] == "class-k2-f" and t["reply_due"] is None  # the engine's clock prices it
@@ -266,11 +263,11 @@ def test_an_educator_sees_the_tickets_of_the_class_they_teach_and_a_reader_sees_
 
 def test_my_tickets_says_level_type_and_whether_it_is_late(school):
     s, c = school, school["c"]
-    a_chat_ticket(s, 7001, "class-k2-f", "transport", 3)
+    a_chat_ticket(s, 7001, "class-k2-f", "academics", 3)
     c.execute("update ticket set reply_due = now() - interval '5 minutes'")
     row = tr.as_staff(s, "teacher", "select * from public.my_tickets()")[0]
     assert (row["type_label"], row["level"], row["level_label"], row["owner_role"], row["late"]) == (
-        "Transport", 3, "High", "coordinator", True
+        "Homework and progress", 3, "High", "coordinator", True
     )  # fmt: skip
     c.execute("update ticket set replied_at = now()")
     assert tr.as_staff(s, "teacher", "select late from public.my_tickets()")[0]["late"] is False
@@ -442,13 +439,13 @@ def test_a_coordinator_changes_a_ticket_of_any_class(school):
 def test_a_type_sets_the_level_only_when_it_is_higher(school):
     s, c = school, school["c"]
     a = a_chat_ticket(s, 7001, level=2)
-    assert set_type(s, "teacher", a["id"], "transport") == 2  # level 2 stays
+    assert set_type(s, "teacher", a["id"], "academics") == 2  # level 2 stays
     assert set_type(s, "teacher", a["id"], "grievance") == 4  # urgent: raised
     assert set_type(s, "teacher", a["id"], "events") == 4  # a level never drops by itself
     row = c.execute("select type_code, level, reply_due from ticket where id = %s", (a["id"],)).fetchone()
     assert (row["type_code"], row["level"], row["reply_due"]) == ("events", 4, None)
     assert [(e["kind"], e["note"]) for e in story(s, a["id"])] == [
-        ("typed", "transport"), ("typed", "grievance"), ("level_up", "type grievance"), ("typed", "events")
+        ("typed", "academics"), ("typed", "grievance"), ("level_up", "type grievance"), ("typed", "events")
     ]  # fmt: skip
     assert (
         set_type(s, "teacher", a["id"], "events") == 4 and len(story(s, a["id"])) == 4
@@ -461,10 +458,10 @@ def test_a_type_must_exist_and_be_active(school):
     with pytest.raises(psycopg.Error, match="not a type"):
         set_type(s, "teacher", a["id"], "nonsense")
     c.execute(
-        "update ticket_type set active = false where tenant_id = %s and code = 'transport'", (s["tenant"],)
+        "update ticket_type set active = false where tenant_id = %s and code = 'academics'", (s["tenant"],)
     )
     with pytest.raises(psycopg.Error, match="not a type"):
-        set_type(s, "teacher", a["id"], "transport")
+        set_type(s, "teacher", a["id"], "academics")
     with pytest.raises(psycopg.Error, match="say who"):
         set_type(s, "teacher", a["id"], "events", actor=" ")
     assert story(s, a["id"]) == []
@@ -537,7 +534,7 @@ def levels(s, ticket):
 def test_every_level_move_in_the_story_says_the_level_it_went_to(school):
     s = school
     a = a_chat_ticket(s, 7001, level=2)
-    set_type(s, "teacher", a["id"], "transport")  # same level: a typed line that moved nothing
+    set_type(s, "teacher", a["id"], "academics")  # same level: a typed line that moved nothing
     set_level(s, "teacher", a["id"], 3)
     set_type(s, "teacher", a["id"], "grievance")  # raised to 4
     set_level(s, "teacher", a["id"], 2, "It was a mistake")

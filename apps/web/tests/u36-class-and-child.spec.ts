@@ -173,8 +173,9 @@ test("a child's page says their standing once, topic by topic, the ones that nee
   await expect(shown.getByRole("list", { name: "Data handling" })).toHaveCount(0);
   await opener("DATA").click();
   await expect(shown.getByRole("list", { name: "Data handling" }).locator("li[data-skill]")).toBeVisible();
-  // the parent report is a tab with its own page, its state a word on the tab (Nimish, 10 Dec); nothing runs past its panel's edge
-  await expect(page.locator("[data-child-tabs]").getByRole("link", { name: /^Parent report/ })).toHaveAttribute("href", `/growth/${kids.Asha}/parent`);
+  // the parent report is a part of the Reports tab with its own page, its state a word on the tab (Nimish, 10 Dec; ADR 0268); nothing
+  // runs past its panel's edge
+  await expect(page.locator("[data-child-tabs]").getByRole("link", { name: /^Reports/ })).toHaveAttribute("href", `/growth/${kids.Asha}/report`);
   const over = await page.getByRole("main").getByRole("region").evaluateAll((els) =>
     els.filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.getAttribute("aria-label")),
   );
@@ -190,11 +191,15 @@ test("a child with no answers gets one sentence and one action", async ({ page }
   await expect(sentence).toHaveText(/^Chetan has no checked answers yet: a first check of \d+ questions on each of .+ shows where Chetan stands\.$/);
   const main = page.getByRole("main");
   // nothing else about the child: no panel, and one action beside the way back. The coordinator's "Grade and class" section
-  // (goals/mov_move_a_child.yaml) is the one thing on every child's page that is not about the child's work: it is a tab of its own.
+  // (goals/mov_move_a_child.yaml) is the one thing on every child's page that is not about the child's work: the header's Edit opens it
+  // (ADR 0268), beside the attendance chip and "Add a note", which every child's header carries
   await expect(main.getByRole("region").filter({ hasNot: page.locator("#grade-class") })).toHaveCount(0);
-  await expect(page.locator("[data-child-tabs]").getByRole("link", { name: /^Grade and class/ })).toHaveAttribute("href", `/growth/${kids.Chetan}?tab=class`);
+  await expect(main.getByRole("link", { name: "Edit grade and class" })).toHaveAttribute("href", `/growth/${kids.Chetan}?tab=class`);
+  await expect(main.getByRole("button", { name: "Add a note" })).toBeVisible();
   // the trail's back and forward are the frame's, not the child's (ADR 0213 rule 9)
-  const actions = main.locator("a:not(nav a):not(#grade-class a), button:not(nav button):not(#grade-class button):not([data-block=HistoryNav] button)");
+  const actions = main.locator(
+    "a:not(nav a):not(#grade-class a):not([data-edit-class]):not([data-attendance-chip]), button:not(nav button):not(#grade-class button):not([data-block=HistoryNav] button):not([data-add-note])",
+  );
   await expect(actions).toHaveCount(1);
   const first = main.getByRole("link", { name: "Make Chetan’s first check →" });
   await expect(first).toBeVisible();

@@ -101,7 +101,7 @@ export default async function ParentReport({ params, searchParams }: Props) {
       </div>
       <Body>
         <div className="mb-4 print:hidden">
-          <ChildTabs id={id} current="parent" />
+          <ChildTabs id={id} current="parent" />{/* the report's state is said on this page itself, once */}
         </div>
         <div className="mb-4 flex flex-wrap items-center gap-2 print:hidden">
           {typeof got !== "string" && got.ready ? (

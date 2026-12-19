@@ -11,7 +11,7 @@ import { duties, staffNames, type DutyLine } from "@/lib/work";
 import { endDuty } from "./actions";
 import { DutyDialog } from "./duty-dialog";
 
-// Work › Duties (SO-work-duties, ADR 0265): the duty rota: assembly, gate, bus, by the day of the week. Everyone with Work reads it; whoever
+// Work › Duties (SO-work-duties, ADR 0266): the duty rota: assembly, gate, bus, by the day of the week. Everyone with Work reads it; whoever
 // runs events (right `events`) adds, changes and ends a duty. A duty appears on its person's On me on its days, so nobody types it each day.
 const WEEK = ["", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 const SHORT = ["", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];

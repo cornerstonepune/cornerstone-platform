@@ -1,8 +1,18 @@
 # HANDOFF
-**Updated:** 2026-12-19 · **By:** assessment cleanup thread, layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
+**Updated:** 2026-12-19 · **By:** parent notes thread, assessment cleanup thread, layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
-## 19 Dec: On me from the records (branch plan/work-on-me-records, ADR 0265)
+## 19 Dec: Ticket types from the parent notes (thread "Turn parent notes into family profiles", ADR 0263)
+- Migration 20270521090000: ticket_type gains owner_role, escalate_roles, class_sees, words, example; 18 types from 5,446
+  parent conversations (+ concern form, other); fees -> founders, daycare/transport/uniform/admissions -> ops, kept from class.
+- engine/desk/classify.py sorts a parent's WhatsApp words by the rows (most serious level wins); tickets.parent_wrote takes
+  `words`, opens at the words' type or raises an open ticket. Escalation and my_tickets use the type's owner at its level.
+- Setup › Tickets shows Owner, Told when late, Class sees, Sorting words. Tests: test_ticket_types_from_notes.py, u263.
+- Measured on the dump: 87% sorted, Fee 92% agreement; two fresh reviews fixed (raise deadline, reopen words, fee words private, false alarms). u233 test 1/2 fail on a re-run of a reused test DB ("1 h 59 min" vs
+  "2 h"): passed on first run, not caused by this change.
+- Next: family profiles (Akanksha's notes + facts from the notes), parent WhatsApp menu by the 4 groups.
+
+## 19 Dec: On me from the records (branch plan/work-on-me-records, ADR 0266)
 - Migration 20270520110000: on_me(day) one door (task, lesson, cover, duty, upload, notes, ticket), duty table + doors, on_me_for and
   task_late_line for the engine, task_done keeps its chat line. Web: On me grouped Late/Today/Tomorrow, /work/duties, menu Duties.
 - Engine: work/evening.py (evening note 18:00, asker alerts), runner.run_evening/run_asker; words are message.work_*.push templates.

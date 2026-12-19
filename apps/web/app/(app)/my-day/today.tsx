@@ -292,7 +292,7 @@ export function MyClass({ registers, support }: { registers: ClassRegister[] | n
   );
 }
 
-// The jobs on the person from the school's records (public.on_me, ADR 0265): her tasks, scans to upload, notes to sign and parent messages.
+// The jobs on the person from the school's records (public.on_me, ADR 0266): her tasks, scans to upload, notes to sign and parent messages.
 // Lessons, cover and duties are already on this page in their own cards. The card shows the first MAX, late first; the rest are on My jobs.
 const JOB_KINDS = new Set<OnMeKind>(["task", "upload", "notes", "ticket"]);
 

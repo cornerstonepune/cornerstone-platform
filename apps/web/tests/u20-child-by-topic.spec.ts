@@ -90,11 +90,12 @@ test("a topic opens to its skills, the ones that need help first", async ({ page
 });
 
 test("every parent report waiting on a person is one list, and a child's page says theirs on its tab", async ({ page }) => {
-  // a child's page says the parent report's state in a word on its tab (Nimish, 10 Dec: the page no longer ends on a panel for it)
-  const tab = page.locator("[data-child-tabs] [data-tab='parent']");
+  // a child's page says the parent report's state in a word on its Reports tab (Nimish, 10 Dec: the page no longer ends on a panel for
+  // it; ADR 0268: the parent report is a part of Reports, and the tab says what its part says)
+  const tab = page.locator("[data-child-tabs] [data-tab='reports']");
   await page.goto(`/growth/${kids.Ishaan}`);
   await expect(tab).toContainText("to approve");
-  await expect(tab).toHaveAttribute("href", `/growth/${kids.Ishaan}/parent`);
+  await expect(tab).toHaveAttribute("href", `/growth/${kids.Ishaan}/report`);
   await page.goto(`/growth/${kids.Kabir}`);
   await expect(tab).toContainText("to write");
   // nothing signed off is nothing to write from: the engine writes no report from nothing, so no one is asked to
