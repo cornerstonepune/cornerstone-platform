@@ -15,6 +15,8 @@ The child's page (`/growth/<id>`) has four tabs: **Overview**, **Learning**, **N
   tab, attendance is a "Present 94%" chip in the header, grade and class is the header's "Edit grade and class", the home assessment stays
   the header's action.
 - The header has "Add a note" (the observation door). The council's "Note or photo" waits for a safe photo store; the dialog says so.
+- The banner and "Add a note" are on every view, the Objective map, Report card and Parent report included (`child-bar.tsx`, 19 Dec).
+  On the Report card the card's own "N of M answers still wait" line is the banner and carries Check, so it says it once.
 
 ## Why
 Ten tabs grouped by feature; a first-time educator could not tell where to look. Four answers four questions: how is the child, what have

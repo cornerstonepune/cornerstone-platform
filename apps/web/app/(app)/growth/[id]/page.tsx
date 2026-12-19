@@ -38,6 +38,7 @@ import { FindingsBrief } from "./findings";
 import { Section } from "@/components/section";
 import { findingsOf, observationAreas, observationsOf } from "@/lib/observations";
 import { schoolToday } from "@/lib/school-clock";
+import { ToCheck } from "./child-bar";
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | undefined>> };
 const MACHINE = ["correct", "wrong", "blank"];
@@ -255,25 +256,8 @@ export default async function ChildPage({ params, searchParams }: Props) {
       {found.length ? <FindingsBrief name={child.first_name} found={found} areas={areas} /> : null}
     </Section>
   ) : null;
-  // To check is a banner on every view (it was a tab): what waits, one button to it
-  const banner =
-    waiting && tab !== "tocheck" ? (
-      <div data-to-check>
-        <Notice tone="terracotta">
-          <span className="flex flex-wrap items-center justify-between gap-[var(--space-2)]">
-            <span>
-              <b>
-                {waiting} {waiting === 1 ? "answer" : "answers"} to check
-              </b>{" "}
-              on {child.first_name}&apos;s papers. Results may change.
-            </span>
-            <ActionLink kind="check" href={viewHref(id, "tocheck")}>
-              Check
-            </ActionLink>
-          </span>
-        </Notice>
-      </div>
-    ) : null;
+  // To check is a banner on every view (it was a tab)
+  const banner = tab === "tocheck" ? null : <ToCheck id={id} name={child.first_name} waiting={waiting} />;
 
   const body =
     tab === "home" ? (
