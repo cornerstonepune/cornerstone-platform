@@ -148,6 +148,6 @@ test("5. Late only keeps the rows with a late ticket, and the queue and its numb
   // ADR 0257: How we're doing is inside Parents › Tickets, beside the queue, not a Parents tab of its own
   await expect(page.locator("[data-tickets-tabs]").getByRole("link", { name: "How we're doing" })).toHaveAttribute("aria-current", "page");
   await expect(page.locator("[data-tickets-tabs]").getByRole("link", { name: "Queue" })).toBeVisible();
-  await expect(page.locator("[data-parents-tabs]").getByRole("link", { name: "How we're doing" })).toHaveCount(0);
+  await expect(page.locator("[data-messages-tabs]").getByRole("link", { name: "How we're doing" })).toHaveCount(0); // ADR 0265: Messages' tabs
   await context.close();
 });
