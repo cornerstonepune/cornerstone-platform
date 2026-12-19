@@ -48,7 +48,10 @@ def test_a_new_school_seeds_admissions_seen_by_ops(school):
         .fetchall()
     }
     assert seen["admissions"] == ["ops"]
-    assert all(v == [] for k, v in seen.items() if k != "admissions")
+    office = {"admissions", "daycare", "transport", "uniform"}  # ADR 0263: the office's services
+    assert all(seen[k] == ["ops"] for k in office)
+    assert seen["fees"] == ["founder", "owner"]  # fees stay with the founders (Nimish, 14 Dec 2026)
+    assert all(v == [] for k, v in seen.items() if k not in office | {"fees"})
 
 
 def test_ops_sees_and_changes_every_admissions_ticket_and_nothing_else(school):

@@ -104,13 +104,14 @@ function useRun() {
   return { busy, said, setSaid, run };
 }
 
-export function AddObservation({ child, name, areas, today, primary }: { child: string; name: string; areas: Area[]; today: string; primary?: boolean }) {
+/** `label`: the button's words (the child page's header says "Add a note": the council's "Note or photo" waits for photo storage). */
+export function AddObservation({ child, name, areas, today, primary, label = "Add observation", header }: { child: string; name: string; areas: Area[]; today: string; primary?: boolean; label?: string; header?: boolean }) {
   const [open, setOpen] = useState(false);
   const { busy, said, setSaid, run } = useRun();
   return (
     <>
-      <ActionButton kind="make" primary={primary} type="button" onClick={() => (setSaid(null), setOpen(true))} data-add-observation>
-        Add observation
+      <ActionButton kind="make" primary={primary} type="button" onClick={() => (setSaid(null), setOpen(true))} {...(header ? { "data-add-note": "" } : { "data-add-observation": "" })}>
+        {label}
       </ActionButton>
       <Dialog open={open} onClose={() => setOpen(false)} title={`What you saw ${name} do`}>
         <form
@@ -130,6 +131,7 @@ export function AddObservation({ child, name, areas, today, primary }: { child: 
           <p className="m-0 text-[length:var(--text-label)] text-[var(--ink-muted)]">
             Staff who teach {name} see it. A pattern shows only after 3 notes on 2 days. Parents never see a single note.
           </p>
+          {header ? <p className="m-0 text-[length:var(--text-label)] text-[var(--ink-muted)]">Photos cannot be added yet: the school has no safe store for them. Write what you saw.</p> : null}
           <SaidLine said={said} />
           <div className="flex flex-wrap gap-[var(--space-2)]">
             <ActionButton kind="sign" primary disabled={busy}>
