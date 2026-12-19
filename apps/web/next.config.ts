@@ -19,8 +19,6 @@ const nextConfig: NextConfig = {
   redirects: async () => [
     // the site opens on Today (13 Nov 2026); the old skill list that stood here is Curriculum's, at /setup/curriculum/skills
     { source: "/", destination: "/my-day", permanent: false },
-    // Messages is part of Notices (ADR 0257, 18 Dec 2026)
-    { source: "/messages", destination: "/notices", permanent: true },
     { source: "/capture", destination: "/children/assessments", permanent: true },
     // the blocks gallery is retired (ADR 0213): the one kit replaces it, its reference design/wireframes/DS-kit.html
     { source: "/setup/blocks", destination: "/setup", permanent: true },
