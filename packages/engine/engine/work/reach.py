@@ -41,4 +41,8 @@ def test_alert(conn: db.Conn, tenant: db.Id, ways: Ways, staff: Any, eligible: s
     devices = devices_for(conn, tenant, staff)
     body = {**TEST, "badge": badge_of(conn, tenant, staff)}
     sent = sending.send_push(conn, tenant, ways, staff, devices, body)
+    if sent:
+        conn.execute(
+            "select public.push_test_sent(%s, %s)", (tenant, staff)
+        )  # "It arrived" counts for the next 10 minutes
     return {"devices": len(devices[staff]), "sent": sent}

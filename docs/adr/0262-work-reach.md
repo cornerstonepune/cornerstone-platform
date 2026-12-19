@@ -20,6 +20,7 @@ A person cannot be asked to trust the console over WhatsApp until the console pr
    by whole words; the number through `internal.indian_mobile`; refused as no match, two matches, bad number or named twice; a
    different number already kept is a change), then one Save through `staff_phone_set`, only for clean lines. A change is applied
    only when ticked. Nothing is saved before Save; the server matches again on Save and trusts nothing from the browser.
+   "It arrived" counts only within 10 minutes of a test alert sent to that device (the engine stamps `test_sent_at` through `push_test_sent`).
 5. **The count**: `work_badge()` = unread chats (one per chat) + unread mentions + my open tasks late or due today, three indexed reads
    (chat_member_staff, chat_message_thread, task_owner_open), none without Work. It is the number on the Work line (rail and tab bar),
    on the installed app's icon (`navigator.setAppBadge` from the page; the service worker from a push's `badge`), and in every Work
@@ -27,9 +28,11 @@ A person cannot be asked to trust the console over WhatsApp until the console pr
    person is not a member of are not counted.
 
 ## Consequences
-- +1 column (`staff_push.alert_ok_at`), +7 functions (budget 329 → 336). `push_subscribe` is replaced so a device that changes hands
+- +2 columns (`staff_push.alert_ok_at`, `test_sent_at`), +9 functions (budget 329 → 338). `push_subscribe` is replaced so a device that changes hands
   loses its proof; otherwise ticket alerts (ADR 0237) are unchanged.
 - Screen: SO-work-reach (design/wireframes). The playwright build now has a placeholder `NEXT_PUBLIC_VAPID_PUBLIC_KEY` so the card
   is drawn; specs replace the browser's push API.
 - Not proved here: a real push reaching a real phone (no push service in CI). The first live proof is a person pressing
   "Send me a test alert" on their phone.
+
+The count only includes chats the person still reads (`internal.chat_open_to`: a class chat after a cover day, or after a class is given up, counts nothing) and not muted ones (a mention still counts). `muted_until` and `via_mute` are added with `add column if not exists`, as the chat basics (ADR 0261) add them too, so the order the two merge in does not matter. Parent-ticket pushes do not go through `sending.send_push` and carry no Work number.

@@ -62,7 +62,10 @@ def whatsapp_to(phone: str | None) -> str | None:
 def _badge(conn: db.Conn, tenant: db.Id, staff: Any) -> int:
     """The number the app icon shows after this push; a failure to count never stops the alert."""
     try:
-        row = conn.execute("select public.work_badge_of(%s, %s) as n", (tenant, staff)).fetchone()
+        with (
+            conn.transaction()
+        ):  # a failed count rolls back to here, never aborting the runner's own transaction
+            row = conn.execute("select public.work_badge_of(%s, %s) as n", (tenant, staff)).fetchone()
         return int(row["n"] or 0) if row else 0
     except Exception:
         return 0
