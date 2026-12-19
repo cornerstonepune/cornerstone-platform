@@ -63,14 +63,15 @@ test.afterAll(async () => {
   await sql.end();
 });
 
-test("1. today's tab shows the day's steps in order, the lesson in the timeline with its plan and record", async ({ browser }) => {
+test("1. Today shows check in, the lesson in the timeline with its plan and record, and the register to take (ADR 0263: no step strip)", async ({ browser }) => {
   const page = await as(browser, ON_DATA.email, "198.51.100.7");
   await page.goto("/my-day");
-  await expect(page.locator("[data-day-flow] a")).toHaveText(["Check in", "Lessons", "Attendance", "Parents", "Assess"]);
+  await expect(page.locator("[data-day-flow]")).toHaveCount(0);
+  await expect(page.locator("[data-today-due] [data-checkin-press]")).toBeVisible();
   const lesson = page.locator("[data-my-lessons] [data-lesson]");
   await expect(lesson.first()).toBeVisible();
   await expect(lesson.first().locator("[data-lesson-page]")).toHaveAttribute("href", /^\/period\//);
-  await expect(page.locator("[data-step-part=register] [data-take-register]")).toBeVisible();
+  await expect(page.locator("[data-today-due] [data-take-register]")).toBeVisible();
 });
 
 test("2. on the school's Wi-Fi the page asks at once, and one tap checks in as wifi", async ({ browser }) => {

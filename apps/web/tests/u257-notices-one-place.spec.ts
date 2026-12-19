@@ -1,6 +1,6 @@
 /**
  * U257 — Notices and messages are one place (ADR 0257, Nimish 18 Dec 2026). Content only, never layout:
- *   1 the old Messages address lands on Notices; Parents' tabs are Families, Tickets and Notices
+ *   1 Notices is a tab of Messages (ADR 0265: Parents, Staff, Notices); the coordinator's /messages lands on Parent questions
  *   2 a notice by email is kept as a draft, waits on its test in the one table, and carries its event's day
  *   3 Draft it for me says in words that AI drafting is not switched on while its prompt waits for its eval
  * Made-up rows only (tests/desk-rows.ts staff, tests/parent-desk-rows.ts family). Nothing is sent: a draft goes nowhere until it is tested and a founder approves.
@@ -26,14 +26,16 @@ test.afterAll(async () => {
   await sql.end();
 });
 
-test("1. Messages lands on Notices, and Parents has three tabs", async ({ browser }) => {
+test("1. Notices is a tab of Messages, and /messages lands on the first tab the person holds", async ({ browser }) => {
   const ctx = await signedIn(browser, COORDINATOR.email);
   const page = await ctx.newPage();
   await page.goto("/messages");
-  await expect(page).toHaveURL(/\/notices$/);
+  await expect(page).toHaveURL(/\/children\/parents$/); // ADR 0265: Parents is the first tab
+  await page.goto("/notices");
   await expect(page.getByRole("heading", { level: 1, name: "Notices" })).toBeVisible();
-  const tabs = page.locator("[data-parents-tabs]");
+  const tabs = page.locator("[data-messages-tabs]");
   await expect(tabs.getByRole("link", { name: "Notices" })).toHaveAttribute("aria-current", "page");
+  await expect(tabs.getByRole("link", { name: /^Parents/ })).toBeVisible();
   await expect(tabs.getByRole("link", { name: "Messages" })).toHaveCount(0);
   await expect(tabs.getByRole("link", { name: "How we're doing" })).toHaveCount(0);
   await expect(page.getByRole("complementary", { name: "Who it is for and how it goes" })).toContainText("Who it is for");

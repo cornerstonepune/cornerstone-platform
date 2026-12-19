@@ -502,7 +502,7 @@
   .b-tabs { display: flex; gap: var(--space-1); border-bottom: 1px solid var(--line); overflow-x: auto; }
   .b-tabs-extra { margin-left: auto; display: inline-flex; align-items: center; padding-bottom: var(--space-1); }
   .b-tab { min-height: var(--tap); padding: 0 var(--space-3); border: 0; background: none; color: var(--ink-faint); font-size: var(--text-body); font-weight: 600; cursor: pointer; white-space: nowrap; }
-  .b-tab[aria-selected="true"], .b-tab[aria-current="page"] { color: var(--ink); font-weight: 600; box-shadow: inset 0 -2px 0 var(--action); }
+  .b-tab[aria-selected="true"], .b-tab[aria-current="page"], .b-tab[aria-current="true"] { color: var(--ink); font-weight: 600; box-shadow: inset 0 -2px 0 var(--action); }
   /* a panel beside the page is 20rem: its tabs sit closer so four fit without a hidden one (live 18 Dec: the lesson panel's History) */
   .b-dpanel[data-inline] .b-tabs { gap: var(--space-0); }
   .b-dpanel[data-inline] .b-tab { padding: 0 var(--space-1); }
@@ -758,6 +758,18 @@
   .b-cmap-grid { width: auto; }
   .b-cmap-grid td, .b-cmap-grid th { white-space: nowrap; }
   .b-cmap-grid .r, .b-cmap-q .r { text-align: right; }
+  /* the grades grid reads as a scoreboard: headers and counts centred under each other, each header with its ⓘ (Nimish, 19 Dec 2026) */
+  .b-cmap-grid th.c { text-align: center; }
+  .b-cmap-grid td.c .b-cmap-cell { justify-content: center; }
+  .b-cmap-grid td.c .b-cmap-count { align-items: center; }
+  .b-cmap-read { display: flex; flex-direction: column; gap: var(--space-2); margin-top: var(--space-3); max-width: 72rem; }
+  .b-cmap-read-head { margin: 0; font-size: var(--text-body); line-height: var(--lh-body); color: var(--ink-muted); }
+  .b-cmap-read-head b { color: var(--ink); }
+  .b-cmap-read-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+  .b-cmap-read-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); padding: var(--space-2) 0; border-bottom: 1px solid var(--line); font-size: var(--text-body); line-height: var(--lh-body); }
+  .b-cmap-read-list li > span { flex: 1 1 24rem; min-width: 0; }
+  .b-cmap-read-see { margin-left: var(--space-1); color: var(--action); font-size: var(--text-secondary); font-weight: 600; white-space: nowrap; }
+  .b-cmap-read-foot { margin: 0; font-size: var(--text-secondary); color: var(--ink-muted); }
   /* every cell of a grade row is one link filling the cell: the kit paints the cell itself (globals.css, unlayered), so hover and
      the picked grade are painted on the link inside it */
   .b-cmap-grid td:has(> .b-cmap-cell) { padding: 0; }

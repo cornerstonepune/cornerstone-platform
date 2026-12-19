@@ -146,3 +146,19 @@ export function Findings({
     </ul>
   );
 }
+
+/** The Overview's "What adults saw": the most urgent findings, a sentence and its counts each; the notes and next steps sit on Notes. */
+export function FindingsBrief({ name, found, areas }: { name: string; found: Finding[]; areas: Area[] }) {
+  const words = namer(areas);
+  return (
+    <ul className="m-0 grid list-none gap-[var(--space-2)] p-0" aria-label={`What adults saw ${name} do`}>
+      {found.map((f) => (
+        <li key={f.key} data-finding={f.kind} className="grid gap-[var(--space-0)] border-t border-[var(--line)] pt-[var(--space-2)] first:border-t-0 first:pt-0">
+          <span className={`text-[length:var(--text-eyebrow)] font-semibold uppercase ${KIND[f.kind].text}`}>{KIND[f.kind].label}</span>
+          <span className="font-semibold">{said(f, name, words)}</span>
+          <span className="text-[length:var(--text-secondary)] text-[var(--ink-muted)]">{why(f)}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}

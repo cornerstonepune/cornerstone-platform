@@ -10,7 +10,7 @@ import type { IconName } from "./icons";
 /** `guide: false`: the page has no page of the Guide yet (packages/engine/tests/test_guide.py reads the entries written
  *  `{ href, label, ...`). `coordinator`: only the coordinator's menu lists it. */
 export type MenuPage = { href: string; label: string; match: readonly string[]; guide?: false; coordinator?: boolean };
-export type SectionKey = "today" | "work" | "register" | "tickets" | "timetable" | "children" | "assessments" | "curriculum" | "fees" | "families" | "notices" | "leave" | "money" | "stock" | "setup";
+export type SectionKey = "today" | "work" | "chat" | "register" | "tickets" | "timetable" | "children" | "assessments" | "curriculum" | "fees" | "families" | "notices" | "leave" | "money" | "stock" | "setup";
 export type GroupKey = "today" | "teaching" | "office" | "staff";
 /** The rail's groups, in order. The last reads "Me" for anyone but the coordinator (`groupLabel`). */
 export const GROUPS: readonly { key: GroupKey; label: string }[] = [
@@ -20,73 +20,62 @@ export const GROUPS: readonly { key: GroupKey; label: string }[] = [
   { key: "staff", label: "Staff" },
 ];
 export const groupLabel = (key: GroupKey, coordinator: boolean) => (key === "staff" && !coordinator ? "Me" : (GROUPS.find((g) => g.key === key)?.label ?? key));
-/** The rail's own headings (ADR 0216, Nimish 11 Dec 2026: "the menu has become too long"): Teaching holds Today's lines too, Office the rest.
+/** The rail's headings (ADR 0266, Nimish 19 Dec 2026, the console by role): each line sits under the place a person looks for it, whatever right
+ *  opens it: Today (My day, Messages, Events), Classes (Children, Attendance), Lessons (Assessments, Curriculum, Timetable) and Office (Families,
+ *  Fees). Messages is one line holding Parent questions, Notices and Staff chat as its tabs. The group (`GroupKey`) still says who sees a line; the place only says where it sits.
  *  The Staff group's lines (Leave, Claims, Stock) are not on the rail: they are the person's own, in the person's menu (`mineFor`). */
-export const RAIL_GROUPS: readonly { key: "teaching" | "office"; label: string; holds: readonly GroupKey[] }[] = [
-  { key: "teaching", label: "Teaching", holds: ["today", "teaching"] },
-  { key: "office", label: "Office", holds: ["office"] },
+export type PlaceKey = "today" | "classes" | "lessons" | "office";
+export const RAIL_GROUPS: readonly { key: PlaceKey; label: string }[] = [
+  { key: "today", label: "Today" },
+  { key: "classes", label: "Classes" },
+  { key: "lessons", label: "Lessons" },
+  { key: "office", label: "Office" },
 ];
-export const railGroup = (g: GroupKey) => RAIL_GROUPS.find((r) => r.holds.includes(g))?.key;
 /** One menu line is one section holding its one page, in one group (ADR 0171). The other pages of a section are reached from inside it (Setup lists
  *  its own; the Timetable's views are its own buttons). Setup is not a line of a group: it is School setup in the rail's foot. */
 /** `tabOf`: the section is a tab of another line (ADR 0216): it keeps its own key, right and pages, but the rail shows it inside that line. */
-export type Section = { key: SectionKey; label: string; icon: IconName; group?: GroupKey; coordinator?: boolean; opens?: readonly string[]; tabOf?: SectionKey; pages: readonly MenuPage[] };
+export type Section = { key: SectionKey; label: string; icon: IconName; group?: GroupKey; place?: PlaceKey; line?: { label: string; icon: IconName }; coordinator?: boolean; opens?: readonly string[]; tabOf?: SectionKey; pages: readonly MenuPage[] };
 
 export const SECTIONS: readonly Section[] = [
   {
     key: "today",
+    place: "today",
     label: "My day",
     icon: "today",
     group: "today",
     pages: [{ href: "/my-day", label: "My day", match: ["/my-day", "/period", "/notes", "/staff"] }],
   },
   {
-    // Work (ADR 0260): events, playbooks and staff chat; On me is My day's first tab. Its right `work` counts only while the pilot switch is open.
+    // Work (ADR 0260): events and playbooks, named Events on the menu (ADR 0266); its chat is Staff chat under Messages; On me is My day's first tab. Its right `work` counts only while the pilot switch is open.
     key: "work",
-    label: "Work",
+    place: "today",
+    label: "Events",
     icon: "checklist",
     group: "today",
     pages: [
       { label: "Events", href: "/work", match: ["/work"], guide: false },
       { label: "Playbooks", href: "/work/playbooks", match: ["/work/playbooks"], guide: false },
-      { label: "Chat", href: "/work/chat", match: ["/work/chat"], guide: false },
     ],
-  },
-  {
-    key: "tickets",
-    label: "Parent tickets",
-    icon: "tickets",
-    group: "today",
-    tabOf: "families", // a tab of Parents (ADR 0216)
-    pages: [
-      { label: "Parent tickets", href: "/children/parents", match: ["/children/parents"], guide: false },
-      // the numbers behind the queue (ADR 0233): a second tab of Parents beside Tickets
-      { label: "How we're doing", href: "/children/parents/dashboard", match: ["/children/parents/dashboard"], guide: false },
-    ],
-  },
-  {
-    key: "register", // the right's code (config access.rights), kept so no one loses the line
-    label: "Attendance",
-    icon: "register",
-    group: "teaching",
-    pages: [{ label: "Attendance", href: "/attendance", match: ["/attendance", "/children/register"], guide: false }],
-  },
-  {
-    key: "timetable",
-    label: "Timetable",
-    icon: "week",
-    group: "teaching",
-    pages: [{ label: "Timetable", href: "/timetable", match: ["/timetable"], guide: false }],
   },
   {
     key: "children",
+    place: "classes",
     label: "Children",
     icon: "child",
     group: "teaching",
     pages: [{ label: "Children", href: "/children", match: ["/children", "/growth", "/across"], guide: false }],
   },
   {
+    key: "register", // the right's code (config access.rights), kept so no one loses the line
+    place: "classes",
+    label: "Attendance",
+    icon: "register",
+    group: "teaching",
+    pages: [{ label: "Attendance", href: "/attendance", match: ["/attendance", "/children/register"], guide: false }],
+  },
+  {
     key: "assessments",
+    place: "lessons",
     label: "Assessments",
     icon: "assessment",
     group: "teaching",
@@ -98,6 +87,7 @@ export const SECTIONS: readonly Section[] = [
   },
   {
     key: "curriculum",
+    place: "lessons",
     label: "Curriculum",
     icon: "activity",
     group: "teaching",
@@ -106,7 +96,59 @@ export const SECTIONS: readonly Section[] = [
     ],
   },
   {
+    key: "timetable",
+    place: "lessons",
+    label: "Timetable",
+    icon: "week",
+    group: "teaching",
+    pages: [{ label: "Timetable", href: "/timetable", match: ["/timetable"], guide: false }],
+  },
+  {
+    key: "tickets",
+    place: "today",
+    // the head of Messages (ADR 0266): Parent questions, Staff chat and Notices are one line; their tab row is ADR 0265
+    line: { label: "Messages", icon: "tickets" },
+    label: "Parent questions",
+    icon: "tickets",
+    group: "today",
+    pages: [
+      { label: "Parent questions", href: "/children/parents", match: ["/children/parents"], guide: false },
+      // the numbers behind the queue (ADR 0233): a second tab of Parents beside Tickets
+      { label: "How we're doing", href: "/children/parents/dashboard", match: ["/children/parents/dashboard"], guide: false },
+    ],
+  },
+  {
+    key: "notices",
+    tabOf: "tickets", // a tab of Messages (ADR 0266)
+    label: "Notices",
+    icon: "notices",
+    group: "office",
+    pages: [
+      // one place to tell families something: Home page, email and WhatsApp (ADR 0243, merged into Notices by ADR 0257)
+      { label: "Notices", href: "/notices", match: ["/notices", "/messages"], guide: false },
+    ],
+  },
+  {
+    // Staff chat (ADR 0260's chat, a tab of Messages by ADR 0266): opened by the right `work`, so it shows only while Work's pilot is open
+    key: "chat",
+    tabOf: "tickets", // a tab of Messages (ADR 0266)
+    label: "Staff chat",
+    icon: "chat",
+    group: "today",
+    opens: ["work"],
+    pages: [{ label: "Staff chat", href: "/work/chat", match: ["/work/chat"], guide: false }],
+  },
+  {
+    key: "families",
+    place: "office",
+    label: "Families",
+    icon: "parent",
+    group: "office",
+    pages: [{ label: "Families", href: "/setup/families", match: ["/setup/families"], guide: false }],
+  },
+  {
     key: "fees",
+    place: "office",
     label: "Fees",
     icon: "money",
     group: "office",
@@ -114,24 +156,6 @@ export const SECTIONS: readonly Section[] = [
     // each place lives in one spot (Nimish, 10 Dec 2026). A person who holds only `care` or `receipts` still gets this line (`opens`).
     opens: ["care", "receipts"],
     pages: [{ label: "Fees", href: "/fees", match: ["/fees"], guide: false }],
-  },
-  {
-    key: "families",
-    label: "Families",
-    icon: "parent",
-    group: "office",
-    pages: [{ label: "Families", href: "/setup/families", match: ["/setup/families"], guide: false }],
-  },
-  {
-    key: "notices",
-    label: "Notices",
-    icon: "notices",
-    group: "office",
-    tabOf: "families", // a tab of Parents (ADR 0216)
-    pages: [
-      // one place to tell families something: Home page, email and WhatsApp (ADR 0243, merged into Notices by ADR 0257)
-      { label: "Notices", href: "/notices", match: ["/notices", "/messages"], guide: false },
-    ],
   },
   {
     key: "leave",
@@ -204,7 +228,7 @@ export function sectionsFor({ rights = [], keepsStore = false, teaches = false, 
 export const PARENTS = { label: "Parents", icon: "parent" as IconName };
 
 /** One line of the rail: a section, with the sections that are its tabs folded in (`also`: their keys, which light this line). */
-export type RailLine = Section & { group: GroupKey; also: readonly SectionKey[] };
+export type RailLine = Section & { group: GroupKey; place: PlaceKey; also: readonly SectionKey[] };
 
 /** The rail's lines a person sees, in order (ADR 0216: one line per place, never a tab of another page, never the person's own pages). A section
  *  that is a tab of another line (`tabOf`) is folded into it, its pages after the line's own; the line shows when the person holds any of them,
@@ -219,14 +243,23 @@ export function railFor(job: Job = {}): RailLine[] {
     const folded = SECTIONS.some((t) => t.tabOf === s.key);
     lines.push({
       ...s,
-      ...(folded ? PARENTS : {}),
+      ...(folded ? (s.line ?? PARENTS) : {}),
       group: parts[0].group,
+      place: s.place ?? "today",
       also: parts.map((p) => p.key).filter((k) => k !== s.key),
       pages: parts.flatMap((p) => p.pages),
     });
   }
   return lines;
 }
+
+/** The phone's tab bar shows four lines and More (components/frame/rail.tsx): these lead it, in this order, for whoever holds them (ADR 0266: an
+ *  educator's bar is My day, Children, Assessments, Parent questions); every other line follows in the rail's order, under More. */
+export const BAR_FIRST: readonly SectionKey[] = ["today", "children", "assessments", "tickets"];
+export const barOrder = <T extends { key: SectionKey }>(lines: readonly T[]): T[] => {
+  const rank = (k: SectionKey) => (BAR_FIRST.includes(k) ? BAR_FIRST.indexOf(k) : BAR_FIRST.length);
+  return [...lines].map((l, i) => [l, i] as const).sort((a, b) => rank(a[0].key) - rank(b[0].key) || a[1] - b[1]).map(([l]) => l);
+};
 
 /** The person's own pages (ADR 0216): Leave, Claims and, for a keeper of a store, Stock. In the person's menu, never on the rail. */
 export const mineFor = (job: Job = {}) => sectionsFor(job).filter((s) => s.group === "staff");
