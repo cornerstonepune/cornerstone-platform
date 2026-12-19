@@ -136,7 +136,7 @@ test("the skill map places the grade's skill sets and one step either side, colo
   page,
 }) => {
   await page.goto(`/growth/${id}`);
-  await page.locator("[data-child-tabs]").getByRole("link", { name: "Report card" }).click(); // a tab of the child's page (ADR 0213, B3)
+  await page.locator("[data-child-tabs]").getByRole("link", { name: /^Reports/ }).click(); // Reports opens on its Report card part (ADR 0268)
   await expect(page).toHaveURL(`/growth/${id}/report`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Ria");
 
