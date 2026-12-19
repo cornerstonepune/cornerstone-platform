@@ -12,7 +12,7 @@ import { isDay } from "@/lib/educator/period";
 import { addDays, dateWords, doneCards, lanes, narrowDone, periodOf, waitingCards, windowOf } from "@/lib/my-day";
 import { finishedIn } from "@/lib/my-day-done";
 import { grades } from "@/lib/queries";
-import { subjectLook, subjectLooks, type Looks } from "@/lib/subject-looks";
+import { subjectLooks } from "@/lib/subject-looks";
 import { dayWords } from "@/lib/today";
 import { myLessons, schoolCounts, schoolVersion, todayBadge, type MyLesson } from "@/lib/today-data";
 import { DOORS, open as door, type Door } from "@/lib/today-doors";
@@ -21,9 +21,14 @@ import { anyFilter, myWork, narrowTasks, waitingRows, workFilters, WORK_GROUPS }
 import { MyBoard } from "./my-day-board";
 import { DaySwitch } from "./my-day-switch";
 import { lessonPanel } from "./my-day-lessons";
-import { AssessStep, AttendanceStep, CheckInStep, FlowStrip, ParentsStep, StepTitle, Timeline, type Step } from "./day-flow";
+import { Timeline } from "./day-flow";
+import { CheckInRow, DueToday, MyClass, MyJobs, NowCard, nowAndNext, SchoolFigures } from "./today";
+import { NoteButton } from "./note-button";
+import { inToday, periodNumbers, supportOf } from "@/lib/today-educator";
+import { observationAreas } from "@/lib/observations";
+import { roleWords } from "../children/parents/ticket-block";
 import { myCheckIn } from "@/lib/checkin";
-import { classLabels, myOpenTickets, myRegisters, ticketNames } from "@/lib/day-flow";
+import { myOpenTickets, myRegisters, ticketNames } from "@/lib/day-flow";
 import { nowAtSchool, schoolToday, schoolZone } from "@/lib/school-clock";
 import { subjectLabels } from "@/lib/timetable-grid";
 import { classWords } from "@/lib/voice-types";
@@ -46,11 +51,10 @@ export default async function MyDay({ searchParams }: { searchParams: Promise<Re
   const q = await searchParams;
   // the work tab is open when asked for, or when the address narrows or opens the work (a filter, a stage, a row opened on the right)
   const workAsked = q.show === "work" || (q.show !== "lessons" && q.show !== "onme" && (["kind", "group", "subject", "class", "lane", "all"].some((k) => q[k]) || q.open?.startsWith("wait:")));
-  // On me (ADR 0260) exists while Work is open to the person (myRights is read once per request, by the frame too); it is asked for, or the page's
-  // default when the address says nothing else and the person has an open task
+  // My jobs (On me, ADR 0260) exists while Work is open to the person (myRights is read once per request, by the frame too). Today is the
+  // page's default (ADR 0263): its jobs show on the Today scroll, and the full list is the My jobs tab
   const workOn = (await myRights()).includes("work");
-  const bare = !q.show && !workAsked && !["day", "open", "period"].some((k) => q[k]);
-  const onMeNear = workOn && (q.show === "onme" || bare);
+  const onMeNear = workOn && q.show === "onme";
   const tag = TAGS.find((t) => t === q.tag) ?? "all";
   const today = await schoolToday();
   // a day in the address that is not a date is no day: the page opens on today rather than on "not found"
@@ -64,8 +68,7 @@ export default async function MyDay({ searchParams }: { searchParams: Promise<Re
     onMeNear ? staffNames().catch(() => []) : [],
     onMeNear ? workEvents().catch(() => []) : [],
   ]);
-  const onMeDefault = bare && !!mine?.some((t) => t.state !== "done");
-  const show: "lessons" | "work" | "onme" = workOn && mine && (q.show === "onme" || onMeDefault) ? "onme" : workAsked ? "work" : "lessons";
+  const show: "lessons" | "work" | "onme" = workOn && mine && q.show === "onme" ? "onme" : workAsked ? "work" : "lessons";
   const tasks = work?.tasks ?? null;
   const { f, classes } = workFilters(q, tasks ?? [], work?.subjects ?? []);
   const kinds = f.kind ? [f.kind] : f.group ? WORK_GROUPS.find((g) => g.key === f.group)!.kinds : null;
@@ -85,13 +88,18 @@ export default async function MyDay({ searchParams }: { searchParams: Promise<Re
   const stage = scope === "school" || school ? "Every class" : "";
   // the day as it runs (ADR 0239): the steps around the lessons are today's alone; another day is its lessons
   const labels = await subjectLabels();
-  const flow = show === "lessons" && day === today && lessons.ok ? await dayFlow(me, list, looks, names.name) : null;
+  // Today reads its parts whether or not the timetable answers: what is due, the class and the jobs stand on their own (ADR 0263)
+  const flow = show === "lessons" && day === today ? await dayFlow(me, list, today) : null;
+  const lessonWords = lessons.ok ? null : lessons.down ? `Your lessons could not be read just now. ${lessons.words}` : lessons.words;
+  const subjectOf = (l: MyLesson) => (l.subject && labels.get(l.subject)) || l.name;
+  const classOf = (l: MyLesson) => classWords({ grade: l.class.grade, section: l.class.section, gradeName: names.name(l.class.grade) });
+  const planHref = (l: MyLesson) => todayAt({ ...q, day }, { open: `lesson:${l.session_id}` });
   const opened = row ? workPanel(row, { q, tab: q.tab, page: Math.max(1, Number(q.page) || 1), closeHref: todayAt(q) }) : await lessonPanel(me, list, lessonOpen, todayAt({ ...q, day }, { open: undefined }));
   return (
     <Screen
       stage={stage}
       title="My day"
-      purpose={show === "onme" ? "What is pending on you across classes and events, most urgent first. A task opens on its own page." : show === "work" ? "What is waiting on you, most urgent first. A row opens its work on the right." : "Your day in order: check in, teach each lesson, take attendance, answer parents."}
+      purpose={show === "onme" ? "Your jobs across classes and events, most urgent first. A job opens on its own page." : show === "work" ? "What is waiting on you, most urgent first. A row opens its work on the right." : "Your day in order: the lesson now, what is due from you, your class, your jobs."}
       action={<DaySwitch words={dateWords(day)} prev={todayAt(q, { day: addDays(day, -1), open: undefined })} next={todayAt(q, { day: addDays(day, 1), open: undefined })} today={todayAt(q, { day: undefined, open: undefined })} isToday={day === today} at={todayAt(q, { day: undefined, open: undefined })} day={day} />}
       next={null}
       panel={
@@ -102,23 +110,38 @@ export default async function MyDay({ searchParams }: { searchParams: Promise<Re
         />
       }
     >
-      <DayTabs waiting={waitingCount} notes={notes} show={show} onMe={workOn && mine ? { count: waitingOnMe(mine, today), isDefault: onMeDefault } : undefined} />
+      <DayTabs waiting={waitingCount} notes={notes} show={show} onMe={workOn && mine ? { count: waitingOnMe(mine, today) } : undefined} />
       <TaughtNotice q={q} />
-      {show === "lessons" && !lessons.ok ? <EmptyState>{lessons.down ? `Your lessons could not be read just now. ${lessons.words}` : lessons.words}</EmptyState> : null}
-      {show === "lessons" && lessons.ok ? (
+      {show === "lessons" ? (
         <>
-          {flow ? <FlowStrip steps={flow.steps} /> : null}
-          {/* the page's full width (Nimish 18 Dec: "its in half"): on a wide screen the lessons fill the left in time order, side by side,
-              and the other steps stand in a column on the right; on a phone one column in the day's order */}
-          <div className="b-day" data-day-layout={flow ? "steps" : "lessons"}>
-          {flow?.check ? <CheckInStep n={1} check={flow.check} zone={flow.zone} mayNameWifi={flow.setup} firstName={me.name.split(" ")[0] ?? ""} /> : null}
-          <Section id="step-day" title={flow ? <StepTitle n={flow.check ? 2 : 1} words="Your day" done={!!list.length && list.every((l) => l.state === "done")} /> : "Lessons"} count={list.length} why={lessons.value.note && !list.length ? lessons.value.note : "A lesson opens its plan and materials. After it, record the rubric and how it went."} aside={<Link href="/timetable" data-whole-week><Icon name="fortnight" size={16} />Whole week</Link>} label={`Lessons on ${dayWords(day)}`}>
-            <Timeline lessons={list} open={lessonOpen} openHref={(l) => todayAt({ ...q, day }, { open: l.session_id === lessonOpen ? undefined : `lesson:${l.session_id}` })} looks={looks} subjectOf={(l) => (l.subject && labels.get(l.subject)) || l.name} classOf={(l) => classWords({ grade: l.class.grade, section: l.class.section, gradeName: names.name(l.class.grade) })} now={flow?.now ?? null} />
+          {flow ? (
+            <div className="b-today" data-today="">
+              {flow.figures || (flow.kids.length && flow.areas.length && flow.mayNote) ? (
+                <div className="b-today-top">
+                  {flow.figures ? <SchoolFigures {...flow.figures} lateNotes={counts?.ok ? counts.value.late_notes : null} notDone={counts?.ok ? Math.max(0, counts.value.last_week.sessions_planned - counts.value.last_week.sessions_done) : null} /> : null}
+                  {flow.kids.length && flow.areas.length && flow.mayNote ? (
+                    <div className="b-today-note">
+                      <NoteButton kids={flow.kids} areas={flow.areas} today={today} />
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
+              <div className="b-today-grid">
+                <NowCard words={lessonWords} nn={nowAndNext(list, flow.now)} periods={flow.periods} looks={looks} subjectOf={subjectOf} classOf={classOf} planHref={planHref} />
+                <DueToday check={flow.check} checkIn={flow.check ? <CheckInRow check={flow.check} zone={flow.zone} mayNameWifi={flow.setup} firstName={me.name.split(" ")[0] ?? ""} /> : null} registers={flow.registers} tickets={flow.tickets} names={flow.names} roles={flow.roles} now={flow.at} />
+                <MyClass registers={flow.registers} support={flow.support} />
+                {workOn ? <MyJobs mine={mine} today={today} /> : null}
+              </div>
+            </div>
+          ) : null}
+          {lessonWords && !flow ? <EmptyState>{lessonWords}</EmptyState> : null}
+          {lessons.ok ? (
+          <div className="b-day" data-day-layout="lessons">
+          <Section id="step-day" title={flow ? "Your lessons today" : "Lessons"} count={list.length} why={lessons.value.note && !list.length ? lessons.value.note : "A lesson opens its plan and materials. After it, record the rubric and how it went."} aside={<Link href="/timetable" data-whole-week><Icon name="fortnight" size={16} />Whole week</Link>} label={`Lessons on ${dayWords(day)}`}>
+            <Timeline lessons={list} open={lessonOpen} openHref={(l) => todayAt({ ...q, day }, { open: l.session_id === lessonOpen ? undefined : `lesson:${l.session_id}` })} looks={looks} subjectOf={subjectOf} classOf={classOf} now={flow?.now ?? null} periods={flow?.periods} />
           </Section>
-          {flow ? <AttendanceStep n={flow.check ? 3 : 2} registers={flow.registers} /> : null}
-          {flow ? <ParentsStep n={flow.check ? 4 : 3} tickets={flow.tickets} names={flow.names} now={flow.at} /> : null}
-          {flow ? <AssessStep n={flow.check ? 5 : 4} lines={flow.assess} /> : null}
           </div>
+          ) : null}
         </>
       ) : null}
       {show === "onme" && mine ? <OnMe mine={mine} asked={asked} tag={tag as Tag} today={today} me={me.id ?? ""} people={people} events={owned.filter((e) => e.owner_id === me.id && e.state === "planning")} /> : null}
@@ -128,26 +151,27 @@ export default async function MyDay({ searchParams }: { searchParams: Promise<Re
   );
 }
 
-/** What the steps of today read, each on its own (a step that fails says so; the others still show). */
-async function dayFlow(me: Awaited<ReturnType<typeof requireStaff>>, list: readonly MyLesson[], looks: Looks, gradeName: (g: string) => string) {
+/** What Today reads beyond the lessons (ADR 0263), each on its own: a part that fails says so and the others still show. */
+async function dayFlow(me: Awaited<ReturnType<typeof requireStaff>>, list: readonly MyLesson[], today: string) {
   const zone = await schoolZone();
-  const [check, registers, tickets, now, rights, labels, subjects] = await Promise.all([myCheckIn(), myRegisters(me.email, await schoolToday(), zone), myOpenTickets(), nowAtSchool(), myRights(), classLabels([...new Set(list.map((l) => l.class.id))]), subjectLabels()]);
-  const seen = new Set<string>();
-  const assess = list.flatMap((l) => {
-    const key = `${l.class.id}:${l.subject ?? l.name}`;
-    if (seen.has(key)) return [];
-    seen.add(key);
-    const look = subjectLook(looks, l.subject);
-    const label = labels.get(l.class.id);
-    return [{ key, look, subject: (l.subject && subjects.get(l.subject)) || l.name, klass: classWords({ grade: l.class.grade, section: l.class.section, gradeName: gradeName(l.class.grade) }), topic: look === "numeracy" ? "Home assessments this week" : (l.activity?.name ?? l.name), href: look === "numeracy" && label ? `/make/${encodeURIComponent(label)}` : null }];
-  });
-  const steps: Step[] = [
-    ...(check ? [{ id: "step-checkin", label: "Check in", done: !!check.at }] : []),
-    { id: "step-day", label: "Lessons", done: !!list.length && list.every((l) => l.state === "done") },
-    { id: "step-register", label: "Attendance", done: !!registers?.length && registers.every((r) => r.open === 0) },
-    { id: "step-parents", label: "Parents", done: tickets !== null && tickets.length === 0 },
-    { id: "step-assess", label: "Assess", done: false },
-  ];
-  const names = await ticketNames(tickets);
-  return { check, registers, tickets, names, now, at: Date.now(), zone, setup: rights.includes("setup"), assess, steps };
+  const rights = await myRights();
+  const leader = (await schoolVersion(me)) || rights.includes("setup");
+  const [check, registers, tickets, now, periods, roles, areas, gate] = await Promise.all([
+    myCheckIn(),
+    myRegisters(me.email, today, zone),
+    myOpenTickets(),
+    nowAtSchool(),
+    periodNumbers([...new Set(list.map((l) => l.period_id))]),
+    roleWords().catch(() => new Map<string, string>()),
+    observationAreas().catch(() => []),
+    leader ? inToday(today) : null,
+  ]);
+  const kids = (registers ?? []).flatMap((r) => r.kids.filter((k) => k.name).map((k) => ({ id: k.id, name: k.name, klass: r.name })));
+  const [names, support] = await Promise.all([ticketNames(tickets), supportOf(kids.map((k) => k.id), today)]);
+  const lateAsks = tickets ? tickets.filter((t) => t.late).length : null;
+  return {
+    check, registers, tickets, names, now, at: Date.now(), zone, setup: rights.includes("setup"), periods, roles, areas, kids, support,
+    mayNote: rights.includes("children"),
+    figures: leader ? { inToday: gate, lateAsks } : null,
+  };
 }

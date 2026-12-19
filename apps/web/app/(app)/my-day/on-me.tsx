@@ -74,7 +74,7 @@ export function OnMe({ mine, asked, tag, today, me, people, events }: { mine: re
   const label = (t: Tag) => ({ all: "All", late: "Late", today: "Today", week: "This week", asked: "Asked by me" })[t];
   return (
     <div data-on-me="" data-tag={tag}>
-      <Section title="On me" count={narrow(mine, "all", today).length} why="Tasks waiting on you, from every class and event. A task opens on its own page." label="On me">
+      <Section title="My jobs" count={narrow(mine, "all", today).length} why="Jobs waiting on you, from every class and event. A job opens on its own page." label="My jobs">
         <QuickAdd people={people} me={me} />
         <FilterBar
           action="/my-day"
