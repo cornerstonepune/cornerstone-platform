@@ -4,7 +4,9 @@
  *     the Report card with Parent report as a part; every old address still opens its view
  *   2 the header carries "Add a note", the attendance chip and "Edit grade and class"; a note added from the header is on Notes, and three
  *     notes of one theme on two days show on Overview under "What adults saw"
- *   3 an answer waiting for a person is a banner with Check on every tab; Check opens the answers; with none waiting there is no banner
+ *   3 an answer waiting for a person is a banner with Check on every view, the Objective map, Report card and Parent report included;
+ *     Check opens the answers; with none waiting there is no banner
+ *   4 every view carries the same "Add a note" button, and a note added from the Report card is on Notes
  * A class of the spec's own (U268-TABS, Grade 2), one made-up child; notes and papers written for it, taken out after.
  */
 import { expect, test, type Page } from "@playwright/test";
@@ -132,12 +134,27 @@ test("3. an answer waiting for a person is a banner with Check on every tab", as
   const [ws] = await sql<{ id: string; item_ids: string[] }[]>`
     select t.id, t.item_ids from sheet_template t where t.source = 'library' and t.retired_at is null and t.band = 'G2' and cardinality(t.item_ids) >= 1 order by t.code limit 1`;
   await aReadPaper(sql, { qr: `CS${randomBytes(3).toString("hex").toUpperCase()}`, child, template: ws.id, items: ws.item_ids.slice(0, 1), reads: [{ status: "needs_teacher", read: "7" }] });
-  for (const at of ["", "?tab=notes", "?tab=papers"]) {
+  for (const at of ["", "?tab=notes", "?tab=papers", "/map", "/report", "/parent"]) {
     await page.goto(`/growth/${child}${at}`);
-    await expect(page.locator("[data-to-check]")).toContainText("1 answer to check");
+    const banner = page.locator("[data-to-check]");
+    await expect(banner.getByRole("link", { name: "Check" }), at || "Overview").toHaveAttribute("href", `/growth/${child}?tab=tocheck`);
+    // the Report card says it in its own line (what the card counts); every other view the same words
+    if (at !== "/report") await expect(banner).toContainText("1 answer to check");
   }
   await page.locator("[data-to-check]").getByRole("link", { name: "Check" }).click();
   await expect(page).toHaveURL(/tab=tocheck$/);
   await expect(page.getByRole("main").getByRole("region", { name: "Answers to check", exact: true })).toBeVisible();
   await expect(page.locator("[data-to-check]")).toHaveCount(0); // the answers themselves, not a banner pointing at them
+});
+
+test("4. every view has the same Add a note button, and a note from the Report card lands on Notes", async ({ page }) => {
+  for (const at of ["", "?tab=papers", "?tab=checks", "?tab=notes", "/map", "/report", "/parent"]) {
+    await page.goto(`/growth/${child}${at}`);
+    await expect(page.locator("[data-add-note]"), at || "Overview").toHaveCount(1);
+  }
+  const [{ today }] = await sql<{ today: string }[]>`select to_char(current_date, 'YYYY-MM-DD') as today`;
+  await page.goto(`/growth/${child}/report`);
+  await note(page, today, "Waited for a turn at the reading corner");
+  await page.goto(`/growth/${child}?tab=notes`);
+  await expect(page.getByRole("main")).toContainText("Waited for a turn at the reading corner");
 });
