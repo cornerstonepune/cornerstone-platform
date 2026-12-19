@@ -55,6 +55,36 @@ export type EventLine = {
   next_due: string | null;
 };
 
+/** A row of On me (ADR 0263), from the school's records: its kind says which record it is, `bucket` when. */
+export type OnMeKind = "task" | "lesson" | "cover" | "duty" | "upload" | "notes" | "ticket";
+export type OnMeBucket = "late" | "today" | "tomorrow" | "later";
+export type OnMeRow = {
+  kind: OnMeKind;
+  ref: string;
+  title: string | null;
+  detail: string | null;
+  on_date: string | null;
+  at_time: string | null;
+  urgent: boolean;
+  n: number | null;
+  bucket: OnMeBucket;
+  extra: Record<string, unknown> | null;
+};
+
+export type DutyLine = {
+  id: string;
+  title: string;
+  place: string | null;
+  weekdays: number[];
+  starts_at: string;
+  ends_at: string | null;
+  staff_id: string;
+  person: string | null;
+  valid_from: string;
+  valid_to: string | null;
+  may_edit: boolean;
+};
+
 export type PlaybookLine = {
   id: string;
   name: string;
@@ -141,6 +171,17 @@ export async function workOpen(): Promise<boolean> {
 export async function tasks(scope: "mine" | "asked" | "event" | "all", event: string | null = null): Promise<TaskLine[]> {
   const rows = await sql<TaskLine[]>`select * from public.tasks_list(${scope}, ${event}::uuid)`;
   return dated(rows, ["due_on"]);
+}
+
+/** Everything on the person: one door, one round trip (ADR 0263). */
+export async function onMe(): Promise<OnMeRow[]> {
+  const rows = await sql<OnMeRow[]>`select * from public.on_me()`;
+  return dated(rows, ["on_date"]);
+}
+
+/** The duty rota: every duty still running, by its first weekday and start. */
+export async function duties(): Promise<DutyLine[]> {
+  return dated(await sql<DutyLine[]>`select * from public.duties_list()`, ["valid_from", "valid_to"]);
 }
 
 export async function task(id: string): Promise<Task | null> {

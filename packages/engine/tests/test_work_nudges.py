@@ -479,6 +479,9 @@ def test_a_late_task_is_pushed_once_and_a_holiday_morning_sends_nothing(school):
         "fallback": 0,
         "late": 0,
         "morning": 0,
+        "evening": 0,
+        "asker_done": 0,
+        "asker_late": 0,
     }
     got = runner.run(c, t, at(11), s["ways"], commit=False)  # Monday, after the note's hour
     assert got["late"] == 1 and list(alerted(s, tid)) == ["late"]

@@ -30,7 +30,7 @@ import { classWords } from "@/lib/voice-types";
 import { Section } from "@/components/section";
 import { KnowNote, todayAt, workPanel } from "./waiting-work";
 import { DayTabs } from "./day-tabs";
-import { events as workEvents, staffNames, tasks as workTasks } from "@/lib/work";
+import { events as workEvents, onMe, staffNames, tasks as workTasks } from "@/lib/work";
 import { OnMe, TAGS, waitingOnMe, type Tag } from "./on-me";
 
 // My day (CP-69, specs/CP-69/spec.md; the page that was Today, one address `/my-day`, the old `/my-day` answers 308 here with its query).
@@ -59,12 +59,12 @@ export default async function MyDay({ searchParams }: { searchParams: Promise<Re
   const school = await schoolVersion(me);
   const [lessons, work, looks, names, counts, notes, mine, asked, people, owned] = await Promise.all([
     myLessons(me, day), myWork(me), subjectLooks(), grades(), school ? schoolCounts(me) : null, todayBadge(me),
-    workOn ? workTasks("mine").catch(() => null) : null,
+    workOn ? onMe().catch(() => null) : null,
     onMeNear && tag === "asked" ? workTasks("asked").catch(() => null) : null,
     onMeNear ? staffNames().catch(() => []) : [],
     onMeNear ? workEvents().catch(() => []) : [],
   ]);
-  const onMeDefault = bare && !!mine?.some((t) => t.state !== "done");
+  const onMeDefault = bare && !!mine?.some((r) => (r.bucket === "late" || r.bucket === "today"));
   const show: "lessons" | "work" | "onme" = workOn && mine && (q.show === "onme" || onMeDefault) ? "onme" : workAsked ? "work" : "lessons";
   const tasks = work?.tasks ?? null;
   const { f, classes } = workFilters(q, tasks ?? [], work?.subjects ?? []);
@@ -102,7 +102,7 @@ export default async function MyDay({ searchParams }: { searchParams: Promise<Re
         />
       }
     >
-      <DayTabs waiting={waitingCount} notes={notes} show={show} onMe={workOn && mine ? { count: waitingOnMe(mine, today), isDefault: onMeDefault } : undefined} />
+      <DayTabs waiting={waitingCount} notes={notes} show={show} onMe={workOn && mine ? { count: waitingOnMe(mine), isDefault: onMeDefault } : undefined} />
       <TaughtNotice q={q} />
       {show === "lessons" && !lessons.ok ? <EmptyState>{lessons.down ? `Your lessons could not be read just now. ${lessons.words}` : lessons.words}</EmptyState> : null}
       {show === "lessons" && lessons.ok ? (
@@ -121,7 +121,7 @@ export default async function MyDay({ searchParams }: { searchParams: Promise<Re
           </div>
         </>
       ) : null}
-      {show === "onme" && mine ? <OnMe mine={mine} asked={asked} tag={tag as Tag} today={today} me={me.id ?? ""} people={people} events={owned.filter((e) => e.owner_id === me.id && e.state === "planning")} /> : null}
+      {show === "onme" && mine ? <OnMe rows={mine} asked={asked} tag={tag as Tag} today={today} me={me.id ?? ""} people={people} events={owned.filter((e) => e.owner_id === me.id && e.state === "planning")} /> : null}
       {show !== "work" ? null : tasks ? <MyBoard lanes={board} q={q} day={day} period={period} f={f} classes={classes} subjects={work?.subjects ?? []} /> : <p className="b-muted" data-unread="tasks">What waits on you could not be read just now.</p>}
       {show === "work" && tasks ? <KnowNote me={me} f={f} subjects={work?.subjects ?? []} /> : null}
     </Screen>

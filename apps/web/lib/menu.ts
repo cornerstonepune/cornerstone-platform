@@ -49,6 +49,7 @@ export const SECTIONS: readonly Section[] = [
     pages: [
       { label: "Events", href: "/work", match: ["/work"], guide: false },
       { label: "Playbooks", href: "/work/playbooks", match: ["/work/playbooks"], guide: false },
+      { label: "Duties", href: "/work/duties", match: ["/work/duties"], guide: false },
       { label: "Chat", href: "/work/chat", match: ["/work/chat"], guide: false },
     ],
   },

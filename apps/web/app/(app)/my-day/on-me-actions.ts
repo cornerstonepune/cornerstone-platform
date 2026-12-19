@@ -31,3 +31,18 @@ export async function addTask(_was: Said | null, f: FormData): Promise<Said> {
   revalidatePath("/my-day");
   return { ok: true, said: "Added." };
 }
+
+/** Done on a task with no document to send (one with documents opens its page: each must be ticked). The door checks who may. */
+export async function doneTask(f: FormData): Promise<void> {
+  await requireStaff();
+  await mustHold("today");
+  await mustHold("work");
+  const id = String(f.get("task") ?? "");
+  if (!UUID.test(id)) return;
+  try {
+    await sql`select public.task_done(${id}::uuid, '{}'::uuid[], null)`;
+  } catch {
+    return; // not yours, or a document must be sent: the list below says what is still there
+  }
+  revalidatePath("/my-day");
+}

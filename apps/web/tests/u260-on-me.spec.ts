@@ -1,7 +1,7 @@
 /**
  * U260 — On me, My day's first tab (ADR 0260). Checks, never layout:
  *   1 a task made for the signed-in coordinator shows under On me with its event, and the tab counts what is late or due today
- *   2 a late task is under "Do first", a task for later under "Later", and a done one is not listed
+ *   2 a late task is under "Late", a task for later under "Later", and a done one is not listed
  *   3 the quick add line makes a task in the database, for the person chosen
  *   4 with the pilot switch `work.on` naming only owners, the coordinator has no On me tab
  * Made-up names only, rows tagged per run and taken out after; the switch is put back.
@@ -49,7 +49,7 @@ test("1. a task made for the coordinator shows under On me with its event, and t
   await page.goto("/my-day?show=onme");
   const tab = page.getByRole("link", { name: /^On me/ });
   await expect(tab).toBeVisible();
-  const table = page.getByRole("table", { name: "Tasks on me" });
+  const table = page.getByRole("table", { name: "On me" });
   const row = table.getByRole("row", { name: new RegExp(`${TAG} Send Grade 2 race list`) });
   await expect(row).toContainText(`${TAG} Sports Day`);
   await expect(row.getByRole("link", { name: `${TAG} Sports Day` })).toHaveAttribute("href", `/work/events/${event}`);
@@ -58,18 +58,18 @@ test("1. a task made for the coordinator shows under On me with its event, and t
   await expect(page.locator("[data-my-events]")).toContainText(`${TAG} Sports Day`);
 });
 
-test("2. a late task is under Do first, a later one under Later, and a done one is not listed", async ({ page }) => {
+test("2. a late task is under Late, a later one under Later, and a done one is not listed", async ({ page }) => {
   await page.goto("/my-day?show=onme");
-  const first = page.locator("[data-group=first]");
+  const first = page.locator("[data-group=late]");
   await expect(first).toBeVisible();
-  const rows = page.getByRole("table", { name: "Tasks on me" }).locator("tbody");
+  const rows = page.getByRole("table", { name: "On me" }).locator("tbody");
   await expect(rows.getByText(`${TAG} Send Grade 2 race list`)).toBeVisible();
   await expect(rows.getByText(`${TAG} Draft stall plan`)).toBeVisible();
   await expect(page.getByText(`${TAG} Already finished`)).toHaveCount(0);
-  // the late one is read under the Do first heading, the later one under Later
+  // the late one is read under the Late heading, the later one under Later
   const order = await rows.locator("[data-group], tr td:first-child a").allTextContents();
   const at = (s: string) => order.findIndex((t) => t.includes(s));
-  expect(at("Do first")).toBeLessThan(at("Send Grade 2 race list"));
+  expect(at("Late")).toBeLessThan(at("Send Grade 2 race list"));
   expect(at("Send Grade 2 race list")).toBeLessThan(at("Later"));
   expect(at("Later")).toBeLessThan(at("Draft stall plan"));
   // the Late tag keeps the late one only

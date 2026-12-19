@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SO-work-duties · Duties: the rota by weekday</title>
+<!-- ADR 0263 (the duty rota). Waived SO drawing. Names are made up. -->
+<link rel="stylesheet" href="../../apps/web/design-system/tokens.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:var(--space-3);background:var(--surface);color:var(--ink);font-family:var(--font-sans);font-size:var(--text-body);line-height:var(--lh-body)}
+h1{font-size:var(--text-title-page);margin:0 0 var(--space-2)}
+.three{margin:0 0 var(--space-4);padding:var(--space-card);background:var(--ground);border-radius:var(--radius-card);max-width:90ch;box-shadow:var(--shadow-card)}
+.three p{margin:0 0 var(--space-1)}
+.frames{display:flex;flex-wrap:wrap;gap:var(--space-4);align-items:flex-start}
+.frame{border:thin solid var(--line-control);border-radius:var(--radius-card);background:var(--ground);box-shadow:var(--shadow-card);padding:var(--space-3)}
+.wide{width:1280px}.phone{width:390px}
+h2{font-size:var(--text-title-section);margin:0 0 var(--space-1)}
+.tabs{display:flex;gap:var(--space-3);border-bottom:thin solid var(--line);margin:0 0 var(--space-2)}
+.tabs span{padding:var(--space-1) 0;color:var(--ink-muted)}.tabs .on{color:var(--ink);border-bottom:2px solid var(--action);font-weight:var(--weight-label)}
+.tags{display:flex;flex-wrap:wrap;gap:var(--space-1);margin:0 0 var(--space-2)}
+.tag{border:thin solid var(--line-control);border-radius:var(--radius-pill);padding:var(--space-0) var(--space-2);font-size:var(--text-secondary)}
+.tag.on{background:var(--action);color:var(--action-ink);border-color:transparent}.tag.late{border-color:var(--state-late);color:var(--state-late)}
+table{width:100%;border-collapse:separate;border-spacing:0 4px}
+th{font-size:var(--text-label);text-align:left;padding:var(--space-1) var(--space-2);font-weight:var(--weight-label)}
+td{background:var(--surface);padding:var(--space-1) var(--space-2);vertical-align:middle}
+tr.grp td{background:transparent;font-weight:var(--weight-label);color:var(--ink-muted);padding-top:var(--space-2)}
+.late{color:var(--state-late);font-weight:var(--weight-label)}.muted{color:var(--ink-muted)}
+.btn{display:inline-flex;align-items:center;min-height:var(--tap);padding:0 var(--space-2);border-radius:var(--radius-control);border:thin solid var(--line-control);background:var(--ground)}
+.btn.pri{background:var(--action);color:var(--action-ink);border-color:transparent}
+.item{display:flex;gap:var(--space-2);padding:var(--space-2);border-top:thin solid var(--line);align-items:center}
+.item b{display:block}.item .sp{flex:1;min-width:0}
+.k{display:inline-block;width:20px;height:20px;border-radius:var(--radius-small);background:var(--kind-activity-bg);color:var(--kind-activity);text-align:center;font-size:var(--text-caption);font-weight:var(--weight-label);flex:none}
+.grph{margin:var(--space-2) 0 var(--space-1);font-weight:var(--weight-label);color:var(--ink-muted)}
+.field{display:grid;gap:var(--space-0);margin:0 0 var(--space-2);color:var(--ink-muted);font-size:var(--text-secondary)}
+.field span.v{border:thin solid var(--line-control);border-radius:var(--radius-control);padding:var(--space-1) var(--space-2);color:var(--ink);font-size:var(--text-body)}
+.days{display:flex;gap:var(--space-1);margin:0 0 var(--space-2)}.days span{border:thin solid var(--line-control);border-radius:var(--radius-control);min-width:var(--tap);min-height:var(--tap);display:grid;place-items:center}.days .on{background:var(--highlight);border-color:var(--action)}
+.dialog{background:var(--ground);border-radius:var(--radius-card);box-shadow:var(--shadow-pop);padding:var(--space-3);width:420px}
+</style></head><body><h1>SO-work-duties · Duties</h1>
+<div class="three"><p><b>What it is for.</b> Who has which duty on which day (assembly, gate, bus), kept once, so it is never typed each day.</p>
+<p><b>What it shows.</b> One table grouped by weekday: duty, where, days, time, who. Everyone with Work reads it. Whoever runs events adds, changes and ends a duty.</p>
+<p><b>What it does.</b> Add a duty opens a window. End stops a duty from today; its past days stay. A duty shows on its person's On me on its days and in the evening note.</p></div>
+<div class="frames">
+<div class="frame wide"><h2>Duties <span class="muted">3</span></h2><div style="text-align:right"><span class="btn pri">Add a duty</span></div>
+<table><thead><tr><th>Duty</th><th>Where</th><th>Days</th><th>Time</th><th>Who</th><th></th></tr></thead><tbody>
+<tr class="grp"><td colspan="6">Monday 2</td></tr>
+<tr><td><b>Assembly</b></td><td>Hall</td><td>Mon Wed Fri</td><td>8:15–8:30</td><td>Asha Example</td><td><span class="btn">Change</span> <span class="btn">End</span></td></tr>
+<tr><td><b>Gate</b></td><td>Main gate</td><td>Mon–Fri</td><td>7:45–8:15</td><td>Ravi Example</td><td><span class="btn">Change</span> <span class="btn">End</span></td></tr>
+<tr class="grp"><td colspan="6">Tuesday 1</td></tr>
+<tr><td><b>Bus</b></td><td>Bus bay</td><td>Tue Thu</td><td>15:30–16:00</td><td>Meera Example</td><td><span class="btn">Change</span> <span class="btn">End</span></td></tr>
+</tbody></table></div>
+<div class="frame phone"><h2>Duties</h2><span class="btn pri">Add a duty</span>
+<div class="grph">Monday 2</div><div class="item"><div class="sp"><b>Assembly</b><span class="muted">Hall · Mon Wed Fri · 8:15–8:30 · Asha Example</span></div><span class="btn">Change</span></div>
+<div class="item"><div class="sp"><b>Gate</b><span class="muted">Main gate · Mon–Fri · 7:45–8:15 · Ravi Example</span></div><span class="btn">Change</span></div></div>
+<div class="dialog"><h2>Add a duty</h2><div class="field">Duty<span class="v">Assembly</span></div><div class="field">Where<span class="v">Hall</span></div>
+<div class="days"><span class="on">Mon</span><span class="on">Tue</span><span class="on">Wed</span><span class="on">Thu</span><span class="on">Fri</span><span>Sat</span></div>
+<div class="field">From<span class="v">08:15</span></div><div class="field">Until<span class="v">08:30</span></div><div class="field">Who<span class="v">Asha Example</span></div>
+<span class="btn pri">Save</span> <span class="btn">Cancel</span></div>
+</div></body></html>

@@ -246,6 +246,10 @@ WEB_CALLS = {
     "work_open",
     "chat_file_add",
     "chat_file",
+    "on_me",  # On me from the school's records, one door (ADR 0263)
+    "duties_list",  # the duty rota and its three doors (ADR 0263)
+    "duty_save",
+    "duty_end",
 }
 
 
