@@ -7,6 +7,7 @@ import { sql } from "@/lib/db";
 import { needRight, requireRight } from "@/lib/rights";
 import { schoolZone } from "@/lib/school-clock";
 import { chatPeople, chats, messages, staffNames, type ChatKind, type ChatLine } from "@/lib/work";
+import { PhoneCard } from "../phone-card";
 import { NewChat } from "./new-chat";
 import { ChatPoll } from "./poll";
 import type { ChatFile } from "./files";
@@ -71,6 +72,7 @@ export default async function ChatPage({ searchParams }: { searchParams: Promise
       purpose="Staff talk kept with the work: your classes, events, tasks and people. Any line can become a task."
       action={<NewChat people={staff.filter((s) => s.id !== me.id)} rooms={leader} show={show} />}
     >
+      {open ? null : <PhoneCard />}
       <ChatPoll after={new Date(newest).toISOString()} />
       <FilterBar
         action="/work/chat"

@@ -10,8 +10,18 @@ self.addEventListener("push", (event) => {
   } catch {
     data = {};
   }
+  // the app icon's number (ADR 0262): a Work push carries what waits on the person
+  const badge = Number.isInteger(data.badge) && data.badge >= 0 ? data.badge : null;
+  let mark;
+  try {
+    if (badge !== null) mark = badge > 0 ? self.navigator.setAppBadge?.(badge) : self.navigator.clearAppBadge?.();
+  } catch {
+    mark = undefined;
+  }
   event.waitUntil(
-    self.registration.showNotification(data.title || "Parent ticket", {
+    Promise.all([
+      Promise.resolve(mark).catch(() => undefined),
+      self.registration.showNotification(data.title || "Parent ticket", {
       body: data.body || "",
       icon: "/app-icon/192",
       badge: "/app-icon/192",
@@ -19,6 +29,7 @@ self.addEventListener("push", (event) => {
       renotify: Boolean(data.tag),
       data: { url: data.url || "/children/parents" },
     }),
+    ]),
   );
 });
 

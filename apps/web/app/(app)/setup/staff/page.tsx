@@ -12,6 +12,8 @@ import { rolesHeld } from "@/lib/queries-staff";
 import { NOT_ADDED } from "@/lib/staff-add";
 import { Notice } from "@/components/parts";
 import { AddPerson } from "./add-person";
+import { LoadNumbers } from "./load-numbers";
+import { reachable, staffReach, type Reach } from "@/lib/work-reach";
 import { personOpened } from "./person-panel";
 import type { Column } from "@/lib/ux-rules";
 import { needRight } from "@/lib/rights";
@@ -37,9 +39,12 @@ export default async function StaffPage({ searchParams }: Props) {
   // the staff reach refuses first, in its own words (its tests name them); then the line's right (ADR 0198)
   await needRight("families");
   const q = await searchParams;
-  const { lines: all, answered } = await staffLines(me.email);
+  const [{ lines: all, answered }, reach] = await Promise.all([staffLines(me.email), staffReach().catch(() => new Map<string, Reach>())]);
   const text = q.q?.trim().toLowerCase();
-  const shown = all.filter((p) => (!q.role || p.roleLabel === q.role) && (!text || `${p.name} ${p.email}`.toLowerCase().includes(text)));
+  const notReachable = q.reach === "not";
+  const byRole0 = all.filter((p) => (!q.role || p.roleLabel === q.role) && (!text || `${p.name} ${p.email}`.toLowerCase().includes(text)));
+  const shown = notReachable ? byRole0.filter((p) => !reachable(reach.get(p.id))) : byRole0;
+  const notCount = byRole0.filter((p) => !reachable(reach.get(p.id))).length;
   const want = parseOpen(q.open) ?? (q.person ? { kind: "person", id: q.person } : null);
   const open = want?.kind === "person" ? all.find((p) => p.id === want.id) : undefined;
   const [grants, held, options, changes, facts, phone] = await Promise.all([
@@ -56,7 +61,7 @@ export default async function StaffPage({ searchParams }: Props) {
   const roles = [...new Set(all.map((p) => p.roleLabel))];
   // this address with the filters kept and the panel as asked: the row links and the panel's close keep what the list shows
   const here = (over: { open?: string } = {}) => {
-    const u = new URLSearchParams(Object.entries({ role: q.role, q: q.q, ...over }).filter((e): e is [string, string] => !!e[1]));
+    const u = new URLSearchParams(Object.entries({ role: q.role, q: q.q, reach: q.reach, ...over }).filter((e): e is [string, string] => !!e[1]));
     return u.size ? `${HERE}?${u}` : HERE;
   };
   const columns: Column<StaffLine>[] = [
@@ -74,6 +79,18 @@ export default async function StaffPage({ searchParams }: Props) {
     },
     { key: "role", label: "Role", width: "15rem", keep: true, value: (p) => p.roleLabel },
     { key: "class", label: "Class", keep: true, value: (p) => (p.classes ? p.classes.join(", ") : "Every class"), cell: (p) => (p.classes && p.classes.length > 2 ? <span title={p.classes.join(", ")} className="whitespace-nowrap">{p.classes.slice(0, 2).join(", ")} <span className="b-muted">+{p.classes.length - 2} more</span></span> : <span className="whitespace-nowrap">{p.classes ? p.classes.join(", ") : "Every class"}</span>) },
+    {
+      key: "reach",
+      label: "Reach",
+      width: "17rem",
+      value: (p) => {
+        const r = reach.get(p.id);
+        if (!r) return "Not reachable";
+        const bits = [r.phone_saved ? (r.phone_ok ? "WhatsApp yes" : "WhatsApp number, not confirmed") : "No WhatsApp number", r.devices ? `${r.devices} ${r.devices === 1 ? "phone" : "phones"} on` : "No phone alerts", r.confirmed ? "test confirmed" : r.devices ? "test not confirmed" : null];
+        return bits.filter(Boolean).join(" · ");
+      },
+      tone: (p) => (reachable(reach.get(p.id)) ? null : "act"),
+    },
     { key: "sessions", label: "Sessions done", width: "8.5rem", num: true, value: (p) => (p.planned ? `${p.done} of ${p.planned}` : null) },
     { key: "confirmed", label: "Notes confirmed", width: "9.5rem", num: true, value: (p) => p.notesConfirmed },
     { key: "late", label: "Notes late", width: "6.5rem", num: true, value: (p) => p.notesLate },
@@ -93,7 +110,7 @@ export default async function StaffPage({ searchParams }: Props) {
       stage={`This fortnight${facts.now ? ` · Fortnight ${facts.now.number ?? ""}, ${shortDate(facts.now.from)} to ${shortDate(facts.now.to)}` : ""} · ${all.length} staff`}
       title="Staff and classes"
       purpose="Who teaches which class."
-      action={<AddPerson roles={held} />}
+      action={<div className="flex flex-wrap gap-[var(--space-2)]"><AddPerson roles={held} /><LoadNumbers /></div>}
       panel={
         <DetailPanel
           open={open ? personOpened(open, { grants, options, byName, tab: q.tab, closeHref: here(), phone }) : null}
@@ -112,11 +129,18 @@ export default async function StaffPage({ searchParams }: Props) {
       <FilterBar
         action={HERE}
         filters={[]}
-        segments={{
-          name: "role", label: "Role", value: q.role && roles.includes(q.role) ? q.role : "",
-          all: { value: "", label: "Every role", count: all.length },
-          options: byRole.map(([label, people]) => ({ value: label, label, count: people.length })),
-        }}
+        segments={[
+          {
+            name: "role", label: "Role", value: q.role && roles.includes(q.role) ? q.role : "",
+            all: { value: "", label: "Every role", count: all.length },
+            options: byRole.map(([label, people]) => ({ value: label, label, count: people.length })),
+          },
+          {
+            name: "reach", label: "Reach", value: notReachable ? "not" : "",
+            all: { value: "", label: "Everyone", count: byRole0.length },
+            options: [{ value: "not", label: "Not reachable", count: notCount, state: "act" as const }],
+          },
+        ]}
         search={{ name: "q", value: q.q, placeholder: "Find a person" }}
         keep={{ open: q.open }}
       />

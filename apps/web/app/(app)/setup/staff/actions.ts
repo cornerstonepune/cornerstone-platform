@@ -8,6 +8,7 @@ import { writeGrant, type Said } from "@/lib/grants";
 import { addStaff } from "@/lib/staff-add";
 import { mustHold } from "@/lib/rights";
 import { sql } from "@/lib/db";
+import { parseSheet, planSheet, type Planned } from "@/lib/work-reach";
 
 const HERE_PATH = "/setup/staff";
 
@@ -75,4 +76,38 @@ export async function savePhone(_before: Said, form: FormData): Promise<Said> {
     const m = e instanceof Error ? e.message : "";
     return { ok: false, said: m ? m.charAt(0).toUpperCase() + m.slice(1) + "." : "That could not be saved." };
   }
+}
+
+/** Load WhatsApp numbers from a sheet (ADR 0262), step one: two columns pasted from a spreadsheet, each line matched to a member of staff. Nothing is saved. */
+export async function planNumbers(text: string): Promise<{ ok: boolean; said: string; lines: Planned[] }> {
+  await mustHold("families");
+  await requireStaff();
+  const lines = parseSheet(text);
+  if (!lines.length) return { ok: false, said: "Paste two columns: a name, then a number.", lines: [] };
+  try {
+    return { ok: true, said: "", lines: await planSheet(lines) };
+  } catch (e) {
+    const m = e instanceof Error ? e.message : "";
+    return { ok: false, said: m ? `${m}.` : "The sheet could not be read.", lines: [] };
+  }
+}
+
+/** Step two: the same text is matched again here (nothing from the browser is trusted), then the clean lines are saved one by one through
+ *  `staff_phone_set`: lines with a new number, and a change only for each person in `replace`. Refused lines are left alone. */
+export async function saveNumbers(text: string, replace: string[]): Promise<Said & { saved: number }> {
+  await mustHold("families");
+  await requireStaff();
+  const plan = await planNumbers(text);
+  if (!plan.ok) return { ok: false, said: plan.said, saved: 0 };
+  const yes = new Set(replace.filter((x) => UUID.test(x)));
+  let saved = 0;
+  for (const l of plan.lines) {
+    if (!l.staff_id || !l.phone) continue;
+    if (l.status === "new" || (l.status === "change" && yes.has(l.staff_id))) {
+      await sql`select public.staff_phone_set(${l.staff_id}::uuid, ${l.phone})`;
+      saved++;
+    }
+  }
+  revalidatePath(HERE_PATH);
+  return { ok: true, said: saved ? `Saved ${saved} ${saved === 1 ? "number" : "numbers"}. They are asked to confirm on their first WhatsApp.` : "Nothing to save.", saved };
 }
