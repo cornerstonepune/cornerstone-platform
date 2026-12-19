@@ -2,6 +2,14 @@
 **Updated:** 2026-12-18 · **By:** layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
+## 19 Dec: Work reach (thread "Work reach", branch plan/work-reach, ADR 0262)
+- "Get alerts on this phone" card (work/phone-card.tsx) on On me and Work chat: install-first, Allow alerts, test alert, It arrived / didn't; shared hook lib/use-phone-alerts.ts (bell uses it too).
+- Engine POST /work/alerts/test (work/reach.py): push only, caller's own devices; every Work push carries `badge` (work_badge_of); sw.js sets the icon badge.
+- Migration 20270520100000: staff_push.alert_ok_at, push_device/push_confirm, staff_reach, staff_numbers_plan, work_badge(_of).
+- Setup > Staff: Reach column + "Not reachable" tag, "Load WhatsApp numbers" dialog (dry run, then Save). Menu Work line shows the count.
+- Unverified: a real push reaching a real phone; first live proof is a person pressing the test button.
+
+
 ## 18 Dec: Work (thread "Build events, tasks, playbooks and staff chat", branch plan/work-and-playbooks, PR 1720)
 - ADR 0260; migration 20270510090000_work.sql: 7 tables + doors; rights work/events/playbooks count only while config work.on
   opens Work to the person (lib/rights.ts filters them; public.work_open()). Pilot: owner, founder, coordinator, head.

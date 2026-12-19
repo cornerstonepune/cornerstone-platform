@@ -4,14 +4,17 @@ The website checks the right `playbooks` before it asks. Nothing is saved here b
 
 import base64
 import binascii
+import datetime as dt
+import os
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
 from engine.adapters import llm
+from engine.adapters.push import Push
 from engine.api.deps import get_conn, require_engine_key
 from engine.core import db
-from engine.work import playbook_draft
+from engine.work import playbook_draft, reach, runner, sending
 
 keyed = APIRouter(prefix="/work", dependencies=[Depends(require_engine_key)])
 
@@ -49,5 +52,32 @@ def playbook_draft_ask(body: PlaybookAsk, conn=Depends(get_conn, scope="function
         if str(e).startswith("no "):  # no active prompt row yet: it waits for its eval
             raise HTTPException(503, "Drafting is not switched on yet.") from None
         raise HTTPException(424, f"The AI could not answer just now: {e}") from None
+    conn.commit()
+    return got
+
+
+class AlertTest(BaseModel):
+    actor: str
+
+
+def get_ways() -> sending.Ways:
+    """Push only: a test alert never goes by email or WhatsApp. Tests override this with a fake."""
+    return sending.Ways(Push.from_env(), None, None, sending.site_url(os.environ))
+
+
+@keyed.post("/alerts/test")
+def alerts_test(body: AlertTest, conn=Depends(get_conn, scope="function"), ways=Depends(get_ways)) -> dict:
+    """A short test push to the caller's own devices (ADR 0262) → {"devices", "sent"}. 403: Work is not open to them or they are
+    not on the staff list; 503: phone alerts are not switched on."""
+    tenant = db.one(conn, "select id from tenant where slug = %s", (db.tenant_slug(),))["id"]
+    who = db.one(conn, "select public.staff_of_email(%s) as id", (body.actor,))["id"]
+    if who is None:
+        raise HTTPException(403, "This sign-in is not on the staff list.")
+    today = dt.datetime.now(dt.UTC).astimezone(runner.ZoneInfo(runner.zone_of(conn, tenant))).date()
+    try:
+        got = reach.test_alert(conn, tenant, ways, who, runner.eligible(conn, tenant, today))
+    except reach.Refused as no:
+        conn.commit()
+        raise HTTPException(no.status, str(no)) from None
     conn.commit()
     return got

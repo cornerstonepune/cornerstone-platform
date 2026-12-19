@@ -11,6 +11,8 @@ import { MapLink, ReportLink } from "./frame/foot-links";
 import { SearchBox } from "./frame/search-box";
 import { TicketBell } from "./frame/ticket-bell";
 import type { Waiting } from "@/lib/ticket-words";
+import type { Badge } from "@/lib/work-reach-words";
+import { AppBadge } from "./frame/app-badge";
 import { WalkProvider, type FrameSection } from "./frame/walk";
 import { Body, Notice, PageHeader, classesSaid } from "./parts";
 import { DetailPanel } from "./detail-panel";
@@ -45,14 +47,15 @@ function sectionsOf(job: Job): FrameSection[] {
   }));
 }
 
-export async function AppFrame({ me, waiting, tickets, children }: { me: Session; waiting: Promise<number>; tickets?: Promise<Waiting>; children: ReactNode }) {
+export async function AppFrame({ me, waiting, tickets, work, children }: { me: Session; waiting: Promise<number>; tickets?: Promise<Waiting>; work?: Promise<Badge>; children: ReactNode }) {
   const [acting, kept, office, rights, jar] = await Promise.all([actingAsEducator(me), stockCampuses(me.email), namesMayShow(), myRights(), cookies()]);
   const coordinator = me.role === "coordinator";
   const job: Job = { rights, keepsStore: !!kept?.length, teaches: coordinator || !!me.classes?.length || office, office };
   const sections = sectionsOf(job);
   const mine = mineFor(job).map((s) => ({ key: s.key, label: s.label, icon: s.icon, href: s.pages[0].href }));
   return (
-    <WalkProvider sections={sections} waiting={waiting} tickets={tickets}>
+    <WalkProvider sections={sections} waiting={waiting} tickets={tickets} work={work}>
+      <AppBadge />
       <div data-block="AppFrame" data-frame className="flex min-h-dvh bg-[var(--ground)] text-[var(--ink)]">
         <NavPending />
         <MenuRail setup={rights.includes("setup")} expanded={jar.get(RAIL_COOKIE)?.value === "open"} />

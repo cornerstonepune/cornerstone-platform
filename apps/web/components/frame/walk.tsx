@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { sectionOf, type GroupKey, type SectionKey } from "@/lib/menu";
 import type { IconName } from "@/lib/icons";
 import { NO_WAITING, type Waiting } from "@/lib/ticket-words";
+import { NO_BADGE, type Badge } from "@/lib/work-reach-words";
 
 // The section lit in the menu is the section the walk started from (docs/frontend/SPEC.md §3, "Node contract"): a person who opens an
 // Activity from Today stays in My day, where the same Activity opened from School would light School. A menu link the person clicks
@@ -18,10 +19,11 @@ export type FrameSection = { key: SectionKey; label: string; icon: IconName; gro
  *  the school's counts (p6 measured 1.3 s before the first byte on a slow runner, 12 Nov 2026); the badge reads it with `use`. */
 /** `tickets`: what waits on the person in Parents' tickets (ADR 0236), on its way the same way: the Parents line, the Tickets tab and the
  *  bell read it. */
-type Walk = { sections: readonly FrameSection[]; lit: SectionKey | undefined; waiting: Promise<number>; tickets: Promise<Waiting> };
+type Walk = { sections: readonly FrameSection[]; lit: SectionKey | undefined; waiting: Promise<number>; tickets: Promise<Waiting>; work: Promise<Badge> };
 const NONE = Promise.resolve(0);
 const NO_TICKETS = Promise.resolve(NO_WAITING);
-const Ctx = createContext<Walk>({ sections: [], lit: undefined, waiting: NONE, tickets: NO_TICKETS });
+const NO_WORK = Promise.resolve(NO_BADGE);
+const Ctx = createContext<Walk>({ sections: [], lit: undefined, waiting: NONE, tickets: NO_TICKETS, work: NO_WORK });
 export const useWalk = () => useContext(Ctx);
 
 const STORE = "cs.walk";
@@ -35,7 +37,7 @@ function remembered(path: string): SectionKey | undefined {
   }
 }
 
-export function WalkProvider({ sections, waiting = NONE, tickets = NO_TICKETS, children }: { sections: readonly FrameSection[]; waiting?: Promise<number>; tickets?: Promise<Waiting>; children: ReactNode }) {
+export function WalkProvider({ sections, waiting = NONE, tickets = NO_TICKETS, work = NO_WORK, children }: { sections: readonly FrameSection[]; waiting?: Promise<number>; tickets?: Promise<Waiting>; work?: Promise<Badge>; children: ReactNode }) {
   const path = usePathname();
   // a section folded into a line (Parent tickets in Parents) lights that line; a section not on the rail (Leave) lights none
   const shown = (k: SectionKey | undefined) => (k ? sections.find((d) => d.key === k || d.also?.includes(k))?.key : undefined);
@@ -70,5 +72,5 @@ export function WalkProvider({ sections, waiting = NONE, tickets = NO_TICKETS, c
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [path]);
 
-  return <Ctx.Provider value={{ sections, lit, waiting, tickets }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ sections, lit, waiting, tickets, work }}>{children}</Ctx.Provider>;
 }

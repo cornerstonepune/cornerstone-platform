@@ -7,6 +7,7 @@ import { StatusChip } from "@/components/status-chip";
 import { dateWords } from "@/lib/my-day";
 import type { Column } from "@/lib/ux-rules";
 import { STATE_WORDS, type EventLine, type TaskLine } from "@/lib/work";
+import { PhoneCard } from "../work/phone-card";
 import { QuickAdd } from "./on-me-form";
 
 // On me (ADR 0260): what is pending on the person across classes and events, as filter tags with counts over ONE table, grouped Do first
@@ -74,6 +75,7 @@ export function OnMe({ mine, asked, tag, today, me, people, events }: { mine: re
   const label = (t: Tag) => ({ all: "All", late: "Late", today: "Today", week: "This week", asked: "Asked by me" })[t];
   return (
     <div data-on-me="" data-tag={tag}>
+      <PhoneCard />
       <Section title="On me" count={narrow(mine, "all", today).length} why="Tasks waiting on you, from every class and event. A task opens on its own page." label="On me">
         <QuickAdd people={people} me={me} />
         <FilterBar

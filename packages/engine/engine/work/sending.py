@@ -59,6 +59,15 @@ def whatsapp_to(phone: str | None) -> str | None:
     return d if re.fullmatch(r"91[6-9]\d{9}", d) else None
 
 
+def _badge(conn: db.Conn, tenant: db.Id, staff: Any) -> int:
+    """The number the app icon shows after this push; a failure to count never stops the alert."""
+    try:
+        row = conn.execute("select public.work_badge_of(%s, %s) as n", (tenant, staff)).fetchone()
+        return int(row["n"] or 0) if row else 0
+    except Exception:
+        return 0
+
+
 def send_push(
     conn: db.Conn, tenant: db.Id, ways: Ways, staff: Any, devices: Mapping[Any, list[dict]], body: dict
 ) -> int:
@@ -66,8 +75,9 @@ def send_push(
     if ways.push is None or not ways.push.configured:
         return 0
     took = 0
+    badge = body if "badge" in body else {**body, "badge": _badge(conn, tenant, staff)}
     for d in devices.get(staff, []):
-        got = ways.push.send(d, body)
+        got = ways.push.send(d, badge)
         if got == "sent":
             took += 1
         elif got == "gone":
