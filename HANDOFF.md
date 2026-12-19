@@ -1,6 +1,16 @@
 # HANDOFF
-**Updated:** 2026-12-18 · **By:** layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
+**Updated:** 2026-12-19 · **By:** parent notes thread, layout sweep thread, staging thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
+
+## 19 Dec: Ticket types from the parent notes (thread "Turn parent notes into family profiles", ADR 0263)
+- Migration 20270521090000: ticket_type gains owner_role, escalate_roles, class_sees, words, example; 18 types from 5,446
+  parent conversations (+ concern form, other); fees -> founders, daycare/transport/uniform/admissions -> ops, kept from class.
+- engine/desk/classify.py sorts a parent's WhatsApp words by the rows (most serious level wins); tickets.parent_wrote takes
+  `words`, opens at the words' type or raises an open ticket. Escalation and my_tickets use the type's owner at its level.
+- Setup › Tickets shows Owner, Told when late, Class sees, Sorting words. Tests: test_ticket_types_from_notes.py, u263.
+- Measured on the dump: 87% sorted, Fee 90% agreement. u233 test 1/2 fail on a re-run of a reused test DB ("1 h 59 min" vs
+  "2 h"): passed on first run, not caused by this change.
+- Next: family profiles (Akanksha's notes + facts from the notes), parent WhatsApp menu by the 4 groups.
 
 ## 19 Dec: Curriculum map says what its numbers mean (thread "Remap the console by role")
 - Grades grid: headers centred, each with an ⓘ (components/tip.tsx) saying what it counts; counts centred; "Everything" -> "Ready to teach".

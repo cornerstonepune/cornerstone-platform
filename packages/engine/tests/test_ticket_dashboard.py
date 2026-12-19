@@ -54,13 +54,13 @@ def day(school):
     ids = {}
     ages = {}
     for key, args, kw in (
-        ("A", (7001, "class-k2-f", "transport", 2, 2), dict(replied=60, due=600, resolved=300, actor=ASHA)),
-        ("B", (7002, "class-k2-f", "transport", 2, 3), dict(replied=180, due=120, actor=ASHA)),
+        ("A", (7001, "class-k2-f", "pickup", 2, 2), dict(replied=60, due=600, resolved=300, actor=ASHA)),
+        ("B", (7002, "class-k2-f", "pickup", 2, 3), dict(replied=180, due=120, actor=ASHA)),
         ("C", (7003, "class-k2-f", "absence", 2, 1), dict(due=DAY - 60)),  # late: due an hour ago
         ("D", (7004, "class-k2-g", "absence", 2, 4), dict(replied=30, due=600, resolved=90, actor=BEN)),
         ("E", (7005, None, None, 3, 1 / 24), dict(due=120)),  # the office's, not sorted, due in an hour
-        ("F", (7006, "class-k2-f", "transport", 2, 40), dict(replied=60, due=600, resolved=120, actor=ASHA)),
-        ("G", (7007, "class-k2-f", "transport", 2, 45), dict(due=600)),  # long late
+        ("F", (7006, "class-k2-f", "pickup", 2, 40), dict(replied=60, due=600, resolved=120, actor=ASHA)),
+        ("G", (7007, "class-k2-f", "pickup", 2, 45), dict(due=600)),  # long late
     ):
         ids[key], ages[key] = make(s, *args, **kw)
     s["c"].execute(
@@ -104,8 +104,8 @@ def test_by_type_counts_medians_missed_and_reopened(day):
     s = day
     rows = dash(s, "office", 30, "type")
     assert [r["group_label"] for r in rows] == [
-        "Absence",
-        "Transport",
+        "Absence / leave",
+        "Late, early or changed pickup",
         "Not sorted yet",
     ]  # the school's order, unsorted last
     absence, transport, none = rows
@@ -141,17 +141,17 @@ def test_the_weekly_counts_are_eight_weeks_oldest_first_with_zeros(day):
     s = day
     rows = by_key(dash(s, "office", 7, "type"))
     ages = s["ages"]
-    assert rows["transport"]["weekly"] == week_slots(s, [ages[k] for k in "ABFG"])
+    assert rows["pickup"]["weekly"] == week_slots(s, [ages[k] for k in "ABFG"])
     assert rows["absence"]["weekly"] == week_slots(s, [ages[k] for k in "CD"])
     assert all(len(r["weekly"]) == 8 for r in rows.values())
     assert 0 in rows["absence"]["weekly"]  # zeros are kept, not left out
     # the period changes the counts but not the sparkline; a 7-day view still shows what is late now
-    assert rows["transport"]["tickets"] == 2 and rows["transport"]["late_now"] == 1
+    assert rows["pickup"]["tickets"] == 2 and rows["pickup"]["late_now"] == 1
     narrow = by_key(dash(s, "office", 1, "type"))  # in the last day: only the office's ticket E
     assert (
         narrow["-"]["tickets"] == 1
-        and narrow["transport"]["tickets"] == 0
-        and narrow["transport"]["open_now"] == 2
+        and narrow["pickup"]["tickets"] == 0
+        and narrow["pickup"]["open_now"] == 2
     )
 
 
@@ -232,7 +232,7 @@ def test_a_parent_writing_again_does_not_improve_the_first_reply_or_erase_a_miss
     s = school
     # answered 3 hours after opening, an hour past its 2-hour deadline (the tick recorded the miss); then the parent
     # wrote again and the second wait was answered in 5 minutes, before its new deadline
-    tid, _ = make(s, 7101, "class-k2-f", "transport", 2, 1, replied=180, due=120, actor=ASHA)
+    tid, _ = make(s, 7101, "class-k2-f", "pickup", 2, 1, replied=180, due=120, actor=ASHA)
     s["c"].execute(
         "insert into ticket_event (tenant_id, ticket_id, kind, actor, step, due, at)"
         " values (%s, %s, 'escalated', 'engine', 1, now() - make_interval(mins => 1320), now() - make_interval(mins => 1300))",
