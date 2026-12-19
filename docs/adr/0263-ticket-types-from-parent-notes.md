@@ -28,10 +28,14 @@ https://claude.ai/artifact/KgSHrYUaPdZawLAEnZuEUc):
    `my_tickets.owner_role`.
 3. `ticket_type.class_sees` (default true): false for fees, daycare, transport, uniform, admissions. Such a ticket is
    not in a class educator's queue and does not alert their phone; the desk readers and the type's `seen_by` see it.
+   Its phone alerts go to the `seen_by` roles (fees: founders), the desk readers only when it names none.
 4. `ticket_type.words`: regular expressions (Python, matched without case) that sort a parent's WhatsApp message
    (engine/desk/classify.py). The most serious matching level wins; at one level the type listed first. A first message
    opens at its words' type when more serious than the chat's label; a later message more serious than the ticket's type
-   raises it ('typed', 'level_up', a new deadline). A number no family has stays `admissions`. Words are matched, never
+   retypes it, and raises it when the level is higher ('typed', 'level_up'); the deadline is the new level's or the old
+   one, the sooner, so a late ticket stays late. A retype alerts the new type's people; a reopened ticket is sorted by
+   its new words too. `keeps_private` (fees only): its words win over any type the class sees, at the most serious level
+   matched ("discuss the fee", "fee paid, third time, unacceptable" stay with the founders). A number no family has stays `admissions`. Words are matched, never
    stored or logged. An injury counts as "at school" only when the words say school, daycare, class or sports and not
    "at home"; one at home is health today.
 5. `internal.ticket_seed(tenant, bring default false)`: a new school gets the map; `bring` (this migration only) brought
@@ -39,7 +43,7 @@ https://claude.ai/artifact/KgSHrYUaPdZawLAEnZuEUc):
 
 ## Measured
 On the 5,446 conversations' first parent message: 87% get a type (13% none, which keeps the chat's label or the default
-level). Agreement with the educator's own type: Fee 90%, Leave 82% (absence or health), Pickup/Drop 76%, Medicine 76%,
+level). Agreement with the educator's own type: Fee 92%, Leave 82% (absence or health), Pickup/Drop 76%, Medicine 76%,
 Food 56%. Of the 1,938 marked Other, 78% now get a real type. Injury at school: 8, every one read by hand a real
 school injury. Keyword rules, not a model: rows the school edits, and a model would need a prompt version and an eval.
 

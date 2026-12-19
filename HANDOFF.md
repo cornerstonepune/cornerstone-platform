@@ -8,7 +8,7 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 - engine/desk/classify.py sorts a parent's WhatsApp words by the rows (most serious level wins); tickets.parent_wrote takes
   `words`, opens at the words' type or raises an open ticket. Escalation and my_tickets use the type's owner at its level.
 - Setup › Tickets shows Owner, Told when late, Class sees, Sorting words. Tests: test_ticket_types_from_notes.py, u263.
-- Measured on the dump: 87% sorted, Fee 90% agreement. u233 test 1/2 fail on a re-run of a reused test DB ("1 h 59 min" vs
+- Measured on the dump: 87% sorted, Fee 92% agreement; two fresh reviews fixed (raise deadline, reopen words, fee words private, false alarms). u233 test 1/2 fail on a re-run of a reused test DB ("1 h 59 min" vs
   "2 h"): passed on first run, not caused by this change.
 - Next: family profiles (Akanksha's notes + facts from the notes), parent WhatsApp menu by the 4 groups.
 
