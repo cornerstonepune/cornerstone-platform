@@ -2,6 +2,13 @@
 **Updated:** 2026-12-18 · **By:** layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
+## 19 Dec: Curriculum map says what its numbers mean (thread "Remap the console by role")
+- Grades grid: headers centred, each with an ⓘ (components/tip.tsx) saying what it counts; counts centred; "Everything" -> "Ready to teach".
+- Under the grid, the open grade read out in sentences (components/curriculum/grade-readout.tsx): ready of total, then each gap
+  biggest first with its meaning, "See which" (the unit filter) and the next step button (Studio / Sign-off / lessons queue).
+- u230 test 2 fails locally before and after this change: getByRole('region', { name: "Objective" }) also matches "Objectives".
+- Next in this thread: one information-architecture blueprint by role (educator, coordinator, founder, office, parent).
+
 ## 18 Dec: Work (thread "Build events, tasks, playbooks and staff chat", branch plan/work-and-playbooks, PR 1720)
 - ADR 0260; migration 20270510090000_work.sql: 7 tables + doors; rights work/events/playbooks count only while config work.on
   opens Work to the person (lib/rights.ts filters them; public.work_open()). Pilot: owner, founder, coordinator, head.
