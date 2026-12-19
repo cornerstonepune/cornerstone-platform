@@ -70,7 +70,7 @@ test("1. the educator's bell, menu line and Tickets tab count what waits on them
   await expect(rows).toHaveCount(2);
   await expect(rows.first()).toHaveAttribute("data-bell-ticket", ids[9361]); // late first
   await expect(rows.first()).toContainText("Late");
-  await expect(rows.first()).toContainText("Absence · K2 U236A");
+  await expect(rows.first()).toContainText("Absence / leave · K2 U236A");
   await expect(rows.nth(1)).toContainText("Level 2");
   await rows.first().click();
   await expect(page).toHaveURL(new RegExp(`/children/parents\\?t=${ids[9361]}`));
