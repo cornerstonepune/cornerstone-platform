@@ -1,8 +1,8 @@
-# 0266 — On me is one list from the school's records, with a duty rota, an evening note and word to whoever asked
+# 0267 — On me is one list from the school's records, with a duty rota, an evening note and word to whoever asked
 
 Date: 2026-12-19. Status: accepted (Nimish, 19 Dec 2026: "a teacher should open the console the evening before and see tomorrow
 already laid out, without anyone typing it, and get told when work she asked for is done").
-Goal: none — proved by packages/engine/tests/test_on_me_records.py and apps/web/tests/u266-on-me-records.spec.ts
+Goal: none — proved by packages/engine/tests/test_on_me_records.py and apps/web/tests/u267-on-me-records.spec.ts
 Screens: SO-work-on-me, SO-work-duties
 
 ## Why

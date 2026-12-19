@@ -1,4 +1,4 @@
-"""Work nudges, the evening note and the asker's alerts, the planning (ADR 0266). Pure, as `nudges.py`: rows and a moment go in, a
+"""Work nudges, the evening note and the asker's alerts, the planning (ADR 0267). Pure, as `nudges.py`: rows and a moment go in, a
 list of `nudges.Action`s comes out; `runner.py` reads the rows, asks and sends.
 
 - The evening note: from `work.notes.evening.at` (18:00) for three hours, by push, the evening before a school day, to each

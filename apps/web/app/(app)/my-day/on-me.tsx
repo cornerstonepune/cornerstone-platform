@@ -13,7 +13,7 @@ import { STATE_WORDS, type EventLine, type OnMeBucket, type OnMeKind, type OnMeR
 import { doneTask } from "./on-me-actions";
 import { QuickAdd } from "./on-me-form";
 
-// On me (ADR 0260, 0266): ONE list of what is on the person, from the school's records, grouped Late / Today / Tomorrow (the next school day).
+// On me (ADR 0260, 0267): ONE list of what is on the person, from the school's records, grouped Late / Today / Tomorrow (the next school day).
 // Seven kinds, each with its own drawing, each opening its own home; only a hand-made task has Done, the rest are gone when done where they
 // live. The tags are in the address (`?show=onme&tag=late`), so a link says what it shows.
 export type Tag = "all" | "late" | "today" | "tomorrow" | "asked";

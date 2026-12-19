@@ -1,5 +1,5 @@
 /**
- * U266 — On me from the school's records, and the duty rota (ADR 0266). Checks, never layout:
+ * U267 — On me from the school's records, and the duty rota (ADR 0267). Checks, never layout:
  *   1 On me is one list grouped Late / Today / Tomorrow: a late task, a task due today, and a duty on today and on the next school day
  *   2 only a hand-made task has Done; a duty has none; Done takes the task off the list
  *   3 at 390 px the same list reads with no sideways scrolling
@@ -13,7 +13,7 @@ import { TEST_STAFF } from "./global-setup";
 
 test.describe.configure({ mode: "serial" });
 const sql = postgres(process.env.DATABASE_URL!, { max: 1 });
-const TAG = `U266${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+const TAG = `U267${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
 let me = "";
 let tenant = "";
 let today = "";

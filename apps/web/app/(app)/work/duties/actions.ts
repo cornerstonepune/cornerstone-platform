@@ -1,6 +1,6 @@
 "use server";
 
-// Work › Duties' changes (ADR 0266): add or change a duty, end one. Each checks here, first, that the person has Work (while the pilot is
+// Work › Duties' changes (ADR 0267): add or change a duty, end one. Each checks here, first, that the person has Work (while the pilot is
 // open) and runs events; the database checks again in each door.
 import { revalidatePath } from "next/cache";
 import { requireStaff } from "@/lib/auth";

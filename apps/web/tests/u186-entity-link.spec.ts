@@ -21,7 +21,7 @@ test("1. @core each kind has its one home, with the right that opens it", () => 
   expect(Object.keys(ENTITY_HOMES).sort()).toEqual([...KINDS].sort());
   const id = "0b7c6f9e-1a2b-4c3d-8e9f-001122334455";
   expect(homeOf("child", id, ALL)).toBe(`/growth/${id}`);
-  expect(homeOf("family", id, ALL)).toBe(`/fees/${id}`);
+  expect(homeOf("family", id, ALL)).toBe(`/setup/families/${id}`); // the family page is its home (ADR 0266), fees a tab of it
   expect(homeOf("class", "1A", ALL)).toBe("/children/1A");
   expect(homeOf("staff", id, ALL)).toBe(`/setup/staff?open=person:${id}`);
   expect(homeOf("assessment", "G1~NUM~2026-12-01~A", ALL)).toBe(`/children/assessments/${encodeURIComponent("G1~NUM~2026-12-01~A")}`);
@@ -32,7 +32,8 @@ test("1. @core each kind has its one home, with the right that opens it", () => 
 test("2. a home is the first the viewer may open; none when they hold no right for it, or there is no id", () => {
   const id = "f1";
   expect(homeOf("family", id, ["families"])).toBe(`/setup/families/${id}`);
-  expect(homeOf("family", id, ["fees", "families"])).toBe(`/fees/${id}`);
+  expect(homeOf("family", id, ["fees", "families"])).toBe(`/setup/families/${id}`);
+  expect(homeOf("family", id, ["fees"])).toBe(`/fees/${id}`);
   expect(homeOf("family", id, ["children"])).toBeNull();
   expect(homeOf("child", id, ["fees"])).toBeNull();
   expect(homeOf("staff", id, ["children", "fees"])).toBeNull();
