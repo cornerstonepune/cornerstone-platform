@@ -18,3 +18,4 @@
 - Not done: the report card, parent report and map pages keep their own header (no note button, no chip, no To check banner).
   Real-data check on live still to do after deploy.
 - Drawing: design/wireframes/SO-child-four-tabs.html.
+- Live check 19 Dec 06:45-06:55 UTC (Nimish's Chrome, read-only): Overview, Papers, Next checks, map, Notes, report, parent load on a real G2 child; 390 px: 4 tabs fit, no sideways scroll, header buttons 44 px. One ?tab=papers fetch returned 500 once, then loaded (not reproduced). Found: a tab with a part open (aria-current="true") was not underlined: kit CSS styled only "page"; fixed in blocks.css.
