@@ -12,3 +12,7 @@
 - Proof: tests/u263-today.spec.ts (4), u239 + u260 updated in the plan commit, u82/u107 pass. Locally u13 #1 and u43 "no action
   off-screen" fail on main too (not this change).
 - No migration. Title "My day" stays (B1 keeps it). Shots: /mnt/project-files/today-b2/.
+- Review round (fresh reviewer, 19 Dec): fixed. My class and the note picker keep only children in the person's `learning` reach
+  (`reachable`, same rule as `observations_of`); "you reply" only on the person's own Today ("class educators reply" for leaders);
+  amber "Today" only when a reply is due today; the four figures only for whole-school readers (`schoolVersion`); u263 deletes its lesson.
+- Open: Today's figures for the office (fees due this week) are not built: the office has no My day (it lands on Attendance).
