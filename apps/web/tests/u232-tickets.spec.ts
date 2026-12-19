@@ -92,7 +92,7 @@ test("1. the queue shows level, type and due time, the tags filter it, and a cha
   await expect(soon).toContainText("Level 2 · Normal");
   await expect(soon).toContainText("Late, early or changed pickup");
   await expect(soon).toContainText(/in (39|40) min/);
-  await expect(soon).toContainText("Class educators");
+  await expect(soon).toContainText("You reply"); // ADR 0265: who replies, said to the educator whose class it is
   const none = page.getByRole("row").filter({ hasText: "Kia Kite's mother" });
   await expect(none).toContainText("—");
   await expect(none).not.toContainText("Level");

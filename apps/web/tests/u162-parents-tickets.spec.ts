@@ -29,7 +29,7 @@ test("1. an educator of K2 U162A sees that class's waiting parent and no other c
   const context = await signedIn(browser, EDUCATOR.email);
   const page = await context.newPage();
   await page.goto("/children/parents?show=all");
-  await expect(page.getByRole("heading", { level: 1, name: "Parents' tickets" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Parent questions" })).toBeVisible(); // ADR 0265: plain words
   const row = page.getByRole("row").filter({ hasText: "Finn Fox's mother" });
   await expect(row).toHaveCount(1);
   await expect(row).toContainText("waiting on us");
