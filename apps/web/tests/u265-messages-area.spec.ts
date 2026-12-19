@@ -99,7 +99,7 @@ test("5. a search and the You reply tag stay when a question is opened and close
   await page.goto("/children/parents?show=all&q=Finn&who=me");
   await row(page, "Finn Fox's mother").getByRole("link").first().click();
   await expect(page).toHaveURL(/[?&]t=/);
-  await page.locator("[data-panel-close]").first().click();
+  await page.getByRole("dialog").getByRole("button", { name: "Close", exact: true }).click();
   await expect(page).toHaveURL(/q=Finn/);
   await expect(page).toHaveURL(/who=me/);
   await ctx.close();
