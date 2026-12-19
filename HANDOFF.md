@@ -2,6 +2,12 @@
 **Updated:** 2026-12-19 · **By:** menu-by-role thread, parent notes thread, assessment cleanup thread, layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
+## 19 Dec: why the console feels slow (thread "stability + uptime dashboard")
+- Live DB (Supabase Micro) has 434 MB usable RAM and runs 450-860 MB in SWAP all week (dashboard Observability > Database,
+  7 days); CPU ~95% idle. Swap-ins = the random multi-second stalls at light load. Query tuning alone cannot fix that.
+- This PR: child page attendance read uses the (tenant, child, on_date) index (6.1 s -> 0.12 s under load) and runs with the
+  other reads; seeded rows (school zone, levels, colour rules, child states, observation areas) kept 5 min across requests.
+
 ## 19 Dec: Ticket types from the parent notes (thread "Turn parent notes into family profiles", ADR 0263)
 - Migration 20270521090000: ticket_type gains owner_role, escalate_roles, class_sees, words, example; 18 types from 5,446
   parent conversations (+ concern form, other); fees -> founders, daycare/transport/uniform/admissions -> ops, kept from class.

@@ -1,3 +1,4 @@
+import { unstable_cache } from "next/cache";
 import { sql } from "./db";
 import type { Rag } from "./rag";
 
@@ -40,11 +41,19 @@ export function colourWords() {
     where c.key = 'state.colours' order by x.n`;
 }
 
+// the rows, kept 5 minutes across requests (seeded; 19 Dec 2026: every child page asked for them, live database short of memory)
+const statesKept = unstable_cache(
+  async () =>
+    Promise.all([
+      sql<ChildState[]>`select code, words, colour, needs_work, enough, move_up, nearly, severity from child_state order by ord`.then((r) => [...r]),
+      colourWords().then((r) => [...r]),
+    ]),
+  ["child-states"],
+  { revalidate: 300 },
+);
+
 export async function childStates(): Promise<States> {
-  const [list, colours] = await Promise.all([
-    sql<ChildState[]>`select code, words, colour, needs_work, enough, move_up, nearly, severity from child_state order by ord`,
-    colourWords(),
-  ]);
+  const [list, colours] = await statesKept();
   const by = new Map(list.map((s) => [s.code, s]));
   const fewest = list.find((s) => !s.enough)!;
   const of = (code: string | null | undefined) => (code && by.get(code)) || fewest;

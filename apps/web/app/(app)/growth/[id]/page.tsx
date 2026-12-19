@@ -38,6 +38,7 @@ import { FindingsBrief } from "./findings";
 import { Section } from "@/components/section";
 import { findingsOf, observationAreas, observationsOf } from "@/lib/observations";
 import { schoolToday } from "@/lib/school-clock";
+import { ToCheck } from "./child-bar";
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | undefined>> };
 const MACHINE = ["correct", "wrong", "blank"];
@@ -51,7 +52,7 @@ export default async function ChildPage({ params, searchParams }: Props) {
   if (!isMine(await reachOf(me), await deadline(childSection(id)))) return <NotYours what="This child's class" />;
   const q = await searchParams;
   if (q.tab === "reports") redirect(`/growth/${id}/report`); // the tab's own address, as ?tab=learning opens Learning
-  const [child, skills, evidence, pending, papers, names, mistakes, sheets, staff, rules, report, g, states, topicPapers, levels, notes, areas, today] = await deadline(Promise.all([
+  const [child, skills, evidence, pending, papers, names, mistakes, sheets, staff, rules, report, g, states, topicPapers, levels, notes, areas, today, days] = await deadline(Promise.all([
     childHeader(id, me.email),
     childSkills(id),
     childEvidence(id),
@@ -72,6 +73,7 @@ export default async function ChildPage({ params, searchParams }: Props) {
     observationsOf(id).catch(() => null),
     observationAreas(),
     schoolToday(),
+    attendanceOf(id),
   ]));
   if (!child) notFound();
   // each paper opens its own screen under Assessments; the class, its picture under Children
@@ -105,7 +107,6 @@ export default async function ChildPage({ params, searchParams }: Props) {
   });
   const tab = childTab(q.tab);
   const who = <EntityLink kind="child" id={id}>{child.first_name}</EntityLink>;
-  const days = await deadline(attendanceOf(id));
   const here = days.filter((d) => d.status === "present").length;
   const away = days.filter((d) => d.status !== "present").length;
   const pct = here + away ? Math.round((100 * here) / (here + away)) : null;
@@ -255,25 +256,8 @@ export default async function ChildPage({ params, searchParams }: Props) {
       {found.length ? <FindingsBrief name={child.first_name} found={found} areas={areas} /> : null}
     </Section>
   ) : null;
-  // To check is a banner on every view (it was a tab): what waits, one button to it
-  const banner =
-    waiting && tab !== "tocheck" ? (
-      <div data-to-check>
-        <Notice tone="terracotta">
-          <span className="flex flex-wrap items-center justify-between gap-[var(--space-2)]">
-            <span>
-              <b>
-                {waiting} {waiting === 1 ? "answer" : "answers"} to check
-              </b>{" "}
-              on {child.first_name}&apos;s papers. Results may change.
-            </span>
-            <ActionLink kind="check" href={viewHref(id, "tocheck")}>
-              Check
-            </ActionLink>
-          </span>
-        </Notice>
-      </div>
-    ) : null;
+  // To check is a banner on every view (it was a tab)
+  const banner = tab === "tocheck" ? null : <ToCheck id={id} name={child.first_name} waiting={waiting} />;
 
   const body =
     tab === "home" ? (
