@@ -112,7 +112,9 @@ test("her menu marks where she is: the Timetable door on a desktop, and tabs at 
   const drawer = await menu(page);
   await expect(drawer).toBeVisible();
   await expect(drawer.getByRole("link", { name: /^My day/ })).toHaveAttribute("aria-current", "page");
-  await drawer.getByRole("link", { name: "Timetable", exact: true }).click();
+  // the phone bar holds four lines and More (ADR 0265): Timetable is under More
+  await drawer.getByRole("button", { name: "More" }).click();
+  await page.locator("[data-tabbar-sheet]").getByRole("link", { name: "Timetable", exact: true }).click();
   await expect(page).toHaveURL(/\/timetable/);
 });
 

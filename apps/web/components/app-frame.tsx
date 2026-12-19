@@ -40,6 +40,7 @@ function sectionsOf(job: Job): FrameSection[] {
     label: s.label,
     icon: s.icon,
     group: s.group,
+    place: s.place,
     also: s.also,
     pages: s.pages.map((p) => ({ href: p.href, label: p.label, counted: p.href === "/my-day" })),
   }));

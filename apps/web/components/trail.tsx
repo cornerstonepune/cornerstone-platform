@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import Link from "@/components/link";
 import { useWalk } from "./frame/walk";
 import { Icon } from "@/lib/icons";
-import { GROUPS } from "@/lib/menu";
+import { RAIL_GROUPS } from "@/lib/menu";
 
 // Where she is: two fixed levels, the section and then the thing (docs/frontend/SPEC.md §3), plus the browser's Back. The section is
 // the one lit in the menu, so the walk's own; it links to its first page. The thing is the page itself. Nothing deeper: a deeper
@@ -13,10 +13,10 @@ import { GROUPS } from "@/lib/menu";
 export function Trail({ thing, title }: { thing: ReactNode; /** the plain words of `thing`, to compare with the section's label */ title?: string }) {
   const { sections, lit } = useWalk();
   const door = sections.find((d) => d.key === lit);
-  // a top-level page is its own section: the trail names the menu's group instead ("Teaching › Assessments", "Staff › Leave"), never the
+  // a top-level page is its own section: the trail names the menu's group instead ("Lessons › Assessments", "Office › Fees"), never the
   // title twice (ADR 0213 P7: a breadcrumb on every page, so a page deep in the address, /children/assessments, still says where it is)
   const top = !!door && door.label === (title ?? thing);
-  const group = top ? GROUPS.find((g) => g.key === door.group)?.label : undefined;
+  const group = top ? RAIL_GROUPS.find((g) => g.key === door.place)?.label : undefined;
   // a top-level page at the top of the address (/today, /fees) needs no trail: the menu says where it is, and the logo keeps its clear space
   const path = usePathname() ?? "";
   if (top && path.split("/").filter(Boolean).length < 2) return null;

@@ -33,6 +33,7 @@ const OWN: readonly (readonly [string, string])[] = [
   // Fees' own tabs with rights of their own (10 Dec 2026: they are tabs of the Fees line, no longer lines of the menu)
   ["/fees/care", "care"],
   ["/fees/receipts", "receipts"],
+  ["/work/chat", "work"], // Staff chat, a tab of Messages on the menu (ADR 0266), still opened by Work's right
 ];
 
 const under = (path: string, prefix: string) => path === prefix || path.startsWith(`${prefix}/`);
@@ -51,6 +52,7 @@ export function rightOf(address: string): string | null | undefined {
  *  Guide. ADR 0198: nobody signs in to "Not yours to open". */
 export function homeFor(rights: readonly string[]): string {
   if (rights.includes("today")) return "/my-day";
-  const line = SECTIONS.find((s) => s.group && rights.includes(s.key));
+  // Attendance before the rest (the office's first job of the day), then the rail's order (ADR 0266 put Children before Attendance on the rail)
+  const line = SECTIONS.find((s) => s.key === "register" && rights.includes(s.key)) ?? SECTIONS.find((s) => s.group && rights.includes(s.key));
   return line?.pages[0].href ?? "/guide";
 }

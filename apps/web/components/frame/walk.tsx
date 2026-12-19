@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
-import { sectionOf, type GroupKey, type SectionKey } from "@/lib/menu";
+import { sectionOf, type GroupKey, type PlaceKey, type SectionKey } from "@/lib/menu";
 import type { IconName } from "@/lib/icons";
 import { NO_WAITING, type Waiting } from "@/lib/ticket-words";
 
@@ -13,7 +13,7 @@ import { NO_WAITING, type Waiting } from "@/lib/ticket-words";
 /** `counted`: the page whose link carries the one count on the site (Today), drawn when it arrives (`Walk.waiting`). */
 export type FramePage = { href: string; label: string; counted?: boolean };
 /** `also`: the sections folded into this line as its tabs (lib/menu.ts `railFor`, ADR 0216): their pages light it. */
-export type FrameSection = { key: SectionKey; label: string; icon: IconName; group: GroupKey; also?: readonly SectionKey[]; pages: readonly FramePage[] };
+export type FrameSection = { key: SectionKey; label: string; icon: IconName; group: GroupKey; place: PlaceKey; also?: readonly SectionKey[]; pages: readonly FramePage[] };
 /** `waiting`: the Today count, still on its way: the layout starts it and does not wait for it, so a page's first byte is not held by
  *  the school's counts (p6 measured 1.3 s before the first byte on a slow runner, 12 Nov 2026); the badge reads it with `use`. */
 /** `tickets`: what waits on the person in Parents' tickets (ADR 0236), on its way the same way: the Parents line, the Tickets tab and the
