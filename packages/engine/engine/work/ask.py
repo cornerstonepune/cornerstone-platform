@@ -73,10 +73,11 @@ def open_to(conn: db.Conn, staff: Any) -> bool:
 
 def _asked_today(conn: db.Conn, staff: Any) -> int:
     z = settings.ZONE_SQL
-    return conn.execute(
+    return db.one(
+        conn,
         f"select count(*) as n from ask_log where staff_id = %s and (created_at at time zone {z})::date = (now() at time zone {z})::date",
         (staff,),
-    ).fetchone()["n"]
+    )["n"]
 
 
 # ---------------------------------------------------------------- reading the question
@@ -282,7 +283,8 @@ def ask(
     else:
         answer, sources = _answer(model, meta, p, intent, today, names)
     kept = _stand_in_text(question, names_in(question, names), "a child") if not p.people else p.question
-    row = conn.execute(
+    row = db.one(
+        conn,
         "insert into ask_log (tenant_id, staff_id, question, via, intent, sources, people, answer, model, cost_inr, flow_run_id)"
         " values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) returning id::text as id",
         (
@@ -298,7 +300,7 @@ def ask(
             meta.get("cost_inr"),
             meta.get("flow_run_id"),
         ),
-    ).fetchone()
+    )
     return {
         "id": row["id"],
         "answer": answer,

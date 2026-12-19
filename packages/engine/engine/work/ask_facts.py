@@ -228,7 +228,7 @@ def instruction_facts(conn: db.Conn, tenant: db.Id, question: str, stop: list[st
     for p in books[:1]:
         src = {"kind": "playbook", "id": p["id"], "label": p["name"]}
         facts.add(f"Playbook {p['name']}" + (f": {p['purpose']}" if p.get("purpose") else "."), src)
-        for line in _steps(conn, p["id"], roles):
+        for line in _steps(conn, str(p["id"]), roles):
             facts.add(line, src)
     return facts
 
