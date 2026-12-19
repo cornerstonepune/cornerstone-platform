@@ -4,7 +4,8 @@
  *   2 search keeps the rows whose parent, child or words match and says so when none do; "You reply" keeps only the person's own
  *   3 the coordinator sees a class's question as "Class educators reply" and one with no class yet as their own, and the Notices
  *     tab beside Parents
- *   4 quiet hours are said in words to staff on Parent questions and to the parent on their Messages page
+ *   4 the hours reply deadlines count in are said in words to staff; nothing is promised to parents yet (ADR 0265 item 5)
+ *   5 a search keeps itself when a question is opened and closed
  * Against the run's own Chatwoot (tests/fake-chatwoot.mjs) through the engine; rows from tests/desk-rows.ts and
  * tests/parent-desk-rows.ts; all made up.
  */
@@ -77,7 +78,7 @@ test("3. the coordinator reads who replies, and has the Notices tab beside Paren
   await ctx.close();
 });
 
-test("4. quiet hours are said in words, to staff and to the parent", async ({ browser }) => {
+test("4. the hours are said in words to staff, and not promised to the parent", async ({ browser }) => {
   const staff = await signedIn(browser, EDUCATOR.email);
   const page = await staff.newPage();
   await page.goto("/children/parents");
@@ -87,6 +88,19 @@ test("4. quiet hours are said in words, to staff and to the parent", async ({ br
   const parent = await parentSignedIn(browser, d.mother, d.phone);
   const p = await parent.newPage();
   await p.goto("/parent/messages");
-  await expect(p.locator("[data-quiet-hours]")).toContainText("We reply in school hours");
+  await expect(p.getByRole("heading", { level: 1, name: "Messages" })).toBeVisible();
+  await expect(p.locator("[data-quiet-hours]")).toHaveCount(0);
   await parent.close();
+});
+
+test("5. a search and the You reply tag stay when a question is opened and closed", async ({ browser }) => {
+  const ctx = await signedIn(browser, EDUCATOR.email);
+  const page = await ctx.newPage();
+  await page.goto("/children/parents?show=all&q=Finn&who=me");
+  await row(page, "Finn Fox's mother").getByRole("link").first().click();
+  await expect(page).toHaveURL(/[?&]t=/);
+  await page.locator("[data-panel-close]").first().click();
+  await expect(page).toHaveURL(/q=Finn/);
+  await expect(page).toHaveURL(/who=me/);
+  await ctx.close();
 });

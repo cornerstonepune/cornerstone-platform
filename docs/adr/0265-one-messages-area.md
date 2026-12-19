@@ -15,18 +15,20 @@ educators' evenings.
    unless it is Parents (its count is what an educator looks for, ADR 0236). The Parents tab carries the waiting count.
    Addresses are unchanged (about 25 specs and every alert email link pin them). The menu's Messages line is the menu batch's
    (lib/menu.ts), folding the three sections into one line.
-2. **/messages** is a page that sends the person to the first tab they hold (Parents, then Staff, then Notices; the Guide if
-   none). It is open to every member of staff (lib/page-rights.ts OPEN_TO_STAFF): it shows nothing itself. The 308 to /notices
-   (ADR 0257 item 5) is dropped.
+2. **/messages** answers 307 to /children/parents (next.config.ts), no longer 308 to /notices (ADR 0257 item 5). It is not a page:
+   the menu's Messages line opens the first tab the person holds itself, and a page here would sit outside the rights guard that
+   checks Notices' actions in app/(app)/messages/actions.ts.
 3. **Parent questions** is the page's name (was "Parents' tickets"). Each row says who replies: "You reply" when the person holds
-   it (their class with no owner role, or the owner role is theirs), else the owner in words ("Office replies", "Founders reply",
+   it (an owner role they hold, by their staff role or a grant; their class with no owner role; a chat they see through its ticket's
+   type, ADR 0238; no class yet and they read every class), else the owner in words ("Office replies", "Founders reply",
    "Coordinator replies", "Class educators reply"). Owner roles come from `my_tickets().owner_role` as it is (ADR 0263 changes
    what it returns; the cell follows).
 4. **Search and "You reply".** A search box (`?q=`) keeps rows whose parent, child or last message holds the words. A second row
-   of filter tags, "Everyone" / "You reply", narrows to the person's own. Waiting / Answered / All stay as they were.
-5. **Quiet hours in words.** The school's hours (config `tickets.school_hours`, the ticket clock's own setting) are said on Parent
-   questions ("Parents are told replies come in school hours: Monday to Friday, 8 am to 6 pm") and on the parent's Messages page
-   ("We reply in school hours: …"). `lib/school-hours.ts` reads it; the default is the engine clock's.
+   of filter tags, "Everyone" / "You reply", narrows to the person's own; each row of tags counts the rows the other filters leave.
+   Waiting / Answered / All stay as they were. Opening and closing a question keeps the search and the tags.
+5. **Quiet hours in words, to staff only.** Parent questions says the hours reply deadlines count in (config
+   `tickets.school_hours`, the ticket clock's own setting; `lib/school-hours.ts`). Nothing is said to parents yet: the value is the
+   seed's default, no founder has set it and no screen edits it. A promise to parents waits for Nimish to set the hours.
 6. **On a phone** a row is a card: who and child, who replies, when it is due; Level, Type, Waited and Class stay for the laptop.
 
 ## Not chosen
