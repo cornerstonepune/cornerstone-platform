@@ -12,9 +12,11 @@
 --     first. Rows, not code: Setup › Tickets shows them, and the school changes them there.
 --   * a type whose words keep a message from the class whatever else it says (`keeps_private`, fees only): "discuss
 --     the fee" is a fee ticket, not a meeting the class sees; it takes the most serious level its words matched.
+--     Except a child's safety (`outranks_private`: injury, peer conflict): that type wins, and the fee type's
+--     `seen_by` (the founders) are alerted as well.
 --   * `concern` stays only for the parent console's concern form (no words: injury, a fight and an unsettled child are
 --     their own types now, with different owners). `grievance` becomes "Complaint about the school".
--- ADDITIVE: six columns with defaults, four functions redefined (no new function, no new table).
+-- ADDITIVE: seven columns with defaults, four functions redefined (no new function, no new table).
 
 alter table ticket_type add column if not exists owner_role text;
 alter table ticket_type add column if not exists escalate_roles text[];
@@ -22,6 +24,7 @@ alter table ticket_type add column if not exists class_sees boolean not null def
 alter table ticket_type add column if not exists words text[] not null default '{}';
 alter table ticket_type add column if not exists example text;
 alter table ticket_type add column if not exists keeps_private boolean not null default false;
+alter table ticket_type add column if not exists outranks_private boolean not null default false;
 
 do $$ begin
   alter table ticket_type add constraint ticket_type_owner_role_fkey
@@ -51,7 +54,8 @@ begin
   on conflict (tenant_id, level) do nothing;
 
   insert into ticket_type (tenant_id, code, group_label, label, level, ord, active, owner_role, escalate_roles,
-                           class_sees, seen_by, words, example, keeps_private)
+                           class_sees, seen_by, words, example, keeps_private,
+                           outranks_private)
   select p_tenant, v.code, v.grp, v.label, v.level, v.ord, true,
          (select r.code from role r where r.tenant_id = p_tenant and r.code = v.owner),
          case when v.escalate is null then null
@@ -59,7 +63,7 @@ begin
                          order by r.code) end,
          v.class_sees,
          array(select r.code from role r where r.tenant_id = p_tenant and r.code = any (v.seen) order by r.code),
-         v.words, v.example, v.code = 'fees'
+         v.words, v.example, v.code = 'fees', v.code in ('injury', 'peer')
   from (values
     -- Day to day: the class's educators
     ('absence', 'Day to day', 'Absence / leave', 1, 1, null, null::text[], true, array[]::text[],
@@ -152,7 +156,7 @@ begin
     group_label = excluded.group_label, label = excluded.label, level = excluded.level, ord = excluded.ord,
     active = true, owner_role = excluded.owner_role, escalate_roles = excluded.escalate_roles,
     class_sees = excluded.class_sees, seen_by = excluded.seen_by, words = excluded.words, example = excluded.example,
-    keeps_private = excluded.keeps_private, updated_at = now()
+    keeps_private = excluded.keeps_private, outranks_private = excluded.outranks_private, updated_at = now()
   where p_bring;
 
 

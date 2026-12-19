@@ -35,7 +35,9 @@ https://claude.ai/artifact/KgSHrYUaPdZawLAEnZuEUc):
    retypes it, and raises it when the level is higher ('typed', 'level_up'); the deadline is the new level's or the old
    one, the sooner, so a late ticket stays late. A retype alerts the new type's people; a reopened ticket is sorted by
    its new words too. `keeps_private` (fees only): its words win over any type the class sees, at the most serious level
-   matched ("discuss the fee", "fee paid, third time, unacceptable" stay with the founders). A number no family has stays `admissions`. Words are matched, never
+   matched ("discuss the fee", "fee paid, third time, unacceptable" stay with the founders). A child's safety
+   outranks it (`outranks_private`: injury, peer conflict): that type wins (head / coordinator, the class sees it) and
+   the fee type's `seen_by` (founders) are alerted as well (alerts.tell_new). A number no family has stays `admissions`. Words are matched, never
    stored or logged. An injury counts as "at school" only when the words say school, daycare, class or sports and not
    "at home"; one at home is health today.
 5. `internal.ticket_seed(tenant, bring default false)`: a new school gets the map; `bring` (this migration only) brought

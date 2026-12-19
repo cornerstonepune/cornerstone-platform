@@ -8,11 +8,12 @@ import os
 import pytest
 
 from engine.core import db
-from engine.desk import classify, escalate, tickets
+from engine.desk import alerts, classify, escalate, tickets
 from tests import ticket_rows as tr
 
 pytestmark = pytest.mark.skipif(not os.getenv("DATABASE_URL"), reason="needs DATABASE_URL (see .env.example)")
 K2F = "class-k2-f"
+KEY_P, KEY_A = "B" + "x" * 86, "a" * 22  # a browser's push keys, made up
 
 
 @pytest.fixture
@@ -128,8 +129,98 @@ def test_words_inside_other_words_and_a_knock_at_home_are_not_an_injury_or_a_fig
         "She looks so cute today",
         "The plan was well executed",
         "He hit his head at home yesterday",
+        "She fell asleep in class today",
+        "He fell in the park yesterday, so he won't be in school today",
+        "She cut her finger at our home, she will be in school tomorrow",
+        "Thank you many times!",
+        "A bit disappointed she could not dance today",
+        "Her new class is in Room 101",
     ):
-        assert kind(school, words) not in ("injury", "peer"), words
+        assert kind(school, words) not in ("injury", "peer", "grievance", "meeting"), words
+
+
+def test_a_fee_complaint_stays_private_at_the_complaints_level(school):
+    k = classify.classify(school["c"], school["tenant"], "Fees paid but no receipt, third time, unacceptable")
+    assert (k.code, k.level, k.also) == ("fees", 4, ())
+
+
+def test_a_childs_safety_outranks_a_fee_and_the_founders_are_told_as_well(school):
+    s, c = school, school["c"]
+    k = classify.classify(c, s["tenant"], "Fee paid. Also he got hurt at school today, his knee was bleeding")
+    assert (k.code, k.level, k.also) == ("injury", 4, ("founder", "owner"))
+    k = classify.classify(c, s["tenant"], "Paid the fee. Another child bit her today")
+    assert (k.code, k.also) == ("peer", ("founder", "owner"))
+    assert classify.classify(c, s["tenant"], "She got hurt at school today, bleeding").also == ()
+    for who in ("teacher", "founder"):
+        tr.as_staff(
+            s,
+            who,
+            "select public.push_subscribe(%s, %s, %s)",
+            (f"https://push.example.test/{who}", KEY_P, KEY_A),
+        )
+    words = "Fee paid. Also he got hurt at school today, bleeding"
+    tickets.parent_wrote(c, s["tenant"], tr.Labels({6009: [K2F]}), 6009, tr.NOW, words=words)
+    push = Pushed()
+    alerts.tell_new(c, s["tenant"], tr.the_ticket(s, 6009)["id"], push, words)
+    assert sorted(e.rsplit("/", 1)[1] for e in push.sent) == ["founder", "teacher"]
+
+
+def test_a_reopened_ticket_takes_the_type_of_its_new_words(school):
+    s, c = school, school["c"]
+    chat = tr.Labels({6007: [K2F]})
+    tickets.parent_wrote(c, s["tenant"], chat, 6007, tr.NOW, words="She will be on leave today")
+    c.execute("update ticket set state = 'resolved', resolved_at = %s where conversation = 6007", (tr.NOW,))
+    later = tr.NOW + dt.timedelta(hours=2)
+    said = tickets.parent_wrote(
+        c, s["tenant"], chat, 6007, later, words="He got hurt at school, it was bleeding"
+    )
+    t = tr.the_ticket(s, 6007)
+    assert said == "reopened" and (t["type_code"], t["level"], t["state"]) == ("injury", 4, "open")
+
+
+def test_a_fee_message_moves_a_class_ticket_to_the_desk_and_a_late_ticket_stays_late(school):
+    s, c = school, school["c"]
+    chat = tr.Labels({6008: [K2F]})
+    tickets.parent_wrote(c, s["tenant"], chat, 6008, tr.NOW, words="We will be late for pickup today")
+    late = tr.NOW - dt.timedelta(minutes=5)
+    c.execute("update ticket set reply_due = %s where conversation = 6008", (late,))
+    assert tickets.parent_wrote(c, s["tenant"], chat, 6008, tr.NOW, words="Also, the fee is paid") == "raised"
+    assert tr.the_ticket(s, 6008)["type_code"] == "fees"
+    assert (
+        tickets.parent_wrote(c, s["tenant"], chat, 6008, tr.NOW, words="and she forgot her bottle")
+        == "parent_wrote"
+    )
+    assert tr.the_ticket(s, 6008)["type_code"] == "fees"  # lesser class words leave a private type
+    tickets.parent_wrote(
+        c, s["tenant"], chat, 6008, tr.NOW, words="She got hurt at school, her lip is bleeding"
+    )
+    t = tr.the_ticket(s, 6008)
+    assert (t["type_code"], t["level"]) == ("injury", 4) and t["reply_due"] == late  # raised, still late
+
+
+class Pushed:
+    configured = True
+
+    def __init__(self):
+        self.sent: list[str] = []
+
+    def send(self, device, payload):
+        self.sent.append(device["endpoint"])
+        return "sent"
+
+
+def test_a_fee_ticket_alerts_only_the_people_its_type_names(school):
+    s, c = school, school["c"]
+    for who in ("teacher", "head", "founder"):
+        tr.as_staff(
+            s,
+            who,
+            "select public.push_subscribe(%s, %s, %s)",
+            (f"https://push.example.test/{who}", KEY_P, KEY_A),
+        )
+    fee = a_ticket(s, 6104, "fees")
+    got = c.execute("select endpoint from public.ticket_push_targets(%s, %s)", (s["tenant"], fee)).fetchall()
+    assert sorted(r["endpoint"].rsplit("/", 1)[1] for r in got) == ["founder"]
 
 
 def test_words_after_a_reply_raise_the_ticket_on_the_new_levels_deadline(school):
