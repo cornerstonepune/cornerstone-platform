@@ -26,6 +26,21 @@ export type Support = { red: number; amber: number };
 /** For children of her classes: red notes whose follow-up is still open, and notes "to support" in the last six weeks. Read through the
  *  child page's own door (`observations_of`, ADR 0240: it checks she may see each child and keeps each note's latest version), in one
  *  round trip; only counts leave the database query. Null when the read fails (a child outside her reach makes the door refuse). */
+/** Of these children, those the person may read notes on: the same rule `observations_of` checks (reach `learning`), so one child on
+ *  the register but outside it (an enrolment ending today, a class seen only through its tickets) never blanks the rest, and the Note
+ *  picker offers only children a note can be saved for. Empty when the read fails. */
+export async function reachable(children: readonly string[]): Promise<Set<string>> {
+  if (!children.length) return new Set();
+  try {
+    const rows = await sql<{ id: string }[]>`
+      select c.id::text from unnest(${[...children]}::uuid[]) c(id)
+      where public.my_reach('learning') = 'all' or (public.my_reach('learning') = 'own' and c.id = any(public.my_ids('learning', 'child')))`;
+    return new Set(rows.map((r) => r.id));
+  } catch {
+    return new Set();
+  }
+}
+
 export async function supportOf(children: readonly string[], today: string): Promise<Map<string, Support> | null> {
   if (!children.length) return new Map();
   try {

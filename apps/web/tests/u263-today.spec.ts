@@ -24,6 +24,7 @@ const KIDS = FAKE_CHILDREN.slice(6, 9) as unknown as string[];
 let kids: Record<string, string> = {};
 let klass = "";
 let lesson = "";
+let period = "";
 let wasTimetable = false;
 let restoreWork: (() => Promise<void>) | null = null;
 
@@ -40,7 +41,7 @@ test.beforeAll(async () => {
   klass = c.klass;
   if (!(await personAsStored(sql, EDUCATOR.email))) await aPerson(sql, EDUCATOR);
   await sql`insert into staff_role_grant (tenant_id, staff_id, role_code, school_class_id, subject_code, valid_from, granted_by)
-    select ${c.tenant}, ps.staff_id, 'class_teacher', ${klass}, null, current_date - 1, 'u263 test' from pii.staff ps
+    select ${c.tenant}, ps.staff_id, 'class_teacher', ${klass}, null, internal.school_day(${c.tenant}::uuid, now()) - 1, 'u263 test' from pii.staff ps
     where ps.email = ${EDUCATOR.email} and not exists (select 1 from staff_role_grant g where g.staff_id = ps.staff_id and g.school_class_id = ${klass})`;
   const [{ today }] = await sql<{ today: string }[]>`select internal.school_day(${c.tenant}, now())::text as today`;
   await sql`insert into fortnight (tenant_id, academic_year_id, number, kind, starts_on, ends_on, state) values (${c.tenant}, ${c.year}, 263, 'teaching', ${today}::date, ${today}::date + 13, 'frozen')
@@ -53,6 +54,7 @@ test.beforeAll(async () => {
     values (${c.tenant}, ${klass}, ${day}, ${p.id}, 'NUM', 'subject', 'planned', true, 'U263 lesson')
     on conflict (school_class_id, school_day_id, period_id) do update set text = excluded.text returning id::text`;
   lesson = s.id;
+  period = p.id;
   const [r] = await sql<{ on: boolean }[]>`select coalesce((select value = 'true'::jsonb from config where key = 'educator.timetable_enabled'), false) as on`;
   wasTimetable = r.on;
   await timetableSwitch(sql, true);
@@ -65,6 +67,9 @@ test.afterAll(async () => {
   await timetableSwitch(sql, wasTimetable);
   await restoreWork?.();
   await sql`delete from task where title like ${`${TAG}%`}`;
+  // the lesson and its all-day period leave with the run, so no other spec sees a G4 lesson running all day
+  await sql`delete from session where id = ${lesson}`.catch(() => undefined);
+  await sql`delete from period where id = ${period} and not exists (select from session s where s.period_id = ${period})`.catch(() => undefined);
   await sql.end();
 });
 

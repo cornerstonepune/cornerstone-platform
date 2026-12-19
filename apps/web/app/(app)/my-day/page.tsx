@@ -24,7 +24,7 @@ import { lessonPanel } from "./my-day-lessons";
 import { Timeline } from "./day-flow";
 import { CheckInRow, DueToday, MyClass, MyJobs, NowCard, nowAndNext, SchoolFigures } from "./today";
 import { NoteButton } from "./note-button";
-import { inToday, periodNumbers, supportOf } from "@/lib/today-educator";
+import { inToday, periodNumbers, reachable, supportOf } from "@/lib/today-educator";
 import { observationAreas } from "@/lib/observations";
 import { roleWords } from "../children/parents/ticket-block";
 import { myCheckIn } from "@/lib/checkin";
@@ -128,7 +128,7 @@ export default async function MyDay({ searchParams }: { searchParams: Promise<Re
               ) : null}
               <div className="b-today-grid">
                 <NowCard words={lessonWords} nn={nowAndNext(list, flow.now)} periods={flow.periods} looks={looks} subjectOf={subjectOf} classOf={classOf} planHref={planHref} />
-                <DueToday check={flow.check} checkIn={flow.check ? <CheckInRow check={flow.check} zone={flow.zone} mayNameWifi={flow.setup} firstName={me.name.split(" ")[0] ?? ""} /> : null} registers={flow.registers} tickets={flow.tickets} names={flow.names} roles={flow.roles} now={flow.at} />
+                <DueToday leader={!!flow.figures} today={today} zone={flow.zone} check={flow.check} checkIn={flow.check ? <CheckInRow check={flow.check} zone={flow.zone} mayNameWifi={flow.setup} firstName={me.name.split(" ")[0] ?? ""} /> : null} registers={flow.registers} tickets={flow.tickets} names={flow.names} roles={flow.roles} now={flow.at} />
                 <MyClass registers={flow.registers} support={flow.support} />
                 {workOn ? <MyJobs mine={mine} today={today} /> : null}
               </div>
@@ -155,7 +155,8 @@ export default async function MyDay({ searchParams }: { searchParams: Promise<Re
 async function dayFlow(me: Awaited<ReturnType<typeof requireStaff>>, list: readonly MyLesson[], today: string) {
   const zone = await schoolZone();
   const rights = await myRights();
-  const leader = (await schoolVersion(me)) || rights.includes("setup");
+  // the school figures are for whoever reads every class (the school version of My day): a narrower reach would see a part as the whole
+  const leader = await schoolVersion(me);
   const [check, registers, tickets, now, periods, roles, areas, gate] = await Promise.all([
     myCheckIn(),
     myRegisters(me.email, today, zone),
@@ -166,7 +167,9 @@ async function dayFlow(me: Awaited<ReturnType<typeof requireStaff>>, list: reado
     observationAreas().catch(() => []),
     leader ? inToday(today) : null,
   ]);
-  const kids = (registers ?? []).flatMap((r) => r.kids.filter((k) => k.name).map((k) => ({ id: k.id, name: k.name, klass: r.name })));
+  const onRegister = (registers ?? []).flatMap((r) => r.kids.filter((k) => k.name).map((k) => ({ id: k.id, name: k.name, klass: r.name })));
+  const may = await reachable(onRegister.map((k) => k.id));
+  const kids = onRegister.filter((k) => may.has(k.id));
   const [names, support] = await Promise.all([ticketNames(tickets), supportOf(kids.map((k) => k.id), today)]);
   const lateAsks = tickets ? tickets.filter((t) => t.late).length : null;
   return {

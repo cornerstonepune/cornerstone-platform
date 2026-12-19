@@ -121,10 +121,21 @@ export function NowCard({
   );
 }
 
-const replier = (t: Ticket, roles: Map<string, string>) =>
-  t.owner_role ? `${roles.get(t.owner_role) ?? t.owner_role} replies` : t.class_label ? "you reply" : "coordinator replies";
+// who answers, as /children/parents says it: the level's owning role, else the class's educators (her, on her own Today), else the coordinator
+const replier = (t: Ticket, roles: Map<string, string>, leader: boolean) =>
+  t.owner_role
+    ? `${roles.get(t.owner_role) ?? t.owner_role} replies`
+    : t.class_label
+      ? leader
+        ? "class educators reply"
+        : "you reply"
+      : "coordinator replies";
+const dayOf = (at: Date, zone: string) => new Date(at).toLocaleDateString("en-CA", { timeZone: zone });
 
 export function DueToday({
+  leader,
+  today,
+  zone,
   check,
   checkIn,
   registers,
@@ -133,6 +144,9 @@ export function DueToday({
   roles,
   now,
 }: {
+  leader: boolean;
+  today: string;
+  zone: string;
   check: CheckIn | null;
   checkIn: React.ReactNode;
   registers: ClassRegister[] | null;
@@ -162,9 +176,16 @@ export function DueToday({
       return {
         key: `t-${t.id}`,
         attrs: { "data-due": "parent", "data-day-ticket": t.id },
-        chip: due.late ? <StatusChip state="late" words="Late" round /> : <StatusChip state="waiting" words="Today" round />,
+        // amber "Today" only when the answer is due today; one due later is quiet (colour means one thing school-wide)
+        chip: due.late ? (
+          <StatusChip state="late" words="Late" round />
+        ) : t.reply_due && dayOf(t.reply_due, zone) === today ? (
+          <StatusChip state="waiting" words="Today" round />
+        ) : (
+          <StatusChip state="blank" words="Later" round />
+        ),
         title: who ? `Reply to ${who}` : `Reply: ${t.type_label ?? "a parent's question"}`,
-        line: `Parent question · ${replier(t, roles)} · ${due.words}`,
+        line: `Parent question · ${replier(t, roles, leader)} · ${due.words}`,
         act: (
           <ActionLink kind="send" small href={`/children/parents?t=${t.id}`}>
             Reply
