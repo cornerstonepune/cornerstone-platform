@@ -283,6 +283,7 @@ class Thread:
     kind: str
     title: str | None = None
     members: tuple[Any, ...] = ()  # who is in it now
+    muted: tuple[Any, ...] = ()  # who has it muted right now
 
 
 @dataclass(frozen=True)
@@ -300,7 +301,7 @@ def plan_chat(
     pushable: Collection[Any],
 ) -> list[ChatNudge]:
     """A push for each message to the other members of a direct chat or room and to everyone it mentions, once each; never
-    the author, a system line, a withdrawn message, someone Work is not open to or someone with no device."""
+    the author, a member who muted the chat (unless it mentions them), a system line, a withdrawn message, someone Work is not open to or someone with no device."""
     out: list[ChatNudge] = []
     for m in messages:
         th = threads.get(m.thread_id)
@@ -308,7 +309,7 @@ def plan_chat(
             continue
         who: dict[Any, bool] = {}
         if th.kind in ("direct", "room"):
-            who.update({s: False for s in th.members})
+            who.update({s: False for s in th.members if s not in th.muted})
         who.update({s: True for s in m.mentions})
         for s, mentioned in who.items():
             if s != m.author_id and s in eligible and s in pushable:

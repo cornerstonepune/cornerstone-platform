@@ -4,72 +4,22 @@
 // Everything it shows comes from the page; a send is one door (chat_send), once however often Send is pressed (the message's key is
 // made when its writing starts and kept until it is sent).
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, useTransition, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { Card } from "@/components/cards";
-import { Dialog } from "@/components/dialog";
 import Link from "@/components/link";
 import { Button } from "@/components/ui/button";
 import { ActionButton } from "@/components/ui/action";
 import { Menu } from "@/components/ui/menu";
-import { attachFile, makeTask, sendMessage } from "./actions";
-import { ChatFiles, sizeWords, type ChatFile } from "./files";
+import { attachFile, deleteMessage, editMessage, makeTask, seenBy, sendMessage, hearVoice, type Seen } from "./actions";
+import { ACCEPT, DeleteDialog, FIELD, Items, MOST, SeenDialog, TaskDialog, Words, fresh, shrunk, type Line, type Person } from "./thread-parts";
+import { ChatFiles, clock, sizeWords } from "./files";
+import { VoiceButton } from "./voice";
 
-export type Line = { id: string; mine: boolean; author: string; system: boolean; body: string; when: string; task: string | null; withdrawn: boolean; files: ChatFile[] };
-type Person = { id: string; name: string };
+export type { Line };
+/** A press held this long (a finger on a phone) opens the message's menu. */
+const HOLD_MS = 500;
 
-const FIELD = "min-h-[var(--tap)] rounded-[var(--radius-control)] border border-[var(--line-control)] bg-[var(--panel)] px-[var(--space-2)] text-[var(--ink)]";
-const LABEL = "grid gap-[var(--space-1)] text-[length:var(--text-label)] text-[var(--ink-muted)]";
-const fresh = () => (typeof globalThis.crypto?.randomUUID === "function" ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`);
-
-// A picture wider than this is scaled down in the browser before it is sent. This database is on a small plan with a tight disk budget and
-// every file is kept in it (4 MB at most): a phone photo is 3 to 6 MB at 4000 px, a 1600 px one is a few hundred KB and reads the same on a screen.
-const WIDEST = 1600;
-const MOST = 4 * 1024 * 1024 - 64 * 1024;
-const SCALED = new Set(["image/jpeg", "image/png", "image/webp"]);
-const ACCEPT = "image/*,application/pdf,.pdf,.doc,.docx,.xls,.xlsx,.pptx,.txt,.csv,.heic,.heif";
-
-async function shrunk(file: File): Promise<File> {
-  if (!SCALED.has(file.type)) return file;
-  try {
-    const bitmap = await createImageBitmap(file);
-    const scale = Math.min(1, WIDEST / Math.max(bitmap.width, bitmap.height));
-    if (scale === 1) {
-      bitmap.close();
-      return file;
-    }
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.round(bitmap.width * scale);
-    canvas.height = Math.round(bitmap.height * scale);
-    canvas.getContext("2d")?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    bitmap.close();
-    const type = file.type === "image/png" ? "image/png" : "image/jpeg";
-    const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, type, 0.85));
-    if (!blob || blob.size >= file.size) return file;
-    const stem = file.name.replace(/\.[^.]+$/, "");
-    return new File([blob], `${stem}.${type === "image/png" ? "png" : "jpg"}`, { type });
-  } catch {
-    return file; // a picture this browser cannot read is sent as it is
-  }
-}
-
-const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
-/** A line's words, line breaks kept, each @Name of the thread's people marked. */
-function Words({ text, names }: { text: string; names: string[] }): ReactNode {
-  if (!names.length) return text;
-  const re = new RegExp(`(@(?:${[...names].sort((a, b) => b.length - a.length).map(escape).join("|")}))`, "g");
-  return text.split(re).map((part, i) =>
-    i % 2 ? (
-      <strong key={i} className="text-[var(--action-soft-ink)]">
-        {part}
-      </strong>
-    ) : (
-      part
-    ),
-  );
-}
-
-export function Thread({ thread, lines, people, staff, mayPost, label }: { thread: string; lines: Line[]; people: Person[]; staff: Person[]; mayPost: boolean; label: string }) {
+export function Thread({ thread, lines, people, staff, mayPost, label, focus, earlier }: { thread: string; lines: Line[]; people: Person[]; staff: Person[]; mayPost: boolean; label: string; focus: string; earlier: string | null }) {
   const router = useRouter();
   const [text, setText] = useState("");
   const [picked, setPicked] = useState<Map<string, string>>(new Map()); // staff id -> the name as typed after @
@@ -77,7 +27,15 @@ export function Thread({ thread, lines, people, staff, mayPost, label }: { threa
   const key = useRef(fresh());
   const [busy, go] = useTransition();
   const [said, setSaid] = useState<string | null>(null);
-  const [attached, setAttached] = useState<{ id: string; name: string; size: number }[]>([]);
+  const [attached, setAttached] = useState<{ id: string; name: string; size: number; secs?: number }[]>([]);
+  const [recording, setRecording] = useState(false);
+  const [replyTo, setReplyTo] = useState<Line | null>(null);
+  const [editing, setEditing] = useState<{ id: string; text: string; said: string | null } | null>(null);
+  const [removing, setRemoving] = useState<Line | null>(null);
+  const [removeSaid, setRemoveSaid] = useState<string | null>(null);
+  const [seen, setSeen] = useState<{ line: Line; got: Seen | null } | null>(null);
+  const hold = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const touched = useRef(false);
   const [uploading, setUploading] = useState(0);
   const pick = useRef<HTMLInputElement>(null);
   const end = useRef<HTMLLIElement>(null);
@@ -86,11 +44,33 @@ export function Thread({ thread, lines, people, staff, mayPost, label }: { threa
   const [made, setMade] = useState<string | null>(null);
   const [making, makeGo] = useTransition();
 
-  // the newest line in view when the chat opens and whenever a line is added
+  // bring one line into view, lit for a moment; false when it is not among the lines drawn
+  const jump = (id: string) => {
+    const el = document.getElementById(`line-${id}`);
+    if (!el) return false;
+    el.scrollIntoView({ block: "center" });
+    el.setAttribute("data-flash", "");
+    setTimeout(() => el.removeAttribute("data-flash"), 1800);
+    return true;
+  };
+  const openSeen = (m: Line) => {
+    setSeen({ line: m, got: null });
+    void seenBy(m.id).then((got) => setSeen((x) => (x && x.line.id === m.id ? { line: m, got } : x)));
+  };
+  const toOriginal = (id: string) => {
+    if (!jump(id)) router.push(`/work/chat?t=${thread}&m=${id}&n=500`);
+  };
+
+  // the newest line in view when the chat opens (or the line a search found) and whenever a line is added
   const newest = lines.at(-1)?.id;
+  const jumped = useRef("");
   useEffect(() => {
+    if (focus && focus !== jumped.current && jump(focus)) {
+      jumped.current = focus;
+      return;
+    }
     end.current?.scrollIntoView({ block: "end" });
-  }, [newest, thread]);
+  }, [newest, thread, focus]);
 
   const names = useMemo(() => people.map((p) => p.name), [people]);
   const typing = /(?:^|\s)@([^@\n]{0,30})$/.exec(text.slice(0, caret));
@@ -136,13 +116,17 @@ export function Thread({ thread, lines, people, staff, mayPost, label }: { threa
     const mentions = [...picked].filter(([, name]) => text.includes(`@${name}`)).map(([id]) => id);
     setSaid(null);
     go(async () => {
-      const r = await sendMessage(thread, text, mentions, key.current, attached.map((a) => a.id));
+      const r = await sendMessage(thread, text, mentions, key.current, attached.map((a) => a.id), replyTo?.id ?? "");
       if (!r.ok) return setSaid(r.said);
+      const voice = attached.some((a) => a.secs);
       setText("");
       setPicked(new Map());
       setAttached([]);
+      setReplyTo(null);
       key.current = fresh();
       router.refresh();
+      // a voice note's words: the engine hears it, and the poll shows the words when they are kept
+      if (voice && r.message) void hearVoice(r.message);
     });
   };
 
@@ -150,9 +134,16 @@ export function Thread({ thread, lines, people, staff, mayPost, label }: { threa
     <div className="flex min-h-0 flex-1 flex-col gap-[var(--space-2)]">
       <ol aria-label={label} data-chat-lines className="m-0 flex min-h-0 flex-1 list-none flex-col gap-[var(--space-2)] overflow-y-auto p-0 pr-[var(--space-1)]">
         {lines.length === 0 ? <li className="text-[var(--ink-muted)]">No messages yet. Say hello.</li> : null}
+        {earlier ? (
+          <li className="text-center">
+            <Link href={earlier} data-earlier>
+              Show earlier messages
+            </Link>
+          </li>
+        ) : null}
         {lines.map((m) =>
           m.system ? (
-            <li key={m.id} data-kind="system" className="text-center text-[length:var(--text-caption)] text-[var(--ink-muted)]">
+            <li key={m.id} id={`line-${m.id}`} data-kind="system" className="text-center text-[length:var(--text-caption)] text-[var(--ink-muted)]">
               {m.body}
               {m.task ? (
                 <>
@@ -163,32 +154,106 @@ export function Thread({ thread, lines, people, staff, mayPost, label }: { threa
               <span> · {m.when}</span>
             </li>
           ) : (
-            <Card as="li" key={m.id} compact tone={m.mine ? undefined : "quiet"} data-kind="text" data-mine={m.mine ? "" : undefined} className={`flex max-w-9/10 flex-col gap-[var(--space-0)] ${m.mine ? "self-end" : "self-start"}`}>
+            <Card
+              as="li"
+              key={m.id}
+              id={`line-${m.id}`}
+              compact
+              tone={m.mine ? undefined : "quiet"}
+              data-kind="text"
+              data-mine={m.mine ? "" : undefined}
+              data-deleted={m.withdrawn ? "" : undefined}
+              className={`flex max-w-9/10 flex-col gap-[var(--space-0)] ${m.mine ? "self-end" : "self-start"} data-[flash]:outline-2 data-[flash]:outline-[var(--action)]`}
+              onPointerDown={(e: React.PointerEvent<HTMLLIElement>) => {
+                // a finger held on a message opens its menu (a mouse uses the ⋯ button)
+                touched.current = e.pointerType === "touch";
+                if (!touched.current || m.withdrawn || (e.target as HTMLElement).closest("button, a, audio, summary, textarea, details")) return;
+                const li = e.currentTarget;
+                hold.current = setTimeout(() => ((li.querySelector("details") as HTMLDetailsElement | null)?.setAttribute("open", ""), (hold.current = null)), HOLD_MS);
+              }}
+              onPointerUp={() => hold.current && (clearTimeout(hold.current), (hold.current = null))}
+              onPointerMove={() => hold.current && (clearTimeout(hold.current), (hold.current = null))}
+              onPointerCancel={() => hold.current && (clearTimeout(hold.current), (hold.current = null))}
+              onContextMenu={(e: React.MouseEvent) => touched.current && e.preventDefault()}
+            >
               <p className="m-0 flex items-center gap-[var(--space-2)] text-[length:var(--text-caption)] text-[var(--ink-muted)]">
                 <span>{m.mine ? "You" : m.author}</span>
                 <span>{m.when}</span>
+                {m.edited && !m.withdrawn ? <span data-edited>edited</span> : null}
                 {!m.withdrawn ? (
                   <span className="ml-auto">
                     <Menu label={`More for the message from ${m.author} at ${m.when}`}>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        onClick={(e) => {
-                          (e.currentTarget.closest("details") as HTMLDetailsElement | null)?.removeAttribute("open");
-                          setMade(null);
-                          setTarget(m);
-                        }}
-                      >
-                        Make it a task
-                      </Button>
+                      <Items
+                        line={m}
+                        onDone={(e) => (e.currentTarget.closest("details") as HTMLDetailsElement | null)?.removeAttribute("open")}
+                        reply={() => (setReplyTo(m), box.current?.focus())}
+                        copy={() => void navigator.clipboard?.writeText(m.body).catch(() => setSaid("Copy did not work on this browser."))}
+                        edit={() => setEditing({ id: m.id, text: m.body, said: null })}
+                        remove={() => (setRemoveSaid(null), setRemoving(m))}
+                        task={() => (setMade(null), setTarget(m))}
+                        seen={() => openSeen(m)}
+                      />
                     </Menu>
                   </span>
                 ) : null}
               </p>
-              <p data-said className="m-0 whitespace-pre-line break-words text-[var(--ink)]">
-                {m.withdrawn ? <em>Withdrawn</em> : <Words text={m.body} names={names} />}
-              </p>
+              {m.replyTo ? (
+                <button type="button" data-quote={m.replyTo} onClick={() => toOriginal(m.replyTo as string)} className="block min-h-[var(--tap)] w-full min-w-0 rounded-[var(--radius-control)] border-l-4 border-[var(--line-control)] bg-[var(--surface)] px-[var(--space-2)] text-left text-[length:var(--text-secondary)]">
+                  <strong className="block truncate">{m.replyAuthor || "Someone"}</strong>
+                  <span className="block truncate text-[var(--ink-muted)]">{m.replyGone ? "Message deleted" : m.replyBody}</span>
+                </button>
+              ) : null}
+              {editing?.id === m.id ? (
+                <form
+                  aria-label="Change your message"
+                  className="grid gap-[var(--space-1)]"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const mine = editing;
+                    go(async () => {
+                      const r = await editMessage(mine.id, mine.text);
+                      if (!r.ok) return setEditing({ ...mine, said: r.said });
+                      setEditing(null);
+                      router.refresh();
+                    });
+                  }}
+                >
+                  <textarea aria-label="Your message" rows={2} maxLength={4000} value={editing.text} onChange={(e) => setEditing({ ...editing, text: e.target.value, said: null })} className={`${FIELD} min-w-0 resize-y py-[var(--space-2)]`} />
+                  {editing.said ? (
+                    <p role="alert" className="m-0 text-[var(--state-late)]">
+                      {editing.said}
+                    </p>
+                  ) : null}
+                  <div className="flex flex-wrap gap-[var(--space-2)]">
+                    <Button type="submit" disabled={busy}>
+                      Save
+                    </Button>
+                    <Button type="button" variant="outline" onClick={() => setEditing(null)}>
+                      Cancel
+                    </Button>
+                  </div>
+                </form>
+              ) : (
+                <p data-said className="m-0 whitespace-pre-line break-words text-[var(--ink)]">
+                  {m.withdrawn ? <em>Message deleted</em> : <Words text={m.body} names={names} />}
+                </p>
+              )}
               {!m.withdrawn ? <ChatFiles files={m.files} /> : null}
+              {!m.withdrawn && m.heard ? (
+                <p data-heard className="m-0 text-[length:var(--text-secondary)] whitespace-pre-line break-words text-[var(--ink-muted)]">
+                  Words heard: {m.heard}
+                </p>
+              ) : null}
+              {m.mine && !m.withdrawn && m.seenOf ? (
+                <button
+                  type="button"
+                  data-seen
+                  onClick={() => openSeen(m)}
+                  className="min-h-[var(--tap)] self-end text-[length:var(--text-caption)] text-[var(--ink-muted)] underline"
+                >
+                  Seen by {m.seenN ?? 0} of {m.seenOf}
+                </button>
+              ) : null}
             </Card>
           ),
         )}
@@ -215,11 +280,21 @@ export function Thread({ thread, lines, people, staff, mayPost, label }: { threa
               ))}
             </ul>
           ) : null}
+          {replyTo ? (
+            <p data-replying className="m-0 flex min-h-[var(--tap)] min-w-0 items-center gap-[var(--space-2)] rounded-[var(--radius-control)] border-l-4 border-[var(--line-control)] bg-[var(--surface)] px-[var(--space-2)] text-[length:var(--text-secondary)]">
+              <span className="min-w-0 flex-1 truncate">
+                Replying to <strong>{replyTo.mine ? "yourself" : replyTo.author}</strong>: {replyTo.body.split("\n")[0] || (replyTo.files[0]?.mime.startsWith("audio/") ? "Voice note" : "Attachment")}
+              </span>
+              <button type="button" aria-label="Do not reply" onClick={() => setReplyTo(null)} className="min-h-[var(--tap)] min-w-[var(--tap)]">
+                ×
+              </button>
+            </p>
+          ) : null}
           {attached.length || uploading ? (
             <ul aria-label="Files to send" data-attached className="m-0 flex list-none flex-wrap gap-[var(--space-1)] p-0">
               {attached.map((a) => (
                 <li key={a.id} className="flex min-h-[var(--tap)] items-center gap-[var(--space-1)] rounded-[var(--radius-pill)] bg-[var(--surface)] px-[var(--space-2)] text-[length:var(--text-secondary)]">
-                  <span className="min-w-0 break-all">{a.name}</span>
+                  <span className="min-w-0 break-all">{a.secs ? `Voice note · ${clock(a.secs)}` : a.name}</span>
                   <span className="whitespace-nowrap text-[var(--ink-muted)]">{sizeWords(a.size)}</span>
                   <button type="button" aria-label={`Do not send ${a.name}`} onClick={() => setAttached((x) => x.filter((y) => y.id !== a.id))} className="min-h-[var(--tap)] min-w-[var(--tap)]">
                     ×
@@ -235,9 +310,11 @@ export function Thread({ thread, lines, people, staff, mayPost, label }: { threa
           ) : null}
           <div className="flex items-end gap-[var(--space-2)]">
             <input ref={pick} type="file" multiple accept={ACCEPT} aria-label="Files to attach" data-attach className="sr-only" tabIndex={-1} onChange={(e) => void attach(e.target.files)} />
-            <Button type="button" variant="outline" aria-label="Attach a photo or file" disabled={busy} onClick={() => pick.current?.click()}>
-              Attach
-            </Button>
+            {!recording ? (
+              <Button type="button" variant="outline" aria-label="Attach a photo or file" disabled={busy} onClick={() => pick.current?.click()}>
+                Attach
+              </Button>
+            ) : null}
             <textarea
               ref={box}
               name="body"
@@ -256,11 +333,20 @@ export function Thread({ thread, lines, people, staff, mayPost, label }: { threa
                   send();
                 }
               }}
-              className={`${FIELD} max-h-40 min-w-0 flex-1 resize-none py-[var(--space-2)]`}
+              className={`${FIELD} max-h-40 min-w-0 flex-1 resize-none py-[var(--space-2)] ${recording ? "hidden" : ""}`}
             />
-            <ActionButton kind="send" primary disabled={busy || uploading > 0 || (!text.trim() && !attached.length)} data-send>
-              Send
-            </ActionButton>
+            <VoiceButton
+              thread={thread}
+              disabled={busy || uploading > 0}
+              onRecording={setRecording}
+              onSaid={setSaid}
+              onReady={(v) => setAttached((a) => [...a, v])}
+            />
+            {!recording ? (
+              <ActionButton kind="send" primary disabled={busy || uploading > 0 || (!text.trim() && !attached.length)} data-send>
+                Send
+              </ActionButton>
+            ) : null}
           </div>
           {said ? (
             <p role="alert" className="m-0 text-[var(--state-late)]">
@@ -272,59 +358,39 @@ export function Thread({ thread, lines, people, staff, mayPost, label }: { threa
         <p className="m-0 text-[var(--ink-muted)]">Only leaders post in this chat.</p>
       )}
 
-      <Dialog open={!!target} onClose={() => setTarget(null)} title="Make it a task">
-        {target ? (
-          <form
-            aria-label="Make it a task"
-            className="grid gap-[var(--space-3)]"
-            onSubmit={(e) => {
-              e.preventDefault();
-              const f = new FormData(e.currentTarget);
-              makeGo(async () => {
-                const r = await makeTask(target.id, String(f.get("title") ?? ""), String(f.get("owner") ?? ""), String(f.get("due") ?? ""));
-                if (!r.ok) return setMade(r.said);
-                setTarget(null);
-                router.refresh();
-              });
-            }}
-          >
-            <label className={LABEL}>
-              What needs doing
-              <input name="title" required maxLength={200} defaultValue={target.body.replace(/@/g, "").replace(/\s+/g, " ").trim().slice(0, 200)} className={FIELD} />
-            </label>
-            <div className="grid gap-[var(--space-3)] sm:grid-cols-2">
-              <label className={LABEL}>
-                Who does it
-                <select name="owner" defaultValue="" className={FIELD}>
-                  <option value="">Nobody yet</option>
-                  {staff.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className={LABEL}>
-                Due (optional)
-                <input name="due" type="date" className={FIELD} />
-              </label>
-            </div>
-            {made ? (
-              <p role="alert" className="m-0 text-[var(--state-late)]">
-                {made}
-              </p>
-            ) : null}
-            <div className="flex flex-wrap gap-[var(--space-2)]">
-              <ActionButton kind="make" primary disabled={making}>
-                {making ? "Making…" : "Make the task"}
-              </ActionButton>
-              <Button type="button" variant="outline" onClick={() => setTarget(null)}>
-                Cancel
-              </Button>
-            </div>
-          </form>
-        ) : null}
-      </Dialog>
+      <TaskDialog
+        target={target}
+        made={made}
+        making={making}
+        staff={staff}
+        onClose={() => setTarget(null)}
+        onSubmit={(f) =>
+          target &&
+          makeGo(async () => {
+            const r = await makeTask(target.id, String(f.get("title") ?? ""), String(f.get("owner") ?? ""), String(f.get("due") ?? ""));
+            if (!r.ok) return setMade(r.said);
+            setTarget(null);
+            router.refresh();
+          })
+        }
+      />
+      <DeleteDialog
+        line={removing}
+        said={removeSaid}
+        busy={busy}
+        onClose={() => setRemoving(null)}
+        onConfirm={() =>
+          removing &&
+          go(async () => {
+            const r = await deleteMessage(removing.id);
+            if (!r.ok) return setRemoveSaid(r.said);
+            setRemoving(null);
+            router.refresh();
+          })
+        }
+      />
+      <SeenDialog seen={seen} onClose={() => setSeen(null)} />
     </div>
   );
 }
+
