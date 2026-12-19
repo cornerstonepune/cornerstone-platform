@@ -1,4 +1,4 @@
-"""On me from the school's records (supabase/migrations/20270520110000_on_me_records.sql, ADR 0266): one door gives a person's
+"""On me from the school's records (supabase/migrations/20270521100000_on_me_records.sql, ADR 0266): one door gives a person's
 tasks, lessons, covers, duties, assessments waiting for scans and parent notes to sign, each for the right person only, Late /
 Today / Tomorrow with tomorrow the next school day, a thing done at its source gone, and the duty rota's doors kept to who runs
 events. Rows are made up and rolled back."""
