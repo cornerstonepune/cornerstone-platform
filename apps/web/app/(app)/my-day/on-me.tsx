@@ -13,7 +13,7 @@ import { STATE_WORDS, type EventLine, type OnMeBucket, type OnMeKind, type OnMeR
 import { doneTask } from "./on-me-actions";
 import { QuickAdd } from "./on-me-form";
 
-// On me (ADR 0260, 0263): ONE list of what is on the person, from the school's records, grouped Late / Today / Tomorrow (the next school day).
+// On me (ADR 0260, 0265): ONE list of what is on the person, from the school's records, grouped Late / Today / Tomorrow (the next school day).
 // Seven kinds, each with its own drawing, each opening its own home; only a hand-made task has Done, the rest are gone when done where they
 // live. The tags are in the address (`?show=onme&tag=late`), so a link says what it shows.
 export type Tag = "all" | "late" | "today" | "tomorrow" | "asked";
@@ -137,7 +137,7 @@ export function OnMe({ rows, asked, tag, today, me, people, events }: { rows: re
   const label = (t: Tag) => ({ all: "All", late: "Late", today: "Today", tomorrow: "Tomorrow", asked: "Asked by me" })[t];
   return (
     <div data-on-me="" data-tag={tag}>
-      <Section title="On me" count={all.length} why="Everything waiting on you from the school's records: tasks, lessons, cover, duties, scans, parent notes and parents. Each opens where it lives." label="On me">
+      <Section title="My jobs" count={all.length} why="Everything waiting on you from the school's records: tasks, lessons, cover, duties, scans, parent notes and parents. Each opens where it lives." label="My jobs">
         <QuickAdd people={people} me={me} />
         <FilterBar
           action="/my-day"

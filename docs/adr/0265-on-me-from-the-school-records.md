@@ -1,4 +1,4 @@
-# 0263 — On me is one list from the school's records, with a duty rota, an evening note and word to whoever asked
+# 0265 — On me is one list from the school's records, with a duty rota, an evening note and word to whoever asked
 
 Date: 2026-12-19. Status: accepted (Nimish, 19 Dec 2026: "a teacher should open the console the evening before and see tomorrow
 already laid out, without anyone typing it, and get told when work she asked for is done").

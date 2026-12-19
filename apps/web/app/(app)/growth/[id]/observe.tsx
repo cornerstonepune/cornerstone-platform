@@ -11,15 +11,15 @@ import { ActionButton } from "@/components/ui/action";
 import type { Area, Observation, Signal } from "@/lib/observations";
 import { addObservation, closeFollowUp, correctObservation, withdrawObservation, type Said } from "./observe-actions";
 
-const FIELD = "min-h-[var(--tap)] rounded-[var(--radius-control)] border border-[var(--line-control)] bg-[var(--panel)] px-[var(--space-2)] text-[var(--ink)]";
-const LABEL = "grid gap-[var(--space-1)] text-[length:var(--text-label)] text-[var(--ink-muted)]";
+export const FIELD = "min-h-[var(--tap)] rounded-[var(--radius-control)] border border-[var(--line-control)] bg-[var(--panel)] px-[var(--space-2)] text-[var(--ink)]";
+export const LABEL = "grid gap-[var(--space-1)] text-[length:var(--text-label)] text-[var(--ink-muted)]";
 const COLOURS: { value: Signal; words: string; hint: string; tone: string }[] = [
   { value: "green", words: "Strength", hint: "something done well", tone: "text-[var(--state-ok)]" },
   { value: "amber", words: "To support", hint: "something to help with", tone: "text-[var(--state-wait)]" },
   { value: "red", words: "Needs an adult", hint: "safety or distress: the coordinator follows up", tone: "text-[var(--state-late)]" },
 ];
 
-function SaidLine({ said }: { said: Said | null }) {
+export function SaidLine({ said }: { said: Said | null }) {
   if (!said) return null;
   return (
     <p role={said.ok ? "status" : "alert"} className={`m-0 ${said.ok ? "text-[var(--state-ok)]" : "text-[var(--state-late)]"}`}>
@@ -29,7 +29,7 @@ function SaidLine({ said }: { said: Said | null }) {
 }
 
 /** Area, theme, colour and words: the same fields to add a note and to put one right. */
-function Fields({ areas, note }: { areas: Area[]; note?: Observation }) {
+export function Fields({ areas, note }: { areas: Area[]; note?: Observation }) {
   const [area, setArea] = useState(note?.area ?? "");
   const themes = areas.find((a) => a.code === area)?.themes ?? [];
   return (

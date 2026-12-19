@@ -1,4 +1,4 @@
--- On me is one list, from the school's records (ADR 0263; Nimish, 19 Dec 2026: "a teacher should open the console the evening before and
+-- On me is one list, from the school's records (ADR 0265; Nimish, 19 Dec 2026: "a teacher should open the console the evening before and
 -- see tomorrow already laid out, without anyone typing it, and get told when work she asked for is done").
 --
 -- * `on_me(day)`: ONE door, one round trip, rows of seven kinds for the signed-in person, each said once by the record it comes from and

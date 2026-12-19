@@ -1,4 +1,4 @@
-"""The school's day as Work's nudges read it (ADR 0260, 0263): who has a device, the school's time zone, who Work is open to, and
+"""The school's day as Work's nudges read it (ADR 0260, 0265): who has a device, the school's time zone, who Work is open to, and
 whether a day is a school day. Reads only; each takes the connection and the tenant."""
 
 import datetime as dt

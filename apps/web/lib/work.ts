@@ -55,7 +55,7 @@ export type EventLine = {
   next_due: string | null;
 };
 
-/** A row of On me (ADR 0263), from the school's records: its kind says which record it is, `bucket` when. */
+/** A row of On me (ADR 0265), from the school's records: its kind says which record it is, `bucket` when. */
 export type OnMeKind = "task" | "lesson" | "cover" | "duty" | "upload" | "notes" | "ticket";
 export type OnMeBucket = "late" | "today" | "tomorrow" | "later";
 export type OnMeRow = {
@@ -173,7 +173,7 @@ export async function tasks(scope: "mine" | "asked" | "event" | "all", event: st
   return dated(rows, ["due_on"]);
 }
 
-/** Everything on the person: one door, one round trip (ADR 0263). */
+/** Everything on the person: one door, one round trip (ADR 0265). */
 export async function onMe(): Promise<OnMeRow[]> {
   const rows = await sql<OnMeRow[]>`select * from public.on_me()`;
   return dated(rows, ["on_date"]);
