@@ -18,6 +18,8 @@ alter table chat_message add column if not exists withdrawn_by uuid references s
 create index if not exists chat_message_reply on chat_message (reply_to) where reply_to is not null;
 
 alter table chat_member add column if not exists muted_until timestamptz;
+-- a row made only by muting a class, event, task or notices chat is no membership: it grants no reading (see chat_mute)
+alter table chat_member add column if not exists via_mute boolean not null default false;
 alter table chat_thread add column if not exists touched_at timestamptz;
 
 alter table chat_file add column if not exists secs smallint check (secs between 1 and 300);
@@ -29,9 +31,33 @@ alter table chat_file add constraint chat_file_mime_ok check (mime in ('applicat
   'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   'application/vnd.openxmlformats-officedocument.presentationml.presentation',
   'application/msword', 'application/vnd.ms-excel',
-  'audio/webm', 'audio/mp4', 'audio/ogg', 'audio/mpeg'));
+  'audio/webm', 'audio/mp4', 'audio/ogg', 'audio/mpeg')) not valid;
+alter table chat_file validate constraint chat_file_mime_ok;
 
 -- ------------------------------------------------------------------ who reads a thread
+
+-- Whether the signed-in person may open a thread (work.sql's rule): only the event branch changes. A member row made by muting
+-- (`via_mute`) is not membership, so muting an event chat one can read never lets one read it after the task or event has moved on.
+create or replace function internal.chat_open_to_me(p_thread uuid) returns boolean
+language sql stable security definer set search_path = public, pg_temp as $$
+  select exists (
+    select from chat_thread h
+    cross join lateral (select internal.work_me() as me, internal.school_day(h.tenant_id, now()) as d) w
+    where h.id = p_thread and h.tenant_id = public.my_tenant() and w.me is not null and (
+      (h.kind = 'notices')
+      or (h.kind in ('direct', 'room') and exists (select from chat_member m where m.thread_id = h.id and m.staff_id = w.me
+                                                    and m.left_at is null))
+      or (h.kind = 'class' and ('events' = any (public.my_rights()) or exists (
+            select from staff_role_grant g where g.staff_id = w.me and g.school_class_id = h.school_class_id
+            and g.valid_from <= w.d and (g.valid_to is null or g.valid_to > w.d))))
+      or (h.kind = 'event' and ('events' = any (public.my_rights()) or exists (
+            select from school_event e where e.id = h.event_id and e.owner_id = w.me) or exists (
+            select from task t where t.event_id = h.event_id and w.me in (t.owner_id, t.asked_by))
+            or exists (select from chat_member m where m.thread_id = h.id and m.staff_id = w.me and m.left_at is null and not m.via_mute)))
+      or (h.kind = 'task' and internal.task_open_to_me(h.task_id))))
+$$;
+
+
 
 -- Every active member of staff who can read a thread, by the same facts chat_people shows: the members of a direct chat or room, the
 -- class's grants today, the event's owner and task people, the task's owner and asker, everyone for Staff notices. Not checked against the
@@ -41,7 +67,7 @@ language sql stable security definer set search_path = public, pg_temp as $$
   select s.id
   from chat_thread h
   join staff s on s.tenant_id = h.tenant_id and s.active
-  left join chat_member cm on cm.thread_id = h.id and cm.staff_id = s.id and cm.left_at is null
+  left join chat_member cm on cm.thread_id = h.id and cm.staff_id = s.id and cm.left_at is null and not cm.via_mute
   where h.id = p_thread and (
         cm.staff_id is not null
      or h.kind = 'notices'
@@ -180,12 +206,12 @@ begin
   end if;
   update chat_thread set last_at = clock_timestamp() where id = p_thread;
   insert into chat_member (thread_id, staff_id, tenant_id, read_upto) values (p_thread, v_me, h.tenant_id, clock_timestamp())
-  on conflict (thread_id, staff_id) do update set read_upto = clock_timestamp(), left_at = null, updated_at = now();
+  on conflict (thread_id, staff_id) do update set read_upto = clock_timestamp(), left_at = null, via_mute = false, updated_at = now();
   if h.kind in ('task', 'event') then
     foreach m in array coalesce(p_mentions, '{}') loop
       insert into chat_member (thread_id, staff_id, tenant_id)
       select p_thread, s.id, h.tenant_id from staff s where s.id = m and s.tenant_id = h.tenant_id and s.active
-      on conflict (thread_id, staff_id) do update set left_at = null;
+      on conflict (thread_id, staff_id) do update set left_at = null, via_mute = false;
     end loop;
   end if;
   return v;
@@ -262,8 +288,9 @@ language sql stable security definer set search_path = public, pg_temp as $$
     select m.id, m.author_id, ps.name, m.kind, case when m.withdrawn_at is null then m.body else '' end,
            case when m.withdrawn_at is null then m.files else '[]' end, m.mentions, m.task_id, t.title, t.state,
            m.created_at, m.withdrawn_at is not null,
-           m.reply_to, rps.name,
-           case when rm.id is null or rm.withdrawn_at is not null then ''
+           m.reply_to, case when h.kind = 'room' and rm.created_at < coalesce(mine.joined_at, '-infinity') then null else rps.name end,
+           case when rm.id is null or rm.withdrawn_at is not null
+                     or (h.kind = 'room' and rm.created_at < coalesce(mine.joined_at, '-infinity')) then ''
                 else coalesce(nullif(left(split_part(btrim(rm.body), E'\n', 1), 140), ''),
                               case when jsonb_array_length(rm.files) = 0 then ''
                                    when rm.files -> 0 ->> 'mime' like 'audio/%' then 'Voice note' else 'Attachment' end) end,
@@ -397,9 +424,10 @@ begin
   if v_until is null then
     update chat_member set muted_until = null, updated_at = now() where thread_id = p_thread and staff_id = v_me;
   else
-    -- a class, event, task or notices chat has no member row until now: one is made that has read nothing yet
-    insert into chat_member (thread_id, staff_id, tenant_id, joined_at, muted_until)
-    values (p_thread, v_me, public.my_tenant(), '2000-01-01', v_until)
+    -- a class, event, task or notices chat has no member row until now: one is made that has read nothing yet and is no membership
+    -- (via_mute): it only keeps the mute, so reading still follows the grant, the event or the task
+    insert into chat_member (thread_id, staff_id, tenant_id, joined_at, muted_until, via_mute)
+    values (p_thread, v_me, public.my_tenant(), '2000-01-01', v_until, true)
     on conflict (thread_id, staff_id) do update set muted_until = v_until, updated_at = now();
   end if;
   return v_until;

@@ -30,7 +30,7 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 - Next: search-and-ask box in the top bar (B1b).
 
 ## 19 Dec: staff chat basics (builder `work-chat-basics`, branch plan/work-chat-basics)
-- ADR 0261; migration 20270520090000_chat_basics.sql: reply, edit (15 min, old words in `edits`), delete, Seen by, voice notes
+- ADR 0261; migration 20270521110000_chat_basics.sql: reply, edit (15 min, old words in `edits`), delete, Seen by, voice notes
   (chat_file.secs, `chat_message.heard`, engine `POST /work/chat/hear`), search (`chat_search`), mute (`chat_member.muted_until`), the
   poll sees edits/deletes/reads (`chat_thread.touched_at`). No table; functions 329 to 338.
 - Web: /work/chat thread.tsx (message menu, long press, reply chip, edit, delete, seen dialogs), voice.tsx (MediaRecorder, 4 min),

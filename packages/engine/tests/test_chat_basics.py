@@ -1,4 +1,4 @@
-"""Staff chat basics (supabase/migrations/20270520090000_chat_basics.sql, ADR 0261): reply, edit for 15 minutes, delete, seen-by,
+"""Staff chat basics (supabase/migrations/20270521110000_chat_basics.sql, ADR 0261): reply, edit for 15 minutes, delete, seen-by,
 search, mute, voice notes and the poll that notices an edit. Each door's refusals and rights; people and rows are made up and rolled
 back."""
 
@@ -303,6 +303,27 @@ def test_a_newcomer_to_a_room_does_not_find_what_was_said_before_they_joined(c):
     assert c.execute("select * from public.chat_search('kabaddi')").fetchall() == []
 
 
+def test_a_reply_to_something_said_before_the_reader_joined_a_room_shows_no_quote(c):
+    lead, a, late = person(c, "coordinator"), person(c), person(c)
+    as_(c, lead)
+    room = one(c, "select public.chat_room(null, 'Sports', %s, '{}') as id", ([a["ask_as"]],))["id"]
+    old = say(c, room, "the secret kabaddi plan")
+    one(c, "select public.chat_room(%s, null, %s, '{}') as id", (room, [late["ask_as"]]))
+    c.execute(
+        "update chat_member set joined_at = clock_timestamp() where thread_id = %s and staff_id = %s",
+        (room, late["ask_as"]),
+    )
+    as_(c, a)
+    r = say(c, room, "see above", reply=old)
+    as_(c, a)
+    assert (
+        line(c, room, r)["reply_body"] == "the secret kabaddi plan"
+    )  # a member since before reads the quote
+    as_(c, late)
+    got = line(c, room, r)
+    assert got["reply_body"] == "" and not got["reply_author"]  # the newcomer does not
+
+
 # ------------------------------------------------------------------ mute
 
 
@@ -337,6 +358,55 @@ def test_mute_for_a_time_or_always_and_unmute(c):
     c.execute("select public.chat_mute(%s, 'always')", (ct,))
     got = one(c, "select unread, muted_until from public.chats_list() where id = %s", (ct,))
     assert got["muted_until"] is not None and got["unread"] == 0
+
+
+def test_muting_makes_no_membership_so_reading_still_follows_the_grant_and_the_event(c):
+    klass = rows.a_class(c, "U261 Mute2")
+    t = person(c, "educator", classes=["U261 Mute2"])
+    lead = person(c, "coordinator")
+    as_(c, t)
+    ct = one(c, "select public.chat_for('class', %s) as id", (klass,))["id"]
+    c.execute("select public.chat_mute(%s, 'always')", (ct,))
+    assert one(
+        c, "select via_mute from chat_member where thread_id = %s and staff_id = %s", (ct, t["ask_as"])
+    )["via_mute"]
+    # her grant ends: the muted row does not keep the class chat open to her, and she is not among its readers
+    c.execute(
+        "update staff_role_grant set valid_to = current_date where staff_id = %s",
+        (t["ask_as"],),
+    )
+    refused(c, "select public.chat_mute(%s, '8h')", (ct,), "not found")
+    assert c.execute("select * from public.chat_messages(%s, null, 10)", (ct,)).fetchall() == []
+    readers = {r["id"] for r in c.execute("select internal.chat_reader_ids(%s) as id", (ct,)).fetchall()}
+    assert t["ask_as"] not in readers
+    # an event chat she reads through a task: muting it, then losing the task, closes it too
+    as_(c, lead)
+    ev = one(
+        c,
+        "select public.event_make('U261 Fair', current_date + 5, %s, null, null, null) as id",
+        (lead["ask_as"],),
+    )["id"]
+    tk = one(
+        c,
+        "select public.task_add('Table', %s, current_date + 2, null, %s, false, null) as id",
+        (t["ask_as"], ev),
+    )["id"]
+    as_(c, t)
+    et = one(c, "select public.chat_for('event', %s) as id", (ev,))["id"]
+    c.execute("select public.chat_mute(%s, '1w')", (et,))
+    as_(c, lead)
+    c.execute("update task set owner_id = %s where id = %s", (lead["ask_as"], tk))
+    as_(c, t)
+    assert c.execute("select * from public.chat_messages(%s, null, 10)", (et,)).fetchall() == []
+    refused(c, "select public.chat_mute(%s, 'unmute')", (et,), "not found")
+
+
+def test_the_file_mime_rule_is_validated_not_left_unchecked():
+    with db.connect() as conn:
+        ok = conn.execute(
+            "select convalidated from pg_constraint where conname = 'chat_file_mime_ok'"
+        ).fetchone()
+        assert ok and ok["convalidated"]
 
 
 def test_a_muted_member_is_skipped_by_the_chat_push_unless_mentioned():
