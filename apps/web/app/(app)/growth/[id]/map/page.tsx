@@ -3,6 +3,7 @@ import { TaughtAs } from "@/components/taught-as";
 import Link from "@/components/link";
 import { Screen } from "@/components/app-frame";
 import { ChildTabs } from "../tabs";
+import { childBar } from "../child-bar";
 import { DataTable } from "@/components/data-table";
 import { EntityLink } from "@/components/entity-link";
 import { FilterBar } from "@/components/filter-bar";
@@ -169,6 +170,7 @@ export default async function ChildMapPage({ params, searchParams }: Props) {
     },
   ];
 
+  const bar = await childBar(id, name, me, true);
   return (
     <Screen
       stage={`Children · ${child.section}`}
@@ -179,9 +181,11 @@ export default async function ChildMapPage({ params, searchParams }: Props) {
         </EntityLink>
       }
       purpose="Every answer under the objective it tests, in teaching order."
+      action={bar.note ?? undefined}
       next={null}
     >
       <ChildTabs id={id} current="map" />
+      {bar.banner}
       <div className="grid gap-5">
         <StatTiles
           label={`${name}'s maths objectives`}
