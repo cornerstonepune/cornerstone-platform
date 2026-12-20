@@ -244,6 +244,12 @@ WEB_CALLS = {
     "staff_phone",
     "staff_phone_set",
     "work_open",
+    # Work: the assistant (ADR 0264)
+    "ask_open",
+    "ask_history",
+    "ask_log_list",
+    "ask_feedback",
+    "ask_readable_children",
     "chat_file_add",
     "chat_file",
     # Work reach (ADR 0262): proving a phone, who is reachable, a sheet of numbers, the count on the Work line

@@ -26,7 +26,7 @@ import { screenHref } from "@/lib/built";
 import { actingAsEducator } from "@/lib/acting-view";
 import { stockCampuses } from "@/lib/stock-access";
 import { namesMayShow } from "@/lib/queries-coordinator";
-import { myRights } from "@/lib/rights";
+import { askOpen, myRights } from "@/lib/rights";
 import { EntityRights } from "./entity-link";
 
 // AppFrame (docs/frontend/SPEC.md §5, UI-13; ADR 0171): the one frame of every signed-in page. A left rail at the side holds the school's logo (a link to My day),
@@ -49,7 +49,7 @@ function sectionsOf(job: Job): FrameSection[] {
 }
 
 export async function AppFrame({ me, waiting, tickets, work, children }: { me: Session; waiting: Promise<number>; tickets?: Promise<Waiting>; work?: Promise<Badge>; children: ReactNode }) {
-  const [acting, kept, office, rights, jar] = await Promise.all([actingAsEducator(me), stockCampuses(me.email), namesMayShow(), myRights(), cookies()]);
+  const [acting, kept, office, rights, jar, ask] = await Promise.all([actingAsEducator(me), stockCampuses(me.email), namesMayShow(), myRights(), cookies(), askOpen()]);
   const coordinator = me.role === "coordinator";
   const job: Job = { rights, keepsStore: !!kept?.length, teaches: coordinator || !!me.classes?.length || office, office };
   const sections = sectionsOf(job);
@@ -70,7 +70,7 @@ export async function AppFrame({ me, waiting, tickets, work, children }: { me: S
               <BrandMark />
             </Link>
             <div className="ml-auto flex min-w-0 items-center gap-[var(--space-2)] max-[700px]:flex-1 max-[700px]:justify-end">
-              <SearchBox />
+              <SearchBox ask={ask} />
               <ReportLink />
               {rights.includes("tickets") ? <TicketBell /> : null}
               <Person name={me.name}>
