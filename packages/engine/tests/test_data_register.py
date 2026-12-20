@@ -61,10 +61,15 @@ def test_every_table_that_holds_a_childs_data_is_in_the_register(conn):
     assert named - existing == set()
 
 
+# Tables of staff, not of a family: the register is the parents' (pii.staff.phone_ok_at is when a member of staff
+# said yes to WhatsApp, ADR 0260), so a column there needs no parent's words.
+STAFF_TABLES = {"pii.staff"}
+
 # What a parent reads for each column a migration added to a table of names (pii): a column added there with no words
 # here fails, so the register is told before a parent's data is kept in a new way.
 PII_COLUMN_WORDS = {
     "pii.child.birthday": "date of birth",
+    "pii.child.birthday_by": "who in the office entered it",
     "pii.educator_note.sentence": "the one sentence she confirms from each",
     "pii.educator_note.session_id": "which lesson each note was about",
     "pii.educator_note.photo_keys": "photos of the work or the board for a lesson, never of a child",
@@ -80,6 +85,7 @@ def test_every_column_a_migration_adds_beside_a_childs_name_is_said_in_the_regis
         for t, c in re.findall(
             r"alter table pii\.(\w+)\s+add column if not exists (\w+)", f.read_text(), re.I
         )
+        if f"pii.{t}" not in STAFF_TABLES
     }
     assert "pii.child.birthday" in added
     assert added <= set(PII_COLUMN_WORDS), f"no parent's words for {sorted(added - set(PII_COLUMN_WORDS))}"

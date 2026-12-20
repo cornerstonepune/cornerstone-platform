@@ -7,7 +7,12 @@ from engine.curriculum import cli
 
 def test_maths_drafts_ask_with_the_newest_sheet_which_holds_the_second_readers_fix():
     v = cli._draft_sheet("NUM")
-    assert v == 2
+    seeded = [
+        s["version"]
+        for s in prompt_sheet.seeded()
+        if s["purpose"] == "skill.lesson" and s["subject"] == "NUM"
+    ]
+    assert v == max(seeded) >= 2  # the newest, whichever that is (v3 since the 17 Dec activity sheet)
     text = next(
         s["text"]
         for s in prompt_sheet.seeded()

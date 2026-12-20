@@ -89,6 +89,17 @@ def _key(r: dict) -> tuple:
     return (r["purpose"], r["version"], r["subject"] or "")
 
 
+def _as_before(rows: list[dict]) -> list[dict]:
+    """The rows that existed before the split, sorted: a prompt seeded since (notice_draft, playbook_draft, a new version)
+    is not the split's to keep, and the comparison is that every row there was is written exactly as it was. `active`
+    is left out: switching a prompt on after its score is the owner's call (skill.learning-objective v5, 17 Dec), not
+    the split's."""
+    before = {_key(r) for r in ROWS_BEFORE}
+    return sorted(
+        ({k: v for k, v in r.items() if k != "active"} for r in rows if _key(r) in before), key=_key
+    )
+
+
 @pytest.mark.parametrize(("purpose", "version"), IN_SCOPE)
 def test_the_maths_prompt_is_the_core_plus_the_maths_sheet_byte_for_byte_as_before(purpose, version):
     before = (BEFORE / f"{purpose}.v{version}.txt").read_text()
@@ -99,7 +110,7 @@ def test_every_prompt_row_the_load_writes_is_the_row_main_wrote_before_the_split
     """All of them, not only those in scope: purpose, version, subject, model, active, effort, schema and text."""
     conn = _Recorder()
     settings.load_prompts(conn, "school")  # type: ignore[arg-type]
-    assert sorted(conn.rows, key=_key) == sorted(ROWS_BEFORE, key=_key)
+    assert _as_before(conn.rows) == _as_before(ROWS_BEFORE)
 
 
 def test_a_core_holds_one_slot_and_a_sheet_holds_none():
@@ -225,7 +236,7 @@ def test_a_school_without_the_subject_loads_its_prompts_as_before_and_skips_the_
         ).fetchone()["id"]
         with caplog.at_level(logging.WARNING, logger=prompt_sheet.__name__):
             skipped = _load(conn, t)
-        assert sorted(_db_rows(conn, t), key=_key) == sorted(ROWS_BEFORE, key=_key)
+        assert _as_before(_db_rows(conn, t)) == _as_before(ROWS_BEFORE)
         assert (
             conn.execute("select count(*) as n from prompt_sheet where tenant_id = %s", (t,)).fetchone()["n"]
             == 0

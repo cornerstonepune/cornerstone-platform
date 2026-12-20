@@ -668,6 +668,134 @@
     {
       "skill": "MD.MULTIPLES",
       "after": "MUL.NTH"
+    },
+    {
+      "skill": "GEO.3D.FACES",
+      "after": "GEO.3D.NAME"
+    },
+    {
+      "skill": "GEO.3D.FACES",
+      "after": "GEO.3D.PARTS2"
+    },
+    {
+      "skill": "GEO.3D.FACES",
+      "after": "GEO.SYM.LINES"
+    },
+    {
+      "skill": "GEO.3D.FACES",
+      "after": "GEO.SYM.REFLECT"
+    },
+    {
+      "skill": "GEO.3D.NETS",
+      "after": "GEO.3D.NAME"
+    },
+    {
+      "skill": "GEO.3D.NETS",
+      "after": "GEO.3D.PARTS2"
+    },
+    {
+      "skill": "GEO.3D.NETS",
+      "after": "GEO.SYM.LINES"
+    },
+    {
+      "skill": "GEO.3D.NETS",
+      "after": "GEO.SYM.REFLECT"
+    },
+    {
+      "skill": "GEO.3D.PARTS3",
+      "after": "GEO.3D.NAME"
+    },
+    {
+      "skill": "GEO.3D.PARTS3",
+      "after": "GEO.3D.PARTS2"
+    },
+    {
+      "skill": "GEO.3D.PARTS3",
+      "after": "GEO.SYM.LINES"
+    },
+    {
+      "skill": "GEO.3D.PARTS3",
+      "after": "GEO.SYM.REFLECT"
+    },
+    {
+      "skill": "GEO.ANG.COMPARE",
+      "after": "GEO.3D.NAME"
+    },
+    {
+      "skill": "GEO.ANG.COMPARE",
+      "after": "GEO.3D.PARTS2"
+    },
+    {
+      "skill": "GEO.ANG.COMPARE",
+      "after": "GEO.SYM.LINES"
+    },
+    {
+      "skill": "GEO.ANG.COMPARE",
+      "after": "GEO.SYM.REFLECT"
+    },
+    {
+      "skill": "GEO.ANG.DEGREES",
+      "after": "GEO.3D.NAME"
+    },
+    {
+      "skill": "GEO.ANG.DEGREES",
+      "after": "GEO.3D.PARTS2"
+    },
+    {
+      "skill": "GEO.ANG.DEGREES",
+      "after": "GEO.SYM.LINES"
+    },
+    {
+      "skill": "GEO.ANG.DEGREES",
+      "after": "GEO.SYM.REFLECT"
+    },
+    {
+      "skill": "GEO.ANG.NAME",
+      "after": "GEO.3D.NAME"
+    },
+    {
+      "skill": "GEO.ANG.NAME",
+      "after": "GEO.3D.PARTS2"
+    },
+    {
+      "skill": "GEO.ANG.NAME",
+      "after": "GEO.SYM.LINES"
+    },
+    {
+      "skill": "GEO.ANG.NAME",
+      "after": "GEO.SYM.REFLECT"
+    },
+    {
+      "skill": "GEO.SYM.ALL",
+      "after": "GEO.3D.NAME"
+    },
+    {
+      "skill": "GEO.SYM.ALL",
+      "after": "GEO.3D.PARTS2"
+    },
+    {
+      "skill": "GEO.SYM.ALL",
+      "after": "GEO.SYM.LINES"
+    },
+    {
+      "skill": "GEO.SYM.ALL",
+      "after": "GEO.SYM.REFLECT"
+    },
+    {
+      "skill": "NUM.ODDEVEN",
+      "after": "NUM.PATTERN"
+    },
+    {
+      "skill": "NUM.ODDEVEN",
+      "after": "NUM.SEQUENCE"
+    },
+    {
+      "skill": "NUM.ODDEVEN.RULES",
+      "after": "NUM.PATTERN"
+    },
+    {
+      "skill": "NUM.ODDEVEN.RULES",
+      "after": "NUM.SEQUENCE"
     }
   ]
 }

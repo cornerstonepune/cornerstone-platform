@@ -9,6 +9,10 @@ from engine.assess.items import Item, Response
 # ---------------------------------------------------------------------------------------- angles (G3, new unit)
 
 
+# who turns, or who says something, in a question: the same skill asked of another child is another question
+NAMES = ["Sal", "Mira", "Arjun", "Zoya", "Kabir", "Isha"]
+
+
 def _ang(deg: int, **kw: Any) -> Fig:
     return {"draw": "angle", "deg": deg, **kw}
 
@@ -73,20 +77,28 @@ def g3_angle_compare(rng: random.Random, rung: str, level: str) -> Item:
             ],
             degs=degs,
         )
+    # the smaller angle always has the longer arms, so the arms alone point to the wrong one
+    small, big = rng.choice([30, 40, 50, 60]), rng.choice([75, 90, 110, 130])
+    who = rng.choice(NAMES)
+    stem = rng.choice(
+        [
+            "Explain how you would compare the sizes of two angles.",
+            f"{who} says angle A is greater because its arms are longer. Is {who} right? Explain how you know.",
+        ]
+    )
     return make(
         "G3.ANG.HOW_COMPARE",
         rung,
-        "Explain how you would compare the sizes of two angles.",
-        [
-            _ang(rng.choice([40, 60]), arms=(80, 80), tag="A", size=70),
-            _ang(rng.choice([70, 110]), arms=(35, 35), tag="B", size=70),
-        ],
+        stem,
+        [_ang(small, arms=(80, 80), tag="A", size=70), _ang(big, arms=(35, 35), tag="B", size=70)],
         [
             written(
                 "why",
-                "Compare the turn between the arms (lay one over the other, or against a right angle), not the arms' length.",
+                "Compare the turn between the arms (lay one over the other, or against a right angle), not the arms' length:"
+                " angle B is greater.",
             )
         ],
+        degs=[small, big],
     )
 
 
@@ -133,12 +145,13 @@ def g3_angle_name(rng: random.Random, rung: str, level: str) -> Item:
             [num("ans", n, {"M_ANG_ACUTE_OBTUSE": 6 - n - sum(d == 90 for d in degs)})],
             degs=degs,
         )
+    who = rng.choice(NAMES)
     if rng.random() < 0.5:
         k = rng.choice([1, 2, 3, 4])
         return make(
             "G3.ANG.QUARTERS",
             rung,
-            f"Sal makes {k} quarter turns. How many degrees has Sal turned?",
+            f"{who} makes {k} quarter turns. How many degrees has {who} turned?",
             [],
             [num("ans", 90 * k, {"M_ANG_TURN_COUNT": 90 * (k + 1)}, "degrees")],
             k=k,
@@ -147,7 +160,7 @@ def g3_angle_name(rng: random.Random, rung: str, level: str) -> Item:
     return make(
         "G3.ANG.TURNS",
         rung,
-        f"Sal turns {d} degrees. How many right angles is that? How many more degrees must Sal turn to face the start again?",
+        f"{who} turns {d} degrees. How many right angles is that? How many more degrees must {who} turn to face the start again?",
         [],
         [
             num("rights", d // 90, {"M_ANG_TURN_COUNT": d // 90 + 1}, "right angles"),
@@ -159,20 +172,48 @@ def g3_angle_name(rng: random.Random, rung: str, level: str) -> Item:
 
 def g3_angle_degrees(rng: random.Random, rung: str, level: str) -> Item:
     if level == "Easy":
+        # one fact of turns and degrees, asked one way or the other; a wrong count is one right angle too few or many
         what, n = rng.choice(
             [
                 ("a right angle (a quarter turn)", 90),
                 ("a half turn (a straight line)", 180),
                 ("a full turn", 360),
+                ("a three-quarter turn", 270),
+                ("two right angles", 180),
+                ("three right angles", 270),
+                ("four right angles", 360),
             ]
         )
+        if rng.random() < 0.3:
+            # the same fact on a clock face: the minute hand turns clockwise from one quarter to another
+            a, b = rng.sample([12, 3, 6, 9], 2)
+            n = ((b % 12 - a % 12) % 12) // 3 * 90
+            return make(
+                "G3.ANG.CLOCK_TURN",
+                rung,
+                f"A clock's minute hand turns clockwise from {a} to {b}. How many degrees does it turn?",
+                [],
+                [num("ans", n, {"M_ANG_TURN_COUNT": n + 90}, "degrees")],
+                start=a,
+                end=b,
+            )
+        if rng.random() < 0.5:
+            return make(
+                "G3.ANG.FACT",
+                rung,
+                f"How many degrees are there in {what}?",
+                [],
+                [num("ans", n, {"M_ANG_TURN_COUNT": n + 90}, "degrees")],
+                what=what,
+            )
+        k = n // 90
         return make(
-            "G3.ANG.FACT",
+            "G3.ANG.FACT_RIGHTS",
             rung,
-            f"How many degrees are there in {what}?",
+            f"How many right angles make {n} degrees?",
             [],
-            [num("ans", n, {"M_ANG_TURN_COUNT": {90: 100, 180: 90, 360: 180}[n]}, "degrees")],
-            what=what,
+            [num("ans", k, {"M_ANG_TURN_COUNT": k + 1}, "right angles")],
+            deg=n,
         )
     if level == "Medium":
         d = rng.choice([d for d in range(20, 171, 5) if abs(d - 90) >= 15])

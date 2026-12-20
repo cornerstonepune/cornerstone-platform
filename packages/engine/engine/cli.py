@@ -68,6 +68,9 @@ EVALS = (
     "materials_read",
     *cli_lo_match.GOLD_PURPOSES,  # CP-51 lo_skill_match, CP-54 statement_match (checks.evals scores both)
     "plan_line_kind",  # CP-52 (checks.evals: cli_plan_author.gold_scores)
+    "objective_suggest",  # ADR 0254 (checks.evals.BY_VERSION)
+    "notice_draft",  # ADR 0257
+    "playbook_draft",  # ADR 0260
 )
 
 app = typer.Typer(help="Cornerstone assessment engine", no_args_is_help=True)

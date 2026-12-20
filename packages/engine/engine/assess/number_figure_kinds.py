@@ -94,12 +94,20 @@ def g3_odd_even_rules(rng: random.Random, rung: str, level: str) -> Item:
         )
     if level == "Medium":
         x, y = rng.choice([("odd", "odd"), ("odd", "even"), ("even", "even"), ("even", "odd")])
-        ans = "even" if x == y else "odd"
-        code = "M_OE_ODD_PLUS_ODD" if (x, y) == ("odd", "odd") else "M_OE_RULE_SWAP"
+        ans = "even" if x == y else "odd"  # the same for a sum and a difference
+        op = rng.choice(["+", "−"])
+        code = "M_OE_ODD_PLUS_ODD" if (x, y, op) == ("odd", "odd", "+") else "M_OE_RULE_SWAP"
+        stem = rng.choice(
+            [
+                f"Complete: an {x} number {op} an {y} number is always ___.",
+                f"Without working it out: is an {x} number {op} an {y} number odd or even?",
+                f"Pick any {x} number and any {y} number. Is the {'sum' if op == '+' else 'difference'} odd or even?",
+            ]
+        )
         return make(
             "G3.OE.RULE",
             rung,
-            f"Complete: an {x} number + an {y} number is always ___.",
+            stem,
             [],
             [tick("ans", ans, {code: "odd" if ans == "even" else "even"}, [], rng)],
             pair=[x, y],
@@ -231,12 +239,17 @@ def g3_odd_even_rules(rng: random.Random, rung: str, level: str) -> Item:
 
 def g2_patterns(rng: random.Random, rung: str, level: str) -> Item:
     if level == "Easy":
-        start, add = rng.choice([1, 2, 3, 4]), rng.choice([1, 2, 3])
+        start, add = rng.choice([1, 2, 3, 4, 5]), rng.choice([1, 2, 3])
         nxt = start + add * 3
         return make(
             "G2.PAT.GROW",
             rung,
-            "How many squares come next?",
+            rng.choice(
+                [
+                    "How many squares come next?",
+                    "The pattern keeps growing. How many squares in the next picture?",
+                ]
+            ),
             [{"draw": "growing", "start": start, "add": add}],
             [num("ans", nxt, {"M_PAT_STEP_OFF": nxt + 1, "M_PAT_STEP_FOR_TERM": add})],
             start=start,

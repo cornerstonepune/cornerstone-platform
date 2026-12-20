@@ -35,8 +35,13 @@ def conn():
         c.rollback()
 
 
+# ADR 0244 (16 Dec 2026): every question with a picture is one type, `figure`, so one approval opens every shape, time,
+# data and length question drawn by code, whatever its kind
+ONE_TYPE_FORMATS = {"figure"}
+
+
 def _type(fmt, template):
-    return fmt if NUMBERS.match(template or "") else template
+    return fmt if fmt in ONE_TYPE_FORMATS or NUMBERS.match(template or "") else template
 
 
 def _bank(conn):
