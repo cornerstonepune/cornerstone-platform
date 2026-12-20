@@ -18,6 +18,13 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
   "2 h"): passed on first run, not caused by this change.
 - Next: family profiles (Akanksha's notes + facts from the notes), parent WhatsApp menu by the 4 groups.
 
+## 19 Dec: On me from the records (branch plan/work-on-me-records, ADR 0267)
+- Migration 20270521100000: on_me(day) one door (task, lesson, cover, duty, upload, notes, ticket), duty table + doors, on_me_for and
+  task_late_line for the engine, task_done keeps its chat line. Web: On me grouped Late/Today/Tomorrow, /work/duties, menu Duties.
+- Engine: work/evening.py (evening note 18:00, asker alerts), runner.run_evening/run_asker; words are message.work_*.push templates.
+- Review fixes 19 Dec: old late/done tasks marked told in the migration (+7-day window), evening note uses real rights (rights_of), Today's My jobs reads on_me.
+- Unverified: live data volume (16 ms on 480 papers); WhatsApp for the evening note not built (needs a Meta template).
+
 ## 19 Dec: stale + duplicate assessments (thread "Delete stale unuploaded assessments", branch claude/project-thread-7zm5v9)
 - Live data (Nimish's OK): 27 assessments (246 copies) made >10 days ago with no upload voided; 36 exact duplicate copies
   (same child, kind, week, questions; none uploaded) voided. Export + restore.sql in project files assessment-cleanup/.
