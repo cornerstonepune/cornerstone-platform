@@ -43,7 +43,7 @@ export async function recentChanges(): Promise<Change[]> {
     const a = r.after ?? {};
     const name = r.table_name === "ticket_level" ? `Level ${r.row_id}` : `Type ${r.row_id}`; // the code, as u232 pins it
     if (r.op === "insert") {
-      const at = r.table_name === "ticket_type" && a.level != null ? ` at level ${say("level", a.level)}` : "";
+      const at = r.table_name === "ticket_type" ? `: ${say("label", a.label)}${a.level != null ? `, level ${say("level", a.level)}` : ""}` : "";
       return { id: r.id, when: r.at, who: (r.staff && who.get(r.staff)) || "The school", what: `${name} added${at}`, reason: r.reason ?? "" };
     }
     const keys = [...new Set([...Object.keys(b), ...Object.keys(a)])].filter((k) => !HIDE.has(k));
