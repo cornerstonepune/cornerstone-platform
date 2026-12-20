@@ -254,6 +254,10 @@ WEB_CALLS = {
     "chat_mute",
     "chat_voice",
     "chat_heard",
+    "on_me",  # On me from the school's records, one door (ADR 0267)
+    "duties_list",  # the duty rota and its three doors (ADR 0267)
+    "duty_save",
+    "duty_end",
 }
 
 

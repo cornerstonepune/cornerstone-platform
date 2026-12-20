@@ -11,6 +11,9 @@ is. `runner.py` reads the rows, asks this module and sends (through `sending.py`
 - The morning note at 07:30 on a school day (until MORNING_END, for an engine that was down at 07:30): one message to each
   member of staff with open tasks: late, due today, urgent and the top five titles, with a link to /my-day?show=onme.
   Push when subscribed; WhatsApp only when switched on and the number confirmed; email when switched on.
+- The evening note at 18:00 (`work.notes.evening`) when the next day is a school day: tomorrow's lessons, cover, duties and tasks
+  due, by push, once a person a day (`plan_evening`). Whoever asked for a task is pushed once when it is marked Done and once when
+  it goes late (`plan_asker`).
 - A new chat message: a push to the other members of a direct chat or room and to everyone mentioned.
 """
 
@@ -56,18 +59,35 @@ class Contact:
     phone_ok: bool = False
 
 
+EVENING_AT = dt.time(18, 0)  # the default; the school's own is `work.notes.evening.at`
+
+
 @dataclass(frozen=True)
 class Notes:
-    """The config row `work.notes`: the ways Work may nudge. WhatsApp and email start off."""
+    """The config row `work.notes`: the ways Work may nudge. WhatsApp and email start off; the evening note is on at 18:00."""
 
     push: bool = True
     email: bool = False
     whatsapp: bool = False
+    evening_on: bool = True
+    evening_at: dt.time = EVENING_AT
 
     @classmethod
     def of(cls, raw: Any) -> "Notes":
         d = raw if isinstance(raw, dict) else {}
-        return cls(d.get("push") is not False, d.get("email") is True, d.get("whatsapp") is True)
+        raw_ev = d.get("evening")
+        ev: dict[str, Any] = raw_ev if isinstance(raw_ev, dict) else {}
+        try:
+            at = dt.time.fromisoformat(str(ev.get("at"))) if ev.get("at") else EVENING_AT
+        except ValueError:
+            at = EVENING_AT
+        return cls(
+            d.get("push") is not False,
+            d.get("email") is True,
+            d.get("whatsapp") is True,
+            ev.get("on") is not False,
+            at,
+        )
 
 
 @dataclass(frozen=True)
@@ -88,6 +108,7 @@ class Action:
     task_ids: tuple[Any, ...] = ()
     via: tuple[str, ...] = ()
     morning: Morning | None = None
+    evening: Any = None  # an `evening.Evening`
 
 
 Contacts = Callable[[], Mapping[Any, Contact]]

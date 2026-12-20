@@ -13,7 +13,7 @@ import { subjectLook, type Looks } from "@/lib/subject-looks";
 import { dueWords, type Ticket } from "@/lib/tickets";
 import { periodWords, type Support } from "@/lib/today-educator";
 import type { MyLesson } from "@/lib/today-data";
-import { isLate, type TaskLine } from "@/lib/work";
+import type { OnMeKind, OnMeRow } from "@/lib/work";
 import { dateWords } from "@/lib/my-day";
 import { CheckInButton } from "./checkin";
 
@@ -292,24 +292,27 @@ export function MyClass({ registers, support }: { registers: ClassRegister[] | n
   );
 }
 
-export function MyJobs({ mine, today }: { mine: readonly TaskLine[] | null; today: string }) {
+// The jobs on the person from the school's records (public.on_me, ADR 0267): her tasks, scans to upload, notes to sign and parent messages.
+// Lessons, cover and duties are already on this page in their own cards. The card shows the first MAX, late first; the rest are on My jobs.
+const JOB_KINDS = new Set<OnMeKind>(["task", "upload", "notes", "ticket"]);
+
+export function MyJobs({ mine, today }: { mine: readonly OnMeRow[] | null; today: string }) {
   const open = (mine ?? [])
-    .filter((t) => t.state !== "done")
-    .sort(
-      (a, b) => Number(isLate(b, today)) - Number(isLate(a, today)) || Number(b.urgent) - Number(a.urgent) || (a.due_on ?? "9").localeCompare(b.due_on ?? "9"),
-    );
+    .filter((r) => r.kind === "task")
+    .sort((a, b) => Number(b.bucket === "late") - Number(a.bucket === "late") || Number(b.urgent) - Number(a.urgent) || (a.on_date ?? "9").localeCompare(b.on_date ?? "9"));
+  const more = (mine ?? []).filter((r) => JOB_KINDS.has(r.kind)).length;
   const shown = open.slice(0, MAX);
   return (
     <Section
       id="today-jobs"
       label="My jobs"
       title="My jobs"
-      count={open.length || undefined}
-      aside={open.length > shown.length ? <Link href="/my-day?show=onme">All my jobs</Link> : null}
+      count={more || undefined}
+      aside={more > shown.length ? <Link href="/my-day?show=onme">All my jobs</Link> : null}
     >
       <Card className="b-daystep" data-today-jobs="">
         {mine === null ? <p className="b-muted">Your jobs could not be read just now.</p> : null}
-        {mine && !open.length ? (
+        {mine && !more ? (
           <p className="b-flow-done">
             <Icon name="done" size={18} />
             No job is waiting on you.
@@ -319,21 +322,21 @@ export function MyJobs({ mine, today }: { mine: readonly TaskLine[] | null; toda
           <Rows
             label="My jobs"
             rows={shown.map((t) => ({
-              key: t.id,
-              attrs: { "data-job": t.id },
-              chip: isLate(t, today) ? (
+              key: t.ref,
+              attrs: { "data-job": t.ref },
+              chip: t.bucket === "late" ? (
                 <StatusChip state="late" words="Late" round />
-              ) : t.due_on === today || t.urgent ? (
+              ) : t.on_date === today || t.urgent ? (
                 <StatusChip state="waiting" words="Today" round />
               ) : (
                 <StatusChip state="blank" words="Later" round />
               ),
               title: t.title,
-              line: [t.due_on ? (t.due_on === today ? "due today" : `due ${dateWords(t.due_on)}`) : "no date", t.asker ? `from ${t.asker}` : null, t.event]
+              line: [t.on_date ? (t.on_date === today ? "due today" : `due ${dateWords(t.on_date)}`) : "no date", typeof t.extra?.event === "string" ? t.extra.event : null]
                 .filter(Boolean)
                 .join(" · "),
               act: (
-                <ActionLink kind="check" small href={`/work/tasks/${t.id}`}>
+                <ActionLink kind="check" small href={`/work/tasks/${t.ref}`}>
                   Open
                 </ActionLink>
               ),
