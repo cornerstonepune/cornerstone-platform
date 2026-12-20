@@ -2,9 +2,9 @@
 
 - What: the full nightly suite (red every night since at least 16 Dec: 32 engine + 38 browser on 19 Dec) made green on
   main, by fixing what was broken, never by skipping. PR job also makes pull requests run enough of the suite (see below).
-- Engine, real defects: records tidy could not read pii.observation as app_engine (migration 20270523090000, select
+- Engine, real defects: records tidy could not read pii.observation as app_engine (migration 20270523100000, select
   child_id/tenant_id only); internal.role_rights never gave a new school's roles `child_health` (migration
-  20270523090100, no row changes on live); 21 figure levels made 3-14 distinct questions, under one worksheet (each now
+  20270523100100, no row changes on live); 21 figure levels made 3-14 distinct questions, under one worksheet (each now
   16+, min_items raised; M_GEO_NET_COUNT, M_TALLY_NO_GATE, M_SYM_SIDES_COUNT now emitted); 32 prerequisite seed links for
   the shape and number skills; engine eval's EVALS list; data register words for birthday_by.
 - Engine, tests left behind: ADR 0217 (grade lives in year_programme) for notices and one_clock fixtures; ADR 0244
