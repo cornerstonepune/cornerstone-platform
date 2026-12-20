@@ -64,10 +64,12 @@ test("1. a parent finds Receipts on their home page and sees their own family's 
   await page.goto("/parent");
   await page.getByRole("region", { name: "Fees" }).getByRole("link", { name: "Receipts" }).click();
   await expect(page).toHaveURL(/\/parent\/receipts$/);
-  await expect(page.getByRole("row").filter({ hasText: transfer.receipt_no })).toContainText("₹25,000.00");
-  await expect(page.getByRole("row").filter({ hasText: cheque.receipt_no })).toContainText("₹52,500.00");
+  await expect(page.getByRole("row").filter({ hasText: transfer.receipt_no })).toContainText("₹25,000");
+  await expect(page.getByRole("row").filter({ hasText: cheque.receipt_no })).toContainText("₹52,500");
+  // whole rupees on the parent's pages, never paise on a whole amount (ADR 0271)
+  await expect(page.locator("main")).not.toContainText(".00");
   await expect(page.getByText(theirs.receipt_no)).toHaveCount(0);
-  await expect(page.getByText("₹11,111.00")).toHaveCount(0);
+  await expect(page.getByText("₹11,111")).toHaveCount(0);
   await context.close();
 });
 

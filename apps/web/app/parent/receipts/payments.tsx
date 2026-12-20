@@ -3,7 +3,7 @@ import Link from "@/components/link";
 import { type Receipt, whenWords } from "@/components/receipt";
 import { StatusChip } from "@/components/status-chip";
 import { sql } from "@/lib/db";
-import { rupees } from "@/lib/money-format";
+import { rs } from "@/lib/money-format";
 import type { Column } from "@/lib/ux-rules";
 import { dateWords } from "@/lib/week";
 
@@ -23,7 +23,7 @@ const COLUMNS: Column<PaymentRow>[] = [
   { key: "date", label: "Paid on", keep: true, value: (r) => (r.basis ? whenWords(r).replace("Received on or before", "By") : dateWords(r.paidOn)) },
   { key: "no", label: "Receipt", keep: true, value: (r) => r.no, cell: (r) => <Link href={`/parent/receipts?r=${encodeURIComponent(r.no)}`}>{r.no}</Link> },
   { key: "how", label: "How", value: (r) => HOW[r.route] ?? r.route },
-  { key: "amount", label: "Amount", keep: true, num: true, value: (r) => rupees(r.amount) },
+  { key: "amount", label: "Amount", keep: true, num: true, value: (r) => rs(r.amount) },
   {
     key: "status", label: "Status", status: true, keep: true, value: (r) => r.status,
     cell: (r) => <StatusChip state={r.status === "issued" ? "done" : r.status === "cancelled" ? "notDone" : "waiting"} words={r.status === "cheque_waiting" ? "cheque waiting" : r.status} compact />,
@@ -45,7 +45,7 @@ export const parentStatement = (me: string) => sql<StatementRow[]>`
          charged::float8 as charged, paid::float8 as paid, balance::float8 as balance, due
   from pii.parent_statement(${me})`;
 
-const whole = (n: number) => rupees(n).replace(/\.00$/, "");
+const whole = (n: number) => rs(n);
 
 const STATEMENT: Column<StatementRow>[] = [
   { key: "date", label: "Date", keep: true, width: "8.5rem", value: (r) => dateWords(r.on) },

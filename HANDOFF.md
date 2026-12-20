@@ -2,6 +2,9 @@
 **Updated:** 2026-12-20 · **By:** counts and parent Home thread, and earlier: menu-by-role thread, parent notes thread, assessment cleanup thread, layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
+## 20 Dec: whole rupees on every parent page (ADR 0271 follow-up)
+- Parent Pay, Receipts list and Clubs use `rs` (no paise on a whole amount), as Home does; u181 updated. The printed receipt keeps its paise.
+
 ## 20 Dec: assistant switched on for the pilot (branch plan/work-ask-on)
 - Prompt work_ask v1 scored 16/16 on the server (engine eval run 50619095977); active in supabase/seed/prompts.json. Who may ask is still config work.ask (owner, founder, coordinator, head).
 
@@ -10,7 +13,7 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
   (live 20 Dec: 144 children/132 families = 133 in a class + 10 daycare only + 1 joining 2027-28; fees 2026-27 = 132 children/120 families, 1 no fee line).
 - Migration 20270523090000: pii.family_name / pii.parent_family_name (children's surname, else first parent's); console + parent pages use it.
 - Parent Home: amount said once, whole rupees (u152 updated). Check-in hidden when today is not a school day (u239 #4).
-- Open (Nimish): the saved school Wi-Fi address (18 Dec 02:41 UTC) may be a home network; other parent pages still show paise.
+- Open (Nimish): the saved school Wi-Fi address (18 Dec 02:41 UTC) may be a home network.
 
 ## 19 Dec: why the console feels slow (thread "stability + uptime dashboard")
 - Live DB (Supabase Micro) has 434 MB usable RAM and runs 450-860 MB in SWAP all week (dashboard Observability > Database,

@@ -2,7 +2,7 @@ import { ParentCard } from "@/components/parent-frame";
 import { PaidSplit } from "@/components/share-bar";
 import { StatusChip } from "@/components/status-chip";
 import { ActionAnchor } from "@/components/ui/action";
-import { rupees } from "@/lib/money-format";
+import { rs } from "@/lib/money-format";
 import { UPI_DAY_LIMIT, upiNote, upiPayLink, upiQr } from "@/lib/upi";
 import type { FeeTerms, ParentAccount, ParentPay, ParentYear } from "../data";
 import { ClaimForm } from "./claim-form";
@@ -11,7 +11,7 @@ import { CopyButton } from "./copy-button";
 // The four cards a family pays from: this school year, how to pay, what is due, after you pay. /parent/pay and the pay link
 // (/pay/<token>, ADR 0227) both show these, so what a parent sees is the same on either door.
 const SERVICE = { school: "School", daycare: "Daycare", after_school: "Club", transport: "Transport" } as const;
-const whole = (n: number | string) => rupees(n).replace(/\.00$/, "");
+const whole = (n: number | string) => rs(n);
 const ROW = "grid grid-cols-[auto_1fr] items-center gap-x-[var(--space-4)] gap-y-[var(--space-1)]";
 const KEY = "text-[var(--ink-muted)]";
 const VALUE = "flex flex-wrap items-center justify-between gap-x-[var(--space-2)]";
@@ -73,22 +73,22 @@ export async function PayCards({ pay, account, today, token, terms = [], upcomin
           {account
             ? years.map((y) => (
                 <ParentCard key={y.year_label} title={`Fees ${y.year_label}`}>
-                  <PaidSplit paid={rupees(y.paid)} remainingWords="Still to pay" remaining={rupees(Math.max(y.balance, 0))} credit={y.balance < 0 ? rupees(-y.balance) : undefined} share={y.owed > 0 ? (y.paid / y.owed) * 100 : 100} rest={y.due_now > 0 ? rest : "quiet"} />
+                  <PaidSplit paid={rs(y.paid)} remainingWords="Still to pay" remaining={rs(Math.max(y.balance, 0))} credit={y.balance < 0 ? rs(-y.balance) : undefined} share={y.owed > 0 ? (y.paid / y.owed) * 100 : 100} rest={y.due_now > 0 ? rest : "quiet"} />
                   <dl className="grid grid-cols-[auto_1fr] gap-x-[var(--space-4)] gap-y-[var(--space-1)] border-t border-[var(--line)] pt-[var(--space-2)]">
                     <dt className="text-[var(--ink-muted)]">Charged</dt>
-                    <dd className="num text-right">{rupees(y.owed)}</dd>
+                    <dd className="num text-right">{rs(y.owed)}</dd>
                   </dl>
                 </ParentCard>
               ))
             : null}
           {account && years.length === 0 ? (
             <ParentCard title="Your fees">
-              <PaidSplit paid={rupees(account.paid)} remainingWords="Still to pay" remaining={rupees(Math.max(balance, 0))} credit={balance < 0 ? rupees(-balance) : undefined} share={owed > 0 ? (Number(account.paid) / owed) * 100 : 100} rest={rest} />
+              <PaidSplit paid={rs(account.paid)} remainingWords="Still to pay" remaining={rs(Math.max(balance, 0))} credit={balance < 0 ? rs(-balance) : undefined} share={owed > 0 ? (Number(account.paid) / owed) * 100 : 100} rest={rest} />
               <dl className="grid grid-cols-[auto_1fr] gap-x-[var(--space-4)] gap-y-[var(--space-1)] border-t border-[var(--line)] pt-[var(--space-2)]">
                 <dt className="text-[var(--ink-muted)]">Fees raised</dt>
-                <dd className="num text-right">{rupees(account.owed)}</dd>
+                <dd className="num text-right">{rs(account.owed)}</dd>
                 <dt className="text-[var(--ink-muted)]">Paid</dt>
-                <dd className="num text-right">{rupees(account.paid)}</dd>
+                <dd className="num text-right">{rs(account.paid)}</dd>
                 {account.next_due && balance > 0 ? (
                   <>
                     <dt className="text-[var(--ink-muted)]">Next payment</dt>
