@@ -137,6 +137,8 @@ export type ChatLine = {
   school_class_id: string | null;
   event_id: string | null;
   task_id: string | null;
+  muted_until: Date | null;
+  changed_at: Date | null;
 };
 export type ChatMessage = {
   id: string;
@@ -144,14 +146,25 @@ export type ChatMessage = {
   author: string | null;
   kind: "text" | "system";
   body: string;
-  files: { file_id: string; name: string; mime: string; size: number }[];
+  files: { file_id: string; name: string; mime: string; size: number; secs?: number }[];
   mentions: string[];
   task_id: string | null;
   task_title: string | null;
   task_state: TaskState | null;
   created_at: Date;
   withdrawn: boolean;
+  reply_to: string | null;
+  reply_author: string | null;
+  reply_body: string | null;
+  reply_gone: boolean;
+  edited_at: Date | null;
+  edit_until: Date | null;
+  heard: string | null;
+  seen_n: number | null;
+  seen_of: number | null;
+  may_remove: boolean;
 };
+export type ChatHit = { message_id: string; thread_id: string; chat: string; author: string | null; created_at: Date; snippet: string; behind: number };
 
 const DATE = (d: unknown) => (d instanceof Date ? d.toISOString().slice(0, 10) : (d as string | null));
 const dated = <T extends Record<string, unknown>>(rows: T[], keys: (keyof T)[]): T[] =>
@@ -214,6 +227,11 @@ export async function chats(): Promise<ChatLine[]> {
 /** A thread's messages, newest last; `before` pages back. */
 export async function messages(thread: string, before: Date | null = null, limit = 60): Promise<ChatMessage[]> {
   return sql<ChatMessage[]>`select * from public.chat_messages(${thread}::uuid, ${before}, ${limit})`;
+}
+
+/** Words and heard words matched across every chat the person reads (the database keeps to who may read each), newest first, at most 50. */
+export async function searchChats(q: string): Promise<ChatHit[]> {
+  return sql<ChatHit[]>`select * from public.chat_search(${q})`;
 }
 
 export async function chatPeople(thread: string): Promise<{ staff_id: string; name: string; is_admin: boolean }[]> {

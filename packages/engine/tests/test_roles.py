@@ -246,6 +246,14 @@ WEB_CALLS = {
     "work_open",
     "chat_file_add",
     "chat_file",
+    # staff chat basics (ADR 0261)
+    "chat_edit",
+    "chat_withdraw",
+    "chat_seen",
+    "chat_search",
+    "chat_mute",
+    "chat_voice",
+    "chat_heard",
     "on_me",  # On me from the school's records, one door (ADR 0267)
     "duties_list",  # the duty rota and its three doors (ADR 0267)
     "duty_save",

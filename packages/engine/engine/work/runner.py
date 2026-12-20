@@ -266,7 +266,7 @@ def run_chat(conn: db.Conn, tenant: db.Id, now: dt.datetime, ways: Ways, commit:
         )
         for x in rows
     ]
-    threads = threads_of(conn, list({m.thread_id for m in msgs}))
+    threads = threads_of(conn, list({m.thread_id for m in msgs}), now)
     devices = devices_of(conn, tenant)
     today = now.astimezone(ZoneInfo(zone_of(conn, tenant))).date()
     spec = (settings.config(conn, "work.notes.words", {}, tenant) or {}).get("chat", {})
@@ -300,10 +300,16 @@ def move_mark(conn: db.Conn, tenant: db.Id, to: dt.datetime, commit: bool) -> No
         conn.commit()
 
 
-def threads_of(conn: db.Conn, ids: list[Any]) -> dict[Any, nudges.Thread]:
+def threads_of(conn: db.Conn, ids: list[Any], now: dt.datetime) -> dict[Any, nudges.Thread]:
     members: dict[Any, list[Any]] = defaultdict(list)
-    sql = "select thread_id, staff_id from chat_member where thread_id = any(%s) and left_at is null"
-    for r in conn.execute(sql, (ids,)).fetchall():
+    muted: dict[Any, list[Any]] = defaultdict(list)
+    sql = "select thread_id, staff_id, muted_until > %s as muted from chat_member where thread_id = any(%s) and left_at is null"
+    for r in conn.execute(sql, (now, ids)).fetchall():
         members[r["thread_id"]].append(r["staff_id"])
+        if r["muted"]:
+            muted[r["thread_id"]].append(r["staff_id"])
     rows = conn.execute("select id, kind, title from chat_thread where id = any(%s)", (ids,)).fetchall()
-    return {r["id"]: nudges.Thread(r["id"], r["kind"], r["title"], tuple(members[r["id"]])) for r in rows}
+    return {
+        r["id"]: nudges.Thread(r["id"], r["kind"], r["title"], tuple(members[r["id"]]), tuple(muted[r["id"]]))
+        for r in rows
+    }
