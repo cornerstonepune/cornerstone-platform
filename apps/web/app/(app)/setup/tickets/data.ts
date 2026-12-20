@@ -41,7 +41,7 @@ export async function recentChanges(): Promise<Change[]> {
   return rows.map((r) => {
     const b = r.before ?? {};
     const a = r.after ?? {};
-    const name = r.table_name === "ticket_level" ? `Level ${r.row_id}` : `Type ${say("label", a.label ?? b.label ?? r.row_id)}`;
+    const name = r.table_name === "ticket_level" ? `Level ${r.row_id}` : `Type ${r.row_id}`; // the code, as u232 pins it
     if (r.op === "insert") {
       const at = r.table_name === "ticket_type" && a.level != null ? ` at level ${say("level", a.level)}` : "";
       return { id: r.id, when: r.at, who: (r.staff && who.get(r.staff)) || "The school", what: `${name} added${at}`, reason: r.reason ?? "" };
