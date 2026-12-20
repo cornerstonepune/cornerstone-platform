@@ -13,6 +13,8 @@ import { GradeChip } from "@/components/grade-chip";
 import { classGrades } from "@/lib/class-grades";
 import type { Column } from "@/lib/ux-rules";
 import { SwitchedOff } from "@/components/children/switched-off";
+import { RollLine } from "@/components/roll-line";
+import { schoolRoll } from "@/lib/roll";
 import { requireStaff } from "@/lib/auth";
 import { screensOn, childrenTable, latestNotes } from "@/lib/children-reads";
 import { GROUPS, filterRows, groupRows, byRoll, needsAttention, peekParam, type Group } from "@/lib/children-view";
@@ -95,6 +97,7 @@ export default async function Children({ searchParams }: { searchParams: Promise
     { key: "answers", label: "Answers to check", num: true, width: "10rem", value: (c) => c.answers, tone: (c) => (c.answers ? "wait" : null) },
     { key: "reports", label: "Parent reports", num: true, width: "9rem", value: (c) => c.reports, tone: (c) => (c.reports ? "wait" : null) },
   ];
+  const roll = everyone ? await schoolRoll() : null;
   return (
     <PeekProvider initial={initial}>
       <Screen
@@ -109,6 +112,8 @@ export default async function Children({ searchParams }: { searchParams: Promise
           <EmptyState>No class linked to you. The coordinator links you to the classes you teach.</EmptyState>
         ) : (
           <>
+            {/* the whole school in view: say how its children sit in the roll, so 133 here and 144 on Families read as one whole (ADR 0271) */}
+            {roll ? <RollLine roll={roll} /> : null}
             <FilterBar action="/children" filters={filters} search={{ name: "q", value: f.q, placeholder: "Name or Sr. No.", label: "Search by name or Sr. No." }} />
             {oneClass ? <ClassCountsLine section={oneClass.section} counts={t.counts[oneClass.id] ?? { answers: 0, reports: 0 }} reportsHref={`/children/reports?class=${encodeURIComponent(oneClass.section)}`} /> : null}
             {rows.length === 0 ? (

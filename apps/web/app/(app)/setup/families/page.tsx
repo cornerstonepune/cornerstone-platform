@@ -1,3 +1,5 @@
+import { RollLine } from "@/components/roll-line";
+import { feeRollNow, schoolRoll } from "@/lib/roll";
 import { myRights, requireRight } from "@/lib/rights";
 import { Screen } from "@/components/app-frame";
 import { DataTable } from "@/components/data-table";
@@ -169,7 +171,7 @@ export default async function FamiliesPage({ searchParams }: Props) {
       },
     },
   ];
-  const familyName = (f: FamilyLine) => f.parents[0]?.last || f.parents[0]?.first || "Family";
+  const familyName = (f: FamilyLine) => f.name || f.parents[0]?.last || f.parents[0]?.first || "Family";
   const familyColumns: Column<FamilyLine>[] = [
     {
       key: "family", label: "Family", keep: true, width: "6rem",
@@ -189,7 +191,7 @@ export default async function FamiliesPage({ searchParams }: Props) {
         <div className="fam-lines">
           {f.parents.map((p, i) => (
             <div key={i} className="fam-ln">
-              <ContactPeek name={(p.last && p.last !== f.parents[0]?.last ? person(p.first, p.last) : p.first) || "Parent"} relation={p.relation} phone={p.phone} email={p.email} />
+              <ContactPeek name={(p.last && p.last !== familyName(f) ? person(p.first, p.last) : p.first) || "Parent"} relation={p.relation} phone={p.phone} email={p.email} />
             </div>
           ))}
         </div>
@@ -284,6 +286,7 @@ export default async function FamiliesPage({ searchParams }: Props) {
   const shownRows = q.all || q.q ? rows : rows.slice(0, FIRST);
   // the older year's balance rides on its tag (the stat strip is gone: summaries are the tags' counts)
   const older = stats.plans.length > 1 ? stats.plans[0] : undefined;
+  const [roll, feesNow] = await Promise.all([schoolRoll(), feeRollNow()]);
 
   return (
     <Screen
@@ -308,13 +311,14 @@ export default async function FamiliesPage({ searchParams }: Props) {
         />
       ) : null}
       {q.refused === "note" ? <Notice tone="terracotta" alert>A line is marked dealt with only with the office&rsquo;s note.</Notice> : null}
+      <RollLine roll={roll} fees={feesNow ?? undefined} families={false} />
       <FilterBar
         action={HERE}
         filters={[]}
         keep={{}}
         segments={[{
           name: "show", label: "Show", value: show,
-          all: { value: "", label: `All · ${stats.children} children`, count: all.length },
+          all: { value: "", label: `All · ${roll.children} children`, count: all.length },
           options: [
             { value: "due", label: older ? `Balance due · ${short(older.balance)}` : "Balance due", count: count("due"), state: older && older.balance > 0 ? "act" : undefined },
             { value: "care", label: "Daycare or clubs", count: count("care") },

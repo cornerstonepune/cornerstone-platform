@@ -8,7 +8,7 @@ import { ParentLessons } from "@/components/parent-lessons";
 import { PaidSplit } from "@/components/share-bar";
 import { ServiceChip } from "@/components/service-chip";
 import { StatusChip } from "@/components/status-chip";
-import { rupees } from "@/lib/money-format";
+import { rs } from "@/lib/money-format";
 import { parentPage } from "@/lib/parent-session";
 import { addDays, schoolWeekOf, tally, weekdayName } from "@/lib/parent-week";
 import { dayIn, schoolZone } from "@/lib/school-clock";
@@ -43,13 +43,13 @@ const SEND = [
 // Fees says one thing about money, in one place (#B4: Home once said "Nothing is due now" in the head beside "Remaining ₹3,21,750" in the
 // box): what is due now, or "Nothing is due now. Thank you." with the next payment, then the year's bar and the three figures.
 // Fees (ticket item 7): a balance below nought is the family's credit: that row reads "In credit" (in place of "Balance")
-// with `rupees(-balance)`, never a negative amount; the "paid up" chip stays. `signOutParent` is left as it is.
-// The Balance row's chip (#1100, Nimish 7 Dec), exactly one of: due now > 0 → "<rupees(dueNow)> due now" (toCheck);
+// with `rs(-balance)`, never a negative amount; the "paid up" chip stays. `signOutParent` is left as it is.
+// The Balance row's chip (#1100, Nimish 7 Dec), exactly one of: due now > 0 → "due now" (toCheck; the amount is said once, above: ADR 0271);
 // else balance > 0 → "not due yet" (a grey `quiet` state of STATES, with `words`); else → "paid up" (approved).
 export default async function ParentHomePage({ searchParams }: Props) {
   const q = await searchParams;
   const me = await parentPage();
-  const [{ children, account, sent }, years] = await Promise.all([parentHome(me.id), parentYears(me.id)]);
+  const [{ children, account, sent, family }, years] = await Promise.all([parentHome(me.id), parentYears(me.id)]);
   // the shown child: ?child=<id> when it is one of the family's, else the first
   const shown = children.find((c) => c.child_id === q.child) ?? children[0];
   const zone = await schoolZone();
@@ -92,7 +92,7 @@ export default async function ParentHomePage({ searchParams }: Props) {
   // the page's one line says the one thing about money, so the Fees box below never contradicts it (#B4)
   const firstLine = account
     ? dueNow > 0
-      ? `${rupees(dueNow).replace(/\.00$/, "")} is due now.`
+      ? "A fee payment is due now."
       : "Nothing is due now. Thank you."
     : shown
       ? `${shown.first_name}${grade ? `, ${grade}` : ""}: the week, fees and news.`
@@ -103,7 +103,7 @@ export default async function ParentHomePage({ searchParams }: Props) {
 
   return (
     <ParentFrame me={me} child={q.child}>
-      <ParentHead title="Home" line={`${children[0] ? `${hello}, ${children[0].last_name} family.` : `${hello}.`} ${firstLine}`} />
+      <ParentHead title="Home" line={`${family ? `${hello}, ${family} family.` : `${hello}.`} ${firstLine}`} />
       {q.sent === "1" ? <Notice tone="neem">Sent. The school will answer you on WhatsApp.</Notice> : null}
       {forms.map(({ c, f }) => (
         <section key={c.child_id} aria-label={`${c.first_name}'s onboarding form`} data-joining-form className="card mt-[var(--space-3)] flex flex-wrap items-center gap-[var(--space-3)]">
@@ -129,7 +129,7 @@ export default async function ParentHomePage({ searchParams }: Props) {
               <p className="text-[length:var(--text-figure)] font-semibold">
               {dueNow > 0 ? (
                 <>
-                  <span className="num">{rupees(dueNow).replace(/\.00$/, "")}</span> to pay now
+                  <span className="num">{rs(dueNow)}</span> to pay now
                 </>
               ) : balance < 0 ? (
                 "You have paid ahead. Thank you."
@@ -140,47 +140,47 @@ export default async function ParentHomePage({ searchParams }: Props) {
                 "All paid. Thank you."
               ) : account.next_due ? (
                 <>
-                  Next payment <span className="num">{rupees(account.next_amount ?? 0).replace(/\.00$/, "")}</span> on {day(account.next_due, { day: "numeric", month: "long" }, zone)}
+                  Next payment <span className="num">{rs(account.next_amount ?? 0)}</span> on {day(account.next_due, { day: "numeric", month: "long" }, zone)}
                 </>
               ) : (
                 <>
-                  <span className="num">{rupees(balance).replace(/\.00$/, "")}</span> still to pay
+                  <span className="num">{rs(balance)}</span> still to pay
                 </>
               )}
             </p>
             {dueNow > 0 && account.next_due ? (
               <p className="text-[var(--ink-muted)]">
-                Then <span className="num">{rupees(account.next_amount ?? 0).replace(/\.00$/, "")}</span> on {day(account.next_due, { day: "numeric", month: "long" }, zone)}.
+                Then <span className="num">{rs(account.next_amount ?? 0)}</span> on {day(account.next_due, { day: "numeric", month: "long" }, zone)}.
               </p>
             ) : null}
-            {owed <= 0 ? null : <PaidSplit paid={rupees(account.paid)} remainingWords="Still to pay" remaining={rupees(Math.max(balance, 0))} share={owed > 0 ? (Number(account.paid) / owed) * 100 : 100} rest={rest} />}
+            {owed <= 0 ? null : <PaidSplit paid={rs(account.paid)} remainingWords="Still to pay" remaining={rs(Math.max(balance, 0))} share={owed > 0 ? (Number(account.paid) / owed) * 100 : 100} rest={rest} />}
               <dl className="grid grid-cols-[auto_1fr] gap-x-[var(--space-4)] gap-y-[var(--space-1)] border-t border-[var(--line)] pt-[var(--space-2)]">
                 {/* each fee year on its own line: two years are never added up as "the year" (live review, 17-18 Dec) */}
                 {years.map((y) => (
                   <Fragment key={y.year_label}>
                     <dt className="text-[var(--ink-muted)]">{`Fees ${y.year_label}`}</dt>
                     <dd className="num text-right">
-                      {rupees(y.paid)} <span className="text-[var(--ink-muted)]">paid of</span> {rupees(y.owed)}
+                      {rs(y.paid)} <span className="text-[var(--ink-muted)]">paid of</span> {rs(y.owed)}
                     </dd>
                   </Fragment>
                 ))}
                 <dt className="text-[var(--ink-muted)]">{balance < 0 ? "In credit" : "Balance"}</dt>
                 <dd className="flex flex-wrap items-center justify-end gap-[var(--space-1)] text-right">
                   {dueNow > 0 ? (
-                    <StatusChip state="toCheck" words={`${rupees(dueNow)} due now`} compact />
+                    <StatusChip state="toCheck" words="due now" compact />
                   ) : balance > 0 ? (
                     <StatusChip state="notYet" words="not due yet" compact />
                   ) : (
                     <StatusChip state="approved" words="paid up" compact />
                   )}
                   {/* money still owed already shows as "Still to pay" in the bar above: the row carries only its state (live review 18 Dec) */}
-                  {owed > 0 && balance > 0 ? null : <span className="num">{rupees(balance < 0 ? -balance : balance)}</span>}
+                  {owed > 0 && balance > 0 ? null : <span className="num">{rs(balance < 0 ? -balance : balance)}</span>}
                 </dd>
               </dl>
               <div className="flex flex-wrap items-center gap-[var(--space-3)] pt-[var(--space-1)]">
                 {balance > 0 ? (
                   <ActionLink kind="pay" href="/parent/pay" primary={dueNow > 0}>
-                    {dueNow > 0 ? `Pay ${rupees(dueNow).replace(/\.00$/, "")}` : "Pay"}
+                    {dueNow > 0 ? "Pay now" : "Pay"}
                   </ActionLink>
                 ) : null}
                 <Link href="/parent/receipts" className="inline-flex min-h-[var(--tap)] items-center underline">
@@ -224,7 +224,7 @@ export default async function ParentHomePage({ searchParams }: Props) {
                               <ServiceChip service="daycare" />
                               <strong>{name}</strong>
                               {live(x) ? <span className="text-[var(--ink-muted)]">{`${x?.campus} · ${Number(x?.hours_a_day)} h a day`}</span> : null}
-                              {live(x) ? <span className="num">{rupees(Number(x?.fee))}</span> : null}
+                              {live(x) ? <span className="num">{rs(Number(x?.fee))}</span> : null}
                               <span className="ml-auto"><StatusChip state={state} words={words} compact /></span>
                             </li>
                           );
