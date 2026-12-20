@@ -78,9 +78,10 @@ test("an assessment is named from its sheet, never from its file; the file is to
   const r = row(page);
   await expect(r).toHaveCount(1);
   const name = r.locator("a[data-assessment-row]");
-  // ADR 0213 B2: the row says the skill (and its one level, and its topic while every topic is shown); class, kind and day are their own
-  // columns; the full name is the link's title
-  await expect(name).toHaveText(new RegExp(`^(?:[^·]+ · )?${skillName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?: · (?:Easy|Medium|Hard|Advance))?$`));
+  // a paper reads as its topic (Nimish, 17 Dec 2026: "what topic is it"); its skills are their own column, as are class, kind and day;
+  // the full name is the link's title
+  await expect(name).not.toHaveText("");
+  await expect(r.locator('td[data-label="Skills"]')).toContainText(skillName);
   await expect(name).toHaveAttribute("title", new RegExp(`^[^·]+ · ${skillName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?: · (?:Easy|Medium|Hard|Advance))? · Class assessment · Grade 2 · ${SECTION} · \\d{2}-[A-Z][a-z]{2}-\\d{4}$`));
   await expect(name).not.toContainText(/\.pdf|IMG_/);
   // the file is a line of the Reading view, against the assessment its codes belong to
@@ -173,7 +174,11 @@ test("Make an assessment sits above the list with the four ways behind it, and a
   expect(make && list).toBeTruthy();
   expect(list!.y, "the list is below it").toBeGreaterThan(make!.y + make!.height - 2);
   await page.locator("[data-make-open]").click();
-  for (const w of ["For a class", "For each child", "For one child", "A ready-made worksheet"]) await expect(page.getByRole("region", { name: "Make an assessment" }).getByRole("button", { name: w })).toBeVisible();
+  // the types of paper, as each prints at its top (ADR 0249; Nimish, 17 Dec 2026), then the class; a ready-made worksheet is the other way in
+  const ways = page.getByRole("region", { name: "Make an assessment" });
+  for (const w of ["Class assessment", "Home assessment", "Evaluation", "Class practice"]) await expect(ways.getByRole("radio", { name: new RegExp(`^${w}`) })).toBeVisible();
+  await expect(ways.getByRole("button", { name: "Choose the class" })).toBeVisible();
+  await expect(ways.getByRole("link", { name: "Or start from a ready-made worksheet" })).toBeVisible();
   await page.goto(`${LIST}?class=${SECTION}`);
   await page.locator("a[data-assessment-row]").first().click(); // its own page: the panel opened full page (ADR 0213 B2)
   const panel = page.locator("[data-block=DetailPanel]");

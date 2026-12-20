@@ -101,7 +101,7 @@ export async function sendTo(family: string): Promise<{ parents: { id: string; f
 export type Parent = { id: string; first: string; phone: string | null; email: string | null };
 
 /** One receipt by its number, with who it is from, the parents it can go to and what was sent; null when there is none. */
-export async function one(no: string, actor: string): Promise<(Receipt & { paymentId: string; parents: Parent[]; sent: string | null; link: { family: string; kids: string[] }; words: string }) | null> {
+export async function one(no: string, actor: string): Promise<(Receipt & { paymentId: string; parents: Parent[]; sent: string | null; link: { family: string; kids: string[] }; waWords: string }) | null> {
   const [r] = await sql<(Omit<Receipt, "from" | "kids" | "school"> & { family: string; paymentId: string; sent: string | null })[]>`
     select r.receipt_no as no, r.paid_on::text as "paidOn", r.amount::float8 as amount, r.receipt_words as words, r.route, r.reference, r.bank,
            r.receipt_applied as applied, r.receipt_balance_after::float8 as "balanceAfter", r.status, r.cancelled_why as "why", r.cancelled_on::text as "on", r.family_id::text as family,
@@ -135,7 +135,8 @@ export async function one(no: string, actor: string): Promise<(Receipt & { payme
   }));
   return {
     ...rest, applied, school: t?.name ?? "", letterhead, signature, from: parents.map((p) => `${p.first} ${p.last}`), kids: kids.map((k) => k.first),
-    words: await receiptWords(), link: { family: r.family, kids: kids.map((k) => k.id) }, parents: parents.map(({ id, first, phone, email }) => ({ id, first, phone, email })),
+    // the WhatsApp template's words, apart from `words` (the amount in words the receipt prints): one name for both printed the template on the receipt
+    waWords: await receiptWords(), link: { family: r.family, kids: kids.map((k) => k.id) }, parents: parents.map(({ id, first, phone, email }) => ({ id, first, phone, email })),
   };
 }
 

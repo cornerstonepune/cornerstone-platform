@@ -140,7 +140,7 @@ test("2. a gap filter keeps exactly the units with that gap, and the columns fol
   await expect(page.getByRole("region", { name: "Objectives" }).locator("[data-objective]")).toHaveCount(3);
   await page.locator('[data-objective="U230-LO-3"]').click();
   await expect(page).toHaveURL(/lo=U230-LO-3/);
-  const detail = page.getByRole("region", { name: "Objective" });
+  const detail = page.getByRole("region", { name: "Objective", exact: true });
   await expect(detail).toContainText("Placeholder objective 3");
   await expect(detail.locator('[data-part="lesson"]')).toContainText("No lesson yet");
   await expect(detail.locator('[data-part="questions"]')).toContainText("No question tests this objective yet");

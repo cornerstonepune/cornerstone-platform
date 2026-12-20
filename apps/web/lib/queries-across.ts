@@ -1,4 +1,4 @@
-import { unstable_cache } from "next/cache";
+import { kept } from "./kept";
 import { sql } from "./db";
 import { papersCte, STAGES, type Stage } from "./queries-papers";
 import { seesClass, seesSheet, type Who } from "./reach";
@@ -123,7 +123,7 @@ export async function overdueSummary(me: Who): Promise<{ papers: number; hours: 
 
 // Kept a minute per person (by what decides what they see): a number of papers waiting hours, it cost ~1 s of database
 // time on every Assessments load (live pg_stat_statements, 17 Dec 2026). A minute late is nothing against "overdue by hours".
-const overdueKept = unstable_cache(
+const overdueKept = kept(
   async (role: Who["role"], classes: string[], subjects: string[], id: string | null) => {
     const me = { role, classes, subjects, id } as Who;
     const [rows, [{ hours }]] = await Promise.all([

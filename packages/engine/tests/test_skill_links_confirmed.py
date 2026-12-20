@@ -104,7 +104,7 @@ def test_a_link_can_never_be_deleted_by_the_engine_or_the_site(conn):
         ).fetchone()["ok"], f"{role} may delete from skill_prerequisite"
 
 
-# ---- Done when 2: skill_prerequisite gains the same words; the 282 are proposed, never confirmed --------------------
+# ---- Done when 2: skill_prerequisite gains the same words; the 314 (282, then 32 shape and odd/even links, 20 Dec 2026) are proposed, never confirmed --------------------
 
 
 def test_the_micro_step_prerequisites_have_the_same_words_and_none_is_confirmed(conn):
@@ -121,8 +121,8 @@ def test_the_micro_step_prerequisites_have_the_same_words_and_none_is_confirmed(
         " count(*) filter (where confirmed_by is not null or confirmed_at is not null) as confirmed"
         " from skill_prerequisite_audit"
     ).fetchone()
-    assert r["n"] == 282
-    assert (r["proposed"], r["from_seed"], r["why"], r["confirmed"]) == (282, 282, 282, 0)
+    assert r["n"] == 314
+    assert (r["proposed"], r["from_seed"], r["why"], r["confirmed"]) == (314, 314, 314, 0)
 
 
 def test_the_two_seeders_draw_rows_that_nobody_has_confirmed_and_say_which_seed(conn):
@@ -136,7 +136,7 @@ def test_the_two_seeders_draw_rows_that_nobody_has_confirmed_and_say_which_seed(
         "select count(*) as n, count(*) filter (where status = 'proposed' and source = 'seed rule'"
         " and btrim(reason) <> '') as ok from skill_prerequisite_audit"
     ).fetchone()
-    assert r["n"] == 282 and r["ok"] == 282
+    assert r["n"] == 314 and r["ok"] == 314
     assert conn.execute("select count(*) as n from skill_prerequisite_confirmed").fetchone()["n"] == 0
 
 

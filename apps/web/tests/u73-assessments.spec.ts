@@ -102,7 +102,9 @@ test("each fact's number equals the rows behind it (10; Nimish, 10 Dec 2026: the
   const kinds = await rows.locator("[data-assessment-next]").evaluateAll((es) => es.map((e) => e.getAttribute("data-stage")));
   for (const tag of await stages.locator("[data-seg]").evaluateAll((es) => es.map((e) => [e.getAttribute("data-seg"), e.querySelector("b")?.textContent ?? ""]))) {
     const [k, n] = tag as [string, string];
-    const want = k === "all" ? kinds.length : k === "needs" ? kinds.filter((x) => ["check", "signoff", "approve"].includes(x ?? "")).length : kinds.filter((x) => x === k).length;
+    // the four stages a paper goes through (ADR 0249; Nimish, 17 Dec 2026), each holding the next steps of its stage (children/assessments/show.ts)
+    const OF: Record<string, string> = { approve: "make", print: "make", upload: "upload", reading: "upload", check: "check", signoff: "publish", results: "publish" };
+    const want = k === "all" ? kinds.length : kinds.filter((x) => OF[x ?? ""] === k).length;
     expect(Number(n), `the ${k} tag`).toBe(want);
   }
 });
@@ -167,7 +169,8 @@ test("Make from the Assessments screen makes the papers at Created, approved by 
   await sql`delete from sheet_instance where section = ${MAKE}`;
   await page.goto("/children/assessments");
   await page.locator("[data-make-open]").click();
-  await page.getByRole("button", { name: "For a class" }).click();
+  // Make opens the types of paper (ADR 0249; Nimish, 17 Dec 2026), then Choose the class opens the maker for a class
+  await page.getByRole("region", { name: "Make an assessment" }).getByRole("button", { name: "Choose the class" }).click();
   await expect(page).toHaveURL(/make=class/);
   const form = page.getByRole("form", { name: "Choose the papers" });
   await form.getByLabel("Class").selectOption(MAKE);

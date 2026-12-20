@@ -161,6 +161,10 @@ test.describe("an educator reaches every page and every action the coordinator d
       if (at === "/" && !mine.actions.includes("button: Notes to confirm")) for (const k of ["button: Notes to confirm", "link: /notes"]) KEPT_BY_ACCESS_RULE.add(k);
       // the Notes block opens the notes by a link only while a note waits: an educator with none has the block and no link
       if (at === "/") KEPT_BY_ACCESS_RULE.add("link: /notes");
+      // Work (the menu's Events) is open only to the roles its pilot switch names (ADR 0260, config work.on: owner, founder, coordinator,
+      // head), and naming the school's Wi-Fi is School setup's (ADR 0239, my-day/checkin.tsx mayNameWifi): neither is an educator's
+      KEPT_BY_ACCESS_RULE.add("link: /work");
+      if (at === "/") KEPT_BY_ACCESS_RULE.add("button: This is the school's Wi-Fi");
       // Today's day table is the person's own lessons (My day): a coordinator who teaches today has periods, the educator made here
       // none, so its columns, its Prepare and its period links are their day, not an offer kept from an educator
       const ownDay = (a: string) =>

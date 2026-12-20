@@ -24,6 +24,14 @@ const list = (xs: ReactNode[]): ReactNode[] =>
 
 export const RECORDS = "As per school records";
 
+/** A line's words, its child's name linked where the page may link it (ADR 0186): the view writes a child's line as "<what> · <child>". */
+function lineWords(r: Receipt, label: string): ReactNode {
+  const at = label.lastIndexOf(" · ");
+  const i = at < 0 || !r.link ? -1 : r.kids.indexOf(label.slice(at + 3));
+  if (i < 0) return label;
+  return <>{label.slice(0, at)} · <EntityLink kind="child" id={r.link?.kids[i]}>{r.kids[i]}</EntityLink></>;
+}
+
 /** When the money came: its day, or for a payment only the school's records hold, the day they held it by. */
 export const whenWords = (r: Pick<Receipt, "paidOn" | "basis" | "knownBy">): string =>
   r.basis === "school_records" ? `Received on or before ${dateWords(r.knownBy ?? r.paidOn)}` : dateWords(r.paidOn);
@@ -76,7 +84,7 @@ export function Receipt({ r }: { r: Receipt }) {
           <tbody>
             {r.applied.map((a, i) => (
               <tr key={i}>
-                <td>{a.label}</td>
+                <td>{lineWords(r, a.label)}</td>
                 <td className="b-num">{rupees(a.amount)}</td>
               </tr>
             ))}

@@ -15,8 +15,9 @@ const saved = { url: process.env.ENGINE_URL, key: process.env.ENGINE_KEY };
 test.beforeAll(async () => {
   // what Caddy answers with no engine behind it, and what the engine answers for a route it has
   door = createServer((req, res) => {
-    const status = req.url?.startsWith("/runs/") ? 404 : 502;
-    res.writeHead(status, { "content-type": "application/json" }).end(JSON.stringify({ detail: "x" }));
+    // Caddy's 502 carries no JSON; the engine's own answers do, and are read as answers (#1689: a 503 with {detail} is the engine's)
+    if (req.url?.startsWith("/runs/")) res.writeHead(404, { "content-type": "application/json" }).end(JSON.stringify({ detail: "x" }));
+    else res.writeHead(502).end();
   });
   await new Promise<void>((done) => door.listen(0, "127.0.0.1", done));
   port = (door.address() as AddressInfo).port;

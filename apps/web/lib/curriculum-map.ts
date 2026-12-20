@@ -1,4 +1,4 @@
-import { unstable_cache } from "next/cache";
+import { kept as keptRead } from "./kept";
 import { CURRICULUM_TAG, CURRICULUM_SECONDS } from "./curriculum-cache";
 import { sql } from "./db";
 
@@ -44,7 +44,7 @@ const LINKED = ["meets", "partly_meets", "extends"];
 const COUNTS = ["meets", "partly_meets"];
 
 /** The subjects whose chain is built (they have units), in the school's subject order. */
-export const mapSubjects = unstable_cache(
+export const mapSubjects = keptRead(
   async (): Promise<{ code: string; name: string }[]> =>
     sql<{ code: string; name: string }[]>`
       select su.code, coalesce(su.label, su.name) as name from subject su
@@ -55,7 +55,7 @@ export const mapSubjects = unstable_cache(
 );
 
 /** The grades that have an objective, any subject: the tree's grades, for the links to it. */
-export const gradesWithObjectives = unstable_cache(
+export const gradesWithObjectives = keptRead(
   async (): Promise<string[]> => (await sql<{ band: string }[]>`select distinct band from learning_objective where not retired`).map((r) => r.band),
   ["curriculum-map-grades"],
   kept,
@@ -64,7 +64,7 @@ export const gradesWithObjectives = unstable_cache(
 /** Every taught objective of a subject (academic, not retired, not a school event: config `curriculum.units` not_units), placed in
  * a unit or not, with each step of its chain as true or false: the one read the grade and unit counts come from. "Questions" means
  * full: at least `curriculum.questions_per_level` active questions at every level; `anyQuestions` is one or more. */
-const objectivesOf = unstable_cache(
+const objectivesOf = keptRead(
   async (subject: string) =>
     sql<(ObjectiveLine & { grade: string; unit: string | null })[]>`
       with per_level as (select tenant_id, (value #>> '{}')::int as n from config where key = 'curriculum.questions_per_level'),
@@ -94,7 +94,7 @@ const objectivesOf = unstable_cache(
   kept,
 );
 
-const unitsOf = unstable_cache(
+const unitsOf = keptRead(
   async (subject: string) =>
     sql<{ code: string; grade: string; ord: number; title: string; signed: boolean }[]>`
       select u.code, u.grade, u.ord, u.title, u.status in ('signed', 'live') as signed from curriculum_unit u
@@ -129,7 +129,7 @@ export async function subjectMap(subject: string) {
 }
 
 /** One objective end to end: its Cambridge lines, its lessons, the answers that reached it and its questions, kind by kind and level by level. */
-export const objectiveDetail = unstable_cache(
+export const objectiveDetail = keptRead(
   async (code: string): Promise<ObjectiveDetail | null> => {
     const [lo] = await sql<{ code: string; title: string; heading: string }[]>`
       select code, title, coalesce(unit, '') as heading from learning_objective where code = ${code} and not retired limit 1`;

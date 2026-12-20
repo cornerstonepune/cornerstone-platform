@@ -75,6 +75,10 @@ const NOT_BY_CLICK: Record<string, string> = {
   "/fees/remind": "the Fee list's \"Remind on WhatsApp\" for the families ticked: a form's action, never a link",
   "/setup/curriculum/studio/[id]/lessons/[code]": "a lesson's row of a Studio build, which needs a build the test database does not hold",
   "/setup/curriculum/studio/[id]/prompt/[step]": "a step's Prompt link of a Studio build, which needs a build the test database does not hold",
+  "/work/events/[id]": "an event's row on Work › Events, which needs an event the test database does not hold (tests/u260-events.spec.ts opens it with rows)",
+  "/work/tasks/[id]": "a task's row on an event's page or On me, which needs a task the test database does not hold (tests/u260-task.spec.ts opens it with rows)",
+  "/setup/question-bank/[key]": "a question's row on the question bank once a skill is chosen: Curriculum, Question bank, a skill, then the question is click four (17 Dec 2026: the bank lists skills until one is chosen)",
+  "/children/assessments/parent-notes": "an assessment's \"Sign N notes\" action or On me's notes line, drawn only when a note waits to be signed, which needs marked papers the test database does not hold",
 };
 
 test("5. the sections are exactly the lines of the rail (ADR 0171) and Setup, and every route belongs to one or sits outside the menu by name", () => {
@@ -82,8 +86,8 @@ test("5. the sections are exactly the lines of the rail (ADR 0171) and Setup, an
   expect(sectionOf("/children/assessments")?.key).toBe("assessments");
   expect(sectionOf("/children/assessments/x~y~z~w/1")?.key).toBe("assessments");
   expect(sectionOf("/growth/x")?.key).toBe("children");
-  for (const r of ["/library", "/setup/question-bank"]) expect(sectionOf(r)?.key, r).toBe("assessments");
-  for (const r of ["/setup/curriculum", "/setup/skills/approve"]) expect(sectionOf(r)?.key, r).toBe("curriculum");
+  // the question bank and its library are the Curriculum line's pages since the 17 Dec library rebuild (lib/menu.ts)
+  for (const r of ["/library", "/setup/question-bank", "/setup/curriculum", "/setup/skills/approve"]) expect(sectionOf(r)?.key, r).toBe("curriculum");
   for (const r of ["/setup/classes", "/timetable/rules", "/setup/staff", "/setup/how-it-works"]) expect(sectionOf(r)?.key, r).toBe("setup");
   expect(sectionOf("/timetable?view=fortnight")?.key).toBe("timetable");
   // the pages outside the menu: help, feedback, the password, the refusal page, and (CP-58: Materials left the Timetable group of the menu, its page

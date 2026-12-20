@@ -54,10 +54,11 @@ test.describe("what needs doing", () => {
     // a paper's task opens that paper's own screen, the answer to check in view
     expect(tasks.find((t) => t.kind === "check")?.href).toBe("/children/assessments/k1/7?answer=r1#a-r1");
     expect(tasks.find((t) => t.kind === "signoff")?.href).toBe("/children/assessments/k2/9");
-    // a copy that is no child's own has no paper screen: its task opens the list, never an address that is gone
+    // a copy that is no child's own has no paper screen: its task opens its class's papers at that stage (u65: the page it opens shows the
+    // row's class), never an address that is gone
     const lone = buildTasks({ ...SRC, check: [{ ...SRC.check[0], screen: null }], signoff: [{ ...SRC.signoff[0], screen: null }] }, label);
-    expect(lone.find((t) => t.kind === "check")?.href).toBe("/children/assessments?status=check");
-    expect(lone.find((t) => t.kind === "signoff")?.href).toBe("/children/assessments");
+    expect(lone.find((t) => t.kind === "check")?.href).toBe("/children/assessments?class=2B&status=check");
+    expect(lone.find((t) => t.kind === "signoff")?.href).toBe("/children/assessments?class=2B&status=publish");
   });
   test("red first, then amber, then green; every task is one of the school's named kinds", () => {
     const ranks = tasks.map((t) => KINDS[t.kind].rank);

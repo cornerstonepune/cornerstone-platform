@@ -12,6 +12,7 @@ import { playbooks, type PlaybookLine } from "@/lib/work";
 import { keeperChoices, monthOf, rolesOfSchool } from "./data";
 import { DraftFromFiles } from "./draft-dialog";
 import { PlaybookEditor } from "./editors";
+import { WorkTabs } from "../work-tabs";
 
 // Work › Playbooks (ADR 0260): how the school does things, kept: the steps of a recurring job, who does each and when, what to send. All staff
 // read; whoever keeps playbooks (right `playbooks`) makes and changes them. Events / Jobs tags with counts filter the one table.
@@ -59,6 +60,7 @@ export default async function PlaybooksPage({ searchParams }: { searchParams: Pr
       purpose="How we do things here: steps, who and when, what to send. An event made from a playbook gives each task its instructions."
       action={make}
     >
+      <WorkTabs />
       <FilterBar
         action="/work/playbooks"
         filters={[]}

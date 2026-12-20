@@ -90,8 +90,10 @@ export function buildTasks(src: Sources, subjectLabel: (code: string | null) => 
     });
   for (const s of src.skills) add("skill", s.code, s, [s.gradeWords, s.name], count(s.levels, "level"), `/setup/skill-sets/${s.code}`, "Read and approve", s.name);
   for (const h of src.home) add("home", h.section, none, [h.gradeWords, h.section], count(h.proposed, "child", "children"), `/make/${encodeURIComponent(h.section)}`, "Open the class", h.section, [h.section]);
-  for (const c of src.check) add("check", c.paper, c, [c.section, c.code], count(c.n, "answer"), c.screen ? `${c.screen}?answer=${c.first}#a-${c.first}` : "/children/assessments?status=check", "Check this paper", c.code, [c.section]);
-  for (const p of src.signoff) add("signoff", p.paper, p, [p.section, p.code], count(p.n, "answer"), p.screen ?? "/children/assessments", "Sign it off", p.section, [p.section]);
+  // a paper whose own screen is not known (a copy the person cannot see by roll) opens its class's papers at that stage, never every class's
+  const ofClass = (section: string, status: string) => `/children/assessments?${new URLSearchParams(section ? { class: section, status } : { status })}`;
+  for (const c of src.check) add("check", c.paper, c, [c.section, c.code], count(c.n, "answer"), c.screen ? `${c.screen}?answer=${c.first}#a-${c.first}` : ofClass(c.section, "check"), "Check this paper", c.code, [c.section]);
+  for (const p of src.signoff) add("signoff", p.paper, p, [p.section, p.code], count(p.n, "answer"), p.screen ?? ofClass(p.section, "publish"), "Sign it off", p.section, [p.section]);
   for (const p of src.packs)
     add("classpaper", `${p.section}|${p.week}|${p.kind}`, p, [p.gradeWords, p.section, KIND_WORDS[p.kind] ?? p.kind, p.weekWords], count(p.n, "paper"), `/children/assessments?class=${encodeURIComponent(p.section)}&week=${encodeURIComponent(p.week)}&kind=${p.kind}`, "Open the papers", p.section, [p.section]);
   for (const r of src.reports) add("report", r.section, none, [r.gradeWords, r.section], count(r.n, "report"), `/children/reports?class=${encodeURIComponent(r.section)}`, "Read the reports", r.section, [r.section]);

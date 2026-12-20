@@ -101,10 +101,8 @@ test("a topic is marked taught from its row on What needs doing, in the person's
 });
 
 test("the question bank finds a question by its words, within the choices made", async ({ page }) => {
-  // the bank's questions: generated, live, of a taught skill — the same rule the page's own query keeps
-  const bank = sql`i.source = 'generated' and i.status = 'active' and exists (
-    select 1 from skill s join topic t on t.tenant_id = s.tenant_id and t.code = s.topic_code and s.taught
-    where s.tenant_id = i.tenant_id and s.code = i.skill_set_code)`;
+  // the bank's questions: generated and live, of every skill (taught is a log, never a gate: Nimish, 17 Dec 2026)
+  const bank = sql`i.source = 'generated' and i.status = 'active'`;
   const [{ stem }] = await sql<{ stem: string }[]>`
     select i.stem from item i where ${bank} and i.stem ~ '[A-Za-z]{6,}' order by i.item_key limit 1`;
   const word = stem.match(/[A-Za-z]{6,}/)![0].toLowerCase();
@@ -118,13 +116,13 @@ test("the question bank finds a question by its words, within the choices made",
   const box = found.getByRole("search").getByRole("searchbox", { name: "Words or numbers in the question" });
   await box.fill(word.toUpperCase());
   await box.press("Enter");
-  await expect(found).toContainText(`of ${total.toLocaleString("en-IN")}`);
+  await expect(found.locator(".fact").first()).toHaveText(`${total.toLocaleString("en-IN")} questions`);
   const cells = await found.getByRole("table").locator("tbody tr td:first-child").allInnerTexts();
-  expect(cells.length).toBe(Math.min(total, 8)); // eight a view (P6)
+  expect(cells.length).toBe(Math.min(total, 200)); // the newest 200 of a choice (17 Dec 2026: no pages of eight)
   for (const c of cells) expect(c.toLowerCase()).toContain(word);
 
   // a level chosen keeps the words; clearing the choices clears them too
-  await found.getByRole("group", { name: "Level" }).getByRole("link", { name: "Easy", exact: true }).click();
+  await found.getByRole("group", { name: "Level" }).locator("[data-seg=Easy]").click(); // a tag carries its count in its name ("Easy 7,952")
   await expect(page).toHaveURL(new RegExp(`find=${word.toUpperCase()}.*difficulty=Easy|difficulty=Easy.*find=${word.toUpperCase()}`));
   await found.getByRole("link", { name: "Clear", exact: true }).click();
   await expect(page.getByRole("searchbox", { name: "Words or numbers in the question" })).toHaveValue("");
