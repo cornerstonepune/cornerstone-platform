@@ -1,4 +1,4 @@
-"""Work reach (supabase/migrations/20270521120000_work_reach.sql, ADR 0262): the test alert reaches only the caller's own devices and
+"""Work reach (supabase/migrations/20270522100000_work_reach.sql, ADR 0262): the test alert reaches only the caller's own devices and
 only when Work is open to them; "It arrived" proves one's own device; the Reach read and the sheet's dry run are for whoever runs Staff;
 the badge counts what waits on one person and leaks nothing of anyone else's. Rows are made up and rolled back."""
 

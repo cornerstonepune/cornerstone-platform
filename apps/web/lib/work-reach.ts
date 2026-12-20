@@ -1,5 +1,5 @@
 // Work reach (ADR 0262): who can be told on their phone, the sheet of numbers, and the count on the Work line. Reads go through the
-// database's doors (supabase/migrations/20270521120000_work_reach.sql); the sheet's parsing is pure, so a test can read it.
+// database's doors (supabase/migrations/20270522100000_work_reach.sql); the sheet's parsing is pure, so a test can read it.
 import { sql } from "./db";
 
 export type Reach = { staff_id: string; phone_saved: boolean; phone_ok: boolean; devices: number; confirmed: boolean };

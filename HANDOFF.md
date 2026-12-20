@@ -48,7 +48,7 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 ## 19 Dec: Work reach (thread "Work reach", branch plan/work-reach, ADR 0262)
 - "Get alerts on this phone" card (work/phone-card.tsx) on On me and Work chat: install-first, Allow alerts, test alert, It arrived / didn't; shared hook lib/use-phone-alerts.ts (bell uses it too).
 - Engine POST /work/alerts/test (work/reach.py): push only, caller's own devices; every Work push carries `badge` (work_badge_of); sw.js sets the icon badge.
-- Migration 20270521120000: staff_push.alert_ok_at, push_device/push_confirm, staff_reach, staff_numbers_plan, work_badge(_of).
+- Migration 20270522100000: staff_push.alert_ok_at, push_device/push_confirm, staff_reach, staff_numbers_plan, work_badge(_of).
 - Setup > Staff: Reach column + "Not reachable" tag, "Load WhatsApp numbers" dialog (dry run, then Save). Menu Work line shows the count.
 - Review fixes: the count skips chats no longer readable and muted ones, It arrived needs a test sent in the last 10 minutes, a failed count cannot abort the runner.
 - Unverified: a real push reaching a real phone; first live proof is a person pressing the test button.
