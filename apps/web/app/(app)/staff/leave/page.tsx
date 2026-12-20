@@ -45,7 +45,7 @@ const REFUSED: Record<string, string> = {
 const DONE: Record<string, string> = { asked: "Sent to the coordinator.", approved: "Approved.", declined: "Declined.", withdrawn: "Withdrawn." };
 
 const dates = (r: Request) => (r.from_on === r.to_on ? dateWords(r.from_on) : `${dateWords(r.from_on)} to ${dateWords(r.to_on)}`);
-const SHORT = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" }).replace(",", "");
+const SHORT = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" }).replace("Sept", "Sep").replace(",", "");
 const NOMONTH = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "long" });
 const daysWords = (r: Request) => (r.part === "whole" ? String(r.days) : "½");
 const chip = (status: string) =>

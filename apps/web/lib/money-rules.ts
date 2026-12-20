@@ -126,5 +126,5 @@ export async function refusal(res: Response, fallback: string): Promise<string> 
 export function dayWords(on: string): string {
   const d = new Date(`${on}T00:00:00Z`);
   const year = d.getUTCFullYear() === new Date().getUTCFullYear() ? {} : { year: "numeric" as const };
-  return d.toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC", ...year });
+  return d.toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC", ...year }).replace("Sept", "Sep");
 }

@@ -12,7 +12,7 @@ import type { ActivityFacts, ActivityPage, Linked, ObjectivePage } from "@/lib/t
 // the right; A2: an item's full page is its panel opened full page). An activity has Parts · Objectives · Skills · Taught; an objective
 // Skills · Activities. Every part and link says where it came from (sheet, machine or person, CP-48), the machine's with its one symbol,
 // and every list honours the page's origin filter. A part the machine made is edited in place by whoever reads it: nothing waits.
-const day = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+const day = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).replace("Sept", "Sep");
 const outcomeWords = (c: string) => (c.charAt(0).toUpperCase() + c.slice(1)).replaceAll("_", " ");
 const LIST = "grid gap-[var(--space-2)]";
 const MUTED = "text-[var(--ink-muted)]";
