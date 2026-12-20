@@ -283,6 +283,7 @@ export type EngineRoutes = {
   "POST /week/render": { section: string; week: string; kind?: string; out?: string; actor?: string };
   "POST /work/ask": { actor: string; question?: string };
   "POST /work/ask/voice": { actor: string; audio_b64: string; filename?: string };
+  "POST /work/chat/hear": { audio_b64: string; filename?: string };
   "POST /work/playbooks/draft": { event?: string; files?: { name: string; b64: string }[] };
   "POST /worksheet/{code}/for.pdf": { children: string[]; week: string; by: string };
 };

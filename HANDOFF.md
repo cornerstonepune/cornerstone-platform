@@ -25,6 +25,12 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 - Prompt work_ask v1 seeded INACTIVE (14 gold cases, bar eval.work_ask.passed=1): route answers 503 until `engine eval work_ask` passes, then flip active.
 - Unverified: a real model's answers (no key here), real Sarvam audio.
 - Review fixes: every word of a name (2+ letters, two-word names whole and by word) and staff names kept out; name read logged as 'work ask'; voice checks the day's cap before Sarvam; history puts a name back only for a child still readable.
+## 19 Dec: On me from the records (branch plan/work-on-me-records, ADR 0267)
+- Migration 20270521100000: on_me(day) one door (task, lesson, cover, duty, upload, notes, ticket), duty table + doors, on_me_for and
+  task_late_line for the engine, task_done keeps its chat line. Web: On me grouped Late/Today/Tomorrow, /work/duties, menu Duties.
+- Engine: work/evening.py (evening note 18:00, asker alerts), runner.run_evening/run_asker; words are message.work_*.push templates.
+- Review fixes 19 Dec: old late/done tasks marked told in the migration (+7-day window), evening note uses real rights (rights_of), Today's My jobs reads on_me.
+- Unverified: live data volume (16 ms on 480 papers); WhatsApp for the evening note not built (needs a Meta template).
 
 ## 19 Dec: stale + duplicate assessments (thread "Delete stale unuploaded assessments", branch claude/project-thread-7zm5v9)
 - Live data (Nimish's OK): 27 assessments (246 copies) made >10 days ago with no upload voided; 36 exact duplicate copies
@@ -45,6 +51,15 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
   browser) and three jobs before typing (drawing SO-search-places, spec u266). No mic: browser speech may leave the school.
 - PR 1739 merged. Then: "who is absent today" lists today's absent/leave children in the person's classes, and a parent's name
   finds the family (Families right) — lib/search.ts, no model. Sentence questions stay the assistant's (ADR 0264, PR 1729).
+
+## 19 Dec: staff chat basics (builder `work-chat-basics`, branch plan/work-chat-basics)
+- ADR 0261; migration 20270521110000_chat_basics.sql: reply, edit (15 min, old words in `edits`), delete, Seen by, voice notes
+  (chat_file.secs, `chat_message.heard`, engine `POST /work/chat/hear`), search (`chat_search`), mute (`chat_member.muted_until`), the
+  poll sees edits/deletes/reads (`chat_thread.touched_at`). No table; functions 329 to 338.
+- Web: /work/chat thread.tsx (message menu, long press, reply chip, edit, delete, seen dialogs), voice.tsx (MediaRecorder, 4 min),
+  chat-menu.tsx (mute), search box in the Chat page, audio in files.tsx and the file route (byte ranges).
+- Tests: engine tests/test_chat_basics.py (15), web tests/u261-chat-basics.spec.ts (8, 390 px, fake microphone).
+- Unverified: a real phone's long press and Safari's recorder (mp4); Sarvam with a live key.
 
 ## 18 Dec: Work (thread "Build events, tasks, playbooks and staff chat", branch plan/work-and-playbooks, PR 1720)
 - ADR 0260; migration 20270510090000_work.sql: 7 tables + doors; rights work/events/playbooks count only while config work.on
