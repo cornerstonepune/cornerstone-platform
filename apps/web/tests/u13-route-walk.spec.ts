@@ -77,6 +77,7 @@ const NOT_BY_CLICK: Record<string, string> = {
   "/setup/curriculum/studio/[id]/prompt/[step]": "a step's Prompt link of a Studio build, which needs a build the test database does not hold",
   "/work/events/[id]": "an event's row on Work › Events, which needs an event the test database does not hold (tests/u260-events.spec.ts opens it with rows)",
   "/work/tasks/[id]": "a task's row on an event's page or On me, which needs a task the test database does not hold (tests/u260-task.spec.ts opens it with rows)",
+  "/work/playbooks/[id]": "a playbook's row on Work › Playbooks, which needs a playbook the test database does not hold (tests/u260-playbooks.spec.ts opens it with rows)",
   "/setup/question-bank/[key]": "a question's row on the question bank once a skill is chosen: Curriculum, Question bank, a skill, then the question is click four (17 Dec 2026: the bank lists skills until one is chosen)",
   "/children/assessments/parent-notes": "an assessment's \"Sign N notes\" action or On me's notes line, drawn only when a note waits to be signed, which needs marked papers the test database does not hold",
 };
