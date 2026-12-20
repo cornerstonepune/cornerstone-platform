@@ -152,3 +152,22 @@ test("7. the history puts a child's name back for someone who may read about tha
     await sql`delete from child where id = ${kid}`;
   }
 });
+
+test("8. the search in the bar ends with Ask the assistant once something is typed, and the question stays out of the address", async ({ page }) => {
+  await page.goto("/my-day");
+  const find = page.getByRole("search", { name: "Find a child or paper" });
+  await find.getByRole("combobox").fill("what do I teach tomorrow");
+  const ask = find.locator("[data-ask-link]");
+  await expect(ask).toHaveText("Ask the assistant");
+  await ask.click();
+  await expect(page).toHaveURL(/\/work\/ask$/);
+  const back = await aSetting(sql, "work.ask", { roles: ["owner"] });
+  try {
+    await page.goto("/my-day");
+    await find.getByRole("combobox").fill("what do I teach tomorrow");
+    await expect(find.getByRole("status").or(find.getByRole("listbox"))).toBeVisible();
+    await expect(find.locator("[data-ask-link]")).toHaveCount(0);
+  } finally {
+    await back();
+  }
+});

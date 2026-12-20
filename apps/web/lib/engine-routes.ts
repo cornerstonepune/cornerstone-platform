@@ -281,6 +281,7 @@ export type EngineRoutes = {
   "POST /week/declaration/propose": { section: string; note: string };
   "POST /week/prescribe": { section: string; week: string; skill_set: string; kind?: string };
   "POST /week/render": { section: string; week: string; kind?: string; out?: string; actor?: string };
+  "POST /work/alerts/test": { actor: string };
   "POST /work/ask": { actor: string; question?: string };
   "POST /work/ask/voice": { actor: string; audio_b64: string; filename?: string };
   "POST /work/chat/hear": { audio_b64: string; filename?: string };
