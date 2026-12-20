@@ -70,6 +70,8 @@ test("2. a live link colours its objective with the child's answers; the dialog 
     await expect(row.locator("[data-block=StatusChip]")).not.toContainText("not seen yet");
     await expect(page.locator("[data-testid=unlinked]")).toContainText("3 of");
     await row.getByRole("link", { name: lo.title }).click();
+    // the address names the objective first: it can be sent, and a dialog that never opens then says which half broke
+    await expect(page).toHaveURL(new RegExp(`/growth/${child}/map\\?.*lo=${lo.code}`));
     const dialog = page.locator("[data-block=Dialog][open]");
     await expect(dialog).toBeVisible();
     await expect(dialog).toContainText("3 of 3");
