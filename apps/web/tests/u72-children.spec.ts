@@ -214,8 +214,10 @@ test("16 · Tab reaches the nodes in the table's order, each 44 px; at 400 the g
   expect(reached, "Tab reaches each node, in the table's order").toEqual(hrefs);
   for (const node of await page.locator("[data-block=ChildGraph] [data-node]").all()) {
     const box = (await node.boundingBox())!;
-    expect(box.width).toBeGreaterThanOrEqual(44);
-    expect(box.height).toBeGreaterThanOrEqual(44);
+    // an SVG node drawn at 44 can measure 43.99997 once the graph is scaled to its box (CI, 20 Dec 2026): whole pixels, as
+    // tests/educator-screens.ts reads sizes
+    expect(Math.round(box.width)).toBeGreaterThanOrEqual(44);
+    expect(Math.round(box.height)).toBeGreaterThanOrEqual(44);
   }
   await page.setViewportSize({ width: 400, height: 900 });
   await expect(svg).toBeHidden();

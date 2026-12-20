@@ -67,11 +67,6 @@ test("2. a live link colours its objective with the child's answers; the dialog 
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
-  // TEMP (nightly-green-1220): what the click asked the server for, to see why the objective does not open on CI only
-  const asked: string[] = [];
-  page.on("request", (r) => r.url().includes("lo=") && asked.push(`${r.method()} ${r.url()}`));
-  page.on("requestfinished", async (r) => r.url().includes("lo=") && asked.push(`done ${(await r.response())?.status()} ${r.url()}`));
-  page.on("requestfailed", (r) => r.url().includes("lo=") && asked.push(`failed ${r.failure()?.errorText} ${r.url()}`));
   try {
     await page.goto(`/growth/${child}/map`);
     const row = page.locator(`[data-lo="${lo.code}"]`);
@@ -81,7 +76,7 @@ test("2. a live link colours its objective with the child's answers; the dialog 
     await row.getByRole("link", { name: lo.title }).click();
     // the address names the objective first: it can be sent, and a dialog that never opens then says which half broke
     // (with any error the page raised beside the address)
-    await expect.poll(() => [page.url(), ...errors, ...asked].join(" | "), { timeout: 20_000 }).toMatch(new RegExp(`/growth/${child}/map\\?.*lo=${lo.code}`));
+    await expect.poll(() => [page.url(), ...errors].join(" | ")).toMatch(new RegExp(`/growth/${child}/map\\?.*lo=${lo.code}`));
     expect(errors, "errors the map raised").toEqual([]);
     const dialog = page.locator("[data-block=Dialog][open]");
     await expect(dialog).toBeVisible();
