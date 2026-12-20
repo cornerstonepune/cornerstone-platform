@@ -15,7 +15,8 @@
   only one link says aria-current="page" (a tab with a part open says "true"); `?tab=reports` goes to /report; the report card passes
   the parent report's word. Left as is: the parent report page does not repeat its state on the tab (it says it on the page; u7 reads
   that word once); the sentence's "N answers waiting" link stays beside the banner (u71 pins it).
-- Not done: the report card, parent report and map pages keep their own header (no note button, no chip, no To check banner).
-  Real-data check on live still to do after deploy.
+- Done 19 Dec (second PR): the Objective map, Report card and Parent report carry the To check banner and "Add a note" too, from one
+  part `growth/[id]/child-bar.tsx` (ToCheck + childBar). On the Report card its own "N of M answers still wait" notice is the banner and
+  carries Check (two notices broke u6's single status). The attendance chip and Edit stay on the main page's header only. u268 tests 3-4.
 - Drawing: design/wireframes/SO-child-four-tabs.html.
 - Live check 19 Dec 06:45-06:55 UTC (Nimish's Chrome, read-only): Overview, Papers, Next checks, map, Notes, report, parent load on a real G2 child; 390 px: 4 tabs fit, no sideways scroll, header buttons 44 px. One ?tab=papers fetch returned 500 once, then loaded (not reproduced). Found: a tab with a part open (aria-current="true") was not underlined: kit CSS styled only "page"; fixed in blocks.css.

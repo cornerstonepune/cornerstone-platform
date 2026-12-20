@@ -18,7 +18,9 @@ import { subjectOf } from "@/lib/subject";
 import { fmtDate } from "../answers";
 import { GoingWell, NextSteps, Signals, WorkingOn, type Report } from "./parts";
 import { PrintButton } from "./print-button";
-import { ChildTabs } from "../tabs";
+import { ChildTabs, viewHref } from "../tabs";
+import { ActionLink } from "@/components/ui/action";
+import { childBar } from "../child-bar";
 import { reportOf, reportWords } from "@/lib/queries-reports";
 import { MapKey, SkillMap } from "./skill-map";
 import { needRight } from "@/lib/rights";
@@ -70,6 +72,7 @@ export default async function ReportCard({ params }: Props) {
       : `${first} – ${last}`
     : "no signed-off answers yet";
 
+  const bar = await childBar(id, name, me);
   return (
     <>
       <PageHeader
@@ -81,16 +84,32 @@ export default async function ReportCard({ params }: Props) {
       <Body>
         <div className="mb-4 grid gap-3 print:hidden">
           <ChildTabs id={id} current="report" says={{ parent: reportWords(await deadline(reportOf(id))).short }} />
-          <div>
+          {waiting > 0 ? null : bar.banner}
+          <div className="flex flex-wrap items-center gap-[var(--space-2)]">
+            {bar.note}
             <PrintButton />
           </div>
         </div>
+        {/* the card's own line is its "to check" banner: one notice, with Check when an answer waits for this reader */}
         {waiting > 0 ? (
-          <Notice tone="terracotta">
-            {waiting} of {cov.answers} answers on {who}&apos;s papers still
-            wait for an educator; this card counts only the {cov.signed} signed
-            off.
-          </Notice>
+          <div {...(bar.waiting ? { "data-to-check": "" } : {})}>
+            <Notice tone="terracotta">
+              <span className="flex flex-wrap items-center justify-between gap-[var(--space-2)]">
+                <span>
+                  {waiting} of {cov.answers} answers on {who}&apos;s papers still
+                  wait for an educator; this card counts only the {cov.signed} signed
+                  off.
+                </span>
+                {bar.waiting ? (
+                  <span className="print:hidden">
+                    <ActionLink kind="check" href={viewHref(id, "tocheck")}>
+                      Check
+                    </ActionLink>
+                  </span>
+                ) : null}
+              </span>
+            </Notice>
+          </div>
         ) : cov.signed ? (
           <Notice tone="neem">
             Every answer on this card was checked and signed off by an educator:{" "}

@@ -2,6 +2,12 @@
 **Updated:** 2026-12-19 · **By:** menu-by-role thread, parent notes thread, assessment cleanup thread, layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
+## 19 Dec: why the console feels slow (thread "stability + uptime dashboard")
+- Live DB (Supabase Micro) has 434 MB usable RAM and runs 450-860 MB in SWAP all week (dashboard Observability > Database,
+  7 days); CPU ~95% idle. Swap-ins = the random multi-second stalls at light load. Query tuning alone cannot fix that.
+- This PR: child page attendance read uses the (tenant, child, on_date) index (6.1 s -> 0.12 s under load) and runs with the
+  other reads; seeded rows (school zone, levels, colour rules, child states, observation areas) kept 5 min across requests.
+
 ## 19 Dec: Ticket types from the parent notes (thread "Turn parent notes into family profiles", ADR 0263)
 - Migration 20270521090000: ticket_type gains owner_role, escalate_roles, class_sees, words, example; 18 types from 5,446
   parent conversations (+ concern form, other); fees -> founders, daycare/transport/uniform/admissions -> ops, kept from class.
@@ -11,6 +17,13 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 - Measured on the dump: 87% sorted, Fee 92% agreement; two fresh reviews fixed (raise deadline, reopen words, fee words private, false alarms). u233 test 1/2 fail on a re-run of a reused test DB ("1 h 59 min" vs
   "2 h"): passed on first run, not caused by this change.
 - Next: family profiles (Akanksha's notes + facts from the notes), parent WhatsApp menu by the 4 groups.
+
+## 19 Dec: On me from the records (branch plan/work-on-me-records, ADR 0267)
+- Migration 20270521100000: on_me(day) one door (task, lesson, cover, duty, upload, notes, ticket), duty table + doors, on_me_for and
+  task_late_line for the engine, task_done keeps its chat line. Web: On me grouped Late/Today/Tomorrow, /work/duties, menu Duties.
+- Engine: work/evening.py (evening note 18:00, asker alerts), runner.run_evening/run_asker; words are message.work_*.push templates.
+- Review fixes 19 Dec: old late/done tasks marked told in the migration (+7-day window), evening note uses real rights (rights_of), Today's My jobs reads on_me.
+- Unverified: live data volume (16 ms on 480 papers); WhatsApp for the evening note not built (needs a Meta template).
 
 ## 19 Dec: stale + duplicate assessments (thread "Delete stale unuploaded assessments", branch claude/project-thread-7zm5v9)
 - Live data (Nimish's OK): 27 assessments (246 copies) made >10 days ago with no upload voided; 36 exact duplicate copies
@@ -40,6 +53,14 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 - Review fixes: the count skips chats no longer readable and muted ones, It arrived needs a test sent in the last 10 minutes, a failed count cannot abort the runner.
 - Unverified: a real push reaching a real phone; first live proof is a person pressing the test button.
 
+## 19 Dec: staff chat basics (builder `work-chat-basics`, branch plan/work-chat-basics)
+- ADR 0261; migration 20270521110000_chat_basics.sql: reply, edit (15 min, old words in `edits`), delete, Seen by, voice notes
+  (chat_file.secs, `chat_message.heard`, engine `POST /work/chat/hear`), search (`chat_search`), mute (`chat_member.muted_until`), the
+  poll sees edits/deletes/reads (`chat_thread.touched_at`). No table; functions 329 to 338.
+- Web: /work/chat thread.tsx (message menu, long press, reply chip, edit, delete, seen dialogs), voice.tsx (MediaRecorder, 4 min),
+  chat-menu.tsx (mute), search box in the Chat page, audio in files.tsx and the file route (byte ranges).
+- Tests: engine tests/test_chat_basics.py (15), web tests/u261-chat-basics.spec.ts (8, 390 px, fake microphone).
+- Unverified: a real phone's long press and Safari's recorder (mp4); Sarvam with a live key.
 
 ## 18 Dec: Work (thread "Build events, tasks, playbooks and staff chat", branch plan/work-and-playbooks, PR 1720)
 - ADR 0260; migration 20270510090000_work.sql: 7 tables + doors; rights work/events/playbooks count only while config work.on

@@ -13,7 +13,8 @@ export type Day = { on: string; status: string; program: string };
 export async function attendanceOf(childId: string): Promise<Day[]> {
   return sql<Day[]>`
     select on_date::text as on, status, program from attendance
-    where child_id = ${childId}::uuid and program not ilike 'daycare%'
+    where tenant_id = (select c.tenant_id from child c where c.id = ${childId}::uuid)
+      and child_id = ${childId}::uuid and program not ilike 'daycare%'
     order by on_date desc limit 40`;
 }
 

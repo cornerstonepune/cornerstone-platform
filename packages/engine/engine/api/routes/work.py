@@ -10,7 +10,7 @@ import os
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
-from engine.adapters import llm
+from engine.adapters import llm, speech
 from engine.adapters.push import Push
 from engine.api.deps import get_conn, require_engine_key
 from engine.core import db
@@ -81,3 +81,25 @@ def alerts_test(body: AlertTest, conn=Depends(get_conn, scope="function"), ways=
         raise HTTPException(no.status, str(no)) from None
     conn.commit()
     return got
+
+
+class HearAsk(BaseModel):
+    audio_b64: str
+    filename: str = "voice.webm"
+
+
+@keyed.post("/chat/hear")
+def chat_hear(body: HearAsk) -> dict:
+    """The words of a staff chat voice note (ADR 0261) → {"heard"}. The site sends the recording of the writer's own note and keeps
+    the words with the message. Nothing is stored here. Without a speech-to-text key the note simply has no words ("heard" is
+    empty). 422: the recording could not be read; 424: speech to text did not answer."""
+    try:
+        audio = base64.b64decode(body.audio_b64, validate=True)
+    except (binascii.Error, ValueError):
+        raise HTTPException(422, "The recording could not be read.") from None
+    if not audio or not os.environ.get("SARVAM_API_KEY"):
+        return {"heard": ""}
+    try:
+        return {"heard": speech.transcribe(audio, body.filename[-80:] or "voice.webm", []).transcript.strip()}
+    except speech.SpeechError as e:
+        raise HTTPException(424, f"The voice note could not be turned into words: {e}.") from None
