@@ -20,7 +20,7 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
 ## 19 Dec: Work assistant pilot (thread "Ask", branch plan/work-ask, ADR 0264)
 - Engine: POST /work/ask and /work/ask/voice (work/ask.py, work/ask_facts.py, routes/work_ask.py); intents from supabase/seed/work_ask_words.json;
-  model never sees a name ("Child A"); answers checked by code, else the facts as bullets; every question in ask_log (migration 20270521130000).
+  model never sees a name ("Child A"); answers checked by code, else the facts as bullets; every question in ask_log (migration 20270522110000).
 - Web: Ask box on My day (my-day/ask-on-me.tsx, one line in page.tsx), /work/ask, /work/ask/log; gate work.ask (public.ask_open, lib/rights askOpen).
 - Prompt work_ask v1 seeded INACTIVE (14 gold cases, bar eval.work_ask.passed=1): route answers 503 until `engine eval work_ask` passes, then flip active.
 - Unverified: a real model's answers (no key here), real Sarvam audio.
