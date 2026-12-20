@@ -2,6 +2,9 @@
 **Updated:** 2026-12-20 · **By:** counts and parent Home thread, and earlier: menu-by-role thread, parent notes thread, assessment cleanup thread, layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
+## 20 Dec: whole rupees on every parent page (ADR 0271 follow-up)
+- Parent Pay, Receipts list and Clubs use `rs` (no paise on a whole amount), as Home does; u181 updated. The printed receipt keeps its paise.
+
 ## 20 Dec: one roll, one family name, parent Home money, check-in on school days (thread "Fix mismatched counts and parent Home bugs", ADR 0271)
 - lib/roll.ts + components/roll-line.tsx: Children (whole school), Families and Fees each say how their count sits in the roll
   (live 20 Dec: 144 children/132 families = 133 in a class + 10 daycare only + 1 joining 2027-28; fees 2026-27 = 132 children/120 families, 1 no fee line).
