@@ -36,7 +36,7 @@ export function CheckInButton({ atSchool, mayNameWifi, firstName }: { atSchool: 
       ) : null}
       {said ? <p className="b-flow-line" role="status">{said}</p> : null}
       <Dialog open={asked} onClose={() => setAsked(false)} title={`Good morning${firstName ? `, ${firstName}` : ""}. You're at school?`}>
-        <p className="b-flow-line">Your phone is on the school Wi-Fi. One tap checks you in for today.</p>
+        <p className="b-flow-line">You are on the school Wi-Fi. One tap checks you in for today.</p>
         <div className="b-flow-row">
           <ActionButton kind="sign" primary type="button" disabled={pending} onClick={press} data-checkin-confirm="">
             Yes, check me in
