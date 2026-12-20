@@ -4354,6 +4354,32 @@
           }
         }
       }
+    },
+    {
+      "purpose": "work_ask",
+      "version": 1,
+      "model": "claude-sonnet-5-5",
+      "active": false,
+      "text_file": "prompts/work_ask.v1.txt",
+      "json_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "answer",
+          "used"
+        ],
+        "properties": {
+          "answer": {
+            "type": "string"
+          },
+          "used": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
     }
   ]
 }

@@ -27,6 +27,7 @@ from engine.w1_bank.k2_upload import curriculum_app
 from engine.w1_bank.map_agents import model_ask, recorded_ask
 from engine.w2_print import cli_plan_author, materials_read_eval, plan_author
 from engine.w4_close import assessment_note
+from engine.work import ask as work_ask
 from engine.work import playbook_draft
 
 
@@ -272,7 +273,31 @@ def _eval_playbook_draft(version: int, *_: object) -> None:
     return held(playbook_draft.PURPOSE, {"passed": of(r["passed"], r["n"])})
 
 
+def _eval_work_ask(version: int, *_: object) -> None:
+    """work_ask: the fixed cases answered once each; a case passes every check by code and holds the words it must."""
+    with db.connect() as conn:
+
+        def model(vars_: dict, v: int | None) -> dict:
+            return llm.generate(conn, work_ask.PURPOSE, vars_, version=v, about="ask")
+
+        try:
+            r = work_ask.evaluate(model, version or None)
+        except LLMError as e:
+            conn.commit()
+            typer.echo(f"MODEL  {e}", err=True)
+            raise typer.Exit(1)
+        conn.commit()  # the flow_run rows: what the eval spent; nothing else is written
+    for row in r["rows"]:
+        typer.echo(
+            f"  {'OK' if not row['problems'] else 'MISS':<5}{row['case']:<22}{row['title']}"
+            + (f"  ({'; '.join(row['problems'])})" if row["problems"] else "")
+        )
+    typer.echo(f"work_ask v{version or 'active'}: {r['passed']}/{r['n']} passed")
+    return held(work_ask.PURPOSE, {"passed": of(r["passed"], r["n"])})
+
+
 BY_VERSION = {
+    work_ask.PURPOSE: _eval_work_ask,
     notice_draft.PURPOSE: _eval_notice_draft,
     playbook_draft.PURPOSE: _eval_playbook_draft,
     generate.PURPOSE: _eval_english_generate,

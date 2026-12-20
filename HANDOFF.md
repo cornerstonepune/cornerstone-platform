@@ -25,6 +25,13 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
   "2 h"): passed on first run, not caused by this change.
 - Next: family profiles (Akanksha's notes + facts from the notes), parent WhatsApp menu by the 4 groups.
 
+## 19 Dec: Work assistant pilot (thread "Ask", branch plan/work-ask, ADR 0264)
+- Engine: POST /work/ask and /work/ask/voice (work/ask.py, work/ask_facts.py, routes/work_ask.py); intents from supabase/seed/work_ask_words.json;
+  model never sees a name ("Child A"); answers checked by code, else the facts as bullets; every question in ask_log (migration 20270522110000).
+- Web: Ask box on My day (my-day/ask-on-me.tsx, one line in page.tsx), /work/ask, /work/ask/log; gate work.ask (public.ask_open, lib/rights askOpen).
+- Prompt work_ask v1 seeded INACTIVE (14 gold cases, bar eval.work_ask.passed=1): route answers 503 until `engine eval work_ask` passes, then flip active.
+- Unverified: a real model's answers (no key here), real Sarvam audio.
+- Review fixes: every word of a name (2+ letters, two-word names whole and by word) and staff names kept out; name read logged as 'work ask'; voice checks the day's cap before Sarvam; history puts a name back only for a child still readable.
 ## 19 Dec: On me from the records (branch plan/work-on-me-records, ADR 0267)
 - Migration 20270521100000: on_me(day) one door (task, lesson, cover, duty, upload, notes, ticket), duty table + doors, on_me_for and
   task_late_line for the engine, task_done keeps its chat line. Web: On me grouped Late/Today/Tomorrow, /work/duties, menu Duties.
