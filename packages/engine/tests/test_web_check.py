@@ -104,5 +104,10 @@ def test_apply_needs_who_and_the_active_prompt():
 
     app = typer.Typer()
     web_check.register(app)
-    r = CliRunner().invoke(app, ["--strand", "X", "--apply", "--by", "a@b.c", "--version", "1"])
+    # wide and plain, as tests/test_cli.py: on CI's 80 columns rich wrapped the message inside its box (nightly 19 Dec)
+    r = CliRunner().invoke(
+        app,
+        ["--strand", "X", "--apply", "--by", "a@b.c", "--version", "1"],
+        env={"NO_COLOR": "1", "TERM": "dumb", "COLUMNS": "200"},
+    )
     assert r.exit_code != 0 and "--apply needs --by and the active prompt" in r.output

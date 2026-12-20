@@ -53,6 +53,13 @@ export function Question({ it }: { it: ItemRow }) {
   const said = (drawing: ReactNode) => (it.stem ? <Stem text={it.stem}>{drawing}</Stem> : drawing);
   if (s.printed) return <PrintedQuestion ask={it.stem} p={s.printed} />;
   switch (it.fmt) {
+    case "figure":
+      // a shape, a clock, a calendar or a tally (ADR 0244): its picture is the paper's own, drawn by the engine, loaded only as it scrolls
+      // into view (a list holds up to 200); the sentence stays as words, which the bank's search finds
+      return said(
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={`/api/question/${encodeURIComponent(it.item_key)}`} alt="The question's picture, as the paper prints it" loading="lazy" className="mt-[var(--space-1)] block w-full max-w-xs" data-figure />,
+      );
     case "column_grid":
       return said(
         s.op === "÷" ? (

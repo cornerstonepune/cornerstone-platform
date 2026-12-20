@@ -73,8 +73,12 @@ test("a paper is named by what it tests on every page an educator opens it from"
   for (const path of [`/growth/${kids.Asha}?tab=papers`, `/worksheets/${QR.read}`, `/children/assessments?class=${SECTION}&week=${THIS}&kind=practice&view=table`]) {
     await page.goto(path);
     const main = page.locator("main");
-    // the page itself first: a "not" passes at once on the loading screen
-    await expect(main, path).toContainText(NAME);
+    // the page itself first: a "not" passes at once on the loading screen. Assessments' table says the skill and its level in their own
+    // columns (Skills, Levels; Nimish, 17 Dec 2026), so its row is read for the two, not the one line
+    if (path.startsWith("/children/assessments")) {
+      const row = main.locator("tr[data-assessment]").filter({ hasText: NAME.split(" · ")[0] });
+      await expect(row, path).toContainText(NAME.split(" · ")[1]);
+    } else await expect(main, path).toContainText(NAME);
     await expect(main, `${path} names the worksheet by its code`).not.toContainText(code);
   }
   // the assessment's own screen, reached from its paper's screen, is titled by what it tests too

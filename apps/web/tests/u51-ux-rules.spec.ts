@@ -257,14 +257,14 @@ test("Assessments is a table of aligned columns with the one filter row, and a r
   const table = page.locator(".data-table table").first();
   const heads = (await table.locator("thead th").allInnerTexts()).map((h) => h.trim());
   // Checked and Signed off are left off while every row shown is 0 (lib/ux-rules.ts visibleColumns: an empty column is not drawn)
-  for (const h of ["Paper", "Day", "Back", "Next"]) expect(heads, "columns").toContain(h);
+  // a paper reads as its topic, and how far it has come (back, checked, signed off) is one Progress cell (Nimish, 17 Dec 2026)
+  for (const h of ["Topic", "Day", "Progress", "Next"]) expect(heads, "columns").toContain(h);
   // text left, numbers right, a state in the middle: heading and cells together
   const align = async (name: string) => {
     const i = heads.indexOf(name);
     return table.locator(`tbody tr[data-assessment] td:nth-child(${i + 1})`).first().evaluate((el) => getComputedStyle(el).textAlign);
   };
-  expect(await align("Paper")).toBe("left");
-  expect(await align("Back")).toBe("right");
+  expect(await align("Topic")).toBe("left");
   // where a paper stands is its one next step (Nimish, 10 Dec 2026: no "Waits for" column saying it twice): a typed action, an icon and words
   const next = table.locator("[data-assessment-next][data-action]");
   expect(await next.count()).toBeGreaterThan(0);

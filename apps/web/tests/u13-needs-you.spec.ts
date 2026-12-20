@@ -39,7 +39,13 @@ test("Today lists what waits on a person, under the tab where it is done, hidden
   // the school's two educators are its only layer: no row is filed under someone else's name
   await expect(page.getByText(/For others|For you|No one on the staff list/)).toHaveCount(0);
   // the topics a class has not been taught, one green row each ("when ready"), and a button in its row
-  const [{ off }] = await sql<{ off: number }[]>`select count(*)::int as off from topic t where exists (select 1 from child_now k where k.tenant_id = t.tenant_id and k.active and not taught_in(t.tenant_id, t.code, k.section))`;
+  // a class is asked only of its own grade's skills (ADR 0253): a topic with a skill of the class's grade, none of them taught in it
+  const [{ off }] = await sql<{ off: number }[]>`
+    select count(*)::int as off from topic t where exists (
+      select 1 from (select distinct tenant_id, section, class_band(tenant_id, section) as band from child_now where active and section is not null) k
+      where k.tenant_id = t.tenant_id
+        and exists (select 1 from skill s where s.tenant_id = t.tenant_id and s.topic_code = t.code and s.grade = k.band)
+        and not exists (select 1 from skill s where s.tenant_id = t.tenant_id and s.topic_code = t.code and s.grade = k.band and skill_taught_in(s.tenant_id, s.code, k.section)))`;
   expect(await todo(page, "taught", "rows")).toBe(off);
   // every question the engine drafted, still waiting, whoever it was drafted for
   const [{ open }] = await sql<{ open: number }[]>`select count(*)::int as open from ask where answer is null`;

@@ -23,6 +23,14 @@ def school():
         s["staff"] = c.execute(
             "select staff_id from pii.staff where tenant_id = %s limit 1", (s["tenant"],)
         ).fetchone()["staff_id"]
+        # both children are in K2 this year: a child's grade lives only in year_programme (ADR 0217, child.band dropped)
+        c.execute(
+            "insert into year_programme (tenant_id, child_id, academic_year_id, grade_code, campus_id, intake, set_by,"
+            " recorded_by) select y.tenant_id, k.id, y.id, 'K2', (select id from campus where tenant_id = y.tenant_id"
+            " and name = 'Gurukul'), 'continuing', 'file', 'notices test' from academic_year y,"
+            " unnest(array[%s, %s]::uuid[]) k(id) where y.tenant_id = %s",
+            (s["a"]["child"], s["b"]["child"], s["tenant"]),
+        )
         yield s
         c.rollback()
 

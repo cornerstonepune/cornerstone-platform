@@ -213,7 +213,7 @@ export async function FeeDrawer({ id, early, plan, families, years, actor, keep,
   ];
   const current = (ls: Line[]) => ls.filter((l) => !l.reverses && !l.reversedBy).sort((x, y) => x.dueOn.localeCompare(y.dueOn));
   const changed = byChild.flatMap(([, ls]) => ls.filter((l) => l.reverses || l.reversedBy)).sort((x, y) => x.dueOn.localeCompare(y.dueOn));
-  // each child's lines under a heading row (with the agreed fee), the child's subtotal last; then the year's total; each line changed in place (ADR 0185 item 11)
+  // each child's lines under a heading row (with the agreed fee), the child's subtotal last ("Subtotal": the heading row names, and links, the child); then the year's total; each line changed in place (ADR 0185 item 11)
   const lines = a ? (
     <DataTable
       label="Fee and instalments"
@@ -235,7 +235,7 @@ export async function FeeDrawer({ id, early, plan, families, years, actor, keep,
             </span>
           ),
           // the plan as it stands: cancelled lines and their reversals net to nothing and go to History below
-          rows: [...current(ls), { id: `${child}|subtotal`, total: `${child || "Family"} subtotal`, amount: sum(ls) }] as FeeRow[],
+          rows: [...current(ls), { id: `${child}|subtotal`, total: "Subtotal", amount: sum(ls) }] as FeeRow[],
         })),
         ...(changed.length
           ? [{ key: "history", open: false, head: <span className={MUTED}>History · {changed.length} cancelled or reversed lines</span>, rows: changed as FeeRow[] }]

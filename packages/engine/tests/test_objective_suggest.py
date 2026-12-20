@@ -27,10 +27,11 @@ def test_each_failing_check_is_said_in_words():
 def test_the_seed_holds_its_row_its_cases_and_its_bar():
     seed = db.REPO_ROOT / "supabase" / "seed"
     rows = [r for r in json.loads((seed / "prompts.json").read_text())["prompts"] if r["purpose"] == PURPOSE]
-    assert [r["version"] for r in rows] == [
-        1
-    ]  # seeded inactive: it is made active once its eval meets the bar (ADR 0254)
-    assert (seed / rows[0]["text_file"]).read_text().count("{{ask}}") == 1
+    # v1 seeded inactive; v2 made active once its eval met the bar (ADR 0254, PR 1680: scored 6/6). At most one is active.
+    assert [r["version"] for r in rows] == [1, 2]
+    assert sum(bool(r.get("active")) for r in rows) <= 1
+    for r in rows:
+        assert (seed / r["text_file"]).read_text().count("{{ask}}") == 1
     cases = json.loads((seed / "objective_suggest_gold.json").read_text())["cases"]
     assert len({c["id"] for c in cases}) == len(cases) >= 5
     bars = [

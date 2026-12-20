@@ -59,15 +59,18 @@ def _clock(h: int, m: int, tag: str | None = None) -> Fig:
 
 def g1_days(rng: random.Random, rung: str, level: str) -> Item:
     if level == "Easy":
-        if rng.random() < 0.3:
+        if rng.random() < 0.2:
             return make(
-                "G1.TIME.DAYS_IN_WEEK", rung, "How many days are there in a week?", [],
+                "G1.TIME.DAYS_IN_WEEK", rung,
+                rng.choice(["How many days are there in a week?", "How many days make one whole week?"]), [],
                 [num("ans", 7, {"M_TIME_SCHOOL_WEEK": 5})],
             )  # fmt: skip
-        i = rng.randrange(7)
+        i, before = rng.randrange(7), rng.random() < 0.5
+        ans, back = (WEEK[i - 1], WEEK[(i + 1) % 7]) if before else (WEEK[(i + 1) % 7], WEEK[i - 1])
+        word = rng.choice(["", "just "]) + ("before" if before else "after")
         return make(
-            "G1.TIME.DAY_AFTER", rung, f"Which day comes after {WEEK[i]}?", [],
-            [tick("ans", WEEK[(i + 1) % 7], {"M_TIME_ORDER_BACK": WEEK[i - 1]}, [WEEK[(i + 3) % 7]], rng)],
+            "G1.TIME.DAY_" + ("BEFORE" if before else "AFTER"), rung, f"Which day comes {word} {WEEK[i]}?", [],
+            [tick("ans", ans, {"M_TIME_ORDER_BACK": back}, [WEEK[(i + 3) % 7]], rng)],
             i=i,
         )  # fmt: skip
     if level == "Medium":
@@ -79,13 +82,32 @@ def g1_days(rng: random.Random, rung: str, level: str) -> Item:
             i=i, after=after,
         )  # fmt: skip
     if level == "Hard":
-        i, k = rng.randrange(7), rng.choice([2, 3])
+        i, k = rng.randrange(7), rng.choice([2, 3, 4])
         return make(
             "G1.TIME.DAYS_ON", rung, f"Today is {WEEK[i]}. What day will it be in {k} days?", [],
             [tick("ans", WEEK[(i + k) % 7], {"M_TIME_ORDER_BACK": WEEK[(i - k) % 7]}, [WEEK[(i + k + 1) % 7]], rng)],
             i=i, k=k,
         )  # fmt: skip
     i = rng.randrange(7)
+    k = rng.random()
+    if k < 0.3:
+        # two days on, back to today
+        return make(
+            "G1.TIME.DAY_AFTER_TOMORROW", rung,
+            f"The day after tomorrow is {WEEK[i]}. What day is today? Tell how you know.", [],
+            [tick("ans", WEEK[i - 2], {"M_TIME_ORDER_BACK": WEEK[i - 1]}, [WEEK[(i + 2) % 7]], rng),
+             written("why", f"Tomorrow is {WEEK[i - 1]}, so today is {WEEK[i - 2]}.", "why")],
+            i=i,
+        )  # fmt: skip
+    if k < 0.65:
+        # the same reasoning the other way round: from tomorrow back to yesterday
+        return make(
+            "G1.TIME.TOMORROW_YESTERDAY", rung,
+            f"Tomorrow is {WEEK[i]}. What day was yesterday? Tell how you know.", [],
+            [tick("ans", WEEK[i - 2], {"M_TIME_ORDER_BACK": WEEK[i - 1]}, [WEEK[(i + 1) % 7]], rng),
+             written("why", f"Today is {WEEK[i - 1]}, so yesterday was {WEEK[i - 2]}.", "why")],
+            i=i,
+        )  # fmt: skip
     return make(
         "G1.TIME.YESTERDAY_TOMORROW", rung,
         f"Yesterday was {WEEK[i]}. What day is tomorrow? Tell how you know.", [],
@@ -102,7 +124,8 @@ def g1_clock(rng: random.Random, rung: str, level: str) -> Item:
         swap = f"{rng.choice([x for x in H if x != h])} o'clock" if m == 0 else f"{h % 12 + 1} o'clock"
         wrong = {"M_TIME_HANDS_SWAP": swap} if m == 0 else {"M_TIME_HALF_NEXT": f"half past {h % 12 + 1}"}
         return make(
-            "G1.TIME.READ_" + ("HOUR" if m == 0 else "HALF"), rung, "What time does the clock show?",
+            "G1.TIME.READ_" + ("HOUR" if m == 0 else "HALF"), rung,
+            rng.choice(["What time does the clock show?", "Look at the hands. What time is it on this clock?"]),
             [_clock(h, m)], [tick("ans", _say(h, m), wrong, [_say(h, 30 - m)], rng)], h=h, m=m,
         )  # fmt: skip
     if level == "Hard":
@@ -133,10 +156,13 @@ def g1_clock(rng: random.Random, rung: str, level: str) -> Item:
 
 
 PARTS = {
-    "morning": ["eat breakfast", "wake up", "brush your teeth after waking", "go to school"],
-    "afternoon": ["eat lunch", "come home from school"],
-    "evening": ["eat dinner", "go to bed", "watch the sunset"],
-}
+    "morning": [
+        "eat breakfast", "wake up", "brush teeth after waking", "go to school", "see the sun rise",
+        "say good morning",
+    ],
+    "afternoon": ["eat lunch", "come home from school", "play outside after school"],
+    "evening": ["eat dinner", "go to bed", "watch the sunset", "see the moon come out", "put on night clothes"],
+}  # fmt: skip
 
 
 def g1_daypart(rng: random.Random, rung: str, level: str) -> Item:
@@ -144,8 +170,13 @@ def g1_daypart(rng: random.Random, rung: str, level: str) -> Item:
         part = rng.choice(["morning", "evening"] if level == "Easy" else list(PARTS))
         act = rng.choice(PARTS[part])
         other = {"morning": "evening", "evening": "morning", "afternoon": "evening"}[part]
+        # Medium has its own stems, so none of its questions is one of Easy's (a question is drawn once, on any level)
+        stems = {
+            "Easy": [f"When do you usually {act}?", f"At what time of day do most children {act}?"],
+            "Medium": [f"Which part of the day is it when you {act}?", f"Is it morning, afternoon or evening when children {act}?"],
+        }[level]  # fmt: skip
         return make(
-            "G1.TIME.DAYPART", rung, f"When do you usually {act}?", [],
+            "G1.TIME.DAYPART", rung, rng.choice(stems), [],
             [tick("ans", part, {"M_TIME_DAYPART": other}, list(PARTS), rng)], act=act,
         )  # fmt: skip
     seq = [
@@ -224,6 +255,7 @@ def g1_calendar(rng: random.Random, rung: str, level: str) -> Item:
 
 
 KINDS = ["circle", "square", "triangle", "star"]
+NAMES = ["Ravi", "Asha", "Meena", "Kabir", "Zoya", "Arjun"]
 
 
 def g1_tally(rng: random.Random, rung: str, level: str) -> Item:
@@ -234,7 +266,17 @@ def g1_tally(rng: random.Random, rung: str, level: str) -> Item:
             [{"draw": "shapes", "items": [[kind, 0]] * n}], [num("ans", n, {"M_COUNT_ONE_OFF": n + 1})], n=n,
         )  # fmt: skip
     if level == "Medium":
-        n = rng.randint(6, 14)
+        if rng.random() < 0.4:
+            # how five is shown: four marks up, the fifth across them; a child who thinks five upright marks make
+            # five says 5
+            who, kind = rng.choice(NAMES), rng.choice(KINDS)
+            return make(
+                "G1.DATA.GATE", rung,
+                f"{who} is counting {kind}s with tally marks. How many marks go straight up before {who} draws"
+                " the line across them?",
+                [], [num("ans", 4, {"M_TALLY_NO_GATE": 5})], who=who, kind=kind,
+            )  # fmt: skip
+        n = rng.randint(6, 19)
         return make(
             "G1.DATA.READ_TALLY", rung, "What number do these tally marks show?",
             [{"draw": "tally", "n": n}], [num("ans", n, {"M_TALLY_CROSS_EXTRA": n + n // 5})], n=n,
@@ -249,14 +291,14 @@ def g1_tally(rng: random.Random, rung: str, level: str) -> Item:
             [tick("ans", "ABC"[opts.index(n)], {"M_COUNT_ONE_OFF": "ABC"[opts.index(n - 1)]}, ["A", "B", "C"], rng)],
             n=n, opts=opts,
         )  # fmt: skip
-    n = rng.randint(6, 9)
+    n = rng.randint(6, 12)
     shown = n - rng.choice([1, 2]) if rng.random() < 0.7 else n
     right = "yes" if shown == n else "no"
     return make(
         "G1.DATA.CHECK_TALLY", rung, f"Ravi counted {n} balls and made this tally. Is it right? Tell how you know.",
         [{"draw": "tally", "n": shown}],
         [tick("ans", right, {"M_COUNT_ONE_OFF": "no" if right == "yes" else "yes"}, ["yes", "no"], rng),
-         written("why", f"The tally shows {shown}; {n} needs {n // 5} gate and {n % 5} more.", "why")],
+         written("why", f"The tally shows {shown}; {n} needs {n // 5} gate{'s' if n // 5 > 1 else ''} and {n % 5} more.", "why")],
         n=n, shown=shown,
     )  # fmt: skip
 

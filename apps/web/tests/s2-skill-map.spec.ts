@@ -114,6 +114,9 @@ test("every kind of link on the Curriculum opens", async ({ page }) => {
 test("every skill page shows each level in a sentence with a real question, its kinds, mistakes and worksheets", async ({
   page,
 }) => {
+  // one skill page after another: 49 taught skills since the geometry and G1 banks (ADRs 0244, 0245), about 1-3 s each
+  // on a small runner, so the sum passes the 30 s default; the pages are not slow, the sum is (as "every kind of link" above)
+  test.setTimeout(240_000);
   for (const s of await skills()) {
     await page.goto(`/setup/skill-sets/${s.code}`);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(s.outcome);

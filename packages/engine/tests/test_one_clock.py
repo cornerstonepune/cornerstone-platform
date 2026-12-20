@@ -95,13 +95,23 @@ def conn():
 
 
 def _class(conn, t):
-    """A year holding 2033, a campus, a G3 class of its own with one child enrolled, roll 1 → (section, class id, child)."""
+    """The year holding today (made, rolled back, if the school has none), a campus, a G3 class of its own with one
+    child enrolled, roll 1, in G3 for the year → (section, class id, child). Today's year, because a child's grade is
+    read from the year holding today (child_grade, ADR 0217): a year in 2033 left move_child with no grade to change."""
     year = db.one(
         conn,
-        "insert into academic_year (tenant_id, label, starts_on, ends_on) values (%s, '2033-34', '2033-04-01',"
-        " '2034-03-31') on conflict (tenant_id, label) do update set label = excluded.label returning id",
-        (t,),
-    )["id"]
+        "select id from academic_year where tenant_id = %s and internal.school_day(%s, now()) + 1"
+        " between starts_on and ends_on order by starts_on limit 1",
+        (t, t),
+    )
+    if year is None:
+        year = db.one(
+            conn,
+            "insert into academic_year (tenant_id, label, starts_on, ends_on) values (%s, 'CLK', current_date - 100,"
+            " current_date + 200) returning id",
+            (t,),
+        )
+    year = year["id"]
     campus = db.one(conn, "select id from campus where tenant_id = %s order by created_at limit 1", (t,))[
         "id"
     ]
@@ -115,8 +125,14 @@ def _class(conn, t):
     child = db.one(conn, "insert into child (tenant_id) values (%s) returning id", (t,))["id"]
     conn.execute(
         "insert into enrolment (tenant_id, child_id, class_id, roll_no, from_date, recorded_by)"
-        " values (%s, %s, %s, '1', '2033-06-01', 'test')",
+        " values (%s, %s, %s, '1', current_date - 30, 'test')",
         (t, child, klass),
+    )
+    # the child's grade for the year lives in year_programme (ADR 0217): move_child refuses a child with none
+    conn.execute(
+        "insert into year_programme (tenant_id, child_id, academic_year_id, grade_code, campus_id, intake, set_by,"
+        " recorded_by) values (%s, %s, %s, 'G3', %s, 'continuing', 'file', 'test')",
+        (t, child, year, campus),
     )
     return section, klass, child
 
@@ -125,7 +141,8 @@ def _class(conn, t):
 def test_a_move_at_one_in_the_morning_in_pune_is_dated_that_pune_day(conn):
     t = rows.tenant(conn)
     section, klass, child = _class(conn, t)
-    at = dt.datetime(2033, 7, 10, 19, 30, tzinfo=dt.UTC)  # 01:00 on 11 July in Pune
+    today = dt.datetime.now(dt.UTC).date()
+    at = dt.datetime(today.year, today.month, today.day, 19, 30, tzinfo=dt.UTC)  # 01:00 the next day in Pune
     said = db.one(
         conn,
         "select move_child(%s, 'G3', %s, '2', 'coordinator@cornerstone.test', 'clock test', %s) as r",
@@ -135,7 +152,7 @@ def test_a_move_at_one_in_the_morning_in_pune_is_dated_that_pune_day(conn):
     opened = db.one(
         conn, "select from_date from enrolment where child_id = %s and to_date is null", (child,)
     )["from_date"]
-    assert opened == settings.school_day(conn, at) == dt.date(2033, 7, 11)
+    assert opened == settings.school_day(conn, at) == today + dt.timedelta(days=1)
 
 
 @pytestmark_db

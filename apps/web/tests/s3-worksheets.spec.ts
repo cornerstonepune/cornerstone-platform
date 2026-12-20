@@ -23,6 +23,9 @@ const counts = () => sql<{ code: string; difficulty: string; n: number }[]>`
   group by 1, 2`;
 
 test("every skill shows its worksheets at each level, at least ten, and the filter shows only that level", async ({ page }) => {
+  // one skill page after another: 49 taught skills since the geometry and G1 banks (ADRs 0244, 0245), about 1-3 s each
+  // on a small runner, so the sum passes the 30 s default; the pages are not slow, the sum is (as s2 "every kind of link on the Curriculum opens")
+  test.setTimeout(240_000);
   const rows = await counts();
   const skills = [...new Set(rows.map((r) => r.code))];
   const [{ n: all }] = await sql<{ n: number }[]>`select count(*)::int as n from skill s where exists (select 1 from child_now k where k.tenant_id = s.tenant_id and k.active and skill_taught_in(s.tenant_id, s.code, k.section))`;

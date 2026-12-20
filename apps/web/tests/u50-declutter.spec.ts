@@ -146,7 +146,7 @@ test("under a page's title there is one line, never a paragraph", async ({ brows
   const page = await asEducator(browser);
   for (const path of ["/today", "/", `/children/${busy}?view=topic`]) {
     await page.goto(path);
-    const sub = page.locator("header p");
+    const sub = page.locator("main header p"); // the page's own header, not the bar's (its "1 parent is waiting on you", ADR 0265)
     expect(await sub.count(), `${path}: at most one line under the title`).toBeLessThanOrEqual(1);
     for (const t of await sub.allInnerTexts()) expect(t.length, `${path}: ${t}`).toBeLessThanOrEqual(140);
     // and no paragraph anywhere on the two decluttered pages is a paragraph of explanation

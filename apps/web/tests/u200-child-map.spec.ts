@@ -63,6 +63,10 @@ test("2. a live link colours its objective with the child's answers; the dialog 
     values (${lo.tenant}, ${SET}, ${A}, ${lo.code}, 'live', 'u200 linker', 'u200 checker', ${st.id}, now())
     on conflict do nothing returning id`;
   expect(link, "this question kind had no link before the test (a link left behind by another test is a fault, not a skip)").toBeTruthy();
+  // what the page threw or logged as an error: a click that opens nothing is often a page that broke while it was drawn
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
   try {
     await page.goto(`/growth/${child}/map`);
     const row = page.locator(`[data-lo="${lo.code}"]`);
@@ -70,6 +74,10 @@ test("2. a live link colours its objective with the child's answers; the dialog 
     await expect(row.locator("[data-block=StatusChip]")).not.toContainText("not seen yet");
     await expect(page.locator("[data-testid=unlinked]")).toContainText("3 of");
     await row.getByRole("link", { name: lo.title }).click();
+    // the address names the objective first: it can be sent, and a dialog that never opens then says which half broke
+    // (with any error the page raised beside the address)
+    await expect.poll(() => [page.url(), ...errors].join(" | ")).toMatch(new RegExp(`/growth/${child}/map\\?.*lo=${lo.code}`));
+    expect(errors, "errors the map raised").toEqual([]);
     const dialog = page.locator("[data-block=Dialog][open]");
     await expect(dialog).toBeVisible();
     await expect(dialog).toContainText("3 of 3");

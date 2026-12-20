@@ -10,6 +10,7 @@ import type { Column } from "@/lib/ux-rules";
 import { duties, staffNames, type DutyLine } from "@/lib/work";
 import { endDuty } from "./actions";
 import { DutyDialog } from "./duty-dialog";
+import { WorkTabs } from "../work-tabs";
 
 // Work › Duties (SO-work-duties, ADR 0267): the duty rota: assembly, gate, bus, by the day of the week. Everyone with Work reads it; whoever
 // runs events (right `events`) adds, changes and ends a duty. A duty appears on its person's On me on its days, so nobody types it each day.
@@ -59,6 +60,7 @@ export default async function DutiesPage() {
   ];
   return (
     <Screen stage="Work" title="Duties" purpose="Who has which duty on which day. A duty shows on its person's On me on its days." action={may ? <DutyDialog staff={staff} primary /> : undefined} next={null}>
+      <WorkTabs />
       <Section title="Duty rota" count={rows.length} label="Duty rota">
         {rows.length ? (
           <DataTable label="Duties" columns={cols} rows={rows} rowKey={(d) => d.id} folds={folds} more={{ page: 1, href: () => "/work/duties" }} limit={Math.max(1, rows.length)} tone={() => undefined} wide />

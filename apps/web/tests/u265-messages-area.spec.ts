@@ -25,9 +25,11 @@ test.beforeAll(async () => {
 });
 test.beforeEach(async () => {
   await freshChats();
-  // a ticket another spec left on these chats at level 3 or 4 has an owner role (ticket_level): back to level 2, owned by the class
+  // a ticket another spec left on these chats at level 3 or 4 has an owner role (ticket_level): back to level 2, owned by the class,
   // (or, with no class yet, by whoever reads every class)
   await sql`update ticket set level = 2 where conversation in (${MINE}, ${NOBODYS}) and state = 'open' and level > 2`;
+  // and a type another spec sorted it into (a Concern is the coordinator's, ADR 0238) back to not sorted, so the class answers it
+  await sql`update ticket set type_code = null where conversation in (${MINE}, ${NOBODYS}) and state = 'open' and type_code is not null`;
 });
 test.afterAll(async () => {
   await forgetDesk(sql, d);

@@ -61,9 +61,9 @@ test("Staff is a Workspace: the staff on the left, the summary on the right unti
   expect(page.url()).not.toContain(PERSON.name.split(" ")[0]); // the address carries the id, never the name
   await expect(panel(page)).toHaveAttribute("data-panel", "open");
   await expect(panel(page).getByRole("heading", { level: 2 })).toHaveText(PERSON.name);
-  await expect(panel(page).getByRole("tab")).toHaveText(["Grants", "Roles"]);
+  await expect(panel(page).getByRole("tab")).toHaveText(["Classes and roles", "Roles", "WhatsApp"]); // "Grants" was renamed in plain words (#1691); WhatsApp came with Work (ADR 0260)
   await expect(panel(page).locator("[data-grants]")).toContainText(FROM);
-  await panel(page).getByRole("tab", { name: "Roles" }).click();
+  await panel(page).getByRole("tab", { name: "Roles", exact: true }).click();
   await expect(page).toHaveURL(/[?&]tab=roles/);
   await expect(panel(page).locator("[data-roles]")).toContainText(FROM);
   await expect(panel(page).locator("[data-roles] [data-block=KeyValue]")).toContainText("Sessions done of planned");

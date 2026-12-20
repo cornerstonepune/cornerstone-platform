@@ -1,5 +1,5 @@
 import { cache } from "react";
-import { unstable_cache } from "next/cache";
+import { kept as keptRead } from "./kept";
 import { sql } from "./db";
 import { isoWeek } from "./week";
 
@@ -7,7 +7,7 @@ import { isoWeek } from "./week";
 // in the code (CP-24, audit F5). Once per request, for every page that asks.
 // kept 5 minutes across requests (19 Dec 2026: every page asked the database for this one seeded row; on live each statement is a
 // round trip and a pooled connection, and the database is short of memory)
-const zoneKept = unstable_cache(
+const zoneKept = keptRead(
   async (): Promise<string | null> => (await sql<{ z: string | null }[]>`select value #>> '{}' as z from config where key = 'school.time_zone'`)[0]?.z ?? null,
   ["school-zone"],
   { revalidate: 300 },

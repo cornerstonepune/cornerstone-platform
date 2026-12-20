@@ -21,7 +21,7 @@ export function ReceiptView({ r, said, back, check }: { r: Opened; said?: string
         {said ? <p className="m-0 font-semibold" role="status">{said}</p> : null}
         {phones.map((p) => (
           <Button key={p.id} asChild icon="whatsapp" className="min-w-0 whitespace-normal">
-            <a href={whatsapp(p.phone as string, p.first, r, r.school, r.words)} target="_blank" rel="noopener">
+            <a href={whatsapp(p.phone as string, p.first, r, r.school, r.waWords)} target="_blank" rel="noopener">
               <span>Send to <EntityLink kind="family" id={r.link.family} inside>{p.first}</EntityLink> on WhatsApp</span>
             </a>
           </Button>

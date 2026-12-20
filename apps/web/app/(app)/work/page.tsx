@@ -12,6 +12,7 @@ import { schoolToday } from "@/lib/school-clock";
 import type { Column } from "@/lib/ux-rules";
 import { events, playbooks, staffNames, type EventLine } from "@/lib/work";
 import { NewEvent } from "./new-event";
+import { WorkTabs } from "./work-tabs";
 
 // Work › Events (ADR 0260, SO-work-events): every event the school runs as a project, with its owner, date, progress, and the tasks that are
 // late or have nobody. Upcoming / Done / All are filter tags with counts over the one table. Whoever runs events (right `events`) makes a new one.
@@ -82,6 +83,7 @@ export default async function WorkEventsPage({ searchParams }: { searchParams: P
 
   return (
     <Screen stage="Work" title="Events" purpose="Every school event with its owner and tasks. Late and unassigned tasks are counted so you see which event needs you." action={action}>
+      <WorkTabs />
       <FilterBar
         action="/work"
         filters={[]}

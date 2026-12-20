@@ -1,4 +1,4 @@
-import { unstable_cache } from "next/cache";
+import { kept as keptRead } from "./kept";
 import { sql } from "./db";
 import type { Rag } from "./rag";
 
@@ -42,7 +42,7 @@ export function colourWords() {
 }
 
 // the rows, kept 5 minutes across requests (seeded; 19 Dec 2026: every child page asked for them, live database short of memory)
-const statesKept = unstable_cache(
+const statesKept = keptRead(
   async () =>
     Promise.all([
       sql<ChildState[]>`select code, words, colour, needs_work, enough, move_up, nearly, severity from child_state order by ord`.then((r) => [...r]),

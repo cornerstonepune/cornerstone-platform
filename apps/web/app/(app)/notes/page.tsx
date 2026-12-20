@@ -1,3 +1,4 @@
+import Link from "@/components/link";
 import { ActionLink } from "@/components/ui/action";
 import { DayTabs } from "../my-day/day-tabs";
 import { DataTable } from "@/components/data-table";
@@ -87,8 +88,13 @@ export default async function Notes({ searchParams }: { searchParams: Promise<Q>
         title="My day"
         purpose="Your notes, late first. Open one to confirm its marks, or correct a confirmed one."
         action={
-          // a coordinator reads here from My day's own tab row: a "Back to My day" button beside that row said the same thing twice (ADR 0270)
-          coord ? undefined : oldest ? (
+          // a coordinator reads here from My day's own tab row: a "Back to My day" button beside that row said the same thing twice (ADR 0270);
+          // their job on this page is chasing the notes left unconfirmed, so that is the one action (u51: every page leads with one)
+          coord ? (
+            <Link href={href({ state: "unconfirmed" })} className="btn secondary">
+              Show the late notes
+            </Link>
+          ) : oldest ? (
             <ActionLink kind="sign" primary href={openHref(oldest.note_id)} scroll={false}>
               Confirm the oldest
             </ActionLink>

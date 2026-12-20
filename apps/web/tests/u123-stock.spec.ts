@@ -116,7 +116,7 @@ test("1. a keeper records stock in and sees the on-hand rise, hands out and sees
   await expect(card(page, ITEMS.paper.code)).toContainText("none");
   await expect(card(page, ITEMS.pens.code)).toContainText("enough");
   await expect(card(page, ITEMS.hidden.code)).toHaveCount(0);
-  await expect(onHand(page, ITEMS.paper.code)).toHaveText("0 sheet");
+  await expect(onHand(page, ITEMS.paper.code)).toHaveText("0 sheets");
 
   await open(page, ITEMS.paper.code);
   const panel = page.locator("#detail-panel");
@@ -129,7 +129,7 @@ test("1. a keeper records stock in and sees the on-hand rise, hands out and sees
   await panel.locator('[data-stock-form=in] [data-field=quantity] input').fill("25");
   await panel.getByRole("button", { name: "Record stock in" }).click();
   await expect(panel.locator("[data-said=in]")).toHaveText("Stock in recorded.");
-  await expect(onHand(page, ITEMS.paper.code)).toHaveText("25 sheet");
+  await expect(onHand(page, ITEMS.paper.code)).toHaveText("25 sheets");
   await expect(panel.locator("[data-item-standing]")).toContainText("enough");
 
   // hand out: a class the school has not got is refused beside its box; a real class lowers the on-hand, below the minimum it says low
@@ -141,7 +141,7 @@ test("1. a keeper records stock in and sees the on-hand rise, hands out and sees
   await panel.locator("[data-stock-form=out] [data-field=class_label] input").fill(CLASS);
   await panel.getByRole("button", { name: "Hand it out" }).click();
   await expect(panel.locator("[data-said=out]")).toHaveText("Handed out.");
-  await expect(onHand(page, ITEMS.paper.code)).toHaveText("15 sheet");
+  await expect(onHand(page, ITEMS.paper.code)).toHaveText("15 sheets");
   await expect(card(page, ITEMS.paper.code)).toContainText("low");
   await shot(page, "on-hand-open");
 
@@ -157,7 +157,7 @@ test("1. a keeper records stock in and sees the on-hand rise, hands out and sees
   await expect(panel.locator("[data-stock-form=writeoff] [data-field=reason] [data-error]")).toContainText("a write-off needs a reason");
   await panel.locator("[data-stock-form=writeoff] [data-field=reason] input").fill("Damaged");
   await panel.getByRole("button", { name: "Write it off" }).click();
-  await expect(onHand(page, ITEMS.paper.code)).toHaveText("13 sheet");
+  await expect(onHand(page, ITEMS.paper.code)).toHaveText("13 sheets");
 
   // the history reads in words
   await panel.getByRole("tab", { name: "History" }).click();

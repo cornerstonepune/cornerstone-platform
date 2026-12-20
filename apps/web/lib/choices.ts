@@ -1,5 +1,5 @@
 import { cache } from "react";
-import { unstable_cache } from "next/cache";
+import { kept } from "./kept";
 import { sql } from "./db";
 import { grades } from "./queries";
 
@@ -12,7 +12,7 @@ export type Choices = { subjects: { code: string; label: string }[]; classes: { 
 // The school's classes and their grades, kept 5 minutes across requests: asked by the bar on every page, it cost 0.35-0.5 s
 // of database time a load on live (pg_stat_statements, 17 Dec 2026) for a list that changes a few times a year. Nobody's
 // rights are in it: every class is offered; what a person may open is checked per page.
-const classList = unstable_cache(
+const classList = kept(
   async () => sql<{ section: string; band: string }[]>`
       -- each class's grade once, not once per child: the distinct comes first (CI, 10 Nov 2026: 205 calls a page)
       select section, band from (select tenant_id, section, class_band(tenant_id, section) as band

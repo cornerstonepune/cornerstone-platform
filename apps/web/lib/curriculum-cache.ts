@@ -1,4 +1,5 @@
-import { unstable_cache, updateTag } from "next/cache";
+import { updateTag } from "next/cache";
+import { kept as keptRead } from "./kept";
 import { objectiveCounts } from "./curriculum-objectives";
 import { branches, leavesOfGrade, type Branch, type Leaf } from "./curriculum-tree";
 import { grades } from "./queries";
@@ -20,7 +21,7 @@ const kept = { revalidate: CURRICULUM_SECONDS, tags: [CURRICULUM_TAG] };
 export type GradeTree = { code: string; name: string; subjects: Branch[]; leaves: Leaf[] };
 
 /** Each grade that has an objective, with its subjects, units and objectives: the whole tree, read once per grade and kept. */
-export const curriculumTree = unstable_cache(
+export const curriculumTree = keptRead(
   async (): Promise<GradeTree[]> => {
     const list = (await grades()).list;
     const all = await Promise.all(list.map(async (g) => ({ code: g.code, name: g.name, subjects: await branches(g.code), leaves: await leavesOfGrade(g.code) })));
@@ -31,7 +32,7 @@ export const curriculumTree = unstable_cache(
 );
 
 /** The three counts on the summary band. */
-export const curriculumCounts = unstable_cache(objectiveCounts, ["curriculum-counts"], kept);
+export const curriculumCounts = keptRead(objectiveCounts, ["curriculum-counts"], kept);
 
 /** Called by every edit the website makes to the curriculum: the kept reads are stale from this moment, and the next open reads afresh. */
 export function curriculumChanged(): void {

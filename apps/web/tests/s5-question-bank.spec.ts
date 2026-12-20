@@ -9,7 +9,7 @@ import postgres from "postgres";
 import { aTaughtClass } from "./rows";
 
 const sql = postgres(process.env.DATABASE_URL!, { max: 2 });
-// the bank lists the questions of skills taught in a class: a fresh copy has none, and CI splits the specs across runners
+// a taught class, kept from when the bank listed only taught skills: the educator pages below still read one
 test.beforeAll(async () => {
   await aTaughtClass(sql);
 });
@@ -22,9 +22,8 @@ const CODE = /\b[RMX]\d{1,2}-[EMHA]\d{2,3}\b|\b[A-Z]{2,}\.[A-Z0-9_.]+\b/;
 
 test("the bank counts what the database holds, and a skill's level count opens those questions", async ({ page }) => {
   const [{ total, n, name }] = await sql<{ total: number; n: number; name: string }[]>`
-    select (select count(*)::int from item i join skill s on s.code = i.skill_set_code
-             where i.status = 'active' and i.source = 'generated' and i.difficulty in (select code from difficulty)
-               and exists (select 1 from child_now k where k.tenant_id = s.tenant_id and k.active and skill_taught_in(s.tenant_id, s.code, k.section))) as total,
+    -- every skill's questions at its levels: taught is a log, never a gate in the bank (Nimish, 17 Dec 2026)
+    select (select count(*)::int from item i join difficulty d on d.code = i.difficulty where i.status = 'active' and i.source = 'generated' and exists (select 1 from skill s where s.code = i.skill_set_code)) as total,
            (select count(*)::int from item where status = 'active' and source = 'generated' and skill_set_code = 'SUB.2D2D' and difficulty = 'Hard') as n,
            (select name from skill where code = 'SUB.2D2D') as name`;
   await page.goto("/library?grade=all");
@@ -44,7 +43,7 @@ test("every question shows its level, kind and skill, no code, and every link on
   const rows = page.locator("#questions table tbody tr");
   await expect(rows.first()).toBeVisible();
   for (const row of (await rows.all()).slice(0, 20)) {
-    await expect(row.locator("td").first().locator(".note")).not.toBeEmpty();
+    await expect(row.locator("td").first().locator("[data-kind]")).not.toBeEmpty();
     await expect(row.locator("td").nth(2)).toHaveText(/Easy|Medium|Hard|Advance/);
     await expect(row.locator("td").nth(3)).not.toBeEmpty();
   }

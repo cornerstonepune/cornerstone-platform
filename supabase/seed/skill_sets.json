@@ -4989,7 +4989,7 @@
             "set": "GEO.SYM.LINES",
             "level": "Medium"
           },
-          "min_items": 4
+          "min_items": 24
         },
         "Hard": {
           "words": "Combines properties, a less familiar shape, or checks every case.",
@@ -5096,7 +5096,7 @@
             "set": "NUM.PATTERN",
             "level": "Easy"
           },
-          "min_items": 9
+          "min_items": 24
         },
         "Medium": {
           "words": "Counts or sorts several parts, or applies one rule.",
@@ -5223,7 +5223,7 @@
             "set": "NUM.ODDEVEN.RULES",
             "level": "Medium"
           },
-          "min_items": 3
+          "min_items": 19
         },
         "Hard": {
           "words": "Combines properties, a less familiar shape, or checks every case.",
@@ -5276,7 +5276,7 @@
             "set": "GEO.SYM.ALL",
             "level": "Easy"
           },
-          "min_items": 4
+          "min_items": 16
         },
         "Medium": {
           "words": "Counts or sorts several parts, or applies one rule.",
@@ -5285,7 +5285,7 @@
             "set": "GEO.SYM.ALL",
             "level": "Medium"
           },
-          "min_items": 8
+          "min_items": 21
         },
         "Hard": {
           "words": "Combines properties, a less familiar shape, or checks every case.",
@@ -5361,7 +5361,7 @@
             "set": "GEO.ANG.COMPARE",
             "level": "Advance"
           },
-          "min_items": 3
+          "min_items": 89
         }
       },
       "level_band": {
@@ -5422,7 +5422,7 @@
             "set": "GEO.ANG.NAME",
             "level": "Advance"
           },
-          "min_items": 5
+          "min_items": 33
         }
       },
       "level_band": {
@@ -5455,7 +5455,7 @@
             "set": "GEO.ANG.DEGREES",
             "level": "Easy"
           },
-          "min_items": 2
+          "min_items": 18
         },
         "Medium": {
           "words": "Counts or sorts several parts, or applies one rule.",
@@ -5575,7 +5575,7 @@
             "set": "GEO.3D.FACES",
             "level": "Easy"
           },
-          "min_items": 4
+          "min_items": 17
         },
         "Medium": {
           "words": "Counts or sorts several parts, or applies one rule.",
@@ -5602,7 +5602,7 @@
             "set": "GEO.3D.FACES",
             "level": "Advance"
           },
-          "min_items": 2
+          "min_items": 20
         }
       },
       "level_band": {
@@ -5624,7 +5624,8 @@
       ],
       "misconception_codes": [
         "M_GEO_NET_SHAPE",
-        "M_GEO_SIX_SQUARES"
+        "M_GEO_SIX_SQUARES",
+        "M_GEO_NET_COUNT"
       ],
       "difficulty": {
         "Easy": {
@@ -5643,7 +5644,7 @@
             "set": "GEO.3D.NETS",
             "level": "Medium"
           },
-          "min_items": 5
+          "min_items": 19
         },
         "Hard": {
           "words": "Combines properties, a less familiar shape, or checks every case.",
@@ -5693,7 +5694,7 @@
             "set": "TIME.DAYS",
             "level": "Easy"
           },
-          "min_items": 6
+          "min_items": 24
         },
         "Medium": {
           "words": "Reads, sorts or counts with one rule.",
@@ -5711,7 +5712,7 @@
             "set": "TIME.DAYS",
             "level": "Hard"
           },
-          "min_items": 11
+          "min_items": 16
         },
         "Advance": {
           "words": "Explains, finds the error, or a two-step question.",
@@ -5720,7 +5721,7 @@
             "set": "TIME.DAYS",
             "level": "Advance"
           },
-          "min_items": 5
+          "min_items": 16
         }
       },
       "level_band": {
@@ -5762,7 +5763,7 @@
             "set": "TIME.CLOCK",
             "level": "Medium"
           },
-          "min_items": 9
+          "min_items": 19
         },
         "Hard": {
           "words": "Compares, combines or picks the right one from several.",
@@ -5811,7 +5812,7 @@
             "set": "TIME.DAYPART",
             "level": "Easy"
           },
-          "min_items": 5
+          "min_items": 17
         },
         "Medium": {
           "words": "Reads, sorts or counts with one rule.",
@@ -5820,7 +5821,7 @@
             "set": "TIME.DAYPART",
             "level": "Medium"
           },
-          "min_items": 7
+          "min_items": 22
         },
         "Hard": {
           "words": "Compares, combines or picks the right one from several.",
@@ -5920,7 +5921,8 @@
       ],
       "misconception_codes": [
         "M_COUNT_ONE_OFF",
-        "M_TALLY_CROSS_EXTRA"
+        "M_TALLY_CROSS_EXTRA",
+        "M_TALLY_NO_GATE"
       ],
       "difficulty": {
         "Easy": {
@@ -5939,7 +5941,7 @@
             "set": "DATA.TALLY5",
             "level": "Medium"
           },
-          "min_items": 7
+          "min_items": 30
         },
         "Hard": {
           "words": "Compares, combines or picks the right one from several.",
@@ -5957,7 +5959,7 @@
             "set": "DATA.TALLY5",
             "level": "Advance"
           },
-          "min_items": 9
+          "min_items": 16
         }
       },
       "level_band": {
@@ -6167,7 +6169,7 @@
             "set": "LEN.MEASURE",
             "level": "Easy"
           },
-          "min_items": 8
+          "min_items": 17
         },
         "Medium": {
           "words": "Reads, sorts or counts with one rule.",
@@ -6176,7 +6178,7 @@
             "set": "LEN.MEASURE",
             "level": "Medium"
           },
-          "min_items": 10
+          "min_items": 28
         },
         "Hard": {
           "words": "Compares, combines or picks the right one from several.",

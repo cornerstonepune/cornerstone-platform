@@ -154,7 +154,8 @@ test("approving a skill records who did it, by name", { tag: "@core" }, async ({
 
 test("the bank's grid holds exactly what the database holds, and a cell opens those questions", async ({ page }) => {
   const [{ total, n, name }] = await sql<{ total: number; n: number; name: string }[]>`
-    select (select count(*)::int from item where status = 'active' and source = 'generated' and exists (select 1 from skill s where s.code = item.skill_set_code and exists (select 1 from child_now k where k.tenant_id = s.tenant_id and k.active and skill_taught_in(s.tenant_id, s.code, k.section)))) as total,
+    -- every skill's questions at its levels: taught is a log, never a gate in the bank (Nimish, 17 Dec 2026)
+    select (select count(*)::int from item i join difficulty d on d.code = i.difficulty where i.status = 'active' and i.source = 'generated' and exists (select 1 from skill s where s.code = i.skill_set_code)) as total,
            (select count(*)::int from item where status = 'active' and source = 'generated'
               and skill_set_code = 'SUB.2D2D' and difficulty = 'Hard') as n,
            (select name from skill where code = 'SUB.2D2D') as name`;
@@ -165,9 +166,9 @@ test("the bank's grid holds exactly what the database holds, and a cell opens th
   await expect(cell).toHaveText(n.toLocaleString("en-IN"));
   await cell.click();
   await expect(page).toHaveURL(/set=SUB\.2D2D/);
-  // the question bank shows a page of 8 (library/page.tsx PER_PAGE, a phone's page under four screens) and says the total beside it
-  await expect(page.locator("#questions tbody tr")).toHaveCount(Math.min(n, 8));
-  await expect(page.locator("#questions")).toContainText(`of ${n.toLocaleString("en-IN")}`);
+  // the newest 200 of a choice (library/page.tsx SHOWN; 17 Dec 2026: no pages of eight), its total beside the title
+  await expect(page.locator("#questions tbody tr")).toHaveCount(Math.min(n, 200));
+  await expect(page.locator("#questions .fact").first()).toHaveText(`${n.toLocaleString("en-IN")} questions`);
 });
 
 test("every question in the list shows its answer and opens its own page", async ({ page }) => {
@@ -194,7 +195,13 @@ test("every kind of question in the bank is drawn with its own numbers", async (
       const drawn = await question.locator("svg[aria-label]").evaluateAll((svgs) => svgs.map((s) => s.getAttribute("aria-label")));
       return [await question.textContent(), ...drawn].join(" ");
     };
-    await expect.poll(shown, fmt).toMatch(/\d/);
+    // a figure (ADR 0244: shapes, clocks, days, tallies) is asked in words over its drawing, and may hold no digit ("The day after
+    // tomorrow is Sunday. What day is today?"): its drawing must be there instead
+    if (fmt === "figure") {
+      await expect(question.locator("img[data-figure]"), fmt).toHaveAttribute("src", /^\/api\/question\//);
+      expect((await question.textContent())?.trim(), fmt).toBeTruthy();
+    }
+    else await expect.poll(shown, fmt).toMatch(/\d/);
     await expect.poll(shown, fmt).not.toMatch(/undefined|null|NaN/);
   }
 });

@@ -18,7 +18,8 @@ import { panel, workAt } from "./today-work";
 
 const sql = postgres(process.env.DATABASE_URL!, { max: 2 });
 const CLASS = "U31-CLASS";
-const SIX = ["Addition & subtraction", "Multiplication", "Division", "Multiples & factors", "Number sense", "Data handling"];
+// the six by operation, then shapes and time, which came with the geometry and G1 banks (ADR 0244, ADR 0245): each a strand, not a kind of question
+const SIX = ["Addition & subtraction", "Multiplication", "Division", "Multiples & factors", "Number sense", "Data handling", "Shapes & space", "Time & measurement"];
 // what the topics were before (live's chips on 2026-10-15): each a kind of question or a slice of one operation
 const KINDS = [
   "Estimation",
@@ -41,7 +42,7 @@ test.afterAll(async () => {
 test("curriculum lists the six topics, and a class is taught a topic from its row, every skill in it", async ({ page }) => {
   await aClass(sql, CLASS, "G3", ["Ruhi", "Sam"]);
   const topics = (await sql<{ name: string }[]>`select name from topic where subject_code = 'NUM' order by ord`).map((t) => t.name);
-  expect(topics, "the maths has six topics, by operation").toEqual(SIX);
+  expect(topics, "the maths has its topics by strand").toEqual(SIX);
   const said = (skill: string) =>
     sql<{ t: boolean }[]>`select skill_taught_in(tenant_id, ${skill}, ${CLASS}) as t from skill where code = ${skill}`;
   expect((await said("MUL.2D1D"))[0].t, "column multiplication waits for an educator's word").toBe(false);
@@ -80,7 +81,7 @@ test("no chip names a kind of question, or a topic with nothing taught at the cl
     const names = (await tags.allInnerTexts()).map((n) => n.replace(/\s*[\d,]+$/, "").trim()).filter((n) => n !== "Every topic" && n !== "No topic yet");
     seen += names.length;
     for (const n of names) for (const part of n.split(" · ")) {
-      expect(SIX, `${band}: a topic that is not one of the six`).toContain(part);
+      expect(SIX, `${band}: a topic that is not one of the maths topics`).toContain(part);
       expect(KINDS, `${band}: a kind of question as a topic`).not.toContain(part);
     }
   }

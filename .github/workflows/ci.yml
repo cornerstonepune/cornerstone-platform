@@ -403,8 +403,10 @@ jobs:
           ../../bin/ci-shard pw-args "$RUNNER_TEMP/assigned.txt" >"$RUNNER_TEMP/files.txt"
           echo "runner ${{ matrix.shard }} of $SHARDS: $(wc -l <"$RUNNER_TEMP/files.txt") spec files, $(wc -l <"$RUNNER_TEMP/assigned.txt") tests"
           mapfile -t FILES <"$RUNNER_TEMP/files.txt"
-          # the results file is named for this command alone: set for the listing above, the json reporter would write there and not to stdout
-          PLAYWRIGHT_JSON_OUTPUT_NAME=results.json npx playwright test "${FILES[@]}" --max-failures=10 --reporter=list,json
+          # the results file is named for this command alone: set for the listing above, the json reporter would write there and not to stdout.
+          # No --max-failures: a shard that stopped at 10 left the rest of its tests unrun, and the failures behind them unseen until the
+          # next night (20 Dec 2026: 140 tests "did not run" on one full run). The job's 30 minutes still bound a broken build.
+          PLAYWRIGHT_JSON_OUTPUT_NAME=results.json npx playwright test "${FILES[@]}" --reporter=list,json
         working-directory: apps/web
         env:
           TEST_WEB_DATABASE_URL: postgresql://app_web:ci-web@127.0.0.1:5432/postgres

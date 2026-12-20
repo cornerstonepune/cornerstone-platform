@@ -72,7 +72,8 @@ test("a topic not taught yet is said taught from its own row, every skill in it"
   await expect(page.getByRole("main")).toContainText(`is taught in ${CLASS} now`);
   const said = await sql<{ skill: string }[]>`
     select skill_set_code as skill from (select sc.tenant_id, sc.label as section, w.key as skill_set_code, (w.value ->> 'taught')::boolean as taught, w.value ->> 'by' as taught_by from school_class sc cross join jsonb_each(sc.taught) w) class_skill where section = ${CLASS} and taught order by 1`;
-  const every = await sql<{ code: string }[]>`select code from skill where topic_code = 'FACTORS' order by 1`;
+  // the row is Grade 2's: its skills are the topic's at that grade (MD.MULTIPLES is Grade 3's, its own row there)
+  const every = await sql<{ code: string }[]>`select code from skill where topic_code = 'FACTORS' and grade = 'G2' order by 1`;
   expect(said.map((r) => r.skill)).toEqual(every.map((r) => r.code));
   await page.context().close();
 });

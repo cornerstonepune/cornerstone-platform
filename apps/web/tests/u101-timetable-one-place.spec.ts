@@ -26,10 +26,11 @@ test.beforeAll(async () => {
   f = await timetableRows(sql);
   if (!(await personAsStored(sql, EDUCATOR.email))) await aPerson(sql, EDUCATOR);
   if (!(await personAsStored(sql, COORDINATOR.email))) await aPerson(sql, COORDINATOR);
-  // the class's own subject educator, today: the person the Children tab names
+  // the class's own subject educator, from the fortnight's first day (the lesson opened is its second day, which is before "three days
+  // ago" from a Thursday on): the person the Children tab names
   await sql`
     insert into staff_role_grant (tenant_id, staff_id, role_code, school_class_id, subject_code, valid_from, granted_by)
-    select ${f.tenant}, ps.staff_id, 'subject_educator', ${f.klass}, 'NUM', current_date - 3, 'u101 test' from pii.staff ps
+    select ${f.tenant}, ps.staff_id, 'subject_educator', ${f.klass}, 'NUM', least(current_date - 3, ${f.days[0]}::date), 'u101 test' from pii.staff ps
     where ps.email = ${EDUCATOR.email} and not exists (select 1 from staff_role_grant g where g.staff_id = ps.staff_id and g.school_class_id = ${f.klass} and g.role_code = 'subject_educator')`;
   await sql`insert into activity (tenant_id, code, band, strand, name, sheet_no) values (${f.tenant}, ${ACTIVITY}, 'K1', 'Maths', 'U101 activity', '100') on conflict (tenant_id, code) do nothing`;
   [{ id: lessonId }] = await sql<{ id: string }[]>`

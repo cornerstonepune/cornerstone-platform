@@ -52,6 +52,7 @@ from engine.w4_close import assessment_note, parent_report, parent_review
 from engine.w4_close.cli_card import card_app
 from engine.w4_close.cli_report import report_app
 
+DRAFTS = ("objective_suggest", "notice_draft", "playbook_draft", "work_ask")  # ADRs 0254, 0257, 0260, 0264
 # every purpose `engine eval` scores, each against its bars (`checks.bars`)
 EVALS = (
     parent_report.PURPOSE,
@@ -68,6 +69,7 @@ EVALS = (
     "materials_read",
     *cli_lo_match.GOLD_PURPOSES,  # CP-51 lo_skill_match, CP-54 statement_match (checks.evals scores both)
     "plan_line_kind",  # CP-52 (checks.evals: cli_plan_author.gold_scores)
+    *DRAFTS,
 )
 
 app = typer.Typer(help="Cornerstone assessment engine", no_args_is_help=True)

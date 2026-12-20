@@ -3,7 +3,7 @@
   "data_register": [
     {
       "code": "name",
-      "what": "Your child's name, date of birth, and the languages spoken at home.",
+      "what": "Your child's name, date of birth (and who in the office entered it), and the languages spoken at home.",
       "why": "So your child's educators know whose work is whose. The name and date of birth are kept apart from everything else, and are never sent to the computer service that reads handwriting.",
       "how_long": "While your child is at the school. How long after they leave is for the school to decide.",
       "who_sees": "Your child's educators and the school's coordinator.",

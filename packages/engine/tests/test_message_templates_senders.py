@@ -76,7 +76,8 @@ def test_every_template_says_who_it_goes_to_and_its_sample_fills_it():
         if not row["key"].startswith(templates.PREFIX):
             continue
         t = row["value"]
-        assert t["to"] in {"Parents", "Staff"} and t["channel"] in {"email", "whatsapp"}
+        # push: the staff evening note (ADR 0267)
+        assert t["to"] in {"Parents", "Staff"} and t["channel"] in {"email", "whatsapp", "push"}
         assert set(t["sample"]) == set(t["fills"]), row["key"]
         subject, body = templates.render(t, t["sample"])
         assert "{" not in body and "{" not in (subject or ""), row["key"]

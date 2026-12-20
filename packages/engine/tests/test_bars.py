@@ -41,7 +41,9 @@ def test_every_eval_holds_its_score_to_a_bar_on_record():
     assert set(cli.EVALS) >= {"story_shape", "language_review", "item_generate"}, cli.EVALS
     assert {t["key"].split(".")[1] for t in rows} == set(cli.EVALS) - NONE_ON_RECORD
     for t in rows:
-        assert re.search(r"DECISIONS-LOG|STATE\.md|goals/", t["description"]), f"{t['key']} says no source"
+        assert re.search(r"DECISIONS-LOG|STATE\.md|goals/|ADR \d{4}", t["description"]), (
+            f"{t['key']} says no source"
+        )
         # a ceiling may be a count or a share (statement_match.refused_at_most, DECISIONS-LOG 2026-11-17; ADR 0106)
         assert t["unit"] in (
             {"count", "proportion"} if t["key"].endswith(bars.CEILING) else {"proportion"}

@@ -1245,18 +1245,14 @@ table.grid tbody tr[data-tone="wait"] td.lead {
   }
 }
 
-/* The four ways to make an assessment open under their button as wide as their words, never past the screen's edge: on a
-   phone the buttons wrap inside the card and the card lines up with the button's right edge (u43, no action off-screen). */
+/* Make an assessment's card opens under its button as wide as its words, never past the screen's edge (u43, no action off-screen).
+   It starts at the button's left edge: on a phone the button sits at the page's left, so a card lined up with its right edge
+   (as it was until 20 Dec 2026) began 100 px off the screen once the button grew to "Make an assessment". */
 [data-make-ways] {
   left: 0;
+  right: auto;
   width: max-content;
   max-width: min(48rem, calc(100vw - 2 * var(--space-3)));
-}
-@media (max-width: 700px) {
-  [data-make-ways] {
-    left: auto;
-    right: 0;
-  }
 }
 
 /* a PlaceLink whose window is still loading (components/place-link.tsx): the words pulse, the pointer waits */

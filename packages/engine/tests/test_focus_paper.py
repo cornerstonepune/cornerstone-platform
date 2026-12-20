@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from engine.assess import focus, graph, verify
+from engine.assess import focus, geometry_kinds, graph, verify
 from engine.assess import tags as T
 from engine.assess.items import Item
 from engine.core import db
@@ -319,6 +319,10 @@ GRADE_1 = {
     "SUB.2D2D": {"Easy"},
     "DATA.TALLY": {"Easy", "Medium", "Advance"},
     "MUL.GROUPS": {"Easy", "Medium", "Advance"},
+}
+# and since 16 Dec Grade 1's December evaluation (Nimish, ADR 0245): time, data and length, at every level, drawn by code
+GRADE_1 |= {
+    code: set(geometry_kinds.LEVELS) for code, (grade, *_) in geometry_kinds.SETS.items() if grade == "G1"
 }
 
 

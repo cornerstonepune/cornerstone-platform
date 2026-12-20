@@ -1,6 +1,6 @@
 // The question bank and the papers drawn from it: what the bank holds, one question as every
 // screen reads it, and a printed paper with the facts of how it was made.
-import { unstable_cache } from "next/cache";
+import { kept as keptRead } from "./kept";
 import { CURRICULUM_SECONDS, CURRICULUM_TAG } from "./curriculum-cache";
 import { sql } from "./db";
 import type { Difficulty } from "./queries";
@@ -182,7 +182,7 @@ export const bankGrid = async (): Promise<BankRow[]> => sql<BankRow[]>`
 
 /** `bankGrid` kept like the curriculum's reads (`CURRICULUM_SECONDS`, cleared with them): it groups every question in the
  *  bank, 2–3 s on a cold database (live, 17 Dec 2026), and asks nothing of who is reading, so one read serves everyone. */
-export const bankGridKept = unstable_cache(bankGrid, ["question-bank-grid"], { revalidate: CURRICULUM_SECONDS, tags: [CURRICULUM_TAG] });
+export const bankGridKept = keptRead(bankGrid, ["question-bank-grid"], { revalidate: CURRICULUM_SECONDS, tags: [CURRICULUM_TAG] });
 
 /** The bank: the questions the engine can draw — made by it, active, of a skill at one of that skill's levels — the one
  *  count every page names "the bank" (goals/ux2-one-count-one-thing.yaml); `active`, its live questions (every skill, taught or not), in
