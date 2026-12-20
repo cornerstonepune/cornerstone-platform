@@ -25,3 +25,17 @@ taste-skill 2.6 `leonxlnx/taste-skill` workspace/operations parts, `emilkowalski
 ## Consequences
 Every DataTable and StatTile on every page, console and parent, picks up quiet zeros with no page change. A cell drawn by `cell` is
 never marked (its value may be a meaningful ₹0, such as "₹0 paid" against a late fee).
+
+## Batch 2: page by page (20 Dec, after Nimish: "not sure if you went through all of them")
+Every console and parent page was opened on live (76 fixed routes measured by docs/ux/ui-audit.js, ~40 looked at, the parent pages at
+390 px). Fixed where the page says something untrue or twice:
+- **One month spelling.** The browser's en-GB/en-IN short month is "Sept"; every short date now says "Sep" ("24-Sep-2026" beside "18-Dec-2026").
+- **Not taken is not zero.** Today's register shows "—" in Here, Away and Late for a class whose register is not taken, and in the
+  gate columns for a class with no gate report (taste: pending, unavailable and zero are three things).
+- **Ticket levels and types: the change log in the school's words.** No `null`, quotes, brackets or match patterns; a role by its
+  name; only the fields that changed.
+- **A main action only when it can act.** Reports shows "Approve lines" only when a line waits (it led to My day); Upload papers drops
+  "← Back to assessments" (the trail and the back arrows already say it); a coordinator's Notes tab drops "Back to My day" beside
+  My day's own tab row.
+- **Signing is a sign action.** Parent notes' "Read and sign" is the kit's sign button; a signed note keeps the plain "Read".
+Found and left (other threads or a test pins the words): see /mnt/project-files/ui-elevate/findings.md.
