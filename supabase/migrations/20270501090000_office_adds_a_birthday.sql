@@ -16,7 +16,8 @@ begin
   if coalesce(btrim(p_actor), '') = '' then
     raise exception 'a birthday added by the office names who added it';
   end if;
-  if p_birthday is null or p_birthday > current_date or p_birthday < current_date - interval '18 years' then
+  if p_birthday is null or p_birthday > internal.school_day(p_tenant, now())
+     or p_birthday < internal.school_day(p_tenant, now()) - interval '18 years' then
     raise exception 'that birthday is not an age a child at this school can be' using errcode = '22008';
   end if;
   select true, c.birthday into found, had from pii.child c where c.tenant_id = p_tenant and c.child_id = p_child for update;
