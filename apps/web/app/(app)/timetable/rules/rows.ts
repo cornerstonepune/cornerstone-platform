@@ -10,7 +10,7 @@ export const when = (iso: string, zone: string) =>
     hour: "2-digit",
     minute: "2-digit",
     timeZone: zone,
-  });
+  }).replace("Sept", "Sep");
 
 export function said(e: Edit): string {
   const a = (e.after ?? e.before ?? {}) as Record<string, unknown>;

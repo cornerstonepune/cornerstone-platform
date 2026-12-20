@@ -6,7 +6,7 @@ import { answerWords, named, staffForm, type Answers, type Part, type StaffRow }
 import type { Column } from "@/lib/ux-rules";
 
 const SEEN: Record<Part["seen"], string | null> = { everyday: null, growing: "Class educator, coordinators, heads", family: "Office, coordinators, heads" };
-const when = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
+const when = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" }).replace("Sept", "Sep");
 
 type Contact = { n: number; name: string; relation: string; phone: string };
 type Change = { at: string; by: string; what: string };

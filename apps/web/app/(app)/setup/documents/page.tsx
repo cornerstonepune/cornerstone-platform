@@ -22,7 +22,7 @@ export default async function DocumentsPage({ searchParams }: { searchParams: Pr
   await requireStaff();
   const asked = await searchParams;
   const [all, keeper, roles, zone] = await Promise.all([documents(), requireRight("documents"), roleChoices(), schoolZone()]);
-  const DAY = (d: Date) => d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: zone });
+  const DAY = (d: Date) => d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: zone }).replace("Sept", "Sep");
   const versions = await versionsOf(all.map((d) => d.id));
   const roleName = (c: string) => roles.find((r) => r.code === c)?.label ?? c;
   const seenBy = (d: Doc) => (d.see_roles.length ? d.see_roles.map(roleName).join(", ") : "All staff");

@@ -4,7 +4,7 @@ import { GradeChip } from "@/components/grade-chip";
 
 const tile = (iso: string) => {
   const d = new Date(`${iso}T00:00:00Z`);
-  return [d.toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" }).toUpperCase(), String(d.getUTCDate())] as const;
+  return [d.toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" }).replace("Sept", "Sep").toUpperCase(), String(d.getUTCDate())] as const;
 };
 
 /** One notice for a parent (ADR 0193): a date tile (an event's day; "NEWS" when it has none), the title, its words (`full`) or the first line. */

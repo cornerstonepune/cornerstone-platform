@@ -37,8 +37,8 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
   const talk = thread[0]?.thread ? await messages(thread[0].thread) : [];
   const byId = new Map(docList.map((d) => [d.id, d]));
   const mustSend = t.docs.filter((d) => d.need === "must_send").map((d) => ({ id: d.document_id, title: byId.get(d.document_id)?.title ?? "A document" }));
-  const day = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
-  const when = (d: Date) => d.toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: zone });
+  const day = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).replace("Sept", "Sep");
+  const when = (d: Date) => d.toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: zone }).replace("Sept", "Sep");
   const late = t.state !== "done" && !!t.due_on && t.due_on < today;
   const how = t.how;
   const hasHow = !!how && !!(how.instructions || how.dos?.length || how.donts?.length);

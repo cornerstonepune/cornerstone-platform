@@ -20,7 +20,7 @@ type Props = { searchParams: Promise<Record<string, string | undefined>> };
 
 const day = (iso: string, opts: Intl.DateTimeFormatOptions, zone: string) => new Date(iso).toLocaleDateString("en-GB", { ...opts, timeZone: zone });
 // absent_from / absent_to are plain dates ("YYYY-MM-DD"): read them as UTC so the zone cannot move the day
-const plain = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+const plain = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }).replace("Sept", "Sep");
 
 /** An absence's days in "What you sent" (ticket item 8): "absent 11 Jan" for one day (from = to), "absent 11 Jan–12 Jan"
  *  for more, each day by `plain`. */

@@ -42,7 +42,7 @@ export async function ObservationsPanel({ id, name, show: asked }: { id: string;
       day: "numeric",
       month: "short",
       timeZone: zone,
-    });
+    }).replace("Sept", "Sep");
   const count = (s: Signal) => notes.filter((n) => n.signal === s).length;
   const rows = show === "" || show === "seen" ? notes : notes.filter((n) => n.signal === show);
   const found = findingsOf(notes);

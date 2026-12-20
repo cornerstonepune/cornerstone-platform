@@ -68,7 +68,7 @@ export default async function ChatPage({ searchParams }: { searchParams: Promise
   const when = (d: Date, long = false) => {
     const day = d.toLocaleDateString("en-CA", { timeZone: zone });
     const hm = d.toLocaleTimeString("en-IN", { timeZone: zone, hour: "2-digit", minute: "2-digit", hour12: false });
-    return day === today ? hm : `${d.toLocaleDateString("en-IN", { timeZone: zone, day: "numeric", month: "short" })}${long ? ` ${hm}` : ""}`;
+    return day === today ? hm : `${d.toLocaleDateString("en-IN", { timeZone: zone, day: "numeric", month: "short" }).replace("Sept", "Sep")}${long ? ` ${hm}` : ""}`;
   };
   const shown: Line[] = lines.map((m) => ({
     id: m.id,
