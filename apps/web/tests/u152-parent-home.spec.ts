@@ -6,6 +6,7 @@
  *   3 "Sign out" ends the session: /parent goes to /login/parent again
  *   4 a family that paid more than it owes is "In credit" by the positive amount, never a negative balance
  *   1b nothing due now but money owed: Balance carries "not due yet" (#1100)
+ *   Money is whole rupees with no paise (ADR 0271); the greeting names the family by the one rule (pii.family_name).
  * Made-up rows only (tests/parent-desk-rows.ts); the parent's cookie is signed as the site signs it.
  */
 import { expect, test } from "@playwright/test";
@@ -34,9 +35,11 @@ test("1. a parent sees their own children and the family's fees @core", async ({
   await expect(children).toContainText(`Riya${TAG}`);
   await expect(children).toContainText(`Arjun${TAG}`);
   const fees = page.getByRole("region", { name: "Fees" });
-  await expect(fees).toContainText("₹2,88,500.00");
-  await expect(fees).toContainText("₹77,500.00");
-  await expect(fees).toContainText("₹2,11,000.00");
+  // whole rupees, never paise on a whole amount (ADR 0271: the money format of the fee screens, `rs`)
+  await expect(fees).toContainText("₹2,88,500");
+  await expect(fees).toContainText("₹77,500");
+  await expect(fees).toContainText("₹2,11,000");
+  await expect(fees).not.toContainText(".00");
   await expect(page.getByText(`Signed in as ${masked(d.phone)}`)).toBeVisible();
   expect(await page.content()).not.toContain(d.phone);
   await context.close();
@@ -95,9 +98,23 @@ test("4. a family that paid more than it owes is in credit, never a negative bal
   await page.goto("/parent");
   const fees = page.getByRole("region", { name: "Fees" });
   await expect(fees).toContainText("In credit");
-  await expect(fees).toContainText("₹1,500.00");
+  await expect(fees).toContainText("₹1,500");
+  await expect(fees).not.toContainText(".00");
   await expect(fees).not.toContainText("-1,500");
   await expect(fees).not.toContainText("−1,500");
   await expect(fees).not.toContainText("not due yet");
+  await context.close();
+});
+
+test("5. the greeting names the family by the children's surname, as the console does (ADR 0271)", async ({ browser }) => {
+  // the mother keeps her own surname: the family is still the children's (Families, Fees and Home say the same name)
+  await sql`update pii.parent set last_name = ${`Maiden${TAG}`} where parent_id = ${d.mother}`;
+  const [{ name }] = await sql<{ name: string }[]>`select pii.family_name(${d.family}::uuid) as name`;
+  expect(name).toBe("Testfamily");
+  const context = await parentSignedIn(browser, d.mother, d.phone);
+  const page = await context.newPage();
+  await page.goto("/parent");
+  await expect(page.getByText(/, Testfamily family\./)).toBeVisible();
+  await expect(page.getByText(`Maiden${TAG} family`)).toHaveCount(0);
   await context.close();
 });

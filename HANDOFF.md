@@ -1,6 +1,13 @@
 # HANDOFF
-**Updated:** 2026-12-19 · **By:** menu-by-role thread, parent notes thread, assessment cleanup thread, layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
+**Updated:** 2026-12-20 · **By:** counts and parent Home thread, and earlier: menu-by-role thread, parent notes thread, assessment cleanup thread, layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
+
+## 20 Dec: one roll, one family name, parent Home money, check-in on school days (thread "Fix mismatched counts and parent Home bugs", ADR 0271)
+- lib/roll.ts + components/roll-line.tsx: Children (whole school), Families and Fees each say how their count sits in the roll
+  (live 20 Dec: 144 children/132 families = 133 in a class + 10 daycare only + 1 joining 2027-28; fees 2026-27 = 132 children/120 families, 1 no fee line).
+- Migration 20270523090000: pii.family_name / pii.parent_family_name (children's surname, else first parent's); console + parent pages use it.
+- Parent Home: amount said once, whole rupees (u152 updated). Check-in hidden when today is not a school day (u239 #4).
+- Open (Nimish): the saved school Wi-Fi address (18 Dec 02:41 UTC) may be a home network; other parent pages still show paise.
 
 ## 19 Dec: why the console feels slow (thread "stability + uptime dashboard")
 - Live DB (Supabase Micro) has 434 MB usable RAM and runs 450-860 MB in SWAP all week (dashboard Observability > Database,

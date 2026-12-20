@@ -94,3 +94,19 @@ test("3. off the school's Wi-Fi nothing pops up; the button checks in as button"
   await expect(page.locator("[data-checked-in]")).toBeVisible();
   expect((await checkin(ON_DATA.email)).map((r) => r.how)).toEqual(["button"]);
 });
+
+test("4. on a day the school is closed nobody is asked to check in (ADR 0271: not on a Sunday or a holiday)", async ({ browser }) => {
+  await sql`delete from staff_checkin where staff_id in (select staff_id from pii.staff where email = ${ON_WIFI.email})`;
+  const [{ tenant }] = await sql<{ tenant: string }[]>`select id as tenant from tenant limit 1`;
+  const close = (kind: string) => sql`update school_day set kind = ${kind} where tenant_id = ${tenant} and on_date = internal.school_day(${tenant}, now())`;
+  await close("holiday");
+  try {
+    const page = await as(browser, ON_WIFI.email, SCHOOL_IP);
+    await page.goto("/my-day");
+    await expect(page.locator("[data-today-due]").or(page.locator("main")).first()).toBeVisible();
+    await expect(page.getByRole("dialog", { name: /You're at school\?/ })).toHaveCount(0);
+    await expect(page.locator("[data-checkin-press]")).toHaveCount(0);
+  } finally {
+    await close("teaching");
+  }
+});

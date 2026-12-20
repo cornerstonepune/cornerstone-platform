@@ -21,7 +21,7 @@ export type Twin = { last: string | null; amount: number; on: string };
  *  this one's; nothing for a reversal, a reversed or a brought-forward payment, or one with no reference. `p` and `r` (its reversal). */
 export const twinJoin = () => sql`
     left join lateral (
-      select (select pp.last_name from parent pa join pii.parent pp on pp.parent_id = pa.id where pa.family_id = o.family_id order by pa.created_at, pa.id limit 1) as last,
+      select pii.family_name(o.family_id) as last,
              o.amount::float8 as amount, o.paid_on::text as on
       from fee_payment o
       where o.tenant_id = p.tenant_id and o.id <> p.id and o.reverses is null and o.route <> 'brought_forward'
@@ -51,7 +51,7 @@ export async function oneAccount(id: string, actor: string, year?: string): Prom
     where k.family_id = ${id} and k.tenant_id = ${school()} and k.settled_at is null
     order by k.raised_at, k.id`,
     sql<{ last: string | null }[]>`
-    select (select pp.last_name from parent p join pii.parent pp on pp.parent_id = p.id where p.family_id = ${id} order by p.created_at, p.id limit 1) as last`,
+    select pii.family_name(${id}::uuid) as last`,
     sql<(Omit<Pay, "twin"> & { twinLast: string | null; twinAmount: number | null; twinOn: string | null })[]>`
     select p.id::text, p.paid_on::text as "paidOn", p.route, p.reference, p.bank, p.amount::float8 as amount, p.reverses::text, p.note,
            e.event, r.id::text as "reversedBy", r.note as "reversedNote",

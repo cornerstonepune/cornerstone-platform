@@ -8,7 +8,7 @@ export type NotInBank = { id: string; familyId: string; last: string | null; pai
 export type Matched = { id: string; lineOn: string; amount: string; narration: string; familyId: string | null; last: string | null; by: string; aside: boolean; note: string | null };
 export type Tally = { latest: string | null; lines: number; matched: number; aside: number; proposed: number; noPayment: number; transfers: number };
 
-const LAST = () => sql`(select pp.last_name from parent p join pii.parent pp on pp.parent_id = p.id where p.family_id = f.id order by p.created_at, p.id limit 1)`;
+const LAST = () => sql`pii.family_name(f.id)`;
 
 // A line is "proposed" only while its payment still stands (the engine's _DEAD rule): not a reversal, not reversed, in no match.
 const STANDS = () => sql`exists (select 1 from fee_payment sp where sp.id = l.proposed_payment_id and sp.reverses is null

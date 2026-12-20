@@ -21,7 +21,14 @@ export type SentRequest = {
   answer: string | null;
   answered_at: string | null;
 };
-export type ParentHome = { children: ParentChild[]; account: ParentAccount | null; sent: SentRequest[] };
+export type ParentHome = { children: ParentChild[]; account: ParentAccount | null; sent: SentRequest[]; family: string | null };
+
+/** The family's name as the school's console says it (ADR 0271, `pii.parent_family_name`): the children's surname, else the
+ *  first parent's. Null when the family has none on file. */
+export const parentFamilyName = cache(async (parent: string): Promise<string | null> => {
+  const [r] = await sql<{ name: string | null }[]>`select nullif(pii.parent_family_name(${parent}), '') as name`;
+  return r?.name ?? null;
+});
 
 /** `pii.parent_children(parent)` alone: the frame's child chips, on every parent page. */
 export const parentChildren = cache(async (parent: string): Promise<ParentChild[]> => {
@@ -54,12 +61,13 @@ export async function parentYears(parent: string): Promise<ParentYear[]> {
 /** The parent's page in three reads, side by side: `pii.parent_children`, `pii.parent_account`, `pii.parent_requests`
  *  (newest first, as the door returns them), each passed `parent` = `requireParent()`'s id. */
 export async function parentHome(parent: string): Promise<ParentHome> {
-  const [children, accounts, sent] = await Promise.all([
+  const [children, accounts, sent, family] = await Promise.all([
     sql<ParentChild[]>`select child_id, first_name, last_name from pii.parent_children(${parent})`,
     sql<ParentAccount[]>`select owed::text, paid::text, balance::text, due_now::text, next_due::text, next_amount::text from pii.parent_account(${parent})`,
     sql<SentRequest[]>`select id, kind, child_first_name, body, absent_from::text, absent_to::text, created_at::text, answer, answered_at::text from pii.parent_requests(${parent})`,
+    parentFamilyName(parent),
   ]);
-  return { children: [...children], account: accounts[0] ?? null, sent: [...sent] };
+  return { children: [...children], account: accounts[0] ?? null, sent: [...sent], family };
 }
 
 /** One line of what is due now on SO-care frame 6 (`pii.parent_pay`): what is still to pay on it after the family's
