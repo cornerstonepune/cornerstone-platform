@@ -8,3 +8,8 @@ Tool: docs/ux/ui-audit.js (`__uiAudit(window)`: h1, eyebrow, primaries, mixed ac
 icon-only controls, sideways scroll, paise, date styles, jargon). Run it in Nimish's signed-in Chrome, one page at a time, 3 s apart.
 Findings and what was left: /mnt/project-files/ui-elevate/findings.md. Shots: /mnt/project-files/ui-elevate/{before,after}/.
 Left (tests pin words, needs DS-kit re-approval, or another thread): see findings.md "Left".
+
+## Batch 3 (20 Dec, after PRs 1745 + 1746 went live)
+- Setup › Tickets "Changed lately": inner fields (ord, code, ids) hidden, an added row says only its name and level, a long example says "changed".
+- Setup › Tickets types table: column widths cut 176 px so it fits its 1302 px card (the one break on every staging layout sweep since 19 Dec, issue 1738). Measured by applying the same widths on live: table 1332 = card.
+- Unverified: the staging sweep after merge (closes issue 1738 when green).

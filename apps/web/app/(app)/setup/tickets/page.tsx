@@ -38,16 +38,17 @@ export default async function TicketSetup() {
     { key: "edit", label: "", width: "6.5rem", keep: true, value: () => "", cell: (l) => <LevelEditor level={l} roles={roles} /> },
   ];
   const levelOf = new Map(lv.map((l) => [l.level, l.label]));
+  // cut 176 px (20 Dec): the types table ran 170 px past its 1302 px card on the staging sweep (ADR 0251)
   const typeCols: Column<TType>[] = [
-    { key: "group", label: "Group", width: "11rem", keep: true, value: (t) => t.group_label },
+    { key: "group", label: "Group", width: "8.5rem", keep: true, value: (t) => t.group_label },
     { key: "type", label: "Type", keep: true, value: (t) => t.label, cell: (t) => <span title={t.example ?? undefined}>{t.label}</span> },
-    { key: "level", label: "Starts at", width: "12rem", keep: true, status: true, value: (t) => levelWords(t.level, levelOf.get(t.level) ?? ""), cell: (t) => <StatusChip state={levelState(t.level)} words={levelWords(t.level, levelOf.get(t.level) ?? "")} compact /> },
-    { key: "owner", label: "Owner", width: "10rem", keep: true, value: (t) => (t.owner_role ? role(t.owner_role) : "As its level") },
-    { key: "tell", label: "Told when late", width: "11rem", keep: true, value: (t) => (t.escalate_roles ? (t.escalate_roles.length ? t.escalate_roles.map(role).join(", ") : "Nobody") : "As its level") },
-    { key: "class", label: "Class sees", width: "7.5rem", keep: true, value: (t) => (t.class_sees ? "Yes" : "No") },
+    { key: "level", label: "Starts at", width: "10rem", keep: true, status: true, value: (t) => levelWords(t.level, levelOf.get(t.level) ?? ""), cell: (t) => <StatusChip state={levelState(t.level)} words={levelWords(t.level, levelOf.get(t.level) ?? "")} compact /> },
+    { key: "owner", label: "Owner", width: "8.5rem", keep: true, value: (t) => (t.owner_role ? role(t.owner_role) : "As its level") },
+    { key: "tell", label: "Told when late", width: "9.5rem", keep: true, value: (t) => (t.escalate_roles ? (t.escalate_roles.length ? t.escalate_roles.map(role).join(", ") : "Nobody") : "As its level") },
+    { key: "class", label: "Class sees", width: "7rem", keep: true, value: (t) => (t.class_sees ? "Yes" : "No") },
     { key: "words", label: "Sorting words", width: "8rem", keep: true, num: true, value: (t) => (t.words.length ? String(t.words.length) : "None") },
-    { key: "state", label: "State", width: "9rem", keep: true, status: true, value: (t) => (t.active ? "in use" : "stopped"), cell: (t) => <StatusChip state={t.active ? "inUse" : "stopped"} compact /> },
-    { key: "edit", label: "", width: "7rem", keep: true, value: () => "", cell: (t) => <TypeEditor type={t} groups={groups} /> },
+    { key: "state", label: "State", width: "7rem", keep: true, status: true, value: (t) => (t.active ? "in use" : "stopped"), cell: (t) => <StatusChip state={t.active ? "inUse" : "stopped"} compact /> },
+    { key: "edit", label: "", width: "6rem", keep: true, value: () => "", cell: (t) => <TypeEditor type={t} groups={groups} /> },
   ];
   const changeCols: Column<Change>[] = [
     { key: "when", label: "When", width: "11rem", keep: true, value: (c) => c.when, cell: (c) => <span className="whitespace-nowrap">{c.when}</span> },
