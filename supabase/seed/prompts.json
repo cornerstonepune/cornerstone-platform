@@ -4359,7 +4359,7 @@
       "purpose": "work_ask",
       "version": 1,
       "model": "claude-sonnet-5-5",
-      "active": false,
+      "active": true,
       "text_file": "prompts/work_ask.v1.txt",
       "json_schema": {
         "type": "object",
