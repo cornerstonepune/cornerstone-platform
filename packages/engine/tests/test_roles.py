@@ -246,6 +246,12 @@ WEB_CALLS = {
     "work_open",
     "chat_file_add",
     "chat_file",
+    # Work reach (ADR 0262): proving a phone, who is reachable, a sheet of numbers, the count on the Work line
+    "push_device",
+    "push_confirm",
+    "staff_reach",
+    "staff_numbers_plan",
+    "work_badge",
     # staff chat basics (ADR 0261)
     "chat_edit",
     "chat_withdraw",

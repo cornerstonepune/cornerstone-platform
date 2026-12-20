@@ -66,7 +66,7 @@ export default async function PromptPageView({ params }: { params: Promise<{ id:
   const measures = Object.keys(p.bars);
   const cases = !p.cases ? 0 : "reference" in p.cases ? p.cases.reference : p.cases.good + p.cases.planted + p.cases.smoke;
   const caseWords = p.cases && "reference" in p.cases ? "linked statements" : "test cases";
-  const when = (at: string) => new Date(at).toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", timeZone: zone });
+  const when = (at: string) => new Date(at).toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", timeZone: zone }).replace("Sept", "Sep");
   const base = { build: p.build, step: p.step.key, back: here };
   const columns: Column<SheetVersion>[] = [
     { key: "version", label: "Version", width: "6rem", value: (v) => `v${v.version}` },

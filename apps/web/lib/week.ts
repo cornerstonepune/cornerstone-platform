@@ -16,7 +16,7 @@ export function isoWeek(day: string | Date = new Date()): string {
 export function dateWords(d: string | null | undefined): string {
   if (!d) return "—";
   return new Date(/^\d{4}-\d{2}-\d{2}$/.test(d) ? `${d}T00:00:00` : d)
-    .toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })
+    .toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }).replace("Sept", "Sep")
     .replace(/ /g, "-");
 }
 

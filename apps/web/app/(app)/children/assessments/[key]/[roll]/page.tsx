@@ -171,7 +171,7 @@ export default async function PaperPage({ params, searchParams }: Props) {
       read: x.a.human_read ?? x.a.read ?? x.a.guess ?? "",
       system: x.a.read ?? x.a.guess ?? "",
       // the system had no reading of this box, whatever a person has said of it since
-      leftOut: lo ? { by: (lo.staff_id && staff.get(lo.staff_id)) || "an educator", on: new Date(lo.at).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: zone }), words: lo.words.charAt(0).toLowerCase() + lo.words.slice(1) } : null,
+      leftOut: lo ? { by: (lo.staff_id && staff.get(lo.staff_id)) || "an educator", on: new Date(lo.at).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: zone }).replace("Sept", "Sep"), words: lo.words.charAt(0).toLowerCase() + lo.words.slice(1) } : null,
       slot: x.a.slot,
       sisters: x.a.sisters.flatMap((rid) => answers.filter((o) => !o.left_out && o.capture_id === x.a.capture_id && o.slot === x.a.slot && boxOf(o.id) === rid).map((o) => ({ rid, label: qLabel(o, answers.indexOf(o)) }))),
       none: !(x.a.read ?? x.a.guess) && (!!w?.doubt || (!!x.a.answer_state && x.a.answer_state !== "blank" && x.a.answer_state !== "written")),

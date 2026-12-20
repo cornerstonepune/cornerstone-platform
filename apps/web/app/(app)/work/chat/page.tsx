@@ -9,6 +9,7 @@ import { needRight, requireRight } from "@/lib/rights";
 import { schoolZone } from "@/lib/school-clock";
 import { chatPeople, chats, messages, searchChats, staffNames, type ChatHit, type ChatKind, type ChatLine } from "@/lib/work";
 import { ChatMenu } from "./chat-menu";
+import { PhoneCard } from "../phone-card";
 import { NewChat } from "./new-chat";
 import { ChatPoll } from "./poll";
 import type { ChatFile } from "./files";
@@ -68,7 +69,7 @@ export default async function ChatPage({ searchParams }: { searchParams: Promise
   const when = (d: Date, long = false) => {
     const day = d.toLocaleDateString("en-CA", { timeZone: zone });
     const hm = d.toLocaleTimeString("en-IN", { timeZone: zone, hour: "2-digit", minute: "2-digit", hour12: false });
-    return day === today ? hm : `${d.toLocaleDateString("en-IN", { timeZone: zone, day: "numeric", month: "short" })}${long ? ` ${hm}` : ""}`;
+    return day === today ? hm : `${d.toLocaleDateString("en-IN", { timeZone: zone, day: "numeric", month: "short" }).replace("Sept", "Sep")}${long ? ` ${hm}` : ""}`;
   };
   const shown: Line[] = lines.map((m) => ({
     id: m.id,
@@ -105,6 +106,7 @@ export default async function ChatPage({ searchParams }: { searchParams: Promise
       purpose="Staff talk kept with the work: your classes, events, tasks and people. Any line can become a task."
       action={<NewChat people={staff.filter((s) => s.id !== me.id)} rooms={leader} show={show} />}
     >
+      {open ? null : <PhoneCard />}
       <ChatPoll after={new Date(newest).toISOString()} />
       <FilterBar
         action="/work/chat"

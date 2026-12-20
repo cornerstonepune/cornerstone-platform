@@ -19,7 +19,7 @@ const TAG = "justify-self-start whitespace-nowrap rounded-[var(--radius-pill)] p
 const cents = (n: number) => Math.round(n * 100) / 100;
 const num = (s: string) => Number(s.replace(/[,\s]/g, ""));
 const okAmount = (s: string) => /^\d{1,8}(\.\d{1,2})?$/.test(s.replace(/[,\s]/g, "")) && num(s) > 0;
-const dmy = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+const dmy = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).replace("Sept", "Sep");
 const days = (from: string, to: string) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
 const nth = (n: number) => `${n}${n % 10 === 1 && n % 100 !== 11 ? "st" : n % 10 === 2 && n % 100 !== 12 ? "nd" : n % 10 === 3 && n % 100 !== 13 ? "rd" : "th"} instalment`;
 

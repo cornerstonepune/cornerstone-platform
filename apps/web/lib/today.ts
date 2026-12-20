@@ -8,7 +8,7 @@ export type Mark = "done" | "now" | "next";
 export function dayWords(day: string): string {
   const d = new Date(`${day}T00:00:00Z`);
   const wd = d.toLocaleDateString("en-GB", { weekday: "long", timeZone: "UTC" });
-  const mon = d.toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" });
+  const mon = d.toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" }).replace("Sept", "Sep");
   return `${wd} ${String(d.getUTCDate()).padStart(2, "0")}-${mon}`;
 }
 

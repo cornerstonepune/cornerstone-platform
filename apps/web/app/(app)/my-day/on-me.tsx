@@ -11,6 +11,7 @@ import { dateWords } from "@/lib/my-day";
 import type { Column } from "@/lib/ux-rules";
 import { STATE_WORDS, type EventLine, type OnMeBucket, type OnMeKind, type OnMeRow, type TaskLine, type TaskState } from "@/lib/work";
 import { doneTask } from "./on-me-actions";
+import { PhoneCard } from "../work/phone-card";
 import { QuickAdd } from "./on-me-form";
 
 // On me (ADR 0260, 0267): ONE list of what is on the person, from the school's records, grouped Late / Today / Tomorrow (the next school day).
@@ -137,6 +138,7 @@ export function OnMe({ rows, asked, tag, today, me, people, events }: { rows: re
   const label = (t: Tag) => ({ all: "All", late: "Late", today: "Today", tomorrow: "Tomorrow", asked: "Asked by me" })[t];
   return (
     <div data-on-me="" data-tag={tag}>
+      <PhoneCard />
       <Section title="My jobs" count={all.length} why="Everything waiting on you from the school's records: tasks, lessons, cover, duties, scans, parent notes and parents. Each opens where it lives." label="My jobs">
         <QuickAdd people={people} me={me} />
         <FilterBar

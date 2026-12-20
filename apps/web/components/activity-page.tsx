@@ -17,7 +17,7 @@ import type { ActivityFacts, ActivityPage, Linked } from "@/lib/teaching";
 // foot (code, what it is for, name, grades, changes). Edit is the address's `?edit=<section>`, so a form is a page like any other.
 // A part the machine drafted carries a dot until a person approves it (CP-53: never hidden).
 const MUTED = "text-[var(--ink-muted)]";
-const day = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+const day = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).replace("Sept", "Sep");
 
 /** `at`: this page's address with the given query on it (the page's own `back` kept); `editing`: the section whose form is open. */
 export type ActivityView = {

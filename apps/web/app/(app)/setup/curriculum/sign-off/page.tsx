@@ -21,7 +21,7 @@ import { QueueNav } from "../queue-nav";
 // lib/curriculum-signoff.ts; every write is the engine's (`/curriculum/sign-off`), which refuses anyone but the named signer.
 const TABS = [["needs", "Needs you"], ["fine", "Looks fine"], ["nocode", "Objectives with no code"]] as const;
 const short = (s: string, n = 80) => (s.length > n ? `${s.slice(0, n).trimEnd()}…` : s || "Words not loaded");
-const day = (d: Date) => d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+const day = (d: Date) => d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }).replace("Sept", "Sep");
 
 function Seg({ label, items }: { label: string; items: { href: string; label: string; on: boolean; count?: number }[] }) {
   return (

@@ -52,6 +52,14 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 - PR 1739 merged. Then: "who is absent today" lists today's absent/leave children in the person's classes, and a parent's name
   finds the family (Families right) — lib/search.ts, no model. Sentence questions stay the assistant's (ADR 0264, PR 1729).
 
+## 19 Dec: Work reach (thread "Work reach", branch plan/work-reach, ADR 0262)
+- "Get alerts on this phone" card (work/phone-card.tsx) on On me and Work chat: install-first, Allow alerts, test alert, It arrived / didn't; shared hook lib/use-phone-alerts.ts (bell uses it too).
+- Engine POST /work/alerts/test (work/reach.py): push only, caller's own devices; every Work push carries `badge` (work_badge_of); sw.js sets the icon badge.
+- Migration 20270522100000: staff_push.alert_ok_at, push_device/push_confirm, staff_reach, staff_numbers_plan, work_badge(_of).
+- Setup > Staff: Reach column + "Not reachable" tag, "Load WhatsApp numbers" dialog (dry run, then Save). Menu Work line shows the count.
+- Review fixes: the count skips chats no longer readable and muted ones, It arrived needs a test sent in the last 10 minutes, a failed count cannot abort the runner.
+- Unverified: a real push reaching a real phone; first live proof is a person pressing the test button.
+
 ## 19 Dec: staff chat basics (builder `work-chat-basics`, branch plan/work-chat-basics)
 - ADR 0261; migration 20270521110000_chat_basics.sql: reply, edit (15 min, old words in `edits`), delete, Seen by, voice notes
   (chat_file.secs, `chat_message.heard`, engine `POST /work/chat/hear`), search (`chat_search`), mute (`chat_member.muted_until`), the

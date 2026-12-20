@@ -147,6 +147,9 @@ export function DataTable<T>({
 const FREE_COLUMN_REM = 14;
 /** The icon-button cell: two 32 px buttons and the room round them. */
 const ACTIONS_REM = "5rem";
+/** A number cell that holds nothing to act on (0, ₹0, ₹0.00): drawn quiet, so the figures that need someone stand out (ADR 0270). */
+const isZero = (v: string | number | null | undefined) => v === 0 || (typeof v === "string" && /^[₹\s]*0(?:\.0+)?$/.test(v.trim()));
+
 /** The tick column's width (blocks.css `table.grid td.pick`), counted in the table's least and fitted widths. */
 const PICK_WIDTH = "calc(var(--tap) - var(--space-1))";
 
@@ -169,7 +172,7 @@ function Grid<T>({ label, cols, rows, folds, rowKey, extras, sort, dense, tableC
           </td>
         ) : null}
         {cols.map((c) => (
-          <td key={c.key} data-label={c.label} data-tone={c.tone?.(r) ?? undefined} className={`${cls(c)}${c.num ? " num" : ""}${c.lead ? " lead" : ""}${c.status ? " state" : ""}${c.line ? " line" : ""}${c.phone === false ? " desk" : ""}${c.bare ? " bare" : ""}${c.keep ? " keep" : ""}`}>
+          <td key={c.key} data-label={c.label} data-tone={c.tone?.(r) ?? undefined} data-zero={c.num && !c.tone?.(r) && isZero(c.value(r)) ? "" : undefined} className={`${cls(c)}${c.num ? " num" : ""}${c.lead ? " lead" : ""}${c.status ? " state" : ""}${c.line ? " line" : ""}${c.phone === false ? " desk" : ""}${c.bare ? " bare" : ""}${c.keep ? " keep" : ""}`}>
             {c.cell ? c.cell(r) : <Value v={c.value(r)} />}
           </td>
         ))}

@@ -4,6 +4,8 @@ import { deadline } from "@/lib/deadline";
 import { todayBadge } from "@/lib/today-data";
 import { myWaiting } from "@/lib/tickets";
 import { NO_WAITING } from "@/lib/ticket-words";
+import { workBadge } from "@/lib/work-reach";
+import { NO_BADGE } from "@/lib/work-reach-words";
 
 export const dynamic = "force-dynamic";
 
@@ -17,8 +19,10 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   // what waits on the person in Parents' tickets (ADR 0236): the Parents line, the Tickets tab and the bell; nothing for a person
   // without the tickets right (the door gives them no rows)
   const tickets = deadline(myWaiting()).catch(() => NO_WAITING);
+  // what waits on the person in Work (ADR 0262): the menu's Work line and the app icon; one indexed read, none without Work
+  const work = deadline(workBadge()).catch(() => NO_BADGE);
   return (
-    <AppFrame me={me} waiting={waiting} tickets={tickets}>
+    <AppFrame me={me} waiting={waiting} tickets={tickets} work={work}>
       {children}
     </AppFrame>
   );

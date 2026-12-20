@@ -96,6 +96,45 @@ function TicketWords() {
   return w.n ? <>{`${w.n.toLocaleString("en-IN")} parents waiting${w.late ? `, ${w.late} late` : ""}`}</> : null;
 }
 
+/** What waits on the person in Work (ADR 0262), on the Work line: unread chats, mentions, and tasks late or due today, as one number; its words in an element
+ *  the link names as its description. Nothing while nothing waits. */
+const holdsWork = (s: FrameSection) => s.key === "work";
+
+function WorkCount({ id, dot }: { id: string; dot?: boolean }) {
+  return (
+    <>
+      <Suspense fallback={null}>
+        <WorkBadge dot={dot} />
+      </Suspense>
+      <span id={id} className="sr-only">
+        <Suspense fallback={null}>
+          <WorkWords />
+        </Suspense>
+      </span>
+    </>
+  );
+}
+
+function WorkBadge({ dot }: { dot?: boolean }) {
+  const w = use(useWalk().work);
+  if (!w.total) return null;
+  return (
+    <span
+      data-testid="work-waiting"
+      data-count="Work"
+      aria-hidden="true"
+      className={`${dot ? "absolute -top-[var(--space-1)] -right-[var(--space-2)]" : "rail-count ml-auto"} rounded-[var(--radius-pill)] bg-[var(--action-soft)] px-[var(--space-1)] text-[length:var(--text-label)] font-semibold text-[var(--action-soft-ink)] tabular-nums`}
+    >
+      {w.total.toLocaleString("en-IN")}
+    </span>
+  );
+}
+
+function WorkWords() {
+  const w = use(useWalk().work);
+  return w.total ? <>{`${w.total.toLocaleString("en-IN")} waiting in Work: ${w.chats} unread chats, ${w.mentions} mentions, ${w.tasks} tasks late or due today`}</> : null;
+}
+
 function Words() {
   const n = use(useWalk().waiting);
   return n ? <>{n.toLocaleString("en-IN")} waiting</> : null;
@@ -165,13 +204,14 @@ export function MenuRail({ setup, expanded: kept = false }: { setup: boolean; ex
                         data-menu-section={s.key}
                         aria-label={s.label}
                         aria-current={on ? "page" : undefined}
-                        aria-describedby={[p.counted ? id : "", holdsTickets(s) ? `${uid}-tickets` : ""].filter(Boolean).join(" ") || undefined}
+                        aria-describedby={[p.counted ? id : "", holdsTickets(s) ? `${uid}-tickets` : "", holdsWork(s) ? `${uid}-work` : ""].filter(Boolean).join(" ") || undefined}
                         className={`${LINE} ${on ? ON : OFF}`}
                       >
                         {/* the tickets badge sits on the drawing, so the folded strip shows it too (ADR 0236) */}
                         <span className="relative flex">
                           <Icon name={s.icon} size={20} />
                           {holdsTickets(s) ? <TicketCount id={`${uid}-tickets`} dot /> : null}
+                          {holdsWork(s) ? <WorkCount id={`${uid}-work`} dot /> : null}
                         </span>
                         {/* in the strip the name sits small under the drawing (ADR 0213 P7); on the full rail, the label beside it */}
                         <span className="rail-name" aria-hidden="true">
@@ -306,12 +346,13 @@ export function TabBar() {
                 data-menu-section={s.key}
                 aria-label={s.label}
                 aria-current={on ? "page" : undefined}
-                aria-describedby={[p.counted ? id : "", holdsTickets(s) ? `${uid}-tab-tickets` : ""].filter(Boolean).join(" ") || undefined}
+                aria-describedby={[p.counted ? id : "", holdsTickets(s) ? `${uid}-tab-tickets` : "", holdsWork(s) ? `${uid}-tab-work` : ""].filter(Boolean).join(" ") || undefined}
                 className={`${tab} ${on ? "font-semibold text-[var(--action)]" : "text-[var(--ink-muted)]"}`}
               >
                 <span className="relative">
                   <Icon name={s.icon} size={22} />
                   {holdsTickets(s) ? <TicketCount id={`${uid}-tab-tickets`} dot /> : null}
+                  {holdsWork(s) ? <WorkCount id={`${uid}-tab-work`} dot /> : null}
                 </span>
                 <span data-section-label className="max-w-full truncate">
                   {s.label}
