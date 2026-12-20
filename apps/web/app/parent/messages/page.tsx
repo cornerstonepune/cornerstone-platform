@@ -16,7 +16,7 @@ import { parentChats, parentHome, type ParentChat, type SentRequest } from "../d
 // the school's answer when there is one. Engine down: a calm line, and the page's requests still show.
 
 const when = (at: number | string, zone: string) =>
-  new Date(typeof at === "number" ? at * 1000 : at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true, timeZone: zone });
+  new Date(typeof at === "number" ? at * 1000 : at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true, timeZone: zone }).replace("Sept", "Sep");
 
 const CHAT_STATE = { waiting: ["waitingOnUs", "Waiting for us"], answered: ["answered", "Answered"], closed: ["notYet", "Closed"] } as const;
 

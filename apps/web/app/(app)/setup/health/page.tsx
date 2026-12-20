@@ -23,7 +23,7 @@ export default async function HealthPage() {
   await needRight("roles");
   const [p, errors, slow, zone] = await Promise.all([pulse(24), failed(24), slowest(), schoolZone()]);
   const HOUR = (iso: string) =>
-    new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: zone });
+    new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: zone }).replace("Sept", "Sep");
 
   const slots = [...(p?.slots ?? [])].reverse();
   const samples = slots.reduce((a, s) => a + s.samples, 0);

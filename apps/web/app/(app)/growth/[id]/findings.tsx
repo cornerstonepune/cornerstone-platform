@@ -89,7 +89,7 @@ export function Findings({
       day: "numeric",
       month: "short",
       timeZone: zone,
-    });
+    }).replace("Sept", "Sep");
   return (
     <ul className="m-0 grid list-none gap-[var(--space-3)] p-0" aria-label={`What we are noticing about ${name}`}>
       {found.map((f) => (

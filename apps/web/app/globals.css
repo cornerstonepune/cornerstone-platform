@@ -1271,3 +1271,61 @@ table.grid tbody tr[data-tone="wait"] td.lead {
     opacity: 0.6;
   }
 }
+
+/* ADR 0270 (the impeccable + Apple-design pass, 20 Dec 2026). The parts of the page no component draws: the text a person
+   selects, the caret they type at, the scrollbars and the tick boxes take the school's own tokens, not the browser's blue and grey. */
+@layer base {
+  ::selection {
+    background: var(--highlight);
+    color: var(--ink);
+  }
+  input,
+  textarea,
+  [contenteditable] {
+    caret-color: var(--action);
+  }
+  input[type="checkbox"],
+  input[type="radio"],
+  progress {
+    accent-color: var(--action);
+  }
+  html {
+    scrollbar-color: var(--ink-16) transparent;
+  }
+}
+
+/* A person who asks the system for less transparency gets solid surfaces where the page floats glass (the table head,
+   the sticky bars, the open panel); one who asks for more contrast gets firm edges on every card and control. */
+@media (prefers-reduced-transparency: reduce) {
+  .data-table table.grid thead th {
+    background: var(--panel);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .b-dpanel[data-panel="open"]:not([data-inline])::before {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+@media (prefers-contrast: more) {
+  .card,
+  .b-stat,
+  .b-act {
+    border-color: var(--line-control);
+  }
+  :root {
+    --ink-muted: var(--ink);
+  }
+}
+
+/* A figure of nothing (0, ₹0) is drawn quiet, in a table cell and in a summary tile, so the counts that need someone stand out
+   (taste: tell zero from a figure that needs work). The number stays, at full contrast for reading (ink-faint is 4.6:1). */
+.data-table table.grid td[data-zero],
+table.grid td[data-zero] {
+  color: var(--ink-faint);
+  font-weight: 400;
+}
+.b-stat[data-zero] .b-stat-n {
+  color: var(--ink-faint);
+  font-weight: 500;
+}

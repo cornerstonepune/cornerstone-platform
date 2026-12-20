@@ -8,7 +8,7 @@ import type { AtPlace } from "../picker-actions";
 // A place in the Build grid, opened (CP-74). A pattern has no dates and an objective belongs to a dated lesson, so the panel says which
 // lesson it is choosing for: the next published lesson at this place. While the fortnight ahead is not published there is no lesson yet:
 // the panel then only reads what is next up for the class in this subject, and says how to choose (decision recorded in docs/notes/CP-74.md).
-const day = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "short", timeZone: "UTC" });
+const day = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "short", timeZone: "UTC" }).replace("Sept", "Sep");
 
 export type Opened = { key: string; words: string; got: AtPlace | null };
 

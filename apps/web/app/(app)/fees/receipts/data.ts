@@ -13,8 +13,8 @@ import { engineSend } from "@/lib/engine";
 export const MOST = 2000;
 export type Row = { no: string; paidOn: string; family: string; amount: number; route: string; bank: string | null; status: string; familyId: string; basis: string | null; knownBy: string | null; sent: string | null };
 
-// the first parent's last name (a family with none on file shows "—")
-const lastName = (family: unknown) => sql`(select nullif(pp.last_name, '') from parent p join pii.parent pp on pp.parent_id = p.id where p.family_id = ${family as string} order by p.created_at, p.id limit 1)`;
+// the family's name, the one rule (ADR 0271): the children's surname, else the first parent's (a family with none on file shows "—")
+const lastName = (family: unknown) => sql`nullif(pii.family_name(${family as string}::uuid), '')`;
 
 /** Whether the `fees.receipts` setting exists (receipts are switched on). */
 export async function receiptsOn(): Promise<boolean> {

@@ -84,6 +84,8 @@ WEB_CALLS = {
     "parent_by_email",
     "parent_children",
     "parent_account",
+    "parent_family_name",
+    "family_name",
     "parent_fee_years",  # the parent's fees one year at a time (live review 17-18 Dec: two years were added up as one)
     "parent_requests",
     "file_parent_request",
@@ -244,8 +246,20 @@ WEB_CALLS = {
     "staff_phone",
     "staff_phone_set",
     "work_open",
+    # Work: the assistant (ADR 0264)
+    "ask_open",
+    "ask_history",
+    "ask_log_list",
+    "ask_feedback",
+    "ask_readable_children",
     "chat_file_add",
     "chat_file",
+    # Work reach (ADR 0262): proving a phone, who is reachable, a sheet of numbers, the count on the Work line
+    "push_device",
+    "push_confirm",
+    "staff_reach",
+    "staff_numbers_plan",
+    "work_badge",
     # staff chat basics (ADR 0261)
     "chat_edit",
     "chat_withdraw",

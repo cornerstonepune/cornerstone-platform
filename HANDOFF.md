@@ -1,6 +1,13 @@
 # HANDOFF
-**Updated:** 2026-12-19 · **By:** menu-by-role thread, parent notes thread, assessment cleanup thread, layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
+**Updated:** 2026-12-20 · **By:** counts and parent Home thread, and earlier: menu-by-role thread, parent notes thread, assessment cleanup thread, layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
+
+## 20 Dec: one roll, one family name, parent Home money, check-in on school days (thread "Fix mismatched counts and parent Home bugs", ADR 0271)
+- lib/roll.ts + components/roll-line.tsx: Children (whole school), Families and Fees each say how their count sits in the roll
+  (live 20 Dec: 144 children/132 families = 133 in a class + 10 daycare only + 1 joining 2027-28; fees 2026-27 = 132 children/120 families, 1 no fee line).
+- Migration 20270523090000: pii.family_name / pii.parent_family_name (children's surname, else first parent's); console + parent pages use it.
+- Parent Home: amount said once, whole rupees (u152 updated). Check-in hidden when today is not a school day (u239 #4).
+- Open (Nimish): the saved school Wi-Fi address (18 Dec 02:41 UTC) may be a home network; other parent pages still show paise.
 
 ## 19 Dec: why the console feels slow (thread "stability + uptime dashboard")
 - Live DB (Supabase Micro) has 434 MB usable RAM and runs 450-860 MB in SWAP all week (dashboard Observability > Database,
@@ -18,6 +25,13 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
   "2 h"): passed on first run, not caused by this change.
 - Next: family profiles (Akanksha's notes + facts from the notes), parent WhatsApp menu by the 4 groups.
 
+## 19 Dec: Work assistant pilot (thread "Ask", branch plan/work-ask, ADR 0264)
+- Engine: POST /work/ask and /work/ask/voice (work/ask.py, work/ask_facts.py, routes/work_ask.py); intents from supabase/seed/work_ask_words.json;
+  model never sees a name ("Child A"); answers checked by code, else the facts as bullets; every question in ask_log (migration 20270522110000).
+- Web: Ask box on My day (my-day/ask-on-me.tsx, one line in page.tsx), /work/ask, /work/ask/log; gate work.ask (public.ask_open, lib/rights askOpen).
+- Prompt work_ask v1 seeded INACTIVE (14 gold cases, bar eval.work_ask.passed=1): route answers 503 until `engine eval work_ask` passes, then flip active.
+- Unverified: a real model's answers (no key here), real Sarvam audio.
+- Review fixes: every word of a name (2+ letters, two-word names whole and by word) and staff names kept out; name read logged as 'work ask'; voice checks the day's cap before Sarvam; history puts a name back only for a child still readable.
 ## 19 Dec: On me from the records (branch plan/work-on-me-records, ADR 0267)
 - Migration 20270521100000: on_me(day) one door (task, lesson, cover, duty, upload, notes, ticket), duty table + doors, on_me_for and
   task_late_line for the engine, task_done keeps its chat line. Web: On me grouped Late/Today/Tomorrow, /work/duties, menu Duties.
@@ -44,6 +58,14 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
   browser) and three jobs before typing (drawing SO-search-places, spec u266). No mic: browser speech may leave the school.
 - PR 1739 merged. Then: "who is absent today" lists today's absent/leave children in the person's classes, and a parent's name
   finds the family (Families right) — lib/search.ts, no model. Sentence questions stay the assistant's (ADR 0264, PR 1729).
+
+## 19 Dec: Work reach (thread "Work reach", branch plan/work-reach, ADR 0262)
+- "Get alerts on this phone" card (work/phone-card.tsx) on On me and Work chat: install-first, Allow alerts, test alert, It arrived / didn't; shared hook lib/use-phone-alerts.ts (bell uses it too).
+- Engine POST /work/alerts/test (work/reach.py): push only, caller's own devices; every Work push carries `badge` (work_badge_of); sw.js sets the icon badge.
+- Migration 20270522100000: staff_push.alert_ok_at, push_device/push_confirm, staff_reach, staff_numbers_plan, work_badge(_of).
+- Setup > Staff: Reach column + "Not reachable" tag, "Load WhatsApp numbers" dialog (dry run, then Save). Menu Work line shows the count.
+- Review fixes: the count skips chats no longer readable and muted ones, It arrived needs a test sent in the last 10 minutes, a failed count cannot abort the runner.
+- Unverified: a real push reaching a real phone; first live proof is a person pressing the test button.
 
 ## 19 Dec: staff chat basics (builder `work-chat-basics`, branch plan/work-chat-basics)
 - ADR 0261; migration 20270521110000_chat_basics.sql: reply, edit (15 min, old words in `edits`), delete, Seen by, voice notes

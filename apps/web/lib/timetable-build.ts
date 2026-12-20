@@ -53,7 +53,7 @@ export const patternOf = (email: string, classId: string, from?: string) =>
   ask<Pattern>(() => engineSend("/timetable/pattern/read", { actor: email, class_id: classId, from_date: from ?? null }), "The engine could not read that pattern.");
 
 /** "7 Dec" from "2026-12-07". */
-export const shortDay = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" });
+export const shortDay = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" }).replace("Sept", "Sep");
 
 /** "Fortnight 12, 7 to 18 Dec". */
 export function fortnightWords(f: NonNullable<HomeCard["next_fortnight"]>): string {

@@ -17,7 +17,7 @@ import { WorkTabs } from "./work-tabs";
 // Work › Events (ADR 0260, SO-work-events): every event the school runs as a project, with its owner, date, progress, and the tasks that are
 // late or have nobody. Upcoming / Done / All are filter tags with counts over the one table. Whoever runs events (right `events`) makes a new one.
 const DAYS = (from: string, to: string) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
-const DAY = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" });
+const DAY = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" }).replace("Sept", "Sep");
 const OPEN = (e: EventLine) => e.state === "planning";
 
 export default async function WorkEventsPage({ searchParams }: { searchParams: Promise<{ show?: string }> }) {

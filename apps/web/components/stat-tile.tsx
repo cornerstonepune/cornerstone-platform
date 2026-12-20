@@ -39,7 +39,7 @@ export function StatTile({ n, line, value, tone, href, id, icon, change }: Stat)
       ) : null}
     </>
   );
-  const attrs = { "data-stat": id ?? line, "data-state": tone ? LOOK[tone] : undefined, className: "b-stat" };
+  const attrs = { "data-stat": id ?? line, "data-state": tone ? LOOK[tone] : undefined, "data-zero": n === 0 && !value ? "" : undefined, className: "b-stat" };
   return href ? (
     <Link href={href} data-block="StatTile" {...attrs}>
       {body}

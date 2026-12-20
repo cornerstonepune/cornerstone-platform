@@ -1,6 +1,8 @@
 import Link from "@/components/link";
 import { Screen } from "@/components/app-frame";
 import { DataTable } from "@/components/data-table";
+import { ActionLink } from "@/components/ui/action";
+import { dateWords } from "@/lib/week";
 import { EntityLink } from "@/components/entity-link";
 import { FilterBar } from "@/components/filter-bar";
 import { StatusChip, type State } from "@/components/status-chip";
@@ -88,9 +90,9 @@ export default async function ParentNotesPage({ searchParams }: { searchParams: 
     { key: "child", label: "Child", keep: true, value: (r) => r.name, cell: (r) => <EntityLink kind="child" id={r.child_id}>{r.name}</EntityLink> },
     { key: "class", label: "Class", width: "8rem", value: (r) => r.section },
     { key: "assessment", label: "Assessment", value: (r) => r.title, cell: (r) => <span className="whitespace-nowrap" title={r.title}>{short(r.title)}</span> },
-    { key: "written", label: "Written", width: "7rem", value: (r) => r.written },
+    { key: "written", label: "Written", width: "8rem", value: (r) => dateWords(r.written) },
     { key: "state", label: "State", status: true, keep: true, width: "12rem", value: (r) => statusOf(r), cell: (r) => <StatusChip state={STATUS[statusOf(r)].state} words={STATUS[statusOf(r)].words} compact /> },
-    { key: "open", label: "", keep: true, width: "9rem", value: () => "open", cell: (r) => <Link href={open(r)} data-open-note>{r.signed ? "Read" : "Read and sign"}</Link> },
+    { key: "open", label: "", keep: true, width: "11rem", value: () => "open", cell: (r) => (r.signed ? <Link href={open(r)} data-open-note>Read</Link> : <ActionLink kind="sign" small href={open(r)} data-open-note>Read and sign</ActionLink>) },
   ];
 
   return (

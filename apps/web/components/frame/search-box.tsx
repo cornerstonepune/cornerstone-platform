@@ -13,7 +13,9 @@ import { useWalk } from "./walk";
 // sent nowhere), and before anything is typed the box offers three jobs the person's menu holds.
 type Hit = { label: string; href: string };
 
-export function SearchBox() {
+// `ask`: the assistant is open to this person (ADR 0264 pilot); then, once something is typed, the panel ends with "Ask the assistant".
+// The question is not handed over: /work/ask opens empty, so nothing typed reaches an address.
+export function SearchBox({ ask = false }: { ask?: boolean }) {
   const [typed, setTyped] = useState("");
   const [hits, setHits] = useState<Hit[] | null>(null);
   const [at, setAt] = useState(-1);
@@ -131,6 +133,20 @@ export function SearchBox() {
               Nothing found: try part of a name, a Sr. No., a skill or a paper code.
             </p>
           )}
+          {hits && ask ? (
+            <a
+              href="/work/ask"
+              data-ask-link
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={(e) => {
+                e.preventDefault();
+                open({ label: "Ask the assistant", href: "/work/ask" });
+              }}
+              className="mt-1 flex min-h-[var(--tap)] items-center gap-[var(--space-1)] rounded-[var(--radius-control)] border-t border-[var(--line)] px-[var(--space-2)] py-[var(--space-2)] text-[length:var(--text-label)] no-underline hover:bg-[var(--surface)]"
+            >
+              Ask the assistant
+            </a>
+          ) : null}
         </div>
       ) : null}
     </div>

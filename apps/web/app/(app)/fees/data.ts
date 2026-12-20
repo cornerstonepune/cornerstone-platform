@@ -186,7 +186,7 @@ export async function feeLines(plan: Year, q: string, actor: string, cut: Cut = 
       select a.family_id, a.owed, a.paid, a.balance, a.overdue, a.due_so_far, a.since, a.next_on, a.next_amt
       from acc a join shown on shown.family_id = a.family_id
     )
-    select r.family_id::text as id, exists (select 1 from fee_check k where k.family_id = r.family_id and k.settled_at is null) as held, fp.first_name as first, fp.last_name as last,
+    select r.family_id::text as id, exists (select 1 from fee_check k where k.family_id = r.family_id and k.settled_at is null) as held, fp.first_name as first, pii.family_name(r.family_id) as last,
            coalesce((select jsonb_agg(jsonb_build_object('id', fc.child_id, 'name', n.first_name, 'code', yp.grade_code, 'grade', g.name) order by n.first_name)
                      from family_child fc cross join lateral pii.read_child(fc.child_id, ${actor}) n
                      left join academic_year y on y.tenant_id = fc.tenant_id and y.label = ${plan.label}
@@ -240,7 +240,7 @@ export async function recorded(id: string): Promise<Recorded | null> {
   const [r] = await sql<(Omit<Recorded, "send" | "twin"> & { twinLast: string | null; twinAmount: number | null; twinOn: string | null })[]>`
     select p.amount::text as amount, p.receipt_no as no, p.paid_on::text as "paidOn", p.family_id::text as family,
            coalesce((select a.balance from fee_account a where a.family_id = p.family_id and a.tenant_id = p.tenant_id), 0)::text as balance,
-           (select pp.last_name from parent pa join pii.parent pp on pp.parent_id = pa.id where pa.family_id = p.family_id order by pa.created_at, pa.id limit 1) as last,
+           pii.family_name(p.family_id) as last,
            t.last as "twinLast", t.amount as "twinAmount", t.on as "twinOn"
     from fee_payment p
     ${twinJoin()}
