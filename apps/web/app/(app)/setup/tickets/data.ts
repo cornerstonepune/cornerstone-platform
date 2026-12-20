@@ -35,14 +35,22 @@ export async function recentChanges(): Promise<Change[]> {
     const t = String(v);
     return /role/.test(k) ? (role.get(t) ?? t.replace(/_/g, " ")) : t;
   };
+  // Inner fields (sort order, code, ids, stamps) never show; a long example is "changed", not pasted whole; an added row says only its name
+  // and level, since every field of it is new (the 19 Dec seeding rows ran four lines each).
+  const HIDE = new Set(["ord", "code", "id", "tenant_id", "created_at", "updated_at"]);
   return rows.map((r) => {
     const b = r.before ?? {};
     const a = r.after ?? {};
-    const keys = [...new Set([...Object.keys(b), ...Object.keys(a)])];
+    const name = r.table_name === "ticket_level" ? `Level ${r.row_id}` : `Type ${say("label", a.label ?? b.label ?? r.row_id)}`;
+    if (r.op === "insert") {
+      const at = r.table_name === "ticket_type" && a.level != null ? ` at level ${say("level", a.level)}` : "";
+      return { id: r.id, when: r.at, who: (r.staff && who.get(r.staff)) || "The school", what: `${name} added${at}`, reason: r.reason ?? "" };
+    }
+    const keys = [...new Set([...Object.keys(b), ...Object.keys(a)])].filter((k) => !HIDE.has(k));
     const said = keys
-      .filter((k) => r.op === "insert" || JSON.stringify(b[k] ?? null) !== JSON.stringify(a[k] ?? null))
-      .map((k) => `${k.replace(/_/g, " ")}: ${r.op === "insert" ? "" : `${say(k, b[k])} → `}${say(k, a[k])}`)
+      .filter((k) => JSON.stringify(b[k] ?? null) !== JSON.stringify(a[k] ?? null))
+      .map((k) => (k === "example" ? "example: changed" : `${k.replace(/_/g, " ")}: ${say(k, b[k])} → ${say(k, a[k])}`))
       .join("; ");
-    return { id: r.id, when: r.at, who: (r.staff && who.get(r.staff)) || "The school", what: `${r.table_name === "ticket_level" ? `Level ${r.row_id}` : `Type ${r.row_id}`}${r.op === "insert" ? " added" : ""}: ${said}`, reason: r.reason ?? "" };
+    return { id: r.id, when: r.at, who: (r.staff && who.get(r.staff)) || "The school", what: `${name}${r.op === "delete" ? " removed" : `: ${said || "no visible change"}`}`, reason: r.reason ?? "" };
   });
 }
