@@ -46,6 +46,18 @@ const nextConfig: NextConfig = {
     { source: "/setup/fees/bank", destination: "/fees/bank", permanent: true },
     { source: "/setup/fees/:family", destination: "/fees/:family", permanent: true },
   ],
+  // Browser hardening on every answer (OWASP ASVS V14.4, 20 Dec 2026 functional audit): no other site may frame a console page
+  // (a framed page could trick a click on Record payment or Send), and a served file is read as the type it says, never sniffed.
+  headers: async () => [
+    {
+      source: "/:path*",
+      headers: [
+        { key: "X-Frame-Options", value: "SAMEORIGIN" },
+        { key: "Content-Security-Policy", value: "frame-ancestors 'self'" },
+        { key: "X-Content-Type-Options", value: "nosniff" },
+      ],
+    },
+  ],
   outputFileTracingRoot: repo,
   // a claim's bill is sent with the form (app/(app)/money/new): a shrunk photo is well under this, and Vercel takes 4.5 MB in all
   experimental: { serverActions: { bodySizeLimit: "4mb" } },
