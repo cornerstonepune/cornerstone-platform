@@ -19,3 +19,9 @@
 - Fix: `onSite(path, request)` (lib/site-url.ts) builds on `siteUrl()` (NEXT_PUBLIC_SITE_URL, set on staging, live and
   in the Playwright server), else the request's address. Used by every route-handler redirect (parent link, staff
   password link, stop viewing, fees/receipts WhatsApp fallbacks, joining, timetable backTo). proxy.ts was already right.
+
+## Part 3: Grade 5 demo children had no birthday
+- seed_demo.py wrote Grade 5 birthdays 11 years back; the importer refuses a birthday over 10 years back
+  (core/people.py AGE_YEARS = (1, 10)) and keeps it blank, so 2 of 38 demo children (Vihaan Gokhale, Yash Sathe) could
+  not be booked for daycare or clubs. Grade 5 now born 10 years back: 38/38 birthdays on a local fresh + seed.
+- Not fixed, worth a look: the same 10-year limit would refuse a real Grade 5 child aged 11 on an office import.
