@@ -59,11 +59,12 @@ export async function FamilyView({ id, family, next, tab, me }: { id: string; fa
         </span>
       ),
     },
-    { key: "now", label: "This year", keep: true, value: (c) => programme(c.ng, c.nc, c.nd) || "—" },
+    { key: "now", label: "This year", keep: true, width: "9rem", value: (c) => programme(c.ng, c.nc, c.nd) || "—" },
     {
       key: "born",
       label: "Birthday",
       keep: true,
+      width: "9rem",
       value: (c) => (c.born ? "on record" : "missing"),
       cell: (c) => (c.born ? <StatusChip state="done" words="on record" compact /> : <AddBirthday child={c.id} first={c.first} />),
     },
@@ -71,6 +72,7 @@ export async function FamilyView({ id, family, next, tab, me }: { id: string; fa
       key: "joined",
       label: "Joined",
       keep: true,
+      width: "10rem",
       // a child here before the record began has no date: the intake word alone says so
       value: (c) => [c.joinedOn ? dateWords(c.joinedOn) : null, c.intake].filter(Boolean).join(" "),
       cell: (c) => (
@@ -107,12 +109,13 @@ export async function FamilyView({ id, family, next, tab, me }: { id: string; fa
           {p.relation ? <span className={`${MUTED} ml-[var(--space-1)]`}>{p.relation}</span> : null}
         </>
       ) },
-    { key: "phone", label: "Phone", keep: true, value: (p) => p.phone ?? "—" },
+    { key: "phone", label: "Phone", keep: true, width: "8rem", value: (p) => p.phone ?? "—" },
     { key: "email", label: "Email", keep: true, value: (p) => p.email ?? "—" },
     {
       key: "messages",
       label: "WhatsApp OK",
       keep: true,
+      width: "9rem",
       value: (p) => (p.consent ? "yes" : "not asked yet"),
       cell: (p) => <StatusChip state={p.consent ? "approved" : "notYet"} words={p.consent ? "yes" : "not asked yet"} compact />,
     },
