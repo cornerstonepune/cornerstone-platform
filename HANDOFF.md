@@ -8,6 +8,8 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 - seed_demo.py: 144 children (live size), long-named families first (LONG_FAMILIES) + 2 long staff names. Staging reseed changes the school
   (the Rao family walkthrough note is stale). Branch protection must list `staging walk` once it is green (Nimish's click, see PR).
 
+## 21 Dec: staging seed has lessons (feedback loops thread)
+- deploy/staging/seed_demo.py `lessons()`: a 09:00 lesson per class for today and the last 5 school days (early years name a grade activity), so lesson pages and How did it go? (ADR 0274) can be walked on staging. Needs a reseed run.
 ## 21 Dec: two feedback loops (thread "Build activity feedback and event learnings", ADR 0274)
 - Migration 20270526090000: lesson_feedback (lesson_feedback_save: went well/mixed/didn't work + words, one per person per lesson, names
   the activity + maths lesson), event_learning (event_learning_add/_remove), event_before (same event earlier: from-chain, playbook, or name minus digits).
