@@ -7,6 +7,9 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 - engine/w3_read/same_file.py: the same bytes under another name go back under the earlier file's name (upload route), read as that file: read copies "already", a person's words stand.
 - engine/w3_read/read_before.py: in a new scan, a paper page whose every question has a live answer from another file is not read again; a paper read whole is a skipped line ("already read from an earlier scan"). A misread is fixed on Check, never by rescanning. Tests: tests/test_read_before.py (nightly).
 
+## 21 Dec: Fees list Receipt column follows the year on screen
+- A family's newest receipt for the selected year shows first (Anvit: 2027-28 shows CS/26-27/0001, 2026-27 shows 0002 transport).
+
 ## 21 Dec: transport routes + every fee-document charge (thread "Build transport and every fee type as proper charges", ADR 0272)
 - Migration 20270524090000: transport_route, transport_place, fee_charge.transport_place_id; transport_charge (one line a month,
   due last day of prior month), transport_place_set (join/move/stop, stop reverses from that month), fee_add_charge (registration,
