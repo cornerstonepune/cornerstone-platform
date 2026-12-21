@@ -42,16 +42,16 @@ async function run(to: string, call: () => Promise<unknown>, said: string): Prom
   revalidatePath("/fees", "layout");
   return redirect(with_(to, `done=${said}`));
 }
-async function start(right: string) {
-  const me = await requireStaff();
+/** The office's money right, and names may show (each action asks `requireStaff` itself first). */
+async function gate(right: string) {
   await mustHold(right);
   if (!(await namesMayShow())) redirect("/fees");
-  return me;
 }
 
 /** Add a route, or change one's name, stops, fee or whether it runs. A new fee applies to months charged after it. */
 export async function saveRoute(form: FormData): Promise<void> {
-  const me = await start("fees");
+  const me = await requireStaff();
+  await gate("fees");
   const to = back(form);
   const id = text(form, "id");
   const name = text(form, "name");
@@ -73,7 +73,8 @@ export async function saveRoute(form: FormData): Promise<void> {
 
 /** Put a child on a route from a month (a child on another route moves), or stop their transport from a month. */
 export async function setTransport(form: FormData): Promise<void> {
-  const me = await start("fees");
+  const me = await requireStaff();
+  await gate("fees");
   const to = back(form);
   const child = text(form, "child");
   const route = text(form, "route");
@@ -91,7 +92,8 @@ export async function setTransport(form: FormData): Promise<void> {
 /** One line of the fee document added to a child's year. A benefit (money off) is a fee away from the plan's: the founders' right. */
 export async function addCharge(form: FormData): Promise<void> {
   const type = text(form, "type") as (typeof TYPES)[number];
-  const me = await start("fees");
+  const me = await requireStaff();
+  await gate("fees");
   if (type === "referral" || type === "switching") await mustHold("fee_terms");
   const to = back(form);
   const child = text(form, "child");
@@ -110,7 +112,8 @@ export async function addCharge(form: FormData): Promise<void> {
 
 /** A child placed in the office's year (2026-27): grade, campus, joining date and why. The year's lines are then added one by one. */
 export async function placeInYear(form: FormData): Promise<void> {
-  const me = await start("fees");
+  const me = await requireStaff();
+  await gate("fees");
   const to = back(form);
   const child = text(form, "child");
   const campus = text(form, "campus");
