@@ -11,6 +11,11 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 - Web: Fees › Transport (routes, month's riders); family window Fee and instalments gets a Children block (Transport, Add a charge,
   Place in this year). Tests: test_transport_charges.py (9), u272 (4).
 - Open: live routes + rates (office enters), Anvit's 2026-27 fee and ₹6,500 January transport (needs Nimish's OK for live writes).
+## 21 Dec: a daycare-only child admitted for next year counts as joining (thread "Fix admitted children not reaching console", PR 1759)
+- lib/roll.ts: `later` = a later-year programme with a grade OR daycare. Live read 21 Dec: 148 children, 133 in a class, 10 daycare only,
+  joining 4 -> 5, no class yet 1 -> 0 (Mahika, admitted as 2027-28 daycare only by mistake; admissions PR 157 now picks the year from the joining date).
+- Live 21 Dec (Nimish): Anvit's ₹36,000 recorded, receipt CS/26-27/0001 (first of the main series). Anvit + Mahika still sit in 2027-28; moving them waits on his fee answers.
+- Gaps found: transport has no module (sheet lines only, no office "add a charge"); office cannot start a first daycare booking (only change one).
 
 ## 21 Dec: no paper prints the same question twice (thread "Stop repeated questions in generated papers", PR 1758)
 - Achal: live CS7772A0 (G3 home) printed the same octagonal prism twice; the bank holds draw-only variants (yaw/size/letter) and `_draw` was random.
