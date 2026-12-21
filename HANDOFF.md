@@ -1,6 +1,11 @@
 # HANDOFF
-**Updated:** 2026-12-20 · **By:** counts and parent Home thread, and earlier: menu-by-role thread, parent notes thread, assessment cleanup thread, layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
+**Updated:** 2026-12-21 · **By:** paper variety thread, counts and parent Home thread, and earlier: menu-by-role thread, parent notes thread, assessment cleanup thread, layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
+
+## 21 Dec: no paper prints the same question twice (thread "Stop repeated questions in generated papers", PR 1758)
+- Achal: live CS7772A0 (G3 home) printed the same octagonal prism twice; the bank holds draw-only variants (yaw/size/letter) and `_draw` was random.
+- engine/w2_print/variety.py: `twin` (kind + stem + spec without look keys) and `spread`; focus_paper._draw takes no twin while any other is left, then old order, then the least-used kind (home, custom, class papers).
+- Live geometry bank, 4-question draws: twin risk on 21/41 levels before, 2 after. Open: GEO.3D.FACES Easy + Hard hold only 3 distinct questions each (bank gap).
 
 ## 20 Dec: whole rupees on every parent page (ADR 0271 follow-up)
 - Parent Pay, Receipts list and Clubs use `rs` (no paise on a whole amount), as Home does; u181 updated. The printed receipt keeps its paise.
