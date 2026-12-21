@@ -47,16 +47,16 @@ export default async function HealthPage() {
 
   const hourCols: Column<Slot>[] = [
     { key: "at", label: "Hour", width: "8rem", keep: true, value: (s) => HOUR(s.at), cell: (s) => <span className="whitespace-nowrap">{HOUR(s.at)}</span> },
-    { key: "up", label: "Website up", width: "7rem", num: true, keep: true, value: (s) => (s.samples ? `${Math.floor(((s.samples - s.web_failed) / s.samples) * 100)}%` : "") },
-    { key: "failed", label: "Pages failed", width: "7rem", num: true, keep: true, lead: true, value: (s) => failedIn.get(s.at) ?? 0 },
-    { key: "web50", label: "Website p50", width: "7rem", num: true, keep: true, value: (s) => ms(s.web_p50) },
-    { key: "web95", label: "Website p95", width: "7rem", num: true, keep: true, value: (s) => ms(s.web_p95) },
-    { key: "db50", label: "Database p50", width: "7rem", num: true, keep: true, value: (s) => ms(s.db_p50) },
-    { key: "db95", label: "Database p95", width: "7rem", num: true, keep: true, value: (s) => ms(s.db_p95) },
-    { key: "dbmax", label: "Database worst", width: "7rem", num: true, value: (s) => ms(s.db_max) },
-    { key: "eng", label: "Engine p95", width: "7rem", num: true, value: (s) => ms(s.engine_p95) },
-    { key: "conns", label: "Connections", width: "7rem", num: true, keep: true, value: (s) => s.conns_max },
-    { key: "longest", label: "Longest statement", width: "8rem", num: true, value: (s) => (s.longest_s ? `${s.longest_s} s` : "") },
+    { key: "up", label: "Site up", width: "6.25rem", num: true, keep: true, value: (s) => (s.samples ? `${Math.floor(((s.samples - s.web_failed) / s.samples) * 100)}%` : "") },
+    { key: "failed", label: "Pages failed", width: "6.25rem", num: true, keep: true, lead: true, value: (s) => failedIn.get(s.at) ?? 0 },
+    { key: "web50", label: "Site p50", width: "6.25rem", num: true, keep: true, value: (s) => ms(s.web_p50) },
+    { key: "web95", label: "Site p95", width: "6.25rem", num: true, keep: true, value: (s) => ms(s.web_p95) },
+    { key: "db50", label: "DB p50", width: "6.25rem", num: true, keep: true, value: (s) => ms(s.db_p50) },
+    { key: "db95", label: "DB p95", width: "6.25rem", num: true, keep: true, value: (s) => ms(s.db_p95) },
+    { key: "dbmax", label: "DB worst", width: "6.25rem", num: true, value: (s) => ms(s.db_max) },
+    { key: "eng", label: "Engine p95", width: "6.25rem", num: true, value: (s) => ms(s.engine_p95) },
+    { key: "conns", label: "Connections", width: "6.25rem", num: true, keep: true, value: (s) => s.conns_max },
+    { key: "longest", label: "Longest", width: "6.25rem", num: true, value: (s) => (s.longest_s ? `${s.longest_s} s` : "") },
     { key: "jobs", label: "Engine jobs", width: "6rem", num: true, value: (s) => s.jobs_max },
   ];
 

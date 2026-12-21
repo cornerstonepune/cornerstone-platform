@@ -32,10 +32,21 @@ LAST = "Agarwal Bhosale Deshpande Gokhale Iyer Joshi Kulkarni Mehta Nair Patil R
 ADULT_F = "Aditi Gauri Kavita Madhuri Neha Pooja Rashmi Sneha Swati Vaishali".split()
 ADULT_M = "Amit Anand Kunal Mahesh Nikhil Rahul Sachin Sameer Sandeep Vikram".split()
 
-# (programme words as the children file writes them, children) — every grade the school teaches, a few on daycare
+# (programme words as the children file writes them, children) — every grade the school teaches, a few on daycare.
+# Live's size (144 children, 21 Dec 2026), so a page shows as many rows as the school's does: 38 children hid tables that
+# only break at live's length (the PR walk, ADR 0275).
 GRADES = [
-    ("Playgroup", 3), ("Nursery (Gurukul)", 3), ("K1 (Gurukul)", 4), ("K2", 5),
-    ("Grade 1", 5), ("Grade 2", 6), ("Grade 3", 5), ("Grade 4", 4), ("Grade 5", 3),
+    ("Playgroup", 10), ("Nursery (Gurukul)", 14), ("K1 (Gurukul)", 16), ("K2", 18),
+    ("Grade 1", 20), ("Grade 2", 20), ("Grade 3", 18), ("Grade 4", 16), ("Grade 5", 12),
+]
+# The first families take the longest names a real Pune roll holds, so a cell meets them on every page: a long parent
+# name ran over the next cell on live Families (21 Dec 2026, PR 1765) and 38 short demo names never showed it.
+# (last name, mother, father, children's first names) — one family of four, one with one parent only (father blank).
+LONG_FAMILIES = [
+    ("Venkatasubramanian", "Bhagyalakshmi", "Venkataramanan", ["Sai Shreenidhi", "Lakshminarayanan"]),
+    ("Deshpande-Kulkarni", "Shubhangi Madhavi", "Chandrashekhar", ["Aadhya Sai Lakshmi"]),
+    ("Raghunathan Iyengar", "Padmavathi", "", ["Hiranmayee"]),
+    ("Bandyopadhyay", "Rajyalakshmi", "Satyanarayana", ["Vishwaroop", "Yajnavalkya", "Jayalakshmi", "Ananthapadmanabhan"]),
 ]
 GRADE_AGE = {"Playgroup": 2, "Nursery (Gurukul)": 3, "K1 (Gurukul)": 4, "K2": 5, "Grade 1": 6, "Grade 2": 7,
              "Grade 3": 8, "Grade 4": 9, "Grade 5": 10}
@@ -75,27 +86,33 @@ def years(conn: db.Conn, t) -> None:
 
 
 def children_file(path: Path) -> int:
-    """The children file in the export's own shape: families of one to three children, two parents each."""
+    """The children file in the export's own shape: families of one to three children, two parents each, after the
+    long-named families (LONG_FAMILIES) first."""
     kids = [(word, i) for word, n in GRADES for i in range(n)]
     R.shuffle(kids)
     today = date.today()
-    rows, k = [], 0
+    rows, k, fam = [], 0, -1
     while k < len(kids):
-        size = R.choice([1, 1, 1, 2, 2, 3])
-        last = R.choice(LAST)
-        mum, dad = R.choice(ADULT_F), R.choice(ADULT_M)
-        fam = len(rows)
+        fam += 1
+        long = LONG_FAMILIES[fam] if fam < len(LONG_FAMILIES) else None
+        size = len(long[3]) if long else R.choice([1] * 9 + [2, 2, 3])  # most families one child, as live (144 children, 132 families)
+        last = long[0] if long else R.choice(LAST)
+        mum, dad = (long[1], long[2]) if long else (R.choice(ADULT_F), R.choice(ADULT_M))
         mum_ph, dad_ph = phone(), phone()  # one family: the same parents, by the same numbers, on every child's row
-        for word, _ in kids[k : k + size]:
+        handle = last.lower().replace(" ", "").replace("-", "")
+        for j, (word, _) in enumerate(kids[k : k + size]):
             girl = R.random() < 0.5
-            first = R.choice(FIRST_GIRL if girl else FIRST_BOY)
+            first = long[3][j] if long else R.choice(FIRST_GIRL if girl else FIRST_BOY)
             born = date(today.year - GRADE_AGE[word] - 1, R.randint(1, 12), R.randint(1, 28))
             joined = date(R.choice([2023, 2024, 2025, 2026]), 6, 15)
             prog = word + (", Daycare Gurukul" if R.random() < 0.2 and word != "Playgroup" else "")
+            father = (
+                [dad, last, f"{dad.lower()}.{handle}{fam}@example.test", dad_ph, "Father"] if dad else ["", "", "", "", ""]
+            )
             rows.append([
                 first, last, born.strftime("%d-%b-%Y"), prog, joined.strftime("%d-%b-%Y"),
-                mum, last, f"{mum.lower()}.{last.lower()}{fam}@example.test", mum_ph, "Mother",
-                dad, last, f"{dad.lower()}.{last.lower()}{fam}@example.test", dad_ph, "Father",
+                mum, last, f"{mum.lower().replace(' ', '.')}.{handle}{fam}@example.test", mum_ph, "Mother",
+                *father,
                 "", "", "", "", "",
             ])
         k += size
@@ -129,6 +146,9 @@ STAFF = [  # name, role on the list, a role granted beside it, classes (as child
     ("Deepa Educator", "educator", None, ["G4 Gurukul", "G5 Gurukul"], "Gurukul"),
     ("Esha Educator", "educator", None, ["K2 Gurukul"], "Gurukul"),
     ("Farah Educator", "educator", None, ["K1 Gurukul", "N Gurukul"], "Neev"),
+    # names as long as the school's real ones, for the staff lists, timetables and "who wrote it" cells
+    ("Venkatalakshmi Ramachandran", "educator", None, [], "Gurukul"),  # no class: G1 has its class educator
+    ("Shubhangi Deshpande-Kulkarni", "coordinator", None, [], "Neev"),
 ]
 
 
