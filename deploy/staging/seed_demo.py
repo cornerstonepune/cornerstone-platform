@@ -1,4 +1,4 @@
-"""The demo school on the staging server: made-up families, children, staff and their fees, daycare and attendance.
+"""The demo school on the staging server: made-up families, children, staff and their fees, daycare, clubs and attendance.
 
 Run on a database `bin/testdb fresh` has just built (deploy/staging/reseed.sh does both):
     DATABASE_URL=… STAGING_PASSWORD=… uv run --project packages/engine python deploy/staging/seed_demo.py
@@ -176,6 +176,36 @@ def daycare(conn: db.Conn, t) -> None:
     print(f"daycare: {len(kids)} children booked for {this:%b %Y} and the month after")
 
 
+# (name, youngest age in months, rupees a month, places or None, [(weekday, starts, ends)]) — made up, for the parent's
+# Clubs page; no child holds a place, so a walkthrough joins one
+CLUBS = [
+    ("Art club", 48, 2500, 12, [(2, "14:30", "15:30"), (4, "14:30", "15:30")]),
+    ("Chess club", 72, 2000, 10, [(3, "14:30", "15:30")]),
+    ("Football club", 60, 3000, None, [(1, "15:00", "16:00"), (5, "15:00", "16:00")]),
+]
+
+
+def clubs(conn: db.Conn, t) -> None:
+    """Three after-school clubs at the campus most children are in, so a parent has something to join (a parent sees
+    every club of the school, so one campus, not one set each)."""
+    campus = db.one(
+        conn,
+        "select k.campus_id from child_now c join school_class k on k.id = c.class_id where c.active"
+        " group by k.campus_id order by count(*) desc limit 1",
+    )["campus_id"]
+    for name, age, fee, cap, sessions in CLUBS:
+        club = db.one(
+            conn,
+            "insert into club (tenant_id, campus_id, name, min_age_months, monthly_fee, capacity)"
+            " values (%s, %s, %s, %s, %s, %s) returning id",
+            (t, campus, name, age, fee, cap),
+        )["id"]
+        conn.cursor().executemany(
+            "insert into club_session (club_id, tenant_id, weekday, starts_at, ends_at) values (%s, %s, %s, %s, %s)",
+            [(club, t, d, a, b) for d, a, b in sessions],
+        )
+    print(f"clubs: {len(CLUBS)}")
+
 def attendance(conn: db.Conn, t) -> None:
     """The last 15 school days (Monday to Friday): most present, a few absent or on leave, as the gate file reads."""
     kids = conn.execute(
@@ -229,6 +259,7 @@ def main() -> None:
         )
         payments(conn, t)
         daycare(conn, t)
+        clubs(conn, t)
         attendance(conn, t)
         conn.commit()
 
