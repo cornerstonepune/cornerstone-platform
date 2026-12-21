@@ -391,7 +391,9 @@
   .b-lane-empty { padding: var(--space-3) var(--space-2); color: var(--ink-muted); font-size: var(--text-label); }
   .b-nchips { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
   .b-nchip { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--tap); padding: 0 var(--space-2); border: 0; border-radius: var(--radius-pill); background: var(--cb, var(--kind-child-bg)); color: var(--c, var(--kind-child)); font-size: var(--text-label); font-weight: 600; cursor: pointer; }
-  .b-nchip .b-no { flex: none; white-space: nowrap; font-weight: 400; color: var(--ink-muted); } /* a roll number never wraps or shrinks (walk, 21 Dec: 20 to a class at 390 px) */
+  /* a roll number never wraps or shrinks (walk, 21 Dec: 20 to a class at 390 px); !important over globals.css's phone-card rules, which
+     let everything in a card cell wrap and shrink (unlayered, so they beat this layer otherwise) */
+  .b-nchip .b-no { flex: none !important; min-width: max-content !important; white-space: nowrap !important; overflow-wrap: normal !important; font-weight: 400; color: var(--ink-muted); }
   .b-peek { gap: var(--space-3); }
   .b-peek-h { display: flex; align-items: center; gap: var(--space-2); }
   .b-peek-h .b-who { display: grid; flex: 1; min-width: 0; }
