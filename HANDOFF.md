@@ -7,6 +7,15 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
   1440/390 via docs/ux/layout-sweep.mjs, which now also fails a page that errors or is not found. Password made per run, no secret.
 - seed_demo.py: 144 children (live size), long-named families first (LONG_FAMILIES) + 2 long staff names. Staging reseed changes the school
   (the Rao family walkthrough note is stale). Branch protection must list `staging walk` once it is green (Nimish's click, see PR).
+## 21 Dec: lesson card asks the database (feedback loops thread, ADR 0274 follow-up)
+- PR 1773's role read from staff rows still hid the card on staging: staff row rules hide a coordinator's own row from app_web.
+  Migration 20270527090000 public.lesson_feedback_may(session) = lesson_feedback_save's who-may rule; lib/loops.ts mayTellHow calls it.
+- u274 test 5 cannot make a coordinator without staff reach (the fixture grants it); the proof is the staging walk after deploy.
+
+## 21 Dec: lesson card for coordinators (feedback loops thread, ADR 0274 follow-up)
+- Staging walk found the "How did it go?" card hidden from the demo coordinator and founder: the page asked `isCoordinator()` (staff reach
+  'all'), stricter than lesson_feedback_save (roles coordinator/head/founder/owner). lib/loops.ts mayTellHow now asks the same roles. u274 test 5.
+- lib/hear.ts: an engine/speech failure now says "could not be heard just now", not "No words were heard" (staging has no SARVAM_API_KEY).
 
 ## 21 Dec: staging seed has lessons (feedback loops thread)
 - deploy/staging/seed_demo.py `lessons()`: a 09:00 lesson per class for today and the last 5 school days (early years name a grade activity), so lesson pages and How did it go? (ADR 0274) can be walked on staging. Needs a reseed run.
@@ -25,6 +34,14 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
   pii.ticket_form / ticket_form_file / ticket_form_answer (gated by internal.ticket_seen). Parent questions › a form's ticket now shows the
   words, plays the voice, shows photos and answers (before: "answer it from Requests", a page that never existed).
 - "See as parent" was why the old dropdown "did not work": the view is read-only; the form now says so. Tests: test_tell_the_school.py, u151.
+- Walk after merge (390 px, real Chromium, fake mic): all 18 parent types filed and ticketed by type; a 3 s recorded voice note + photo
+  played and shown to staff, answered, ticket resolved, parent sees the answer. It found the form spilling 46 px sideways once a voice
+  note was added (grid tracks sized to the audio row's min-content): fieldsets and the file list are now grid-cols-1 + min-w-0.
+  Walk script kept at /mnt/project-files/tell-school/walk/walk.spec.ts.txt (not a repo test: layout is not tested, check_pr rule 7).
+- Staging walk (Rao parent via Copy sign-in link, Farah = Nursery educator) found two more: with no WhatsApp desk (staging; or live
+  if Chatwoot is down) Parent questions showed only "not set up" and hid every form; and a reader with no class who sees a form by
+  type (fees → founders) got "You teach no class". Forms need no desk, so both now list the forms (desk trouble is a notice above).
+  Staging gap, not code: demo.coordinator is not a desk reader there (live sets that by config), so classless forms show to nobody.
 
 ## 21 Dec: a scan sent again reads only what was not read (thread "Let teachers re-upload papers that weren't read")
 - Neha's live 33-page file (run a970d679, 10:55 IST): 10 papers read; pages 2, 3, 4, 6 no code and CS0420F9's pages 30-32 unordered, waiting on Upload papers. Sending it again was refused (same bytes, new name, ADR 0184).

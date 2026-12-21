@@ -116,6 +116,17 @@ def children_file(path: Path) -> int:
                 "", "", "", "", "",
             ])
         k += size
+    # one family with names as long as live's (21 Dec: long real names ran over their table cells on live, never on staging's
+    # short made-up ones), so the layout check on staging finds that before live does. Appended last: the random families stay as they were.
+    long_last = "Ramachandran-Fitzwilliams"
+    for first, word in (("Saraswathiamma Devika", "Grade 2"), ("Aaravindakshan Omkar", "K1 (Gurukul)")):
+        born = date(today.year - GRADE_AGE[word] - 1, 3, 4)
+        rows.append([
+            first, long_last, born.strftime("%d-%b-%Y"), word + ", Daycare Gurukul", date(2025, 6, 15).strftime("%d-%b-%Y"),
+            "Bhagyashree Lakshminarayan", long_last, "bhagyashree.long@example.test", "5555509991", "Mother",
+            "Jaswinderpal Kohli", f"{long_last} (parent)", "jaswinderpal.long@example.test", "5555509992", "Father",
+            "", "", "", "", "",
+        ])
     with path.open("w", newline="") as f:
         w = csv.writer(f)
         for line in HEAD:
@@ -127,7 +138,7 @@ def children_file(path: Path) -> int:
 
 STAFF = [  # name, role on the list, a role granted beside it, classes (as child_now.section names them), campus
     ("Demo Founder", "coordinator", "owner", [], "Gurukul"),
-    ("Demo Coordinator", "coordinator", None, [], "Gurukul"),
+    ("Demo Coordinator", "coordinator", "coordinator", [], "Gurukul"),  # the grant makes her a desk reader (desk_reader): every class's parent questions
     ("Demo Office", "educator", "office", [], "Gurukul"),
     ("Asha Educator", "educator", None, ["G1 Gurukul"], "Gurukul"),
     ("Bina Educator", "educator", None, ["G2 Gurukul"], "Gurukul"),

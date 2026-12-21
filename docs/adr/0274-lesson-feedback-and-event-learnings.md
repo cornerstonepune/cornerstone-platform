@@ -32,3 +32,7 @@ so they are actually used; everything else (flags, carrying into next year) is w
 ## Not now
 The educator profile, the 1:1 log and recognition (scoped separately for Nimish's go). Who sees an educator's lesson feedback is the
 curriculum right, as the plans themselves.
+
+## Follow-up, 21 Dec: who sees the card
+
+Walking it on staging, the demo coordinator and founder were not shown "How did it go?". The page first used `isCoordinator()` (staff reach `all`), then read staff rows itself (PR 1773), but the staff tables' row rules hide a coordinator's own row and grants from the website. Migration 20270527090000 adds `public.lesson_feedback_may(session)`: the same who-may rule `lesson_feedback_save` holds, as one yes/no the page asks. One rule, one place.

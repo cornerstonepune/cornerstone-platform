@@ -13,7 +13,9 @@ export async function hearRecording(f: FormData): Promise<Heard> {
     const audio = Buffer.from(await file.arrayBuffer()).toString("base64");
     const r = await engineSendWithin("/work/chat/hear", { audio_b64: audio, filename: file.name.slice(-80) || "voice.webm" }, 60_000);
     const got = (await r.json().catch(() => null)) as { heard?: string } | null;
-    const words = r.ok ? (got?.heard ?? "").trim() : "";
+    // the speech service failing (or not set up) is not silence: say which, so nobody repeats a recording that cannot work
+    if (!r.ok) return { ok: false, words: "", said: "The words could not be heard just now. Type them instead." };
+    const words = (got?.heard ?? "").trim();
     return words ? { ok: true, words } : { ok: false, words: "", said: "No words were heard. Type them instead." };
   } catch {
     return { ok: false, words: "", said: "The words could not be heard. Type them instead." };

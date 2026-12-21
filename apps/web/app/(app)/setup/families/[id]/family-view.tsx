@@ -109,13 +109,13 @@ export async function FamilyView({ id, family, next, tab, me }: { id: string; fa
           {p.relation ? <span className={`${MUTED} ml-[var(--space-1)]`}>{p.relation}</span> : null}
         </>
       ) },
-    { key: "phone", label: "Phone", keep: true, width: "8rem", value: (p) => p.phone ?? "—" },
+    { key: "phone", label: "Phone", keep: true, width: "7.5rem", value: (p) => p.phone ?? "—" },
     { key: "email", label: "Email", keep: true, value: (p) => p.email ?? "—" },
     {
       key: "messages",
       label: "WhatsApp OK",
       keep: true,
-      width: "9rem",
+      width: "8.5rem",
       value: (p) => (p.consent ? "yes" : "not asked yet"),
       cell: (p) => <StatusChip state={p.consent ? "approved" : "notYet"} words={p.consent ? "yes" : "not asked yet"} compact />,
     },
