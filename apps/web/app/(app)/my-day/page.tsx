@@ -32,6 +32,7 @@ import { myOpenTickets, myRegisters, ticketNames } from "@/lib/day-flow";
 import { nowAtSchool, schoolToday, schoolZone } from "@/lib/school-clock";
 import { subjectLabels } from "@/lib/timetable-grid";
 import { classWords } from "@/lib/voice-types";
+import { myVoice, voiceOn } from "@/lib/voice";
 import { Section } from "@/components/section";
 import { KnowNote, todayAt, workPanel } from "./waiting-work";
 import { DayTabs } from "./day-tabs";
@@ -69,6 +70,9 @@ export default async function MyDay({ searchParams }: { searchParams: Promise<Re
     onMeNear ? staffNames().catch(() => []) : [],
     onMeNear ? workEvents().catch(() => []) : [],
   ]);
+  // the Notes tab only where the Notes page opens for this person (as notes/page.tsx decides): a coordinator while voice notes
+  // are on, an educator with a voice class or a note of hers (walk, 21 Dec: a G1 class educator's tab led to "not found")
+  const notesOpen = me.role === "coordinator" ? await voiceOn() : !!(await myVoice(me).catch(() => null));
   const show: "lessons" | "work" | "onme" = workOn && mine && q.show === "onme" ? "onme" : workAsked ? "work" : "lessons";
   const tasks = work?.tasks ?? null;
   const { f, classes } = workFilters(q, tasks ?? [], work?.subjects ?? []);
@@ -111,7 +115,7 @@ export default async function MyDay({ searchParams }: { searchParams: Promise<Re
         />
       }
     >
-      <DayTabs waiting={waitingCount} notes={notes} show={show} onMe={workOn && mine ? { count: waitingOnMe(mine) } : undefined} />
+      <DayTabs waiting={waitingCount} notes={notesOpen ? notes : undefined} notesOpen={notesOpen} show={show} onMe={workOn && mine ? { count: waitingOnMe(mine) } : undefined} />
       <TaughtNotice q={q} />
       {show === "lessons" ? (
         <>
