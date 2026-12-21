@@ -2,6 +2,11 @@
 **Updated:** 2026-12-21 · **By:** feedback loops thread, tell-the-school thread, re-upload papers thread, transport and charges thread, paper variety thread, counts and parent Home thread, and earlier: menu-by-role thread, parent notes thread, assessment cleanup thread, layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
+## 21 Dec: lesson card for coordinators (feedback loops thread, ADR 0274 follow-up)
+- Staging walk found the "How did it go?" card hidden from the demo coordinator and founder: the page asked `isCoordinator()` (staff reach
+  'all'), stricter than lesson_feedback_save (roles coordinator/head/founder/owner). lib/loops.ts mayTellHow now asks the same roles. u274 test 5.
+- lib/hear.ts: an engine/speech failure now says "could not be heard just now", not "No words were heard" (staging has no SARVAM_API_KEY).
+
 ## 21 Dec: staging seed has lessons (feedback loops thread)
 - deploy/staging/seed_demo.py `lessons()`: a 09:00 lesson per class for today and the last 5 school days (early years name a grade activity), so lesson pages and How did it go? (ADR 0274) can be walked on staging. Needs a reseed run.
 ## 21 Dec: two feedback loops (thread "Build activity feedback and event learnings", ADR 0274)

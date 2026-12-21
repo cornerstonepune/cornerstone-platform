@@ -6,6 +6,8 @@
  *     and the activity's own page lists the words
  *   3 an event that is over asks for its debrief; a line added under "Change next time" is in the database
  *   4 the same event a year later opens with "Learnings from last time"; Add to plan puts the line on its plan as a task
+ *   5 a coordinator by role who neither teaches the class nor sees every member of staff is still asked (the database's door lets them;
+ *     on staging the demo coordinator and founder were not shown the card, 21 Dec)
  * Its own class (section U274, grade G4), lesson and events, tagged per run and taken out after. Made-up names only.
  */
 import { expect, test, type Browser } from "@playwright/test";
@@ -20,6 +22,7 @@ test.describe.configure({ mode: "serial" });
 const sql = postgres(process.env.DATABASE_URL!, { max: 2 });
 const SECTION = "U274";
 const TAG = `U274${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+const LEAD = { email: "u274-lead@cornerstone.test", name: FAKE_STAFF[5], role: "coordinator", classes: [], subjects: [] };
 const EDUCATOR = { email: "u274-educator@cornerstone.test", name: FAKE_STAFF[4], role: "educator", classes: [], subjects: [] };
 let lesson = "";
 let period = "";
@@ -40,6 +43,7 @@ test.beforeAll(async () => {
   const [c] = await sql<{ klass: string; tenant: string; campus: string }[]>`
     select id::text as klass, tenant_id::text as tenant, campus_id::text as campus from school_class where label = ${SECTION} order by created_at desc limit 1`;
   if (!(await personAsStored(sql, EDUCATOR.email))) await aPerson(sql, EDUCATOR);
+  if (!(await personAsStored(sql, LEAD.email))) await aPerson(sql, LEAD);
   await sql`insert into staff_role_grant (tenant_id, staff_id, role_code, school_class_id, subject_code, valid_from, granted_by)
     select ${c.tenant}, ps.staff_id, 'class_teacher', ${c.klass}, null, internal.school_day(${c.tenant}::uuid, now()) - 1, 'u274 test' from pii.staff ps
     where ps.email = ${EDUCATOR.email} and not exists (select 1 from staff_role_grant g where g.staff_id = ps.staff_id and g.school_class_id = ${c.klass})`;
@@ -130,4 +134,17 @@ test("4. next year's event opens with last time's learnings; Add to plan makes i
   await expect(page.getByRole("region", { name: "Learnings from last time" }).locator("[data-last-learning=change]").filter({ hasText: `${TAG} Test the sound system` })).toContainText("On the plan");
   const t = await sql<{ title: string }[]>`select title from task where event_id = ${next}::uuid`;
   expect(t.map((x) => x.title)).toEqual([`${TAG} Test the sound system the day before`]);
+});
+
+test("5. a coordinator who does not teach the class is asked too, and saves", async ({ browser }) => {
+  const page = await as(browser, LEAD.email);
+  await page.goto(`/period/${lesson}`);
+  const card = page.getByRole("region", { name: "How did it go?" });
+  await card.getByRole("radio", { name: "Mixed" }).click();
+  await card.getByRole("button", { name: "Save" }).click();
+  await expect(card.getByRole("status")).toContainText("Saved.");
+  const [{ n }] = await sql<{ n: number }[]>`select count(*)::int as n from lesson_feedback f join pii.staff ps on ps.staff_id = f.staff_id
+    where f.session_id = ${lesson}::uuid and ps.email = ${LEAD.email}`;
+  expect(n).toBe(1);
+  await page.context().close();
 });
