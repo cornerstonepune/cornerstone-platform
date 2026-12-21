@@ -512,7 +512,7 @@ def test_the_seed_holds_its_prompt_active_its_cases_and_its_bar():
     rows_ = [
         r for r in json.loads((seed / "prompts.json").read_text())["prompts"] if r["purpose"] == ask.PURPOSE
     ]
-    assert [(r["version"], r["active"]) for r in rows_] == [(1, True)]  # switched on once its eval met the bar (PR 1749)
+    assert [(r["version"], r["active"]) for r in rows_] == [(1, True)]  # on: PR 1749
     text = (seed / rows_[0]["text_file"]).read_text()
     assert all(text.count(v) == 1 for v in ("{{today}}", "{{question}}", "{{intent}}", "{{facts}}"))
     gold = json.loads((seed / "work_ask_gold.json").read_text())
