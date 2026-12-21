@@ -231,6 +231,42 @@ def attendance(conn: db.Conn, t) -> None:
     print(f"attendance: {len(rows)} marks over {len(days)} school days")
 
 
+def lessons(conn: db.Conn, t) -> None:
+    """A lesson a class for today and the last 5 school days (Monday to Friday), 09:00-09:45, so a lesson's page, My day and the
+    feedback loops (ADR 0274) have something to open. An early-years class's lesson names one of its grade's activities."""
+    day, days = date.today(), []
+    while len(days) < 6:
+        if day.weekday() < 5:
+            days.append(day)
+        day -= timedelta(days=1)
+    classes = conn.execute("select id, grade_code, campus_id from school_class where tenant_id = %s", (t,)).fetchall()
+    n = 0
+    for k in classes:
+        period = conn.execute(
+            "insert into period (tenant_id, grade_code, ord, starts_at, ends_at, label, fixed)"
+            " values (%s, %s, 1, '09:00', '09:45', 'Period 1', false)"
+            " on conflict (tenant_id, grade_code, starts_at, valid_from) do update set label = excluded.label returning id",
+            (t, k["grade_code"]),
+        ).fetchone()["id"]
+        acts = [r["code"] for r in conn.execute(
+            "select code from activity where tenant_id = %s and band = %s order by code limit 6", (t, k["grade_code"])
+        ).fetchall()]
+        for i, d in enumerate(days):
+            school_day = conn.execute(
+                "insert into school_day (tenant_id, campus_id, on_date, kind) values (%s, %s, %s, 'teaching')"
+                " on conflict (tenant_id, campus_id, on_date) do update set kind = 'teaching' returning id",
+                (t, k["campus_id"], d),
+            ).fetchone()["id"]
+            conn.execute(
+                "insert into session (tenant_id, school_class_id, school_day_id, period_id, subject_code, kind, state, planned, text,"
+                " activity_code) values (%s, %s, %s, %s, 'NUM', 'subject', 'planned', true, 'Numbers: counting and place value', %s)"
+                " on conflict (school_class_id, school_day_id, period_id) do nothing",
+                (t, k["id"], school_day, period, acts[i % len(acts)] if acts else None),
+            )
+            n += 1
+    print(f"lessons: {n} over {len(days)} school days")
+
+
 def main() -> None:
     password = os.environ.get("STAGING_PASSWORD", "")
     if len(password) < 10:
@@ -261,6 +297,7 @@ def main() -> None:
         daycare(conn, t)
         clubs(conn, t)
         attendance(conn, t)
+        lessons(conn, t)
         conn.commit()
 
 
