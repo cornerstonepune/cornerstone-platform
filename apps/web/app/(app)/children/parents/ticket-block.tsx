@@ -156,6 +156,7 @@ export async function formPanel(tk: Ticket, names: Map<string, string>, zone: st
                     <audio key={f.id} controls preload="metadata" src={file(f)} className="w-full" aria-label="The parent's voice note" />
                   ) : f.mime.startsWith("image/") && f.mime !== "image/heic" ? (
                     <a key={f.id} href={file(f)} target="_blank" rel="noreferrer" className="block w-fit">
+                      {/* eslint-disable-next-line @next/next/no-img-element -- a parent's photo, served privately */}
                       <img src={file(f)} alt={`Photo the parent sent: ${f.name}`} className="max-h-60 max-w-full border border-[var(--line)] object-contain" />
                     </a>
                   ) : (

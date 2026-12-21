@@ -291,7 +291,12 @@ export function TellForm({ groups, kids, startType, startGroup, viewer }: { grou
                   <audio controls src={f.url} preload="metadata" className="h-[var(--tap)] min-w-0 flex-1" aria-label="Your voice note" />
                 ) : (
                   <span className="flex min-w-0 flex-1 items-center gap-[var(--space-2)]">
-                    {f.kind === "photo" ? <img src={f.url} alt="" className="size-[var(--tap)] shrink-0 object-cover" /> : <Icon name="details" />}
+                    {f.kind === "photo" ? (
+                      // eslint-disable-next-line @next/next/no-img-element -- a blob: preview of the parent's own photo
+                      <img src={f.url} alt="" className="size-[var(--tap)] shrink-0 object-cover" />
+                    ) : (
+                      <Icon name="details" />
+                    )}
                     <span className="min-w-0 truncate text-[length:var(--text-secondary)]">
                       <b>{f.name}</b> · {kb(f.file.size)}
                     </span>
