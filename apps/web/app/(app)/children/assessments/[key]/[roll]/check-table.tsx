@@ -155,7 +155,7 @@ export function CheckTable({ items, rows, at, focus, off, leave, shapes, onShape
       cell: (q) => <span className="tabular-nums" data-system-read="">{q.system || (couldNot(q) ? "could not read" : "blank")}</span>,
     },
     {
-      key: "fix", label: "Fix\u00a0reading only\u00a0if\u00a0it\u00a0is\u00a0wrong", num: true, width: "7rem", keep: true, value: (q) => rows[q.id].value,
+      key: "fix", label: "Fix\u00a0reading only\u00a0if\u00a0it\u00a0is\u00a0wrong", num: true, width: "7rem", keep: true, line: true, value: (q) => rows[q.id].value,
       cell: (q) => {
         const row = rows[q.id];
         return (
