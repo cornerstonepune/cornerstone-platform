@@ -76,7 +76,7 @@ export default async function TransportPage({ searchParams }: Props) {
       trail={<Crumbs parts={[{ label: "Fees", href: "/fees" }]} here="Transport" />}
       stage="Fees"
       title={`Transport · ${monthWords(month)}`}
-      purpose="The school's bus routes with their fee a month, and the children on them. Put a child on a route from the family's fee window (Fee and instalments)."
+      purpose="Bus routes, their fee a month, and the children on them. Put a child on a route from the family's fee window."
     >
       {q.done && SAID[q.done] ? <Notice tone="neem">{SAID[q.done]}</Notice> : null}
       {q.refused ? <Notice tone="terracotta" alert>{REFUSED[q.refused] ?? REFUSED.charge_other} Nothing was changed.</Notice> : null}
