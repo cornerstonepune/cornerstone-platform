@@ -30,17 +30,15 @@ function isDay(s: string): boolean {
   return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
 }
 
-/** A resend (ADR 0164 item 5): the newest of `pii.parent_requests(parent)` has this kind, words, child and days and was made in the
- *  last 2 minutes. Only a message with no files is checked: a file makes a message its own. Never logs the words. */
+/** A resend (ADR 0164 item 5): any of `pii.parent_requests(parent)` made in the last 2 minutes has this kind, words, child and days.
+ *  Only a message with no files is checked: a file makes a message its own. Never logs the words. */
 async function sentJustNow(parent: string, kind: string, child: string | null, body: string, from: string | null, to: string | null): Promise<boolean> {
   const [row] = await sql<{ same: boolean }[]>`
-    select (kind = ${kind}
-      and child_id is not distinct from ${child}::uuid
-      and body = ${body}
-      and absent_from is not distinct from ${from}::date
-      and absent_to is not distinct from ${to}::date
-      and created_at > now() - interval '2 minutes') as same
-    from (select * from pii.parent_requests(${parent}) order by created_at desc limit 1) newest`;
+    select exists (
+      select 1 from pii.parent_requests(${parent}) r
+      where r.created_at > now() - interval '2 minutes' and r.kind = ${kind}
+        and r.child_id is not distinct from ${child}::uuid and r.body = ${body}
+        and r.absent_from is not distinct from ${from}::date and r.absent_to is not distinct from ${to}::date) as same`;
   return row?.same === true;
 }
 
@@ -88,10 +86,12 @@ export async function sendRequest(form: FormData): Promise<void> {
   let refused: Refusal | null = null;
   try {
     const kind = absence ? "absence" : type === "grievance" ? "grievance" : "concern";
-    for (const child of children) {
-      if (files.length === 0 && (await sentJustNow(me.id, kind, child, body, from, to))) continue;
-      await sql`select pii.file_parent_request_typed(${me.id}, ${child}, ${type}, ${body}, ${from}::date, ${to}::date, ${sql.json(files)})`;
-    }
+    const fresh: (string | null)[] = [];
+    for (const child of children) if (files.length > 0 || !(await sentJustNow(me.id, kind, child, body, from, to))) fresh.push(child);
+    // one statement for every child, so an absence for all is filed for all or for none
+    if (fresh.length)
+      await sql`select pii.file_parent_request_typed(${me.id}, c, ${type}, ${body}, ${from}::date, ${to}::date, ${sql.json(files)})
+                from unnest(${fresh}::uuid[]) as c`;
   } catch (e) {
     refused = refusalOf(e);
     if (!refused) throw e;

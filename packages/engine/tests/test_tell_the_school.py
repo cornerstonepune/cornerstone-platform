@@ -98,6 +98,8 @@ def test_a_voice_note_alone_is_enough_and_its_bytes_are_kept(school):
     ("type_code", "body", "files", "code"),
     [
         ("absence-ish", "Words", [], "23514"),  # not a type of this school
+        ("admissions", "Words", [], "23514"),  # not a parent's: the form does not offer it
+        ("concern", "Words", [], "23514"),  # old forms only
         ("health", "", [], "23514"),  # no words and no file
         ("health", "Words", [VOICE] * 5, "23514"),  # more than four files
         ("health", "Words", [{**PHOTO, "mime": "text/html"}], "23514"),  # a kind the school cannot open
@@ -156,3 +158,23 @@ def test_the_website_cannot_read_the_files_table(school):
     s = school
     with pytest.raises(psycopg.errors.InsufficientPrivilege):
         tr.as_staff(s, "office", "select count(*) from pii.parent_request_file")
+
+
+def test_a_grievance_stays_its_readers_only_though_the_class_sees_its_ticket(school):
+    s = school
+    req = tell(s, s["a"]["parent"], s["a"]["child"], "grievance", "About the class educator", files=[PHOTO])
+    tk = ticket_of(s, req)["id"]
+    fid = (
+        s["c"]
+        .execute("select id from pii.parent_request_file where request_id = %s", (req,))
+        .fetchone()["id"]
+    )
+    assert tr.as_staff(s, "teacher", "select * from pii.ticket_form(%s)", (tk,)) == []
+    assert tr.as_staff(s, "teacher", "select * from pii.ticket_form_file(%s, %s)", (tk, fid)) == []
+    no = tr.as_staff(s, "teacher", "select pii.ticket_form_answer(%s, 'Noted', 'Asha') as ok", (tk,))
+    assert no[0]["ok"] is False
+    said = tr.as_staff(
+        s, "office", "select body from pii.ticket_form(%s)", (tk,)
+    )  # the coordinator reads grievances
+    assert [r["body"] for r in said] == ["About the class educator"]
+    assert len(tr.as_staff(s, "office", "select * from pii.ticket_form_file(%s, %s)", (tk, fid))) == 1

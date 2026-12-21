@@ -7,6 +7,7 @@
  *   3 with one child in the family that child is picked already
  *   4 an absence with no child is refused by its code (`?refused=child`) and nothing is filed; the type is kept
  *   5 a photo alone is enough: it is filed with the request, and the words say so
+ *   9 an absence for both children files one each, once
  * Made-up rows only (tests/parent-desk-rows.ts); nothing is posted to WhatsApp or Chatwoot.
  */
 import { expect, test, type Page } from "@playwright/test";
@@ -172,5 +173,22 @@ test("8. a child that is not an id, posted by hand, is refused as failed and not
   await page.getByRole("button", { name: "Send" }).click();
   await expect(page).toHaveURL(/\/parent\/send\?type=health&refused=failed$/);
   expect(await filed(`Notanid ${TAG}`)).toEqual([]);
+  await context.close();
+});
+
+test("9. an absence for both children files one for each, and pressing Send again files nothing more", async ({ browser }) => {
+  const context = await parentSignedIn(browser, d.mother, d.phone);
+  for (let i = 0; i < 2; i++) {
+    const page = await context.newPage();
+    await page.goto("/parent/send?kind=absence");
+    await chip(page, "Both");
+    await page.getByLabel("From", { exact: true }).fill("2027-02-15");
+    await page.getByLabel("To", { exact: true }).fill("2027-02-16");
+    await page.getByLabel("What would you like to tell us?").fill(`Trip ${TAG}`);
+    await page.getByRole("button", { name: "Send" }).click();
+    await expect(page).toHaveURL(/\/parent\?sent=1$/);
+  }
+  const rows = await filed(`Trip ${TAG}`);
+  expect(rows.map((r) => r.child_id).sort()).toEqual([d.arjun, d.riya].sort());
   await context.close();
 });

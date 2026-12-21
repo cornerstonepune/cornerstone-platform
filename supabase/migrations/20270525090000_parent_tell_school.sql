@@ -14,7 +14,7 @@
 --     A request with no words but a voice note or a file keeps a placeholder line ("(a voice note)") so every reader
 --     of `body` still has words to show.
 --   * Staff doors keyed by the ticket, so a class's educators (who see the ticket, ADR 0263 `class_sees`) can read and
---     answer it, where `pii.office_requests` lets only the office: `pii.ticket_form`, `pii.ticket_form_file`,
+--     answer it, where `pii.office_requests` lets only the office; a grievance stays its readers' only (`pii.may_read_request`): `pii.ticket_form`, `pii.ticket_form_file`,
 --     `pii.ticket_form_answer`. Each read of a named child is logged.
 --
 -- ADDITIVE: one column, one table, six functions, one trigger function redefined. Written to run twice.
@@ -76,7 +76,9 @@ begin
   ) then
     raise exception 'not a child of this family' using errcode = '42501';
   end if;
-  if not exists (select 1 from public.ticket_type t where t.tenant_id = fam.tenant_id and t.code = p_type and t.active) then
+  if p_type in ('concern', 'admissions') or not exists (
+    select 1 from public.ticket_type t where t.tenant_id = fam.tenant_id and t.code = p_type and t.active
+  ) then
     raise exception 'not a kind of message this school takes' using errcode = '23514';
   end if;
   if jsonb_typeof(v_files) <> 'array' or jsonb_array_length(v_files) > 4 then
@@ -166,6 +168,7 @@ begin
   with r as (
     select q.* from public.ticket t join pii.parent_request q on q.id = t.request_id
     where t.id = p_ticket and t.tenant_id = public.my_tenant() and internal.ticket_seen(p_ticket)
+      and (q.kind <> 'grievance' or pii.may_read_request(q.kind))
   ), logged as (
     insert into public.access_log (tenant_id, actor, child_id, action)
     select r.tenant_id, coalesce(current_setting('app.staff_id', true), 'staff'), r.child_id, 'read_ticket_form'
@@ -187,15 +190,27 @@ begin
   limit 1;
 end $$;
 
--- One file of a form ticket, for a member of staff who may see the ticket; no row otherwise.
+-- One file of a form ticket, for a member of staff who may see the ticket (a grievance only for its readers,
+-- `pii.may_read_request`, as before ADR 0273); no row otherwise. A named child's file read is logged.
 create or replace function pii.ticket_form_file(p_ticket uuid, p_file uuid)
 returns table (name text, mime text, body bytea)
-language sql stable security definer set search_path = pii, public, pg_temp as $$
-  select f.name, f.mime, f.body
-  from public.ticket t
-  join pii.parent_request_file f on f.request_id = t.request_id
-  where t.id = p_ticket and f.id = p_file and t.tenant_id = public.my_tenant() and internal.ticket_seen(p_ticket)
-$$;
+language plpgsql security definer set search_path = pii, public, pg_temp as $$
+begin
+  return query
+  with f as (
+    select x.name, x.mime, x.body, q.tenant_id, q.child_id
+    from public.ticket t
+    join pii.parent_request q on q.id = t.request_id
+    join pii.parent_request_file x on x.request_id = q.id
+    where t.id = p_ticket and x.id = p_file and t.tenant_id = public.my_tenant() and internal.ticket_seen(p_ticket)
+      and (q.kind <> 'grievance' or pii.may_read_request(q.kind))
+  ), logged as (
+    insert into public.access_log (tenant_id, actor, child_id, action)
+    select f.tenant_id, coalesce(current_setting('app.staff_id', true), 'staff'), f.child_id, 'read_ticket_file'
+    from f where f.child_id is not null
+  )
+  select f.name, f.mime, f.body from f;
+end $$;
 
 -- Answers a form ticket's request once, for a member of staff who may see the ticket; the ticket closes by the
 -- request's trigger. → true when answered, false when it was answered already or is not the caller's to see.
@@ -211,7 +226,7 @@ begin
                                   updated_at = now()
   from public.ticket t
   where t.id = p_ticket and r.id = t.request_id and r.answered_at is null and t.tenant_id = public.my_tenant()
-    and internal.ticket_seen(p_ticket);
+    and internal.ticket_seen(p_ticket) and (r.kind <> 'grievance' or pii.may_read_request(r.kind));
   get diagnostics n = row_count;
   if n = 1 then
     insert into public.access_log (tenant_id, actor, child_id, action)
