@@ -70,20 +70,25 @@ export async function unlinkedAnswers(child: string): Promise<{ n: number; paper
 
 export type ObjectiveDay = { day: string; paper: string; difficulty: string | null; n: number; right: number; mistakes: string[] };
 
-/** One objective over time: each paper's answers on it, by level, oldest first. */
+/** One objective over time: each paper's answers on it, by level, oldest first. The child's own answers on the objective are
+ *  read first, then their graph rows by the child: joined in one go, both views planned over every child's answers and ran
+ *  past the database's 7 s limit on CI (21 Dec 2026, a click on an objective that never opened its dialog). */
 export async function objectiveOverTime(child: string, lo: string): Promise<ObjectiveDay[]> {
   return sql<ObjectiveDay[]>`
+    with o as materialized (
+      select evidence_id from evidence_objective where child_id = ${child}::uuid and lo_code = ${lo}
+    ), g as materialized (
+      select * from graph_answer where child_id = ${child}::uuid and id in (select evidence_id from o)
+    )
     select to_char(min(g.day), 'DD Mon') as day, ${paperName("t")} as paper, g.difficulty, count(distinct g.answer)::int as n,
            count(distinct g.answer) filter (where g.correct)::int as right,
            coalesce(array_agg(distinct m) filter (where m is not null), '{}') as mistakes
-    from evidence_objective o
-    join graph_answer g on g.id = o.evidence_id
+    from g
     join item_result r on r.id = g.answer
     join capture c on c.id = r.capture_id
     join sheet_instance si on si.id = c.sheet_instance_id
     join sheet_template t on t.id = si.sheet_template_id
     left join lateral unnest(g.misconception_codes) m on true
-    where o.child_id = ${child}::uuid and o.lo_code = ${lo}
     group by si.id, t.id, g.difficulty, g.level_ord
     order by min(g.day), g.level_ord`;
 }

@@ -90,6 +90,7 @@ test("2. a live link colours its objective with the child's answers; the dialog 
       .catch((e: Error) => {
         throw new Error(`${e.message}\nasked after the click:\n${asked.join("\n")}`);
       });
+    test.info().annotations.push({ type: "asked after the click", description: asked.join(" ; ") });
     expect(errors, "errors the map raised").toEqual([]);
     const dialog = page.locator("[data-block=Dialog][open]");
     await expect(dialog).toBeVisible();
