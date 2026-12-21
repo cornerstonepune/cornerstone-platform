@@ -12,7 +12,7 @@ Goal: none — proved by apps/web/tests/u274-feedback-loops.spec.ts and a live c
    saves. Saying again changes it (one per person per lesson). `lesson_feedback`, written only by `lesson_feedback_save`, which names the
    plan as it stood: the activity (`activity_code`) and the written maths lesson (`lesson_id`).
 2. **Say it instead of typing.** A microphone beside each box: the recording goes to the engine's speech to text (`/work/chat/hear`,
-   ADR 0261) and only the words come back into the box, to read and change before saving. No recording is kept. Two minutes at most.
+   ADR 0261) and only the words come back into the box, to read and change before saving. No recording is kept. 28 seconds a go (Sarvam's call takes 30 s at most); tap again to add more.
 3. **The curriculum team's view.** Curriculum › How lessons went (/setup/curriculum/feedback, right `curriculum`): one table of every plan
    something was said about, with counts of each answer, the newest words, and "Needs a look" when two or more said it didn't work or a
    third of the answers are "didn't work" (filter tag with its count). Each activity's own page lists every word said about it

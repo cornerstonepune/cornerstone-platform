@@ -2,7 +2,7 @@
 
 // Say it instead of typing it (ADR 0274): tap the microphone, speak, tap Stop, and the words land in the box beside it, to read and
 // change before saving. The recording goes to the page's own `hear` action (speech to text, as a chat voice note's words, ADR 0261) and
-// is not kept anywhere: only the words the person then saves. Two minutes at most. Nothing is recorded before the tap, and the microphone
+// is not kept anywhere: only the words the person then saves. 28 seconds at most; tap again to add more. Nothing is recorded before the tap, and the microphone
 // is let go the moment it stops (or the page is left).
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -10,7 +10,9 @@ import { Icon } from "@/lib/icons";
 
 export type Heard = { ok: boolean; words: string; said?: string };
 
-const MOST_SECS = 120;
+// Sarvam's speech to text takes at most 30 seconds of audio in one call (it refuses longer): stop just before it, until recordings are
+// sent in pieces (the 1:1 log's recorder).
+const MOST_SECS = 28;
 const TYPES = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"];
 const EXT: [RegExp, string][] = [
   [/webm/, ".webm"],
@@ -53,7 +55,10 @@ export function SpeakWords({ hear, onWords, onSaid, label = "Say it instead of t
     const tick = setInterval(() => {
       const s = Math.floor((Date.now() - began) / 1000);
       setSecs(s);
-      if (s >= MOST_SECS && r.state !== "inactive") r.stop();
+      if (s >= MOST_SECS && r.state !== "inactive") {
+        onSaid("Stopped at 28 seconds. Tap again to add more.");
+        r.stop();
+      }
     }, 250);
     r.ondataavailable = (e) => e.data.size && chunks.push(e.data);
     r.onstop = () => {

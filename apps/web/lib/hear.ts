@@ -8,7 +8,7 @@ const MOST = 3 * 1024 * 1024;
 export async function hearRecording(f: FormData): Promise<Heard> {
   const file = f.get("file");
   if (!(file instanceof File) || !file.type.startsWith("audio/")) return { ok: false, words: "", said: "That was not a recording." };
-  if (file.size > MOST) return { ok: false, words: "", said: "That was too long. Keep it under two minutes." };
+  if (file.size > MOST) return { ok: false, words: "", said: "That was too long. Keep it under 30 seconds." };
   try {
     const audio = Buffer.from(await file.arrayBuffer()).toString("base64");
     const r = await engineSendWithin("/work/chat/hear", { audio_b64: audio, filename: file.name.slice(-80) || "voice.webm" }, 60_000);
