@@ -29,6 +29,7 @@ from engine.core import db, mistake_names, roster, settings, vocabulary, weeks
 from engine.w1_bank import question_types
 from engine.w1_bank.inventory import item_from_row
 from engine.w2_print import seen as shown
+from engine.w2_print import variety
 from engine.w2_print.assemble import _qr
 from engine.w2_print.paper_title import (  # noqa: F401  (said here too)
     HOW,
@@ -90,14 +91,14 @@ def _can_show(item, mistake):
 LONG_AGO = datetime.min.replace(tzinfo=UTC)
 
 
-def _draw(conn, whose, area, want, rng, days, taken=(), own=()):
+def _draw(conn, whose, area, want, rng, days, taken=(), own=(), held=()):
     """`want` active questions for one area at its level, never one this paper already holds (`own`), in the order a
     paper takes them (goals/l6-a-paper-is-always-made.yaml): first those none of `whose` (one child, or every child of
     a paper for all) was given in the last `days` days — the week's window — and no other child's paper of the batch
     holds (`taken`); then, when those run short, those they were given longest ago; last, those another child's paper
     holds. So a paper is short only when its level holds fewer questions than it asks. Within each, the area's own
-    skill first, and those that can show the child's repeated mistake before the rest. Each row says whether it is a
-    repeat (`recent`)."""
+    skill first, and those that can show the child's repeated mistake before the rest; never a twin of a question the
+    paper holds (`held`) and its kinds mixed (`variety`). Each row says whether it is a repeat (`recent`)."""
     rows = conn.execute(
         "select i.*, x.last as last_seen, coalesce(x.last > now() - make_interval(days => %s), false) as recent"
         " from drawable_item i left join lateral (select max(e.created_at) as last from item_exposure e"
@@ -112,8 +113,8 @@ def _draw(conn, whose, area, want, rng, days, taken=(), own=()):
         when = r["last_seen"] if tier == 1 else LONG_AGO
         return (tier, when, area.skill_code not in r["skill_codes"], not _can_show(r, area.mistake))
 
-    rows.sort(key=order)
-    return [r for r in rows if str(r["id"]) not in own][:want]
+    rows = sorted((r for r in rows if str(r["id"]) not in own), key=order)
+    return variety.spread(rows, want, lambda r: (order(r)[0], *order(r)[2:]), held)
 
 
 def _short(k, name, level, earlier=False) -> str:
@@ -241,10 +242,11 @@ def drawn(conn, whose, chosen, rng, taken=(), strict=True) -> dict:
     said = _once("reasons", lambda: reasons(conn))
     # what the paper never repeats: its own lines' questions, or two lines alike drew the same (code review,
     # 2026-09-30); another child's paper's questions it takes only last
-    out, own = [], set()
+    out, own, held = [], set(), set()
     for i, (area, want) in enumerate(chosen):
-        questions = _draw(conn, whose, area, want, rng, days, set(taken), own)
+        questions = _draw(conn, whose, area, want, rng, days, set(taken), own, held)
         own.update(str(q["id"]) for q in questions)
+        held.update(variety.twin(q) for q in questions)
         if strict and len(questions) < want:
             alike = any((a.skill_set, a.level) == (area.skill_set, area.level) for a, _ in chosen[:i])
             why = question_types.why_not(conn, area.skill_set, area.level)

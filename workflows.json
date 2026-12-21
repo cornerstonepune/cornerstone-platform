@@ -81,7 +81,7 @@
       "built": "live",
       "takes": ["child_skill_state", "evidence_event"],
       "gives": ["prescription", "sheet_instance"],
-      "files": ["engine/w2_print/prescribe.py", "engine/w2_print/focus_paper.py", "engine/w2_print/paper_title.py", "engine/w2_print/shelf.py", "engine/w2_print/maker.py", "engine/w2_print/seen.py"],
+      "files": ["engine/w2_print/prescribe.py", "engine/w2_print/focus_paper.py", "engine/w2_print/paper_title.py", "engine/w2_print/shelf.py", "engine/w2_print/maker.py", "engine/w2_print/seen.py", "engine/w2_print/variety.py"],
       "commands": ["engine week prescribe", "engine week focus", "engine week unapproved"],
       "screens": ["/children/assessments", "/make", "/make/[section]", "/make/custom", "/growth/[id]", "/api/see/[child]", "/api/papers/print"],
       "subject": {"any": true, "note": "Any subject: the rule reads states and levels, not maths."}
