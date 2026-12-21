@@ -458,6 +458,8 @@ def _route(w, path, **body):
 
 
 def test_the_route_answers_503_until_the_prompt_is_switched_on(open_school):
+    # the seed switches v1 on (PR 1749, 16/16 on the server): the refusal is proved with the prompt switched off here
+    open_school["conn"].execute("update prompt set active = false where purpose = 'work_ask'")
     got = _route(open_school, "ask", question="What do I teach tomorrow?")
     assert got.status_code == 503 and got.json()["detail"] == "The assistant is not switched on yet."
 
@@ -505,12 +507,12 @@ def test_the_route_refuses_someone_the_pilot_does_not_reach_and_a_stranger(open_
     )
 
 
-def test_the_seed_holds_its_prompt_inactive_its_cases_and_its_bar():
+def test_the_seed_holds_its_prompt_active_its_cases_and_its_bar():
     seed = db.REPO_ROOT / "supabase" / "seed"
     rows_ = [
         r for r in json.loads((seed / "prompts.json").read_text())["prompts"] if r["purpose"] == ask.PURPOSE
     ]
-    assert [(r["version"], r["active"]) for r in rows_] == [(1, False)]  # active once its eval meets the bar
+    assert [(r["version"], r["active"]) for r in rows_] == [(1, True)]  # switched on once its eval met the bar (PR 1749)
     text = (seed / rows_[0]["text_file"]).read_text()
     assert all(text.count(v) == 1 for v in ("{{today}}", "{{question}}", "{{intent}}", "{{facts}}"))
     gold = json.loads((seed / "work_ask_gold.json").read_text())
