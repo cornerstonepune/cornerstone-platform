@@ -7,8 +7,21 @@
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/lib/icons";
-import { attachFile } from "./actions";
+import { attachFile, hearPiece, hearVoice, keepWords } from "./actions";
+import { piecesOf, wordsOf } from "@/lib/voice-pieces";
 import { clock } from "./files";
+
+/** A sent voice note's words. Speech to text hears 30 seconds a call, so the browser cuts the recording at the quiet into pieces
+ * (lib/voice-pieces.ts, ADR 0275) and keeps the words. Without the recording at hand, the engine hears it whole. */
+export async function wordsOfVoice(message: string, blob?: Blob) {
+  if (!blob) return void hearVoice(message);
+  try {
+    const got = await wordsOf(await piecesOf(blob), hearPiece);
+    if (got.words) await keepWords(message, got.words);
+  } catch {
+    // quiet, as before: the note was sent
+  }
+}
 
 /** The longest a voice note is: four minutes. The database allows five; a note this long is ~720 KB at the bitrate below. */
 export const VOICE_MOST_SECS = 240;

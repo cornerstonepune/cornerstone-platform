@@ -52,13 +52,7 @@ from engine.w4_close import assessment_note, parent_report, parent_review
 from engine.w4_close.cli_card import card_app
 from engine.w4_close.cli_report import report_app
 
-DRAFTS = (
-    "objective_suggest",
-    "notice_draft",
-    "playbook_draft",
-    "work_ask",
-    "one_to_one_draft",
-)  # ADRs 0254, 0257, 0260, 0264, 0275
+DRAFTS = ("objective_suggest", "notice_draft", "playbook_draft", "work_ask", "one_to_one_draft")  # ADR 0254+
 # every purpose `engine eval` scores, each against its bars (`checks.bars`)
 EVALS = (
     parent_report.PURPOSE,

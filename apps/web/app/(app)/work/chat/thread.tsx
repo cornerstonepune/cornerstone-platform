@@ -10,25 +10,14 @@ import Link from "@/components/link";
 import { Button } from "@/components/ui/button";
 import { ActionButton } from "@/components/ui/action";
 import { Menu } from "@/components/ui/menu";
-import { attachFile, deleteMessage, editMessage, makeTask, seenBy, sendMessage, hearVoice, hearPiece, keepWords, type Seen } from "./actions";
-import { piecesOf, wordsOf } from "@/lib/voice-pieces";
+import { attachFile, deleteMessage, editMessage, makeTask, seenBy, sendMessage, type Seen } from "./actions";
 import { ACCEPT, DeleteDialog, FIELD, Items, MOST, SeenDialog, TaskDialog, Words, fresh, shrunk, type Line, type Person } from "./thread-parts";
 import { ChatFiles, clock, sizeWords } from "./files";
-import { VoiceButton } from "./voice";
+import { VoiceButton, wordsOfVoice } from "./voice";
 
 export type { Line };
 /** A press held this long (a finger on a phone) opens the message's menu. */
 const HOLD_MS = 500;
-
-async function wordsOfVoice(message: string, blob?: Blob) {
-  if (!blob) return void hearVoice(message);
-  try {
-    const got = await wordsOf(await piecesOf(blob), hearPiece);
-    if (got.words) await keepWords(message, got.words);
-  } catch {
-    // quiet, as before: the note was sent
-  }
-}
 
 export function Thread({ thread, lines, people, staff, mayPost, label, focus, earlier }: { thread: string; lines: Line[]; people: Person[]; staff: Person[]; mayPost: boolean; label: string; focus: string; earlier: string | null }) {
   const router = useRouter();
@@ -136,8 +125,7 @@ export function Thread({ thread, lines, people, staff, mayPost, label, focus, ea
       setReplyTo(null);
       key.current = fresh();
       router.refresh();
-      // a voice note's words: speech to text hears 30 seconds a call, so the browser sends the note in pieces cut at the quiet
-      // (lib/voice-pieces.ts, ADR 0275) and keeps the words; the poll shows them. Without the recording at hand, the engine hears it whole.
+      // a voice note's words, heard in pieces (voice.tsx); the poll shows them when they are kept
       if (voice && r.message) void wordsOfVoice(r.message, voice.blob);
     });
   };
