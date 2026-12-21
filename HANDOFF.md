@@ -3,6 +3,7 @@
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
 ## 21 Dec: staging + PR walks on a masked copy of live (ADR 0276, Nimish's card)
+- mask-live.yml could not start (`shell:` may not name runner.temp: 422 on dispatch); `rowless` now lives in /usr/local/bin.
 - .github/workflows/mask-live.yml (weekly Sun 02:00 IST + by hand): live dump -> deploy/staging/mask_live.py (masks, then fails if any
   real name word is left) -> ~/staging/masked on the staging box -> staging reseeded. ci-walk fetches it; made-up school is the fallback.
 - mask_live.py v2 after an independent privacy review: scrambles every text/array/jsonb in every schema unless content, FK, CHECK-listed
