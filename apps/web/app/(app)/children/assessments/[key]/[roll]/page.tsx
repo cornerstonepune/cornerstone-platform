@@ -103,9 +103,8 @@ export default async function PaperPage({ params, searchParams }: Props) {
   // child's is not written on, nor the paper signed off, until a person says
   const doubt = [...new Map(answers.map((a) => [`${a.capture_id}/${a.file_page}`, a])).values()];
   const none = Promise.resolve(undefined);
-  const [names, skills, siblings, unnamed, keys, proofs, lost, touched, [spot], boxes, staff, mayLeave] = await deadline(
+  const [skills, siblings, unnamed, keys, proofs, lost, touched, [spot], boxes, staff, mayLeave] = await deadline(
     Promise.all([
-      misconceptionNames(),
       setSkills(),
       sameChildPapers(sheet.id),
       // the wrong answers no named mistake explains: asked only where a wrong answer carries no mistake
@@ -127,6 +126,15 @@ export default async function PaperPage({ params, searchParams }: Props) {
       answers.some((a) => a.left_out) ? staffNames() : new Map<string, string>(),
       // whoever may sign off papers may leave a question out of the marks of every paper of the assessment, and put it back: the whole of it in their reach
       decidable(me).then((may) => (may("papers") ? childrenIfAll(me, key) : null)),
+    ]),
+  );
+  // the names of the mistakes this paper's answers carry, and of those offered for a wrong answer no named mistake explains
+  const names = await deadline(
+    misconceptionNames(undefined, [
+      ...new Set([
+        ...answers.flatMap((a) => a.misconception_codes),
+        ...unnamed.flatMap((u) => Object.values(u ?? {}).flatMap((x) => (x?.shortlist ?? []).map(([c]) => c))),
+      ]),
     ]),
   );
   const marks = answers.map((a) => ({ a, m: markOf(a) }));
