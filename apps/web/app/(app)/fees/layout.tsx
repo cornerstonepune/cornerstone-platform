@@ -8,6 +8,7 @@ const TABS = [
   { href: "/fees/bank", label: "Bank tally" },
   { href: "/fees/upload", label: "Upload payments" },
   { href: "/fees/care", label: "Daycare and clubs" },
+  { href: "/fees/transport", label: "Transport" }, // routes and the children on them (ADR 0272)
 ] as const;
 
 export default function FeesLayout({ children }: { children: ReactNode }) {

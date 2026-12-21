@@ -1366,6 +1366,7 @@ WORKFLOW_RUNS = {
     "bank-alerts.yml": ["fees"],
     "receipt-emails.yml": ["fees"],
     "care-carry.yml": ["fees"],
+    "month-charges.yml": ["fees"],
     "engine-eval.yml": ["eval"],
     "reader-ink.yml": ["read"],
     "timetable-run.yml": ["timetable"],

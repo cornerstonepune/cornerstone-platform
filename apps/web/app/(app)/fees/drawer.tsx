@@ -21,6 +21,8 @@ import { ChangeLine } from "./change-line";
 import { one, whatsapp } from "./receipts/data";
 import { ReceiptView } from "./receipts/view";
 import { ReceiptSend } from "./receipts/send-icons";
+import { ChildMoney } from "./transport/child-money";
+import { REFUSED as CHARGE_REFUSED, SAID as CHARGE_SAID } from "./transport/words";
 
 const WHY: Record<string, string> = {
   family: "Choose the family.",
@@ -89,10 +91,11 @@ export async function FeeDrawer({ id, early, plan, families, years, actor, keep,
   const hidden = (k: string, v: string) => <input type="hidden" name={k} value={v} />;
   const notices = (
     <>
-      {refused ? <Notice tone="terracotta" alert>{UNCHANGED[refused] ? `${UNCHANGED[refused]}: nothing was changed.` : `${WHY[refused] ?? WHY.other} Nothing was recorded.`}</Notice> : null}
+      {refused && CHARGE_REFUSED[refused] && !UNCHANGED[refused] && !WHY[refused] ? <Notice tone="terracotta" alert>{CHARGE_REFUSED[refused]} Nothing was changed.</Notice> : null}
+      {refused && !(CHARGE_REFUSED[refused] && !UNCHANGED[refused] && !WHY[refused]) ? <Notice tone="terracotta" alert>{UNCHANGED[refused] ? `${UNCHANGED[refused]}: nothing was changed.` : `${WHY[refused] ?? WHY.other} Nothing was recorded.`}</Notice> : null}
       {done ? <Notice tone="neem">{rs(done.amount)} recorded for the {done.last ? <EntityLink kind="family" id={done.family}>{done.last}</EntityLink> : "unnamed"} family. Balance now {rs(done.balance)}.{done.no ? <> Receipt {done.no}. {sendLinks(done.family, done.send, done.no, Number(done.amount), done.paidOn)}</> : null}</Notice> : null}
       {done?.twin ? <Notice tone="terracotta" alert>{sameRef(done.twin)}</Notice> : null}
-      {said && SAID[said] ? <Notice tone="neem">{SAID[said]}</Notice> : null}
+      {said && (SAID[said] ?? CHARGE_SAID[said]) ? <Notice tone="neem">{SAID[said] ?? CHARGE_SAID[said]}</Notice> : null}
     </>
   );
   const check = a?.checks.length ? (
@@ -370,7 +373,8 @@ export async function FeeDrawer({ id, early, plan, families, years, actor, keep,
           ? [
               ...(receipt ? [{ key: "receipt", label: `Receipt ${receipt.r.no.split("/").pop()}`, body: <ReceiptView r={receipt.r} said={receipt.said} check={receipt.check} back={`${here}&tab=payments`} /> }] : []),
               { key: "overview", label: "Overview", body: <div className="b-pair"><div className="grid gap-[var(--space-3)]">{check}{overview}{remind}</div>{form}</div> },
-              { key: "fee", label: "Fee and instalments", body: lines },
+              // each child's grade this year, transport, Add a charge and Place in the year come first (ADR 0272), then the lines
+              { key: "fee", label: "Fee and instalments", body: <>{await ChildMoney({ family: id, year: a.year, actor, today: a.today, from: `${here}&tab=fee` })}{lines}</> },
               { key: "payments", label: "Payments", body: paid },
             ]
           : [],

@@ -228,6 +228,16 @@ def carry(conn: db.Conn, tenant: db.Id, first: date, *, load: bool, by: str) -> 
     return n, len(skipped)
 
 
+def month_charges(conn: db.Conn, tenant: db.Id, first: date, *, load: bool, by: str) -> tuple[int, int]:
+    """The month's club and transport lines (ADR 0272): `club_charge` and `transport_charge` for every place open in
+    the month (`first` is the 1st), as `by`. Each charges a place once a month, so a second run adds nothing.
+    → (clubs, transport) lines charged. Not `load`: the same calls in a transaction that is rolled back (a dry run)."""
+    with conn.transaction(force_rollback=not load):
+        clubs = db.one(conn, "select club_charge(%s, %s, null, %s) as n", (tenant, first, by))["n"]
+        buses = db.one(conn, "select transport_charge(%s, %s, null, %s) as n", (tenant, first, by))["n"]
+    return clubs, buses
+
+
 def check_charged(conn: db.Conn, tenant: db.Id) -> tuple[bool, str]:
     """Every child-month's live daycare charge matches its standing version: for each child and month with a
     `care_booking`, the live service lines (kind 'service', `care_booking_id` any version of that child and month, no
