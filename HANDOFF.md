@@ -1,9 +1,16 @@
 # HANDOFF
-**Updated:** 2026-12-21 · **By:** tell-the-school thread, re-upload papers thread, transport and charges thread, paper variety thread, counts and parent Home thread, and earlier: menu-by-role thread, parent notes thread, assessment cleanup thread, layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
+**Updated:** 2026-12-21 · **By:** feedback loops thread, tell-the-school thread, re-upload papers thread, transport and charges thread, paper variety thread, counts and parent Home thread, and earlier: menu-by-role thread, parent notes thread, assessment cleanup thread, layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
 ## 21 Dec: staging seed has lessons (feedback loops thread)
 - deploy/staging/seed_demo.py `lessons()`: a 09:00 lesson per class for today and the last 5 school days (early years name a grade activity), so lesson pages and How did it go? (ADR 0274) can be walked on staging. Needs a reseed run.
+## 21 Dec: two feedback loops (thread "Build activity feedback and event learnings", ADR 0274)
+- Migration 20270526090000: lesson_feedback (lesson_feedback_save: went well/mixed/didn't work + words, one per person per lesson, names
+  the activity + maths lesson), event_learning (event_learning_add/_remove), event_before (same event earlier: from-chain, playbook, or name minus digits).
+- Web: lesson page "How did it go?" card (who taught the class that day or coordinators), Curriculum › How lessons went (Needs a look =
+  2+ "didn't work" or a third), activity page "How it went in class", event Learnings tab (debrief), "Learnings from last time" + Add to plan.
+- Voice: components/speak-words.tsx -> lib/hear.ts -> engine /work/chat/hear; words only, nothing kept. Sarvam on live unverified.
+- Test: u274 (4). Shots /mnt/project-files/feedback-loops/. Next (scoped, awaiting Nimish): 1:1 log, educator profile + recognition, improvement plans.
 
 ## 21 Dec: Tell the school sorted in two taps, with voice notes and photos (thread "Rebuild the parent Tell the school form", ADR 0273)
 - /parent/send: group tiles then the school's ticket types (ADR 0263) as chips; the form's ticket takes the type (level, owner, routing).
