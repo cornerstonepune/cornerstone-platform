@@ -101,13 +101,13 @@ def children_file(path: Path) -> int:
         k += size
     # one family with names as long as live's (21 Dec: long real names ran over their table cells on live, never on staging's
     # short made-up ones), so the layout check on staging finds that before live does. Appended last: the random families stay as they were.
-    long_last = "Jhajharia-Venkataraman"
-    for first, word in (("Venkatalakshmi Anjali", "Grade 2"), ("Hridaay Aniruddha", "K1 (Gurukul)")):
+    long_last = "Ramachandran-Fitzwilliams"
+    for first, word in (("Saraswathiamma Devika", "Grade 2"), ("Aaravindakshan Omkar", "K1 (Gurukul)")):
         born = date(today.year - GRADE_AGE[word] - 1, 3, 4)
         rows.append([
             first, long_last, born.strftime("%d-%b-%Y"), word + ", Daycare Gurukul", date(2025, 6, 15).strftime("%d-%b-%Y"),
-            "Anjana Bannesingh", long_last, "anjana.long@example.test", "5555509991", "Mother",
-            "Gurpreet Singh", f"{long_last} (parent)", "gurpreet.long@example.test", "5555509992", "Father",
+            "Bhagyashree Lakshminarayan", long_last, "bhagyashree.long@example.test", "5555509991", "Mother",
+            "Jaswinderpal Kohli", f"{long_last} (parent)", "jaswinderpal.long@example.test", "5555509992", "Father",
             "", "", "", "", "",
         ])
     with path.open("w", newline="") as f:
