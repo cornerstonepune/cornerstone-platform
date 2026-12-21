@@ -555,20 +555,25 @@ jobs:
         with:
           path: ${{ runner.temp }}/testdb-cache
           key: testdb-${{ hashFiles('supabase/migrations/**', 'supabase/seed/**', 'bin/testdb', 'packages/engine/uv.lock', 'packages/engine/engine/core/**', 'packages/engine/engine/assess/**', 'packages/engine/engine/adapters/**', 'packages/engine/engine/skills/**', 'packages/engine/engine/w1_bank/**', 'packages/engine/engine/w2_print/**') }}
-      - name: the test database, started
-        run: ( bin/testdb cached "$DATABASE_URL" "$RUNNER_TEMP/testdb-cache" >"$RUNNER_TEMP/testdb.log" 2>&1; echo $? >"$RUNNER_TEMP/testdb.rc" ) &
       - uses: actions/setup-node@v4
         with: { node-version: 24, cache: npm, cache-dependency-path: apps/web/package-lock.json }
       - run: npm ci
         working-directory: apps/web
       - run: npx playwright install --with-deps chromium
         working-directory: apps/web
-      - name: the test database, built
+      # The masked copy of live (mask-live.yml, ADR 0276), kept on the staging server; with none there, or no way in, the walk
+      # takes the made-up school. Only the masked copy ever leaves live, and it holds no name, phone, email, note or scan.
+      - name: the masked copy of live, from the staging server
+        env: { KEY: "${{ secrets.LIGHTSAIL_SSH_KEY }}", HOST: "${{ secrets.STAGING_HOST }}" }
         run: |
-          while [ ! -f "$RUNNER_TEMP/testdb.rc" ]; do sleep 2; done
-          cat "$RUNNER_TEMP/testdb.log"
-          exit "$(cat "$RUNNER_TEMP/testdb.rc")"
-      - name: staging's school, this change's site, walked as ${{ matrix.role }}
+          [ -n "$KEY" ] && [ -n "$HOST" ] || { echo "no staging server: the made-up school"; exit 0; }
+          install -m 700 -d ~/.ssh && printf '%s\n' "$KEY" > ~/.ssh/server && chmod 600 ~/.ssh/server
+          ssh-keyscan -T 15 "$HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          mkdir -p "$RUNNER_TEMP/masked"
+          ssh -i ~/.ssh/server -o ConnectTimeout=15 "ubuntu@$HOST" 'cd staging/masked 2>/dev/null && tar -c db.dump roles.sql made' 2>/dev/null \
+            | tar -x -C "$RUNNER_TEMP/masked" 2>/dev/null && [ -s "$RUNNER_TEMP/masked/db.dump" ] && echo "WALK_DUMP=$RUNNER_TEMP/masked" >> "$GITHUB_ENV" || echo "no masked copy on the server yet: the made-up school"
+      - name: the school, this change's site, walked as ${{ matrix.role }}
+        env: { TESTDB_CACHE: "${{ runner.temp }}/testdb-cache" }
         run: bin/ci-walk ${{ matrix.role }} "$RUNNER_TEMP/walk"
       # each break outlined in red, and the servers' logs
       - uses: actions/upload-artifact@v4

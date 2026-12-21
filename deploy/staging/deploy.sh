@@ -57,7 +57,7 @@ psql() { dc exec -T db psql -U postgres -d postgres -v ON_ERROR_STOP=1 -q "$@"; 
 seeded=$(psql -tAc "select to_regclass('public.tenant') is not null" | tr -d '[:space:]')
 if [ "${1:-}" = reseed ] || [ "$seeded" != t ]; then
   [ -s seed/db.dump ] || { echo "the database is empty and no demo dump came with this deploy: run staging with reseed" >&2; exit 1; }
-  say "the demo school, from this commit's build (every row made up)"
+  say "the school: the masked copy of live, or the made-up demo school"
   dc stop engine web 2>/dev/null || true
   dc exec -T db psql -U postgres -d template1 -v ON_ERROR_STOP=1 -q \
     -c "drop database if exists postgres with (force)" -c "create database postgres"
@@ -65,6 +65,18 @@ if [ "${1:-}" = reseed ] || [ "$seeded" != t ]; then
   dc exec -T db pg_restore -U postgres -d postgres --exit-on-error < seed/db.dump
   # the dump's logins carry CI's passwords; the server's own replace them
   psql -c "alter role app_web password '$(cat db_password)'" -c "alter role app_engine password '$(cat db_password)'"
+  # the masked copy of live (ADR 0276) is at main's migrations when it was made: the ones it has not had since, recorded as
+  # `supabase db push` records them (the made-up school has them all, and adds nothing here)
+  if [ "$(psql -tAc "select to_regclass('supabase_migrations.schema_migrations') is not null" | tr -d '[:space:]')" = t ]; then
+    had=$(psql -tAc "select version from supabase_migrations.schema_migrations")
+    for f in app/supabase/migrations/*.sql; do
+      v=$(basename "$f" | cut -d_ -f1)
+      echo "$had" | grep -qx "$v" && continue
+      echo "  $(basename "$f")"
+      psql -f - < "$f" >/dev/null
+      psql -c "insert into supabase_migrations.schema_migrations (version) values ('$v')"
+    done
+  fi
   psql -c "vacuum analyze"
   ls app/supabase/migrations/*.sql | xargs -n1 basename > migrations.applied
   rm -f seed/db.dump seed/roles.sql

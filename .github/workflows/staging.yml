@@ -90,10 +90,17 @@ jobs:
           S="ssh -i $HOME/.ssh/server -o ConnectTimeout=15 ubuntu@$HOST"
           has=$($S 'cd ~/staging 2>/dev/null && [ -f migrations.applied ] && echo yes || echo no')
           if [ "$RESEED" = true ] || [ "$has" = no ]; then echo "go=yes" >> "$GITHUB_OUTPUT"; else echo "go=no" >> "$GITHUB_OUTPUT"; fi
+          # the masked copy of live (mask-live.yml, ADR 0276) is the school when the server has one; the made-up school otherwise
+          masked=$($S '[ -s ~/staging/masked/db.dump ] && echo yes || echo no')
+          echo "masked=$masked" >> "$GITHUB_OUTPUT"
       - uses: astral-sh/setup-uv@v6
-        if: steps.seed.outputs.go == 'yes'
+        if: steps.seed.outputs.go == 'yes' && steps.seed.outputs.masked != 'yes'
+      - name: the masked copy of live, as the school
+        if: steps.seed.outputs.go == 'yes' && steps.seed.outputs.masked == 'yes'
+        env: { HOST: "${{ secrets.STAGING_HOST }}" }
+        run: ssh -i ~/.ssh/server -o ConnectTimeout=15 "ubuntu@$HOST" 'cp ~/staging/masked/db.dump ~/staging/masked/roles.sql ~/staging/seed/'
       - name: the demo school, built from this commit (every migration, the seed, then made-up people)
-        if: steps.seed.outputs.go == 'yes'
+        if: steps.seed.outputs.go == 'yes' && steps.seed.outputs.masked != 'yes'
         env:
           STAGING_PASSWORD: "${{ secrets.STAGING_PASSWORD }}"
           DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres

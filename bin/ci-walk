@@ -1,28 +1,48 @@
 #!/usr/bin/env bash
 # The pull request walk (ADR 0275): this change's own copy of staging, walked as one member of staff before it can merge.
-# On a CI runner whose database bin/testdb has built: the staging school (deploy/staging/seed_demo.py, live's size, long
-# names), the engine and a production build of the website as staging runs them, then every page at 1440 and 390 px as
+# On a CI runner with an empty Postgres (bin/ci-postgres): the school (below), the engine and a production build of the website as staging runs them, then every page at 1440 and 390 px as
 # <role> (docs/ux/layout-sweep.mjs: overlaps, spills, wrapped numbers, and a page that failed or is not there).
 #   bin/ci-walk founder|coordinator|educator <out-dir>
 # founder also walks every parent page (Families › a family › See as parent).
-# The password is made here, for this run: no secret is read, and no person or agent ever types one.
+# The password is made here, for this run: no person or agent ever types one.
 set -euo pipefail
 role="$1" out="$2"
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
-: "${DATABASE_URL:?the runner database (owner), as bin/testdb built it}"
+: "${DATABASE_URL:?the runner database (owner), empty}"
 case "$role" in
-  founder) email=demo.founder@example.test extra=() ;;
-  coordinator) email=demo.coordinator@example.test extra=(--staff-only) ;;
-  educator) email=bina.educator@example.test extra=(--staff-only) ;; # G2's educator (seed_demo.py STAFF)
+  founder) extra=() ;;
+  coordinator) extra=(--staff-only) ;;
+  educator) extra=(--staff-only) ;;
   *) echo "ci-walk: role must be founder, coordinator or educator, not '$role'" >&2; exit 2 ;;
 esac
+email="walk.$role@example.test" # deploy/staging/walk_logins.py
 mkdir -p "$out"
-export STAGING_PASSWORD="$(openssl rand -hex 16)"
+[ -d /usr/lib/postgresql/17/bin ] && PATH="/usr/lib/postgresql/17/bin:$PATH" # the server's own pg_restore
+export WALK_PASSWORD="$(openssl rand -hex 16)" STAGING_PASSWORD="$(openssl rand -hex 16)"
 
-# the school, as a reseed of staging makes it
-(cd "$REPO/packages/engine" && uv run python "$REPO/deploy/staging/seed_demo.py") >"$out/seed.log" 2>&1 ||
-  { cat "$out/seed.log"; exit 1; }
-tail -n 12 "$out/seed.log"
+# The school: the masked copy of live when the run was given one (WALK_DUMP, from mask-live.yml, ADR 0276), with this
+# change's migrations live has not had applied on top as `migrate live` will; else the made-up school, as a staging reseed.
+if [ -n "${WALK_DUMP:-}" ] && [ -s "$WALK_DUMP/db.dump" ]; then
+  echo "school: the masked copy of live ($(cat "$WALK_DUMP/made" 2>/dev/null || echo 'date unknown'))"
+  psql "$DATABASE_URL" -q -f "$WALK_DUMP/roles.sql" >/dev/null
+  pg_restore --dbname="$DATABASE_URL" --exit-on-error "$WALK_DUMP/db.dump"
+  applied=$(psql "$DATABASE_URL" -tAc "select version from supabase_migrations.schema_migrations")
+  for f in "$REPO"/supabase/migrations/*.sql; do
+    v=$(basename "$f" | cut -d_ -f1)
+    echo "$applied" | grep -qx "$v" && continue
+    echo "  this change's migration ${f##*/}"
+    psql "$DATABASE_URL" -q -v ON_ERROR_STOP=1 -f "$f" >/dev/null
+    psql "$DATABASE_URL" -q -c "insert into supabase_migrations.schema_migrations (version) values ('$v')"
+  done
+else
+  echo "school: the made-up school (no masked copy of live given)"
+  "$REPO/bin/testdb" cached "$DATABASE_URL" "${TESTDB_CACHE:?the test database cache folder}" >"$out/testdb.log" 2>&1 ||
+    { tail -n 40 "$out/testdb.log"; exit 1; }
+  (cd "$REPO/packages/engine" && uv run python "$REPO/deploy/staging/seed_demo.py") >"$out/seed.log" 2>&1 ||
+    { cat "$out/seed.log"; exit 1; }
+  tail -n 12 "$out/seed.log"
+fi
+(cd "$REPO/packages/engine" && uv run python "$REPO/deploy/staging/walk_logins.py")
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -c "alter role app_web password 'ci-web'" -c "alter role app_engine password 'ci-engine'"
 web_db="${DATABASE_URL/postgres:postgres@/app_web:ci-web@}"
 engine_db="${DATABASE_URL/postgres:postgres@/app_engine:ci-engine@}"
@@ -41,5 +61,5 @@ for url in http://127.0.0.1:8932/health http://localhost:3100/login; do
   curl -fs -o /dev/null "$url" || { echo "::error::$url never answered"; tail -n 40 "$out/engine.log" "$out/web.log"; exit 1; }
 done
 
-LAYOUT_PASSWORD="$STAGING_PASSWORD" node "$REPO/docs/ux/layout-sweep.mjs" --base http://localhost:3100 --email "$email" \
+LAYOUT_PASSWORD="$WALK_PASSWORD" node "$REPO/docs/ux/layout-sweep.mjs" --base http://localhost:3100 --email "$email" \
   --out "$out" "${extra[@]}" | tee "$out/log.txt"
