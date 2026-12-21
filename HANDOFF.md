@@ -2,6 +2,11 @@
 **Updated:** 2026-12-21 · **By:** feedback loops thread, tell-the-school thread, re-upload papers thread, transport and charges thread, paper variety thread, counts and parent Home thread, and earlier: menu-by-role thread, parent notes thread, assessment cleanup thread, layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
+## 21 Dec: lesson card asks the database (feedback loops thread, ADR 0274 follow-up)
+- PR 1773's role read from staff rows still hid the card on staging: staff row rules hide a coordinator's own row from app_web.
+  Migration 20270527090000 public.lesson_feedback_may(session) = lesson_feedback_save's who-may rule; lib/loops.ts mayTellHow calls it.
+- u274 test 5 cannot make a coordinator without staff reach (the fixture grants it); the proof is the staging walk after deploy.
+
 ## 21 Dec: lesson card for coordinators (feedback loops thread, ADR 0274 follow-up)
 - Staging walk found the "How did it go?" card hidden from the demo coordinator and founder: the page asked `isCoordinator()` (staff reach
   'all'), stricter than lesson_feedback_save (roles coordinator/head/founder/owner). lib/loops.ts mayTellHow now asks the same roles. u274 test 5.
