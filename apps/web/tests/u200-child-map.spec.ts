@@ -73,10 +73,24 @@ test("2. a live link colours its objective with the child's answers; the dialog 
     await expect(row).toContainText("3"); // its three answers
     await expect(row.locator("[data-block=StatusChip]")).not.toContainText("not seen yet");
     await expect(page.locator("[data-testid=unlinked]")).toContainText("3 of");
+    // what the browser asked for after the click, and when: a click whose address never changes says here whether the
+    // page's request left, came back, or failed (CI only, 19-21 Dec)
+    const t0 = Date.now();
+    const asked: string[] = [];
+    const at = () => `${Date.now() - t0}ms`;
+    page.on("request", (r) => asked.push(`${at()} > ${r.method()} ${r.url().replace(/^https?:\/\/[^/]+/, "")} ${r.headers()["rsc"] ? "rsc" : ""}`));
+    page.on("requestfinished", async (r) => asked.push(`${at()} < ${(await r.response())?.status()} ${r.url().replace(/^https?:\/\/[^/]+/, "")}`));
+    page.on("requestfailed", (r) => asked.push(`${at()} x ${r.failure()?.errorText} ${r.url().replace(/^https?:\/\/[^/]+/, "")}`));
     await row.getByRole("link", { name: lo.title }).click();
     // the address names the objective first: it can be sent, and a dialog that never opens then says which half broke
-    // (with any error the page raised beside the address)
-    await expect.poll(() => [page.url(), ...errors].join(" | ")).toMatch(new RegExp(`/growth/${child}/map\\?.*lo=${lo.code}`));
+    // (with any error the page raised beside the address, and what the browser asked for)
+    await expect
+      .poll(() => [page.url(), ...errors].join(" | "), { timeout: 15_000 })
+      .toMatch(new RegExp(`/growth/${child}/map\\?.*lo=${lo.code}`))
+      .catch((e: Error) => {
+        throw new Error(`${e.message}\nasked after the click:\n${asked.join("\n")}`);
+      });
+    test.info().annotations.push({ type: "asked after the click", description: asked.join(" ; ") });
     expect(errors, "errors the map raised").toEqual([]);
     const dialog = page.locator("[data-block=Dialog][open]");
     await expect(dialog).toBeVisible();
