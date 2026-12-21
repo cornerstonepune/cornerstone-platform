@@ -35,7 +35,7 @@ alter table task add constraint task_source_check check (source in ('person', 'e
 
 -- A 1:1 is never changed or taken away.
 create or replace function internal.one_to_one_kept() returns trigger
-language plpgsql as $$
+language plpgsql set search_path = public, pg_temp as $$
 begin
   raise exception 'a 1:1 is kept as it was signed: say a correction at the next one';
 end $$;
