@@ -23,6 +23,8 @@ import { Recorder } from "../../voice/record/recorder";
 import { myVoice } from "@/lib/voice";
 import { ChooseActivity } from "./choose-activity";
 import { LessonForm } from "./lesson-form";
+import { HowItWent } from "./how-it-went";
+import { myLessonFeedback, taughtIt } from "@/lib/loops";
 import { mayRead, sessionAt, sessionOf, slotOf } from "@/lib/period";
 import { schoolToday } from "@/lib/school-clock";
 import { screenHref } from "@/lib/built";
@@ -66,6 +68,9 @@ export default async function Period({ params, searchParams }: { params: Promise
   // recording needs its own switch on top of the voice notes' (D-065): without it only typing is offered, as the main action
   const recording = a && mine ? ((await myVoice(me))?.recording ?? false) : false;
   const day = `/timetable?view=day&class=${s.class_id}&day=${s.day}`;
+  // "How did it go?" (ADR 0274): who taught it, or a coordinator, once the lesson's day has come
+  const asks = s.kind !== "fixed" && s.day <= (await schoolToday()) && (mine || coordinator || (await taughtIt(me.id, id)));
+  const said = asks ? await myLessonFeedback(me.id, id) : null;
   // the activity's curriculum page is the coordinator's (page charter B4: an educator never lands on it from a lesson); it returns to this day (its `back`)
   const open = a && coordinator ? `${screenHref("activity", { code: a.code }) ?? `/setup/activities/${encodeURIComponent(a.code)}`}?back=${encodeURIComponent(day)}` : null;
   // where this lesson leads when it has no activity to show on the right, with the addresses that exist
@@ -197,6 +202,11 @@ export default async function Period({ params, searchParams }: { params: Promise
         <p className="mb-4" data-part="school-words">
           {s.text}
         </p>
+        {asks ? (
+          <div className="mb-5">
+            <HowItWent sessionId={id} saved={said} />
+          </div>
+        ) : null}
         {a ? (
           <>
             <nav className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 [&>a]:inline-flex [&>a]:min-h-[var(--tap)] [&>a]:items-center" aria-label="This lesson">

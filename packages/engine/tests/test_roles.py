@@ -241,6 +241,11 @@ WEB_CALLS = {
     "event_preview",
     "event_make",
     "event_set",
+    # the two feedback loops (ADR 0274): how a lesson went, an event's learnings, the same event before
+    "lesson_feedback_save",
+    "event_learning_add",
+    "event_learning_remove",
+    "event_before",
     "tasks_list",
     "task_get",
     "task_add",

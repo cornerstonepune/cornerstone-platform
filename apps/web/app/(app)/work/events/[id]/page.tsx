@@ -9,13 +9,16 @@ import { Section } from "@/components/section";
 import { SectionTabs } from "@/components/section-tabs";
 import { StatusChip } from "@/components/status-chip";
 import { Button } from "@/components/ui/button";
-import { ActionButton } from "@/components/ui/action";
+import { ActionButton, ActionLink } from "@/components/ui/action";
 import { requireStaff } from "@/lib/auth";
 import { myRights, needRight } from "@/lib/rights";
 import { schoolToday } from "@/lib/school-clock";
 import type { Column } from "@/lib/ux-rules";
 import { STATE_WORDS, events, isLate, staffNames, tasks, type TaskLine } from "@/lib/work";
-import { addEventTask, bulkTasks, setEvent } from "../../events-actions";
+import { addEventTask, bulkTasks, removeLearning, setEvent } from "../../events-actions";
+import { eventLearnings, learningsBefore, type Before, type Learning } from "@/lib/loops";
+import { LEARNING, type LearningKind } from "@/lib/loop-words";
+import { AddLearning } from "./debrief";
 
 // Work › an event (ADR 0260, SO-work-event): the manager's view. Plan: the event's tasks by weeks before, with a bar for the ticked ones (give
 // to, move dates, mark urgent, done) and a quick add. People: who has how much. Settings: rename, move the date, change the owner, mark done
@@ -35,12 +38,13 @@ export default async function EventPage({ params, searchParams }: { params: Prom
   const { id } = await params;
   const asked = await searchParams;
   if (!UUID.test(id)) notFound();
-  const [all, list, rights, today] = await Promise.all([events(), tasks("event", id), myRights(), schoolToday()]);
+  const [all, list, rights, today, learnt, lastTimes] = await Promise.all([events(), tasks("event", id), myRights(), schoolToday(), eventLearnings(id), learningsBefore(id)]);
   const ev = all.find((e) => e.id === id);
   if (!ev) notFound();
   const runs = rights.includes("events") || ev.owner_id === me.id;
-  const staff = runs ? await staffNames() : [];
-  const tab = asked.tab === "people" ? "people" : "plan";
+  const staff = runs || learnt.length || lastTimes.length ? await staffNames() : [];
+  const nameOf = new Map(staff.map((x) => [x.id, x.name]));
+  const tab = asked.tab === "people" ? "people" : asked.tab === "learnings" ? "learnings" : "plan";
   const base = `/work/events/${id}`;
 
   // days before the event: the step's own, else counted from the due date
@@ -107,6 +111,7 @@ export default async function EventPage({ params, searchParams }: { params: Prom
         label="This event"
         tabs={[
           { href: base, label: "Plan", count: list.filter((t) => t.state !== "done").length },
+          { href: `${base}?tab=learnings`, label: "Learnings", count: learnt.length },
           { href: `${base}?tab=people`, label: "People" },
         ]}
       />
@@ -116,12 +121,59 @@ export default async function EventPage({ params, searchParams }: { params: Prom
       {asked.said ? <p role="status" className="m-0 text-[var(--state-ok)]" data-said>{asked.said}</p> : null}
       {asked.wrong ? <p role="alert" className="m-0 text-[var(--state-late)]" data-said>{asked.wrong}</p> : null}
 
-      {tab === "people" ? (
+      {tab === "learnings" ? (
+        <Section title="Debrief" count={learnt.length} why="What worked, what broke, what to change. It opens at the top of the plan when this event is made again." label="Debrief">
+          <div className="grid gap-[var(--space-3)] lg:grid-cols-3" data-debrief>
+            {(Object.keys(LEARNING) as LearningKind[]).map((k) => {
+              const lines = learnt.filter((l) => l.kind === k);
+              return (
+                <div key={k} className="card grid content-start gap-[var(--space-2)]" data-card data-learning-kind={k}>
+                  <h3 className="flex items-center gap-[var(--space-1)] text-[length:var(--text-title-small)] font-semibold">
+                    {LEARNING[k].title}
+                    <span className="b-sec-n">{lines.length}</span>
+                  </h3>
+                  {lines.length ? (
+                    <ul className="grid gap-[var(--space-1)]">
+                      {lines.map((l) => (
+                        <li key={l.id} className="grid gap-[var(--space-0)] border-b border-[var(--line)] pb-[var(--space-1)]" data-learning={l.id}>
+                          <span className="whitespace-pre-line">{l.words}</span>
+                          <span className="flex flex-wrap items-center gap-[var(--space-2)] text-[length:var(--text-label)] text-[var(--ink-muted)]">
+                            {nameOf.get(l.by_staff) ?? "Staff"} · {DAY(l.created_at.toISOString().slice(0, 10))}
+                            {l.by_staff === me.id || runs ? (
+                              <form action={removeLearning}>
+                                <input type="hidden" name="learning" value={l.id} />
+                                <input type="hidden" name="event" value={id} />
+                                <button type="submit" className="min-h-[var(--tap)] text-[var(--link)]">Take away</button>
+                              </form>
+                            ) : null}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
+                  <AddLearning event={id} kind={k} />
+                </div>
+              );
+            })}
+          </div>
+        </Section>
+      ) : tab === "people" ? (
         <Section title="People" count={people.length} why="Who has what on this event: open, late and done tasks." label="People">
           {people.length ? <DataTable label="People on this event" columns={who} rows={people} rowKey={(p) => p.id ?? "none"} limit={people.length} tone={() => undefined} wide /> : <EmptyState>No tasks yet, so nobody is on this event.</EmptyState>}
         </Section>
       ) : (
         <>
+          {lastTimes.length ? <LastTime before={lastTimes} event={id} runs={runs} names={nameOf} planned={new Set(list.map((t) => t.title.trim().toLowerCase()))} /> : null}
+          {toGo < 0 && ev.state !== "cancelled" && !learnt.length ? (
+            <p className="card m-0 flex flex-wrap items-center justify-between gap-[var(--space-2)]" data-card data-debrief-ask>
+              <span>
+                <b>The event is over.</b> Write down what worked, what broke and what to change, so next time starts from it.
+              </span>
+              <ActionLink kind="make" primary href={`${base}?tab=learnings`}>
+                Write the debrief
+              </ActionLink>
+            </p>
+          ) : null}
           {runs ? (
             <form action={addEventTask} aria-label="Add a task" className="flex flex-wrap items-end gap-[var(--space-2)]" data-quick-add>
               <input type="hidden" name="event" value={id} />
@@ -248,5 +300,56 @@ export default async function EventPage({ params, searchParams }: { params: Prom
         </>
       )}
     </Screen>
+  );
+}
+
+/** Last time (ADR 0274): the same event before, with what was learnt, at the top of the plan. A "change" or "broke" line can be put on
+ *  this event's plan as a task in one tap (who runs the event); one already on the plan says so. */
+function LastTime({ before, event, runs, names, planned }: { before: Before[]; event: string; runs: boolean; names: Map<string, string>; planned: Set<string> }) {
+  const order: LearningKind[] = ["change", "broke", "worked"];
+  const n = before.reduce((s, b) => s + b.learnings.length, 0);
+  return (
+    <Section title="Learnings from last time" count={n} why="What was learnt the last time this event ran. Put what needs doing on this plan." label="Learnings from last time">
+      <div className="grid gap-[var(--space-3)]" data-last-time>
+        {before.map((b) => (
+          <div key={b.id} className="grid gap-[var(--space-2)]">
+            <p className="m-0 text-[length:var(--text-label)] text-[var(--ink-muted)]">
+              <Link href={`/work/events/${b.id}?tab=learnings`} className="font-semibold">
+                {b.name}
+              </Link>{" "}
+              · {DAY(b.on_date)} {b.on_date.slice(0, 4)}
+            </p>
+            <ul className="grid gap-[var(--space-1)]">
+              {[...b.learnings].sort((x, y) => order.indexOf(x.kind) - order.indexOf(y.kind)).map((l: Learning) => {
+                const title = l.words.replace(/\s+/g, " ").trim().slice(0, 200);
+                const on = planned.has(title.toLowerCase());
+                return (
+                  <li key={l.id} className="flex flex-wrap items-start justify-between gap-[var(--space-2)] border-b border-[var(--line)] pb-[var(--space-1)]" data-last-learning={l.kind}>
+                    <span className="grid min-w-0 flex-1 gap-[var(--space-0)]">
+                      <span className="text-[length:var(--text-label)] font-semibold text-[var(--ink-muted)]">{LEARNING[l.kind].title}</span>
+                      <span className="whitespace-pre-line">{l.words}</span>
+                      <span className="text-[length:var(--text-label)] text-[var(--ink-muted)]">{names.get(l.by_staff) ?? "Staff"}</span>
+                    </span>
+                    {l.kind !== "worked" ? (
+                      on ? (
+                        <StatusChip state="done" words="On the plan" compact />
+                      ) : runs ? (
+                        <form action={addEventTask}>
+                          <input type="hidden" name="event" value={event} />
+                          <input type="hidden" name="title" value={title} />
+                          <ActionButton kind="make" small>
+                            Add to plan
+                          </ActionButton>
+                        </form>
+                      ) : null
+                    ) : null}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </Section>
   );
 }
