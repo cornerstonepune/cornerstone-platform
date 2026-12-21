@@ -7,7 +7,7 @@ import { sql } from "@/lib/db";
 import { Icon } from "@/lib/icons";
 import { school } from "@/lib/queries-coordinator";
 import { dueWords, levelState, levelWords, storyWords, ticketStory, type Ticket } from "@/lib/tickets";
-import { closeLostTicket, setTicketLevel, setTicketType } from "./actions";
+import { answerForm, closeLostTicket, setTicketLevel, setTicketType } from "./actions";
 
 export type TType = { code: string; group_label: string; label: string };
 /** The active ticket types in the school's order (Setup › Tickets), for the Type choice and the story's words. */
@@ -106,9 +106,33 @@ export function ticketBlock(tk: Ticket, story: Awaited<ReturnType<typeof ticketS
 }
 
 /** A parent's form, opened: it has no chat to answer here, so its level, type and story (the office answers a form from the requests). */
+/** What a parent's form said (ADR 0273), read through `pii.ticket_form` (only for a ticket this person sees; each named child's read
+ *  logged): the words, the child, the days of an absence, the files without their bytes, and the answer once given. */
+type FormSaid = {
+  body: string;
+  child_name: string | null;
+  grade_code: string | null;
+  section: string | null;
+  parent_first_name: string | null;
+  absent_from: string | null;
+  absent_to: string | null;
+  answer: string | null;
+  answered_by: string | null;
+  files: { id: string; kind: "voice" | "photo" | "file"; name: string; mime: string; size: number }[];
+};
+
+const PLACEHOLDER = new Set(["(a voice note)", "(a photo or file)"]);
+
+/** A parent's form opened from the queue: what they sent (words, voice notes to play, photos to see, files to open), who it is about,
+ *  then the answer box (the answer goes to the parent's Messages page and closes the ticket), then the ticket's level, type and story. */
 export async function formPanel(tk: Ticket, names: Map<string, string>, zone: string, closeHref: string, types: TType[], now: number) {
-  const story = await ticketStory(tk.id);
+  const [story, [said]] = await Promise.all([
+    ticketStory(tk.id),
+    sql<FormSaid[]>`select body, child_name, grade_code, section, parent_first_name, absent_from::text, absent_to::text, answer, answered_by, files from pii.ticket_form(${tk.id}::uuid)`,
+  ]);
   const klass = tk.class_label ? (names.get(tk.class_label) ?? "") : "";
+  const file = (f: FormSaid["files"][number], save = false) => `/children/parents/file?t=${tk.id}&f=${f.id}${save ? "&save=1" : ""}`;
+  const about = said ? [said.child_name ? `${said.child_name}${said.grade_code ? ` (${klass || said.grade_code})` : ""}` : "No one child", said.parent_first_name ? `from ${said.parent_first_name}` : null].filter(Boolean).join(" · ") : "";
   return {
     key: `ticket:${tk.id}`,
     kind: "note" as const,
@@ -120,7 +144,47 @@ export async function formPanel(tk: Ticket, names: Map<string, string>, zone: st
         label: "Ticket",
         body: (
           <div className="grid gap-[var(--space-3)]">
-            <p className="m-0 text-[length:var(--text-label)] text-[color:var(--ink-muted)]">{klass ? `${klass} · ` : ""}A form the parent filled in on their page. Answer it from Requests; the ticket closes when it is answered.</p>
+            <p className="m-0 text-[length:var(--text-label)] text-[color:var(--ink-muted)]">
+              {about || (klass ? `${klass} · ` : "")}
+              {said?.absent_from ? ` · away ${said.absent_from === said.absent_to ? said.absent_from : `${said.absent_from} to ${said.absent_to}`}` : ""}
+            </p>
+            {said ? (
+              <div data-form-said className="grid gap-[var(--space-2)] rounded-[var(--radius-control)] bg-[var(--surface)] p-[var(--space-3)]">
+                {PLACEHOLDER.has(said.body) ? null : <p className="m-0 whitespace-pre-wrap">{said.body}</p>}
+                {said.files.map((f) =>
+                  f.kind === "voice" ? (
+                    <audio key={f.id} controls preload="metadata" src={file(f)} className="w-full" aria-label="The parent's voice note" />
+                  ) : f.mime.startsWith("image/") && f.mime !== "image/heic" ? (
+                    <a key={f.id} href={file(f)} target="_blank" rel="noreferrer" className="block w-fit">
+                      <img src={file(f)} alt={`Photo the parent sent: ${f.name}`} className="max-h-60 max-w-full border border-[var(--line)] object-contain" />
+                    </a>
+                  ) : (
+                    <a key={f.id} href={file(f, true)} className="inline-flex min-h-[var(--tap)] items-center gap-[var(--space-1)] underline">
+                      <Icon name="details" size={16} />
+                      {f.name}
+                    </a>
+                  ),
+                )}
+              </div>
+            ) : null}
+            {said?.answer ? (
+              <p className="m-0">
+                <b>Answered{said.answered_by ? ` by ${said.answered_by}` : ""}:</b> {said.answer}
+              </p>
+            ) : said && tk.state === "open" ? (
+              <form action={answerForm} className="grid gap-[var(--space-2)]">
+                <input type="hidden" name="t" value={tk.id} />
+                <input type="hidden" name="ticket" value={tk.id} />
+                <div className="b-field">
+                  <label htmlFor="form-answer">Your answer (the parent sees it under Messages)</label>
+                  <textarea id="form-answer" name="answer" required maxLength={2000} rows={3} />
+                </div>
+                <Button type="submit" className="w-fit">
+                  <Icon name="send" size={16} />
+                  Answer and close
+                </Button>
+              </form>
+            ) : null}
             {ticketBlock(tk, story, types, tk.id, zone, now)}
           </div>
         ),

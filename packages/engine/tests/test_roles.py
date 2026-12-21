@@ -93,6 +93,12 @@ WEB_CALLS = {
     "file_parent_request",
     "office_requests",
     "answer_parent_request",
+    # Tell the school (ADR 0273): the parent's typed form with its files; a form ticket read, its file and its answer
+    "file_parent_request_typed",
+    "ticket_form",
+    "ticket_form_file",
+    "ticket_form_answer",
+    "parent_ticket_types",
     # the parent desk made WhatsApp first (ADR 0147): a link's phone finds its parent
     "parent_by_phone",
     "wa_link_number_end",  # the last four digits a sign-in link is for, shown before the press (ADR 0164 item 7)

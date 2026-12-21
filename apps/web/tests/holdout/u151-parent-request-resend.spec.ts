@@ -24,7 +24,7 @@ test.afterAll(async () => {
 
 async function send(page: Page, kind: string, words: string, child?: string, days?: [string, string]) {
   await page.goto(`/parent/send?kind=${kind}`);
-  if (child) await page.getByLabel("Which child?").selectOption({ label: child });
+  if (child) await page.locator("label", { hasText: child.replace(/ Testfamily$/, "") }).first().click(); // a child is a chip
   if (days) {
     await page.getByLabel("From", { exact: true }).fill(days[0]);
     await page.getByLabel("To", { exact: true }).fill(days[1]);

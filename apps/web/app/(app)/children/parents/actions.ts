@@ -173,3 +173,17 @@ export async function closeLostTicket(form: FormData): Promise<void> {
   }
   redirect(`${HERE}?done=closed`);
 }
+
+/** form: ticket, t, answer. A parent's form (ADR 0273) is answered here, by anyone who sees its ticket (`pii.ticket_form_answer`): the
+ *  answer shows on the parent's Messages page and the ticket closes. Empty words → `refused=empty`; answered already or not this
+ *  person's to see → `refused=notyours`. */
+export async function answerForm(form: FormData): Promise<void> {
+  await requireStaff();
+  await mustHold("tickets");
+  const { t, id, signer } = await ticketOf(form);
+  const answer = String(form.get("answer") ?? "").slice(0, 2000).trim();
+  if (!answer) return back(t, "refused=empty");
+  const [row] = await sql<{ ok: boolean }[]>`select pii.ticket_form_answer(${id}::uuid, ${answer}, ${signer}) as ok`;
+  if (!row?.ok) return back(t, "refused=notyours");
+  redirect(`${HERE}?done=closed`);
+}

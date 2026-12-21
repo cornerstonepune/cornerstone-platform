@@ -4,14 +4,18 @@ import { redirect } from "next/navigation";
 import { sql } from "@/lib/db";
 import { requireParent } from "@/lib/parent-session";
 
-const KINDS = ["absence", "concern", "grievance"];
-
 /** A refusal travels as one of these codes in `?refused=`, never as words (the page maps each to a fixed sentence). */
-type Refusal = "child" | "days" | "words" | "failed";
+type Refusal = "type" | "child" | "days" | "words" | "files" | "failed";
+
+/** What the database takes (pii.parent_request_file, ADR 0273). A voice note recorded with codecs (`audio/webm;codecs=opus`) is its
+ *  plain type; a photo or file of any other type is refused as "files". */
+const MIMES = ["audio/webm", "audio/ogg", "audio/mp4", "audio/mpeg", "audio/aac", "image/jpeg", "image/png", "image/webp", "image/heic", "application/pdf"];
+const MAX_FILES = 4;
+const MAX_BYTES = 4 * 1024 * 1024;
 
 /** The refusal a database error means, or null when it is not one (an outage, anything else: rethrow it). By the error's
- *  `code` (postgres.js `PostgresError`): 42501 a child not the parent's, 23514 a failed check, 22P02 a bad uuid → "failed";
- *  22007, 22008 a bad or impossible date → "days". Never logs the error or the parent's words. */
+ *  `code`: 42501 a child not the parent's, 23514 a failed check, 22P02 a bad uuid → "failed"; 22007, 22008 a bad or impossible
+ *  date → "days". Never logs the error or the parent's words. */
 function refusalOf(e: unknown): Refusal | null {
   const code = typeof e === "object" && e !== null ? (e as { code?: unknown }).code : undefined;
   if (code === "42501" || code === "23514" || code === "22P02") return "failed";
@@ -19,28 +23,16 @@ function refusalOf(e: unknown): Refusal | null {
   return null;
 }
 
-/** A day as the form must carry it (ADR 0164 item 5): exactly `YYYY-MM-DD` (`/^\d{4}-\d{2}-\d{2}$/`) and a real calendar day
- *  (`new Date(s + "T00:00:00Z")` is valid and its `toISOString().slice(0, 10)` is `s`). "infinity", "2027-02-30",
- *  "12027-01-01", "" → false. Two such days compare as dates when compared as text. Not exported: a "use server" module
- *  exports only async doors. */
+/** A day as the form must carry it (ADR 0164 item 5): exactly `YYYY-MM-DD` and a real calendar day. */
 function isDay(s: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
   const d = new Date(s + "T00:00:00Z");
   return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
 }
 
-/** A resend (ADR 0164 item 5): true when the newest row of `pii.parent_requests(parent)` (newest first, the door the home
- *  page reads) has this `kind`, `body`, `child_id` (both null for none), `absent_from`/`absent_to` (as "YYYY-MM-DD", null
- *  for a concern or grievance) and was created within the last 2 minutes (compare in the database: `created_at > now() -
- *  interval '2 minutes'`). Then the action files nothing and shows "Sent" as if it had. Never logs the words. */
-async function sentJustNow(
-  parent: string,
-  kind: string,
-  child: string | null,
-  body: string,
-  from: string | null,
-  to: string | null,
-): Promise<boolean> {
+/** A resend (ADR 0164 item 5): the newest of `pii.parent_requests(parent)` has this kind, words, child and days and was made in the
+ *  last 2 minutes. Only a message with no files is checked: a file makes a message its own. Never logs the words. */
+async function sentJustNow(parent: string, kind: string, child: string | null, body: string, from: string | null, to: string | null): Promise<boolean> {
   const [row] = await sql<{ same: boolean }[]>`
     select (kind = ${kind}
       and child_id is not distinct from ${child}::uuid
@@ -52,32 +44,54 @@ async function sentJustNow(
   return row?.same === true;
 }
 
-/** Files the form for the signed-in parent through `pii.file_parent_request(<parent id>, child, kind, words, from, to, 'page')`,
- *  or redirects back to `/parent/send?kind=<kind>&refused=<code>` (never the words or the days); success → `/parent?sent=1`.
- *  Ticket items 3, 4, 6: `refuse(code: Refusal)`; no child for an absence → "child"; days missing or out of order → "days";
- *  no words → "words"; the database's refusal → `refusalOf(e)`, rethrowing `e` when that is null. `redirect` stays outside
- *  the `try` (it throws). A concern or grievance sends no days (as now). Days: `isDay` both, then `to < from` (ADR 0164
- *  item 5). A resend (`sentJustNow`) → `/parent?sent=1`, nothing filed. */
+/** Files "Tell the school" (ADR 0273) for the signed-in parent through `pii.file_parent_request_typed`, or redirects back to
+ *  `/parent/send?type=<type>&refused=<code>`; success → `/parent?sent=1`. The type is one of the school's ticket types (checked by the
+ *  database; none picked is "other"); an absence needs a child and two days in order. `child` "all" files one request a child for an absence, else one about
+ *  no single child. Words, or at least one file. Files: up to 4, 4 MB in all, of the kinds in MIMES; sent as base64 in one JSON
+ *  argument so the request and its files are written in one statement. A view (the office seeing as parent) never acts. */
 export async function sendRequest(form: FormData): Promise<void> {
   const me = await requireParent();
   const text = (name: string) => String(form.get(name) ?? "").trim();
-  const kind = KINDS.includes(text("kind")) ? text("kind") : "absence";
-  const child = text("child") || null;
-  const body = String(form.get("body") ?? "").slice(0, 2000).trim();
-  const absence = kind === "absence";
+  const picked = text("type");
+  const type = picked || "other"; // nothing picked: filed as Other, and the school sorts it (a parent is never stopped for it)
+  const childPick = text("child");
+  const body = String(form.get("body") ?? "")
+    .slice(0, 2000)
+    .trim();
+  const absence = type === "absence";
   const from = absence ? text("from") || null : null;
   const to = absence ? text("to") || null : null;
-  const refuse = (code: Refusal): never => redirect(`/parent/send?kind=${kind}&refused=${code}`);
+  const back = picked ? `type=${encodeURIComponent(picked)}` : "kind=concern";
+  const refuse = (code: Refusal): never => redirect(`/parent/send?${back}&refused=${code}`);
 
-  if (absence && !child) refuse("child");
+  const raw = form.getAll("file").filter((f): f is File => typeof f === "object" && f !== null && "arrayBuffer" in f && f.size > 0);
+  const kinds = form.getAll("file_kind").map(String);
+  if (!/^[a-z_]{1,40}$/.test(type)) refuse("type");
+  if (absence && !childPick) refuse("child");
   if (absence && (!from || !to || !isDay(from) || !isDay(to) || to < from)) refuse("days");
-  if (!body) refuse("words");
+  if (raw.length > MAX_FILES || raw.reduce((a, f) => a + f.size, 0) > MAX_BYTES) refuse("files");
+  const files = [];
+  for (const [i, f] of raw.entries()) {
+    const mime = f.type.split(";")[0].trim().toLowerCase();
+    if (!MIMES.includes(mime)) refuse("files");
+    const kind = kinds[i] === "voice" || mime.startsWith("audio/") ? "voice" : mime.startsWith("image/") ? "photo" : "file";
+    files.push({ kind, name: (f.name || kind).slice(0, 120), mime, data: Buffer.from(await f.arrayBuffer()).toString("base64") });
+  }
+  if (!body && files.length === 0) refuse("words");
+
+  let children: (string | null)[] = [childPick && childPick !== "all" ? childPick : null];
+  if (childPick === "all" && absence) {
+    children = (await sql<{ child_id: string }[]>`select child_id::text from pii.parent_children(${me.id})`).map((c) => c.child_id);
+    if (!children.length) refuse("child");
+  }
 
   let refused: Refusal | null = null;
-  let resent = false;
   try {
-    resent = await sentJustNow(me.id, kind, child, body, from, to);
-    if (!resent) await sql`select pii.file_parent_request(${me.id}, ${child}, ${kind}, ${body}, ${from}::date, ${to}::date, 'page')`;
+    const kind = absence ? "absence" : type === "grievance" ? "grievance" : "concern";
+    for (const child of children) {
+      if (files.length === 0 && (await sentJustNow(me.id, kind, child, body, from, to))) continue;
+      await sql`select pii.file_parent_request_typed(${me.id}, ${child}, ${type}, ${body}, ${from}::date, ${to}::date, ${sql.json(files)})`;
+    }
   } catch (e) {
     refused = refusalOf(e);
     if (!refused) throw e;
