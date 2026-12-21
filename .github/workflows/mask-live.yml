@@ -70,8 +70,12 @@ jobs:
           done
           psql "$COPY" -q -v ON_ERROR_STOP=1 -c "create schema supabase_migrations; create table supabase_migrations.schema_migrations (version text primary key);"
           psql "$LIVE" -tAc "select version from supabase_migrations.schema_migrations" | psql "$COPY" -q -v ON_ERROR_STOP=1 -c "copy supabase_migrations.schema_migrations from stdin"
+      # the copy's own append-only triggers refuse its TRUNCATE (curriculum_fix, 21 Dec): off for the copy's sessions only, in
+      # its address (never PGOPTIONS, which would reach live's connection too)
       - name: the copy's rows, every one of live's
-        env: { DATABASE_URL: "${{ env.COPY }}" }
+        env:
+          COPY: "${{ env.COPY }}?options=-c%20session_replication_role%3Dreplica"
+          DATABASE_URL: "${{ env.COPY }}?options=-c%20session_replication_role%3Dreplica"
         run: rowless bin/engine live copy
       - name: main's migrations live has not had yet
         shell: rowless bash -eo pipefail {0}
