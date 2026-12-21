@@ -1,6 +1,14 @@
 # HANDOFF
-**Updated:** 2026-12-21 · **By:** re-upload papers thread, transport and charges thread, paper variety thread, counts and parent Home thread, and earlier: menu-by-role thread, parent notes thread, assessment cleanup thread, layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
+**Updated:** 2026-12-21 · **By:** tell-the-school thread, re-upload papers thread, transport and charges thread, paper variety thread, counts and parent Home thread, and earlier: menu-by-role thread, parent notes thread, assessment cleanup thread, layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
+
+## 21 Dec: Tell the school sorted in two taps, with voice notes and photos (thread "Rebuild the parent Tell the school form", ADR 0273)
+- /parent/send: group tiles then the school's ticket types (ADR 0263) as chips; the form's ticket takes the type (level, owner, routing).
+  Child chips (one child picked already, "Both"); no "The whole family". Voice note (MediaRecorder), photos (shrunk to 1600 px) and PDFs.
+- Migration 20270525090000: pii.parent_request.type_code, pii.parent_request_file (4 files, 4 MB), pii.file_parent_request_typed,
+  pii.ticket_form / ticket_form_file / ticket_form_answer (gated by internal.ticket_seen). Parent questions › a form's ticket now shows the
+  words, plays the voice, shows photos and answers (before: "answer it from Requests", a page that never existed).
+- "See as parent" was why the old dropdown "did not work": the view is read-only; the form now says so. Tests: test_tell_the_school.py, u151.
 
 ## 21 Dec: a scan sent again reads only what was not read (thread "Let teachers re-upload papers that weren't read")
 - Neha's live 33-page file (run a970d679, 10:55 IST): 10 papers read; pages 2, 3, 4, 6 no code and CS0420F9's pages 30-32 unordered, waiting on Upload papers. Sending it again was refused (same bytes, new name, ADR 0184).
