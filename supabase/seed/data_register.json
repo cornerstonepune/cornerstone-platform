@@ -35,11 +35,11 @@
     },
     {
       "code": "care",
-      "what": "Your child's daycare bookings and after-school clubs: which days and times, which campus, the hours a day, the month's fee and the rate it was worked out from, and every change you or the office made.",
+      "what": "Your child's daycare bookings, after-school clubs and school transport (route, pickup point, from which month): which days and times, which campus, the hours a day, the month's fee and the rate it was worked out from, and every change you or the office made.",
       "why": "So the daycare staff know who comes when, and the school charges each month's fee correctly.",
       "how_long": "While your child is at the school, and as long as the law asks the school to keep its accounts. How long after they leave is for the school to decide.",
       "who_sees": "The school's coordinator and office, and you on your own page; never a child's class educators.",
-      "tables": ["public.care_booking", "public.care_booking_slot", "public.club_place"]
+      "tables": ["public.care_booking", "public.care_booking_slot", "public.club_place", "public.transport_place"]
     },
     {
       "code": "requests",

@@ -66,6 +66,8 @@ WEB_WRITES = {
     "public.club": {"INSERT", "UPDATE"},
     "public.club_session": {"INSERT", "UPDATE"},
     "public.club_place": {"INSERT"},
+    # the office keeps the bus routes and their fees (ADR 0272); a child joins or stops only through transport_place_set
+    "public.transport_route": {"INSERT", "UPDATE"},
     # the school edits its ticket levels and types in Setup (ADR 0233); a ticket and its story are written by the engine
     # and the two doors below, never by the site
     "public.ticket_level": {"INSERT", "UPDATE"},
@@ -175,6 +177,11 @@ WEB_CALLS = {
     # after-school clubs (ticket #1138, ADR 0170): the parent's read and the one join/stop door, which charges
     "parent_clubs",
     "parent_club",
+    # transport and the office's charges (ADR 0272): a child on a route from a month, one line of the fee document added
+    # to a child's year, and a child placed in the office's year (2026-27)
+    "transport_place_set",
+    "fee_add_charge",
+    "year_place",
     "care_late_fee",  # the office presses a daycare late fee; the database computes it (ADR 0174 item 1)
     "office_wa_link",  # the office makes a parent's sign-in link, the hash only, 48 hours (ADR 0175)
     "office_add_birthday",  # the office adds a child's missing birthday, never changes one (ADR 0248 item 1)

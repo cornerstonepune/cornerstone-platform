@@ -206,3 +206,22 @@ def care_carry_(
         tenant = db.one(conn, "select id from tenant where slug = %s", (db.tenant_slug(),))["id"]
         n, skipped = care.carry(conn, tenant, first, load=load, by=by)
     _echo({"carried": n, "skipped": skipped}, dry_run=not load)
+
+
+@fees_app.command("month-charges")
+def month_charges_(
+    month: str = typer.Argument(..., help="The month, as YYYY-MM: 2027-02"),
+    load: bool = typer.Option(False, "--load", help="Charge them; without it nothing is kept (a dry run)"),
+    by: str = BY,
+) -> None:
+    """Each after-school club place and each transport place open in the month charged its month once (ADR 0272).
+    Prints `  clubs: <n>` and `  transport: <n>`; counts only. A second run adds nothing."""
+    try:
+        first = care.first_of(month)
+    except ValueError as no:
+        typer.echo(str(no))
+        raise typer.Exit(2) from no
+    with db.connect() as conn:
+        tenant = db.one(conn, "select id from tenant where slug = %s", (db.tenant_slug(),))["id"]
+        clubs, buses = care.month_charges(conn, tenant, first, load=load, by=by)
+    _echo({"clubs": clubs, "transport": buses}, dry_run=not load)

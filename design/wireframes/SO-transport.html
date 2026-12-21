@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>SO-transport · Transport routes, a child on a route, and the office's charges</title>
+<link rel="stylesheet" href="../../docs/frontend/wireframes/kit.css"></head>
+<body>
+<!-- 21 Dec 2026, ADR 0272. Nimish: "a route is recorded and the transport fee is simply put in at a monthly level ... it becomes a legit
+     entry ... and the invoice item also gets generated". Existing kit parts only (SectionTabs, StatTiles, DataTable, Dialog). Names made up. -->
+<main>
+  <h1>Fees › Transport · January 2027</h1>
+  <nav>Fee list · Bank tally · Upload payments · Daycare and clubs · <b>Transport</b></nav>
+  <p>The school's bus routes with their fee a month, and the children on them. Put a child on a route from the family's fee window.</p>
+  <section aria-label="Summary">
+    <span>Routes running <b>3</b></span> · <span>Children in January <b>12</b></span> · <span>Charged this month <b>₹78,000</b></span> · <span>Not paid <b>4</b></span>
+  </section>
+  <section>
+    <h2>Routes <button>Add a route</button></h2>
+    <table>
+      <tr><th>Route</th><th>Stops</th><th>A month</th><th>Children</th><th>Status</th><th></th></tr>
+      <tr><td><b>Baner</b></td><td>Baner, Pashan, Sus gaon</td><td>₹6,500</td><td>7</td><td>runs</td><td><button>Change</button></td></tr>
+      <tr><td><b>Wakad</b></td><td>Wakad, Hinjewadi Ph 1</td><td>₹7,500</td><td>5</td><td>runs</td><td><button>Change</button></td></tr>
+    </table>
+  </section>
+  <section>
+    <h2>Children on transport</h2>
+    <nav>Previous month · <b>January 2027</b> · Next month</nav>
+    <table>
+      <tr><th>Child</th><th>Grade</th><th>Route</th><th>Pickup</th><th>From</th><th>Until</th><th>January</th><th>Payment</th><th></th></tr>
+      <tr><td><a>Asha Patil</a></td><td>K1</td><td>Baner</td><td>Baner gate</td><td>January 2027</td><td>until stopped</td><td>₹6,500</td><td>Paid</td><td><button>Stop</button></td></tr>
+      <tr><td><a>Kabir Rao</a></td><td>G2</td><td>Wakad</td><td>Wakad chowk</td><td>June 2026</td><td>until stopped</td><td>₹7,500</td><td>Due</td><td><button>Stop</button></td></tr>
+    </table>
+    <p>Each month is charged on the 1st of the month before, due on its last day; a child put on a route is charged their first month at once.</p>
+  </section>
+
+  <h1>Fees › family window › Fee and instalments (2026-27)</h1>
+  <section aria-label="Children">
+    <table>
+      <tr><th>Child</th><th>2026-27</th><th>Transport</th><th></th></tr>
+      <tr><td><a>Asha Patil</a></td><td>not placed</td><td>none</td><td><button>Place in 2026-27</button> <button>Add a charge</button> <button>Transport</button></td></tr>
+      <tr><td><a>Kabir Rao</a></td><td>Grade 2</td><td>Wakad · ₹7,500, from June 2026</td><td><button>Add a charge</button> <button>Change transport</button> <button>Stop</button></td></tr>
+    </table>
+    <p>Then the year's lines per child, as today.</p>
+  </section>
+  <section aria-label="Dialogs">
+    <h2>Dialog · Add a charge for Asha Patil · 2026-27</h2>
+    <p>What: Registration fee · Admission fee (one-time, non-refundable) · Seat booking advance · Annual fee (or the months left of it) ·
+       Late payment fee · Referral benefit · Switching benefit (the two benefits for founders only). Amount · Due on · Words on the bill · Why.</p>
+    <p><button>Review</button> → "Annual fee, January to May 2027 · ₹54,000 due 4 Jan 2027" → <button>Confirm</button></p>
+    <h2>Dialog · Transport for Asha Patil</h2>
+    <p>Route (Baner · ₹6,500 a month) · Pickup point · From month. <button>Review</button> → "₹6,500 is charged for January 2027 now" → <button>Confirm</button></p>
+    <h2>Dialog · Place Asha Patil in 2026-27</h2>
+    <p>Grade · Campus · Joins on · Why. No fee is charged by this: the year's lines are added with Add a charge.</p>
+  </section>
+</main></body></html>
