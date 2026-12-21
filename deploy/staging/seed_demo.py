@@ -136,7 +136,7 @@ STAFF = [  # name, role on the list, a role granted beside it, classes (as child
     ("Esha Educator", "educator", None, ["K2 Gurukul"], "Gurukul"),
     ("Farah Educator", "educator", None, ["K1 Gurukul", "N Gurukul"], "Neev"),
     # names as long as the school's real ones, for the staff lists, timetables and "who wrote it" cells
-    ("Venkatalakshmi Ramachandran", "educator", None, ["G1 Gurukul"], "Gurukul"),
+    ("Venkatalakshmi Ramachandran", "educator", None, [], "Gurukul"),  # no class: G1 has its class educator
     ("Shubhangi Deshpande-Kulkarni", "coordinator", None, [], "Neev"),
 ]
 
