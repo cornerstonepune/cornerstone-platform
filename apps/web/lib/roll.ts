@@ -9,7 +9,8 @@ import { school, today } from "@/lib/queries-coordinator";
 //   on the roll      = an active child in a family (Families counts these)
 //   in a class       = on the roll and in a class this year (Children counts these)
 //   daycare only     = no class; this year's programme is daycare with no grade (ADR 0194)
-//   joining          = no class, not daycare only, a grade set for a later year (admitted for next year)
+//   joining          = no class, not daycare only this year, placed in a later year: a grade, or daycare only (a daycare-only
+//                      child admitted for next year, 21 Dec: Mahika was counted as "no class yet", a record to fix)
 //   no class yet     = the rest: a record to fix
 //   charged          = children with a fee line in the fee year (Fees counts these, and their families)
 //   no fee           = in a class but with no fee line in that year (a staff family, say)
@@ -31,7 +32,7 @@ export const schoolRoll = cache(async (): Promise<Roll> => {
     kids as (
       select c.id, c.class_id is not null as in_class,
              exists (select 1 from year_programme yp join academic_year y on y.id = yp.academic_year_id
-                     where yp.child_id = c.id and y.starts_on > ${today()} and yp.grade_code is not null) as later,
+                     where yp.child_id = c.id and y.starts_on > ${today()} and (yp.grade_code is not null or yp.daycare)) as later,
              exists (select 1 from year_programme yp where yp.child_id = c.id and yp.academic_year_id = (select id from now_year)
                      and yp.grade_code is null and yp.daycare) as care
       from child_now c
