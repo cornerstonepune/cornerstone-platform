@@ -13,6 +13,10 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
   played and shown to staff, answered, ticket resolved, parent sees the answer. It found the form spilling 46 px sideways once a voice
   note was added (grid tracks sized to the audio row's min-content): fieldsets and the file list are now grid-cols-1 + min-w-0.
   Walk script kept at /mnt/project-files/tell-school/walk/walk.spec.ts.txt (not a repo test: layout is not tested, check_pr rule 7).
+- Staging walk (Rao parent via Copy sign-in link, Farah = Nursery educator) found two more: with no WhatsApp desk (staging; or live
+  if Chatwoot is down) Parent questions showed only "not set up" and hid every form; and a reader with no class who sees a form by
+  type (fees → founders) got "You teach no class". Forms need no desk, so both now list the forms (desk trouble is a notice above).
+  Staging gap, not code: demo.coordinator is not a desk reader there (live sets that by config), so classless forms show to nobody.
 
 ## 21 Dec: a scan sent again reads only what was not read (thread "Let teachers re-upload papers that weren't read")
 - Neha's live 33-page file (run a970d679, 10:55 IST): 10 papers read; pages 2, 3, 4, 6 no code and CS0420F9's pages 30-32 unordered, waiting on Upload papers. Sending it again was refused (same bytes, new name, ADR 0184).
