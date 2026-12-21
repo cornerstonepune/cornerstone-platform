@@ -214,7 +214,9 @@ export async function feeLines(plan: Year, q: string, actor: string, cut: Cut = 
     left join lateral (
       select x.receipt_no, x.payment_id, count(*) over () as n from fee_receipt x
       where x.family_id = r.family_id and x.tenant_id = ${school()} and x.status <> 'cancelled'
-      order by x.paid_on desc, x.issued_at desc, x.receipt_no desc limit 1
+      -- the newest receipt for the year on screen first (Nimish 21 Dec: a 2026-27 transport receipt hid the 2027-28 joining one)
+      order by coalesce(x.receipt_applied @> jsonb_build_array(jsonb_build_object('year', ${plan.label}::text)), false) desc,
+               x.paid_on desc, x.issued_at desc, x.receipt_no desc limit 1
     ) rc on true
     order by case when r.overdue > 0 then 0 when r.next_amt > 0 and r.next_on <= ${today()} + ${plan.soon}::int then 1 when r.balance > 0 then 2 else 3 end,
              r.overdue desc, r.balance desc, lower(fp.last_name) nulls last, r.family_id`;
