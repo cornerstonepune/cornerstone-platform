@@ -74,6 +74,7 @@ NOT_NAMES = set(
     "father guardian parent teacher sir madam mrs miss the and for founder head principal accounts staff".split()
 )
 CODE = re.compile(r"[A-Za-z0-9_.:/+-]{1,40}")
+LABEL = re.compile(r"[A-Za-z0-9_.:/+()& -]{1,40}")
 DATE_SHAPE = re.compile(r"\d{1,4}[/.-]\d{1,2}[/.-]\d{1,4}")  # 12/03/2015, 2015-03-12: never a code, and moved when kept
 
 
@@ -218,17 +219,38 @@ def mask(conn) -> tuple[set[str], set[str], set[str], set[str]]:
     cols = columns(conn)
     is_content = content_test(cols)
     pii_text = [c for c in cols if c["s"] == "pii" and c["d"] in TEXT]
-    # codes: a key, or a check on this one column alone that lists its values (IN, = ANY (ARRAY[…]))
+    # codes: a key; or a column every one of whose values a CHECK on it spells out as a literal (`kind in ('a', 'b')`, or a
+    # rule over several columns such as eval_case's kind/source): a value the schema itself lists is no one's words
     coded = {
         (r["s"], r["t"], r["c"])
         for r in conn.execute(
             "select n.nspname as s, t.relname as t, a.attname as c from pg_constraint k"
             " join pg_class t on t.oid = k.conrelid join pg_namespace n on n.oid = t.relnamespace"
-            " join pg_attribute a on a.attrelid = t.oid and a.attnum = any (k.conkey)"
-            " where k.contype = 'f' or (k.contype = 'c' and cardinality(k.conkey) = 1"
-            " and pg_get_constraintdef(k.oid) ~ '( IN \\(|= ANY \\(ARRAY\\[)' and pg_get_constraintdef(k.oid) !~ '(length|btrim|trim|~)')"
+            " join pg_attribute a on a.attrelid = t.oid and a.attnum = any (k.conkey) where k.contype = 'f'"
         )
     }
+    listed: dict[tuple, set[str]] = {}
+    for r in conn.execute(
+        "select n.nspname as s, t.relname as t, a.attname as c, pg_get_constraintdef(k.oid) as d from pg_constraint k"
+        " join pg_class t on t.oid = k.conrelid join pg_namespace n on n.oid = t.relnamespace"
+        " join pg_attribute a on a.attrelid = t.oid and a.attnum = any (k.conkey) where k.contype = 'c'"
+    ):
+        listed.setdefault((r["s"], r["t"], r["c"]), set()).update(re.findall(r"'((?:[^']|'')*)'", r["d"]))
+    for (sch, t, c), lits in listed.items():
+        if not lits or not any(x["s"] == sch and x["t"] == t and x["c"] == c and x["d"] in TEXT for x in cols):
+            continue
+        values = [
+            v["v"]
+            for v in conn.execute(f'select distinct "{c}"::text as v from "{sch}"."{t}" where "{c}" is not null limit 201')
+        ]
+        if len(values) <= 200 and all(v in lits for v in values):
+            coded.add((sch, t, c))
+    # the school's own words (in its checks and its content) are not taken for a person's, however a staff row is named
+    # ("Maths Teacher"): every value would otherwise read as a name and codes like `maths` be scrambled
+    vocab: set[str] = set()
+    for lits in listed.values():
+        for x in lits:
+            vocab |= words_of(x)
 
     # 1. people
     masks: dict[str, str] = {}
@@ -247,6 +269,11 @@ def mask(conn) -> tuple[set[str], set[str], set[str], set[str]]:
             names |= words_of(r["v"])
             if len(w := words_of(r["v"])) >= 2:
                 full.add(" ".join(re.findall(LETTERS + "+", r["v"].lower())))
+    for c in cols:
+        if is_content(c) and c["d"] in TEXT:
+            for r in conn.execute(f'select distinct "{c["c"]}" as v from {q(c)} where "{c["c"]}" is not null limit 20000'):
+                vocab |= words_of(r["v"])
+    names -= vocab
     if pattern := name_pattern(names):
         AVOID.append(pattern)
     phones: set[str] = set()
@@ -329,8 +356,16 @@ def mask(conn) -> tuple[set[str], set[str], set[str], set[str]]:
                 + ("" if many else " limit 41")
             )
         ]
+        def label(v: str) -> bool:  # a few words of a list ("Nursery (Gurukul)", "Grade 5"), never a whole person's name
+            return (
+                not many
+                and bool(LABEL.fullmatch(v))
+                and not DATE_SHAPE.search(v)
+                and " ".join(re.findall(LETTERS + "+", v.lower())) not in full
+            )
+
         return (many or len(values) <= 40) and all(
-            code_shaped(v) and not (has_name and has_name.search(v)) for v in values
+            (code_shaped(v) or label(v)) and not (has_name and has_name.search(v)) for v in values
         )
 
     for t in EMPTIED:
