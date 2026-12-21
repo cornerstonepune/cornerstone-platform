@@ -1,7 +1,7 @@
 import { sql } from "@/lib/db";
 import type { LearningKind, Went } from "@/lib/loop-words";
 
-// The two feedback loops' reads (ADR 0273). The website reads the tables (CP-27); each page checks its right before it calls these.
+// The two feedback loops' reads (ADR 0274). The website reads the tables (CP-27); each page checks its right before it calls these.
 // Staff names come from `staff_list` (lib/work.ts staffNames), never pii.staff.
 
 const SHORT = (d: string | Date) =>

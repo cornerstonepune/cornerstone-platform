@@ -68,7 +68,7 @@ export default async function Period({ params, searchParams }: { params: Promise
   // recording needs its own switch on top of the voice notes' (D-065): without it only typing is offered, as the main action
   const recording = a && mine ? ((await myVoice(me))?.recording ?? false) : false;
   const day = `/timetable?view=day&class=${s.class_id}&day=${s.day}`;
-  // "How did it go?" (ADR 0273): who taught it, or a coordinator, once the lesson's day has come
+  // "How did it go?" (ADR 0274): who taught it, or a coordinator, once the lesson's day has come
   const asks = s.kind !== "fixed" && s.day <= (await schoolToday()) && (mine || coordinator || (await taughtIt(me.id, id)));
   const said = asks ? await myLessonFeedback(me.id, id) : null;
   // the activity's curriculum page is the coordinator's (page charter B4: an educator never lands on it from a lesson); it returns to this day (its `back`)

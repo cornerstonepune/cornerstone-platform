@@ -1,6 +1,6 @@
 "use client";
 
-// "How did it go?" on the lesson (ADR 0273): three big choices a teacher taps in a second on her phone (went well, mixed, didn't work),
+// "How did it go?" on the lesson (ADR 0274): three big choices a teacher taps in a second on her phone (went well, mixed, didn't work),
 // a box for a few words, which she can say instead of type, and Save. What she said shows as said, and she can change it. It reaches the
 // curriculum team beside the lesson plan (Curriculum › How lessons went, and the activity's own page).
 import { useState, useTransition } from "react";

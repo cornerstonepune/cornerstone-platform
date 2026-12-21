@@ -99,7 +99,7 @@ export async function saveLessonLevels(sessionId: string, classId: string, day: 
   };
 }
 
-/** How the lesson went, in the words of who taught it (ADR 0273): went well, mixed or didn't work, and a few words. Saying again changes
+/** How the lesson went, in the words of who taught it (ADR 0274): went well, mixed or didn't work, and a few words. Saying again changes
  *  it. The database checks who may (who taught the class that day, or a coordinator) and names the lesson plan it is about. */
 export async function saveHowItWent(sessionId: string, went: string, words: string): Promise<Result> {
   await mustHold("today");

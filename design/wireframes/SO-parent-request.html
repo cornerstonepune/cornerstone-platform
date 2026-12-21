@@ -1,34 +1,35 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Wireframe: SO-parent-request · /parent/send</title></head>
-<!-- School-OS F3 (docs/loop/notes/school-os.md §4, ADR 0145; words changed by ADR 0147 items 3, 5, 12). Low fidelity: greyscale, content and order only; the site's
-     Form (FormRow, FormActions, Notice) holds the look. A signed-in parent only. One form, three kinds; the kind comes
-     from the parent's page (?kind=absence|concern|grievance) and can be changed here. Phone first. Made-up names. -->
+<!-- ADR 0273 (21 Dec 2026), replacing ADR 0145's three kinds. Nimish: "a simple one or two choices so that the ticket gets auto tagged ...
+     a voice note or even put an attachment". Drawn mock: /mnt/project-files/tell-school/mock.png. Low fidelity: content and order only.
+     A signed-in parent only; the office's See as parent shows it disabled and says so. Phone first. Made-up names. -->
 <body style="font-family:system-ui,sans-serif;margin:16px;max-width:720px">
-<p><small>SO-parent-request · tell the school · /parent/send · a parent · phone 390 and laptop 1280 · back: "← Your page"</small></p>
+<p><small>SO-parent-request · tell the school · /parent/send · a parent · phone 390 and laptop 1280</small></p>
 
 <h1>Tell the school</h1>
+<p>Pick what it is about, and it goes straight to the person who handles it. Type, or send a voice note or a photo.</p>
 
-<p>What is it? (•) A child will be absent  ( ) A concern  ( ) A grievance</p>
-<p><small>A grievance is a formal complaint. It is read by your child's educator, the coordinator and the principal.</small></p>
+<p><b>1 What is it about?</b> tiles: [Day to day] [Fees and services] [School life] [A worry or complaint] [Something else]<br>
+<small>then the group's ticket types (ticket_type, ADR 0263) as chips, e.g. Day to day: (Absence / leave) (Late, early or changed pickup)
+(Health today) (Food / tiffin) (Lost belongings). "Something else" has one type and needs no second tap.</small></p>
 
-<p>Which child? [select: Arjun Shah ▾] <small>(needed for an absence; "The whole family" for a concern or grievance)</small></p>
+<p><b>2 Which child?</b> chips: (Aarav) (Kiara) (Both) <small>one child: picked already; three or more: "All my children"</small><br>
+<small>Absence only:</small> From [date] To [date] (Today) (Tomorrow)</p>
 
-<p><small>Absence only:</small><br>
-From [date: 9 Dec 2026]  To [date: 10 Dec 2026]</p>
+<p><b>3 Tell us: type, or speak</b><br>[textarea]<br>
+[Voice note] [Photo or file] <small>up to 4, 3.5 MB in all; a voice note plays back, each has Remove</small></p>
 
-<p>What would you like to tell us? / The reason<br>
-[textarea, 2,000 characters at most]</p>
+<p>[Send] <a href="#">Cancel</a><br><small>Goes to your child's class educator / the school office / the founders / the head of school (the type's owner). No reply time is promised.</small></p>
 
-<p>[button: Send]  <a href="#">Cancel</a></p>
-
-<h2>After Send</h2>
-<p>Back on the parent's page with: <strong>"Sent. The school will answer you on WhatsApp."</strong> The request is first in "What you sent" (filed with channel 'page').</p>
+<h2>School side: Parent questions › a form's ticket</h2>
+<p>Who it is about · away dates · the words · voice notes to play · photos · files to open · [Your answer] [Answer and close] · then level, type, story.</p>
 
 <h2>Refused (nothing is sent)</h2>
 <ul>
-  <li>Absence with no child: "Say which child will be absent: nothing was sent."</li>
-  <li>Absence with no dates, or the last day before the first: "Give the first and last day of the absence: nothing was sent."</li>
-  <li>No words: "Write what you would like to tell us: nothing was sent."</li>
+  <li>No type: "Pick what it is about: nothing was sent."</li>
+  <li>Absence with no child or no days in order.</li>
+  <li>No words and no file: "Write a few words, record a voice note or add a photo: nothing was sent."</li>
+  <li>Files too big or of another kind.</li>
 </ul>
 </body></html>

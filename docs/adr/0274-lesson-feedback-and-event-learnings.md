@@ -1,10 +1,10 @@
-# 0273 · How a lesson went, and what an event taught us: two feedback loops
+# 0274 · How a lesson went, and what an event taught us: two feedback loops
 
 Date: 2026-12-21 · Status: accepted (Nimish, 21 Dec 2026: "for every activity that an educator does, if an educator wants to log some kind
 of an observation through a voice note or efficacy of that activity ... because we are also having a curriculum team which designs these
 lesson plans"; "we had sports day event this time ... when we start with the sports event next year, the system itself generates the list
 of learnings that we recorded so that we don't make those mistakes again")
-Goal: none — proved by apps/web/tests/u273-feedback-loops.spec.ts and a live check
+Goal: none — proved by apps/web/tests/u274-feedback-loops.spec.ts and a live check
 
 ## Decision
 1. **How did it go?** On a lesson's page (/period/<session>), once its day has come, who taught the class that day (its class teacher or

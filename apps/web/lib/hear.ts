@@ -1,7 +1,7 @@
 import { engineSendWithin } from "@/lib/engine";
 import type { Heard } from "@/components/speak-words";
 
-// Spoken words to text for a feedback box (ADR 0273): the recording goes to the engine's speech to text (the chat's, ADR 0261) and only
+// Spoken words to text for a feedback box (ADR 0274): the recording goes to the engine's speech to text (the chat's, ADR 0261) and only
 // the words come back. Nothing is stored. The caller checks who is asking and the right first.
 const MOST = 3 * 1024 * 1024;
 

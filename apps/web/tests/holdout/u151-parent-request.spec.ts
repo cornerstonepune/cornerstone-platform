@@ -20,7 +20,7 @@ const count = async (words: string) =>
 const SENTENCES = [
   "Say which child will be absent: nothing was sent.",
   "Give the first and last day of the absence: nothing was sent.",
-  "Write what you would like to tell us: nothing was sent.",
+  "Write a few words, record a voice note or add a photo: nothing was sent.",
   "That could not be sent: nothing was sent.",
 ];
 
@@ -51,13 +51,13 @@ test("a child of another family posted by hand files nothing", async ({ browser 
   await page.goto("/parent/send?kind=absence");
   const html = await page.content();
   expect(html).not.toContain(`RiyaX${TAG}`);
-  await page.getByLabel("Which child?").selectOption({ label: `Riya${TAG} Testfamily` });
-  await page.locator("select[name=child] option:checked").evaluate((o, id) => ((o as HTMLOptionElement).value = id), d.other.riya);
+  // a hand-made post: the other family's child, first in the form
+  await page.locator("form:has(textarea[name=body])").evaluate((f, id) => f.prepend(Object.assign(document.createElement("input"), { type: "hidden", name: "child", value: id })), d.other.riya);
   await page.getByLabel("From", { exact: true }).fill("2027-01-11");
   await page.getByLabel("To", { exact: true }).fill("2027-01-12");
   await page.getByLabel("What would you like to tell us?").fill(`Stranger ${TAG}`);
   await page.getByRole("button", { name: "Send" }).click();
-  await expect(page).toHaveURL(/\/parent\/send\?kind=absence&refused=failed$/);
+  await expect(page).toHaveURL(/\/parent\/send\?type=absence&refused=failed$/);
   await expect(page.getByText("That could not be sent: nothing was sent.")).toBeVisible();
   expect(await count(`Stranger ${TAG}`)).toBe(0);
   await context.close();
@@ -67,12 +67,12 @@ test("an absence posted by hand with no child is refused with code child", async
   const context = await parentSignedIn(browser, d.mother, d.phone);
   const page = await context.newPage();
   await page.goto("/parent/send?kind=absence");
-  await page.locator("[name=child]").evaluate((e) => e.remove());
+  await page.locator("[name=child]").evaluateAll((all) => all.forEach((e) => e.remove()));
   await page.getByLabel("From", { exact: true }).fill("2027-01-11");
   await page.getByLabel("To", { exact: true }).fill("2027-01-12");
   await page.getByLabel("What would you like to tell us?").fill(`Handmade ${TAG}`);
   await page.getByRole("button", { name: "Send" }).click();
-  await expect(page).toHaveURL(/\/parent\/send\?kind=absence&refused=child$/);
+  await expect(page).toHaveURL(/\/parent\/send\?type=absence&refused=child$/);
   await expect(page.getByText("Say which child will be absent: nothing was sent.")).toBeVisible();
   expect(await count(`Handmade ${TAG}`)).toBe(0);
   await context.close();
@@ -83,14 +83,14 @@ test("an absence whose days are out of order, missing or not a day is refused wi
   const page = await context.newPage();
   for (const [from, to] of [["2027-01-12", "2027-01-11"], ["2027-01-12", ""], ["2027-02-30", "2027-03-01"]]) {
     await page.goto("/parent/send?kind=absence");
-    await page.getByLabel("Which child?").selectOption({ label: `Riya${TAG} Testfamily` });
+    await page.locator("label", { hasText: `Riya${TAG}` }).first().click();
     // a date box keeps only real days: type the days as text, as a hand-made post would carry them
     await page.locator("input[name=from], input[name=to]").evaluateAll((boxes) => boxes.forEach((b) => ((b as HTMLInputElement).type = "text")));
     await page.getByLabel("From", { exact: true }).fill(from);
     await page.getByLabel("To", { exact: true }).fill(to);
     await page.getByLabel("What would you like to tell us?").fill(`Backwards ${TAG}`);
     await page.getByRole("button", { name: "Send" }).click();
-    await expect(page).toHaveURL(/\/parent\/send\?kind=absence&refused=days$/);
+    await expect(page).toHaveURL(/\/parent\/send\?type=absence&refused=days$/);
     await expect(page.getByText("Give the first and last day of the absence: nothing was sent.")).toBeVisible();
   }
   expect(await count(`Backwards ${TAG}`)).toBe(0);
@@ -104,10 +104,10 @@ test("empty words are refused with code words, and a concern posted by hand with
   await page.getByLabel("What would you like to tell us?").fill("   ");
   await page.getByRole("button", { name: "Send" }).click();
   await expect(page).toHaveURL(/\/parent\/send\?kind=concern&refused=words$/);
-  await expect(page.getByText("Write what you would like to tell us: nothing was sent.")).toBeVisible();
+  await expect(page.getByText("Write a few words, record a voice note or add a photo: nothing was sent.")).toBeVisible();
   expect((await sql<{ n: number }[]>`select count(*)::int as n from pii.parent_request where parent_id = ${d.mother}`)[0].n).toBe(0);
   await page.goto("/parent/send?kind=concern");
-  await page.getByLabel("Which child?").selectOption({ label: `Riya${TAG} Testfamily` });
+  await page.locator("label", { hasText: `Riya${TAG}` }).first().click();
   await addField(page, "from", "2027-01-11");
   await addField(page, "to", "2027-01-12");
   await page.getByLabel("What would you like to tell us?").fill(`Bus ${TAG}`);

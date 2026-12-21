@@ -1,12 +1,12 @@
 /**
- * U273 — two feedback loops (ADR 0273; Nimish, 21 Dec 2026). Checks, never layout:
+ * U274 — two feedback loops (ADR 0274; Nimish, 21 Dec 2026). Checks, never layout:
  *   1 the class's educator, on a phone, taps "Didn't work" on today's lesson, writes a few words and saves: the database holds it, naming
  *     the lesson's activity; the page then says she said it
  *   2 the coordinator says it didn't work too: Curriculum › How lessons went lists the plan under "Needs a look", with both answers counted,
  *     and the activity's own page lists the words
  *   3 an event that is over asks for its debrief; a line added under "Change next time" is in the database
  *   4 the same event a year later opens with "Learnings from last time"; Add to plan puts the line on its plan as a task
- * Its own class (section U273, grade G4), lesson and events, tagged per run and taken out after. Made-up names only.
+ * Its own class (section U274, grade G4), lesson and events, tagged per run and taken out after. Made-up names only.
  */
 import { expect, test, type Browser } from "@playwright/test";
 import postgres from "postgres";
@@ -18,9 +18,9 @@ import { timetableSwitch } from "./educator-screens";
 
 test.describe.configure({ mode: "serial" });
 const sql = postgres(process.env.DATABASE_URL!, { max: 2 });
-const SECTION = "U273";
-const TAG = `U273${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
-const EDUCATOR = { email: "u273-educator@cornerstone.test", name: FAKE_STAFF[4], role: "educator", classes: [], subjects: [] };
+const SECTION = "U274";
+const TAG = `U274${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+const EDUCATOR = { email: "u274-educator@cornerstone.test", name: FAKE_STAFF[4], role: "educator", classes: [], subjects: [] };
 let lesson = "";
 let period = "";
 let activity = { code: "", name: "" };
@@ -41,16 +41,16 @@ test.beforeAll(async () => {
     select id::text as klass, tenant_id::text as tenant, campus_id::text as campus from school_class where label = ${SECTION} order by created_at desc limit 1`;
   if (!(await personAsStored(sql, EDUCATOR.email))) await aPerson(sql, EDUCATOR);
   await sql`insert into staff_role_grant (tenant_id, staff_id, role_code, school_class_id, subject_code, valid_from, granted_by)
-    select ${c.tenant}, ps.staff_id, 'class_teacher', ${c.klass}, null, internal.school_day(${c.tenant}::uuid, now()) - 1, 'u273 test' from pii.staff ps
+    select ${c.tenant}, ps.staff_id, 'class_teacher', ${c.klass}, null, internal.school_day(${c.tenant}::uuid, now()) - 1, 'u274 test' from pii.staff ps
     where ps.email = ${EDUCATOR.email} and not exists (select 1 from staff_role_grant g where g.staff_id = ps.staff_id and g.school_class_id = ${c.klass})`;
   const [{ today }] = await sql<{ today: string }[]>`select internal.school_day(${c.tenant}, now())::text as today`;
   const [{ id: day }] = await sql<{ id: string }[]>`insert into school_day (tenant_id, campus_id, on_date, kind) values (${c.tenant}, ${c.campus}, ${today}::date, 'teaching')
     on conflict (tenant_id, campus_id, on_date) do update set kind = 'teaching' returning id`;
-  const [p] = await sql<{ id: string }[]>`insert into period (tenant_id, grade_code, ord, starts_at, ends_at, label, fixed) values (${c.tenant}, 'G4', 9273, '00:01'::time, '23:58'::time, 'U273 all day', false)
+  const [p] = await sql<{ id: string }[]>`insert into period (tenant_id, grade_code, ord, starts_at, ends_at, label, fixed) values (${c.tenant}, 'G4', 9274, '00:01'::time, '23:58'::time, 'U274 all day', false)
     on conflict (tenant_id, grade_code, starts_at, valid_from) do update set label = excluded.label, ends_at = excluded.ends_at, fixed = false returning id`;
   [activity] = await sql<{ code: string; name: string }[]>`select code, name from activity where tenant_id = ${c.tenant} order by code limit 1`;
   const [s] = await sql<{ id: string }[]>`insert into session (tenant_id, school_class_id, school_day_id, period_id, subject_code, kind, state, planned, text, activity_code)
-    values (${c.tenant}, ${c.klass}, ${day}, ${p.id}, 'NUM', 'subject', 'planned', true, 'U273 lesson', ${activity.code})
+    values (${c.tenant}, ${c.klass}, ${day}, ${p.id}, 'NUM', 'subject', 'planned', true, 'U274 lesson', ${activity.code})
     on conflict (school_class_id, school_day_id, period_id) do update set text = excluded.text, activity_code = excluded.activity_code returning id::text`;
   lesson = s.id;
   period = p.id;

@@ -1,6 +1,6 @@
 "use client";
 
-// Say it instead of typing it (ADR 0273): tap the microphone, speak, tap Stop, and the words land in the box beside it, to read and
+// Say it instead of typing it (ADR 0274): tap the microphone, speak, tap Stop, and the words land in the box beside it, to read and
 // change before saving. The recording goes to the page's own `hear` action (speech to text, as a chat voice note's words, ADR 0261) and
 // is not kept anywhere: only the words the person then saves. Two minutes at most. Nothing is recorded before the tap, and the microphone
 // is let go the moment it stops (or the page is left).

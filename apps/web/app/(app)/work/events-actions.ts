@@ -134,7 +134,7 @@ export async function bulkTasks(f: FormData): Promise<void> {
   back(id, `${n} changed.${how === "done" && left > 0 ? ` ${left} left as they are: each has a document that must be sent, so tick it off on its own page.` : ""}`, true);
 }
 
-/** One line of an event's debrief (ADR 0273): what worked, what broke, or what to change next time. Anyone who sees the event adds one. */
+/** One line of an event's debrief (ADR 0274): what worked, what broke, or what to change next time. Anyone who sees the event adds one. */
 export async function addLearning(event: string, kind: string, words: string): Promise<Said> {
   await requireStaff();
   await mustHold("work");

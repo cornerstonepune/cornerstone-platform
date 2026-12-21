@@ -12,7 +12,7 @@ import { grades as schoolGrades } from "@/lib/queries";
 import { needRight } from "@/lib/rights";
 import type { Column } from "@/lib/ux-rules";
 
-// Curriculum › How lessons went (ADR 0273; Nimish, 21 Dec 2026: "efficacy of that activity ... because we are also having a curriculum
+// Curriculum › How lessons went (ADR 0274; Nimish, 21 Dec 2026: "efficacy of that activity ... because we are also having a curriculum
 // team which designs these lesson plans"): every lesson plan educators have said something about, with how many said it went well, mixed
 // or didn't work, and the newest words. A plan "needs a look" when two or more said it didn't work, or a third of what was said is "didn't
 // work": those come first and the filter shows only them. Each plan opens its own page, where every word said about it is listed.

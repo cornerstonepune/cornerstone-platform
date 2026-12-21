@@ -1,6 +1,6 @@
 import type { IconName } from "@/lib/icons";
 
-// The words of the two feedback loops (ADR 0273), shared by the pages that write them and the pages that read them.
+// The words of the two feedback loops (ADR 0274), shared by the pages that write them and the pages that read them.
 export type Went = "well" | "mixed" | "not";
 export const WENT: Record<Went, { words: string; icon: IconName; on: string; state: "fine" | "doSoon" | "doNow" }> = {
   well: { words: "Went well", icon: "above", on: "border-[var(--state-ok)] bg-[var(--state-ok-bg)]", state: "fine" },

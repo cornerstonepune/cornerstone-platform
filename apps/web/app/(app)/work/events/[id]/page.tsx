@@ -303,7 +303,7 @@ export default async function EventPage({ params, searchParams }: { params: Prom
   );
 }
 
-/** Last time (ADR 0273): the same event before, with what was learnt, at the top of the plan. A "change" or "broke" line can be put on
+/** Last time (ADR 0274): the same event before, with what was learnt, at the top of the plan. A "change" or "broke" line can be put on
  *  this event's plan as a task in one tap (who runs the event); one already on the plan says so. */
 function LastTime({ before, event, runs, names, planned }: { before: Before[]; event: string; runs: boolean; names: Map<string, string>; planned: Set<string> }) {
   const order: LearningKind[] = ["change", "broke", "worked"];

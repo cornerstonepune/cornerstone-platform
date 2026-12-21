@@ -1,4 +1,4 @@
--- Two feedback loops (ADR 0273; Nimish, 21 Dec 2026: "for every activity that an educator does ... log some kind of an
+-- Two feedback loops (ADR 0274; Nimish, 21 Dec 2026: "for every activity that an educator does ... log some kind of an
 -- observation through a voice note or efficacy of that activity ... because we are also having a curriculum team which
 -- designs these lesson plans"; and "we had sports day event this time ... when we start with the sports event next year,
 -- the system itself generates the list of learnings that we recorded so that we don't make those mistakes again").
