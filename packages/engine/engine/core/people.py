@@ -31,7 +31,8 @@ DEFAULT_LETTER = "A"  # the class's own section within the grade (K2-A)
 ROLL = re.compile(r"^[A-Za-z0-9-]{1,8}$")
 COLUMNS = ("number", "name", "birthday")
 DATE_FORMATS = ("%Y-%m-%d", "%d/%m/%Y", "%d-%m-%Y", "%d.%m.%Y", "%d %b %Y", "%d %B %Y")
-AGE_YEARS = (1, 10)  # a birthday outside this is a typing slip on a class list, refused rather than stored
+AGE_YEARS = (1, 17)  # a birthday outside this is a typing slip on a class list, refused rather than stored.
+# Up to 17: the school runs to Grade 10 (IGCSE), and a Grade 5 child is often 11 (10 refused real Grade 5 children).
 
 
 def _tenant(conn: db.Conn) -> Any:

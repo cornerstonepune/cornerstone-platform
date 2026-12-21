@@ -38,9 +38,7 @@ GRADES = [
     ("Grade 1", 5), ("Grade 2", 6), ("Grade 3", 5), ("Grade 4", 4), ("Grade 5", 3),
 ]
 GRADE_AGE = {"Playgroup": 2, "Nursery (Gurukul)": 3, "K1 (Gurukul)": 4, "K2": 5, "Grade 1": 6, "Grade 2": 7,
-             "Grade 3": 8, "Grade 4": 9, "Grade 5": 9}
-# Grade 5 is 9 here, not 10: the importer refuses a birthday over 10 years back (core/people.py AGE_YEARS) and keeps it blank,
-# and a child with no birthday cannot be booked for daycare or a club
+             "Grade 3": 8, "Grade 4": 9, "Grade 5": 10}
 HEAD = ["", "Demo school children list", "", ""]
 COLS = ["Child First Name", "Child Last Name", "Birthday", "Programs", "Date of Joining"] + [
     f"{p} {f}" for p in ("Parent1", "Parent2", "Guardian") for f in ("First Name", "Last Name", "Email", "Mobile", "Relation")

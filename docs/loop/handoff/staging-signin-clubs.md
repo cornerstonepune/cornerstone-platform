@@ -20,8 +20,9 @@
   in the Playwright server), else the request's address. Used by every route-handler redirect (parent link, staff
   password link, stop viewing, fees/receipts WhatsApp fallbacks, joining, timetable backTo). proxy.ts was already right.
 
-## Part 3: Grade 5 demo children had no birthday
-- seed_demo.py wrote Grade 5 birthdays 11 years back; the importer refuses a birthday over 10 years back
-  (core/people.py AGE_YEARS = (1, 10)) and keeps it blank, so 2 of 38 demo children (Vihaan Gokhale, Yash Sathe) could
-  not be booked for daycare or clubs. Grade 5 now born 10 years back: 38/38 birthdays on a local fresh + seed.
-- Not fixed, worth a look: the same 10-year limit would refuse a real Grade 5 child aged 11 on an office import.
+## Part 3: Grade 5 children had no birthday (staging and live importer)
+- The importer refused a birthday more than 10 years back (core/people.py AGE_YEARS = (1, 10)) and kept it blank, so
+  the 11-year-old Grade 5 demo children (Vihaan Gokhale, Yash Sathe) could not book daycare or clubs, and a real
+  Grade 5 child of 11 would be refused on live. Nimish (21 Dec 12:31 IST): "get that fix live asap".
+- Fix: AGE_YEARS = (1, 17) (the school runs to Grade 10). tests/test_birthday_ages.py: 11 and 16 read, 1990 refused.
+  Local: test_people + the hidden enrol-birthday tests + the new file, 23 passed. Seed unchanged (Grade 5 born 11 back).
