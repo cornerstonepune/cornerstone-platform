@@ -16,16 +16,21 @@ long notes (17 Dec assessments tables, 21 Dec Families). Nimish chose live's rea
    Postgres's own is read. People (`pii` and any name, email or phone column anywhere): names become invented syllable
    names of the same word lengths, in any script; emails `p<n>@example.test`; phones `55555xxxxx`; birthdays move within
    their month. The same value takes the same mask everywhere (a family's rows still match). Every other text, text[] and
-   jsonb leaf is scrambled letter for letter (length, spaces, lines, UUIDs and dates kept) unless it is: the school's own
-   content (curriculum, bank, lessons, samples, settings: CONTENT), a foreign key, a column held to a fixed list by a CHECK
-   (`in (…)`, `any (array …)`, a pattern), or a short code column (≤ 40 distinct values like `present`, none a name word).
-   Large numbers in jsonb are redrawn. Every bytea (scans, photos, voice notes, documents) becomes one grey pixel. Sign-in
-   links, push devices, password hashes and the access log are emptied.
+   jsonb leaf and key is scrambled letter for letter (length, spaces, lines and UUIDs kept; a date in text keeps its year
+   and month, not its day) unless it is: the school's own content (curriculum, bank, lessons, samples, settings: CONTENT,
+   but never a table keyed to a child, staff member or family, nor a note, reason or *_by column in it), a foreign key, a
+   column whose own one-column CHECK lists its values (`in (…)`, `= any (array[…])`), or a code column (≤ 40 distinct
+   code-shaped values like `present`, or any number in a column named code/key/slug; never a date shape, never a name
+   word). Large numbers in jsonb are redrawn. Every bytea (scans, photos, voice notes, documents) becomes one grey pixel.
+   Sign-in links, push devices, password hashes and the access log are emptied.
 3. **The check that holds it, independent of the mask.** Every name word of live's people (4–5 letters as a whole word,
-   6+ anywhere, any case), every email and every phone's last 10 digits is searched for in every column of every type
-   outside the school's content. One hit and the run fails before anything is dumped, printing only table and column; any
-   error prints only its type and SQLSTATE. Before the mask, every step runs psql terse through `rowless`, which drops the
-   lines where Postgres quotes a row.
+   6+ anywhere, any case), every email and every phone's last 10 digits is searched for in every column of every type;
+   inside the school's content (where a question's "Riya" may be anyone) whole names, first and last together. One hit
+   and the run fails before anything is dumped, printing only table and column; any error prints only the column, its
+   type and SQLSTATE. Before the mask, psql prints an error as its code only, and every step runs through `rowless`, which
+   drops the lines where Postgres quotes a row and blanks any quoted text left. Two independent reviews (21 Dec) planted
+   leaks (a year-programme note, a fee note, a jsonb key, a DOB in text, DD/MM/YYYY): all masked now, and a whole name
+   planted in a question stops the run.
 4. **Where the copy goes.** Only the staging server (owner-only folder) and, per pull request, that walk's runner (fetched over
    ssh). Never an artifact, never git. The unmasked copy lives only on the mask runner and dies with it.
 5. **Sign-ins.** deploy/staging/walk_logins.py: walk.founder (coordinator + owner) and walk.coordinator are added; the educator
@@ -38,5 +43,8 @@ long notes (17 Dec assessments tables, 21 Dec Families). Nimish chose live's rea
 ## Costs and limits
 - One full read of live a week, at night (the Micro database's disk budget: page-speed.md). If live is slow then, the run is.
 - A scrambled note reads as nonsense; its length and lines are real, which is what the walk measures.
+- The PR walk holds the staging ssh key only to fetch the dump and deletes it before the change's own code runs. A
+  same-repo PR that edits a workflow can read repository secrets anyway (GitHub's rule, true before this ADR); a key on
+  the server restricted to that one `tar` would narrow it (Nimish's step: a new key pair and secret).
 - The staging host key is trusted on first use (ssh-keyscan), as staging.yml already does; pinning it needs a secret.
 - Scans are grey: the read and check screens show the page frames, not handwriting.
