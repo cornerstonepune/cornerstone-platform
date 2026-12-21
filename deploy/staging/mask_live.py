@@ -344,8 +344,17 @@ def mask(conn) -> tuple[set[str], set[str], set[str], set[str]]:
         where = f"{col['s']}.{col['t']}.{col['c']}"
         AT[0] = where
         if col["d"] == "bytea":
+            # a file's size column beside it (a check holds octet_length(body) = size_bytes) takes the grey pixel's size
+            sizes = [
+                c["c"]
+                for c in cols
+                if (c["s"], c["t"]) == (col["s"], col["t"])
+                and c["d"] in ("integer", "bigint")
+                and re.search(r"(^|_)(size|bytes|byte_count|length)(_bytes)?$", c["c"])
+            ]
+            also = "".join(f', "{c}" = {len(GREY)}' for c in sizes)
             conn.execute(
-                f'update {q(col)} set "{col["c"]}" = %s where "{col["c"]}" is not null',
+                f'update {q(col)} set "{col["c"]}" = %s{also} where "{col["c"]}" is not null',
                 (GREY,),
             )
             continue
@@ -439,6 +448,7 @@ def main() -> None:
     ) as e:  # never a row in the log: the kind of error and its code only
         print(
             f"::error::masking stopped at {AT[0] or 'the start'}: {type(e).__name__} {getattr(getattr(e, 'diag', None), 'sqlstate', '') or ''}"
+            f" {getattr(getattr(e, 'diag', None), 'constraint_name', '') or ''}"
         )
         sys.exit(1)
     if found:
