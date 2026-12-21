@@ -22,13 +22,11 @@ def main() -> None:
         sys.exit("WALK_PASSWORD (10+ characters) and a staging database (never Supabase) are needed")
     with db.connect() as conn:
         n = int(settings.threshold(conn, "password.scrypt_n", NODE_DEFAULT_N))
-        walkers = dict(WALKERS)
-        # the staging server's own sign-in for Nimish (the made-up school's, kept on the masked copy), when its password is given
-        nimish = os.environ.get("STAGING_PASSWORD", "")
-        if nimish:
-            walkers["demo.founder@example.test"] = ("Demo Founder", "coordinator", "owner")
+        # Nimish's own staging sign-in, demo.founder: here with a throwaway password (its hash rides in the dump every PR
+        # runner fetches); staging.yml sets his real one on the server after each reseed (deploy.sh, demo_founder.hash)
+        walkers = {**WALKERS, "demo.founder@example.test": ("Demo Founder", "coordinator", "owner")}
         for email, (name, role, extra) in walkers.items():
-            secret = nimish if email.startswith("demo.") else password
+            secret = os.urandom(24).hex() if email.startswith("demo.") else password
             put(
                 conn,
                 {

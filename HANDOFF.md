@@ -5,7 +5,10 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 ## 21 Dec: staging + PR walks on a masked copy of live (ADR 0276, Nimish's card)
 - .github/workflows/mask-live.yml (weekly Sun 02:00 IST + by hand): live dump -> deploy/staging/mask_live.py (masks, then fails if any
   real name word is left) -> ~/staging/masked on the staging box -> staging reseeded. ci-walk fetches it; made-up school is the fallback.
-- deploy/staging/walk_logins.py: walk.founder/coordinator added, educator = biggest class's class teacher; demo.founder keeps STAGING_PASSWORD.
+- mask_live.py v2 after an independent privacy review: scrambles every text/array/jsonb in every schema unless content, FK, CHECK-listed
+  or a short code column; check searches names/emails/phones in every column; errors print type + SQLSTATE only; copy steps run via `rowless`.
+- deploy/staging/walk_logins.py: walk.founder/coordinator added, educator = biggest class's class teacher; demo.founder gets a throwaway
+  password in the dump, and staging.yml sends only the hash of STAGING_PASSWORD, set by deploy.sh after the restore.
 
 ## 21 Dec: every PR walked on its own staging before merge (thread "Gate every change on a staging walk", ADR 0275)
 - ci.yml `walk as founder|coordinator|educator` (bin/ci-walk) + aggregate `staging walk`: staging's school on the runner, every page at

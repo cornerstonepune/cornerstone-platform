@@ -7,7 +7,11 @@
 # fetches it, and staging is rebuilt from it. Nothing unmasked leaves this runner, and nothing is kept as an artifact.
 #
 # Weekly, at night (live's database is small and its disk budget is shared: the dump runs when no one works), and by hand.
-# Secrets: LIVE_DATABASE_URL (as migrate live), STAGING_HOST, LIGHTSAIL_SSH_KEY, STAGING_PASSWORD (Nimish's staging sign-in).
+# Secrets: LIVE_DATABASE_URL (as migrate live), STAGING_HOST, LIGHTSAIL_SSH_KEY. No staging password goes into the dump:
+# staging.yml sets Nimish's sign-in on the server after each reseed.
+#
+# Logs: until the mask has run, a Postgres error can quote a live row ("DETAIL: Failing row contains …"). Every step
+# before the mask runs psql terse and passes its output through `rowless`, which drops DETAIL, CONTEXT and LINE lines.
 name: mask live
 on:
   schedule:
@@ -27,6 +31,7 @@ jobs:
     env:
       LIVE: "${{ secrets.LIVE_DATABASE_URL }}"
       COPY: postgresql://postgres:postgres@127.0.0.1:5432/postgres
+      PSQLRC: ${{ github.workspace }}/.terse.psqlrc
     steps:
       - uses: actions/checkout@v4
         with: { ref: main }
@@ -34,12 +39,24 @@ jobs:
       - run: uv sync --frozen
         working-directory: packages/engine
       - run: bin/ci-postgres
+      - name: errors without rows
+        run: |
+          echo '\set VERBOSITY terse' > .terse.psqlrc
+          mkdir -p "$RUNNER_TEMP/bin"
+          cat > "$RUNNER_TEMP/bin/rowless" <<'SH'
+          #!/usr/bin/env bash
+          # runs its command and prints its output without the lines where Postgres quotes a row
+          "$@" 2>&1 | { grep -vE '(DETAIL|CONTEXT|HINT|LINE [0-9]+):|Failing row contains|Command was:|detail:' || true; }
+          exit "${PIPESTATUS[0]}"
+          SH
+          chmod +x "$RUNNER_TEMP/bin/rowless"
       - name: live answers, read only
         run: |
           [ -n "$LIVE" ] || { echo "::error::LIVE_DATABASE_URL is not set"; exit 1; }
           psql "$LIVE" -tAc "set default_transaction_read_only = on; select 'live ' || version()" >/dev/null
       # as rehearse-update-live.yml: the migrations live has, the tables made there by hand, then every row (engine live copy)
       - name: the copy's schema, as live's
+        shell: ${{ runner.temp }}/bin/rowless bash -eo pipefail {0}
         run: |
           psql "$COPY" -q -v ON_ERROR_STOP=1 -c "create role anon nologin; create role authenticated nologin; create role service_role nologin;"
           applied=$(psql "$LIVE" -tAc "select version from supabase_migrations.schema_migrations")
@@ -52,8 +69,9 @@ jobs:
           psql "$LIVE" -tAc "select version from supabase_migrations.schema_migrations" | psql "$COPY" -q -v ON_ERROR_STOP=1 -c "copy supabase_migrations.schema_migrations from stdin"
       - name: the copy's rows, every one of live's
         env: { DATABASE_URL: "${{ env.COPY }}" }
-        run: bin/engine live copy
+        run: $RUNNER_TEMP/bin/rowless bin/engine live copy
       - name: main's migrations live has not had yet
+        shell: ${{ runner.temp }}/bin/rowless bash -eo pipefail {0}
         run: |
           applied=$(psql "$COPY" -tAc "select version from supabase_migrations.schema_migrations")
           for f in supabase/migrations/*.sql; do
@@ -67,10 +85,9 @@ jobs:
       - name: masked, and checked that no real name is left
         env: { DATABASE_URL: "${{ env.COPY }}" }
         run: uv run --project packages/engine python deploy/staging/mask_live.py
-      - name: the sign-ins (the walkers, and Nimish's demo.founder@example.test with STAGING_PASSWORD)
-        env:
-          DATABASE_URL: "${{ env.COPY }}"
-          STAGING_PASSWORD: "${{ secrets.STAGING_PASSWORD }}"
+      # the walkers only, with a throwaway password; demo.founder's is set on the server by staging.yml
+      - name: the walkers' sign-ins
+        env: { DATABASE_URL: "${{ env.COPY }}" }
         run: WALK_PASSWORD="$(openssl rand -hex 16)" uv run --project packages/engine python deploy/staging/walk_logins.py
       - name: the masked dump
         run: |

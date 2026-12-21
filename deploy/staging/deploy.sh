@@ -77,6 +77,11 @@ if [ "${1:-}" = reseed ] || [ "$seeded" != t ]; then
       psql -c "insert into supabase_migrations.schema_migrations (version) values ('$v')"
     done
   fi
+  # the masked copy's demo.founder has a throwaway password; Nimish's, hashed on the runner (staging.yml), replaces it
+  if [ -s seed/demo_founder.hash ]; then
+    psql -c "update pii.staff set password_hash = '$(cat seed/demo_founder.hash)', password_set_at = now() where email = 'demo.founder@example.test'"
+    rm -f seed/demo_founder.hash
+  fi
   psql -c "vacuum analyze"
   ls app/supabase/migrations/*.sql | xargs -n1 basename > migrations.applied
   rm -f seed/db.dump seed/roles.sql
