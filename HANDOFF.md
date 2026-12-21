@@ -1,6 +1,14 @@
 # HANDOFF
-**Updated:** 2026-12-21 · **By:** re-upload papers thread, transport and charges thread, paper variety thread, counts and parent Home thread, and earlier: menu-by-role thread, parent notes thread, assessment cleanup thread, layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
+**Updated:** 2026-12-21 · **By:** feedback loops thread, re-upload papers thread, transport and charges thread, paper variety thread, counts and parent Home thread, and earlier: menu-by-role thread, parent notes thread, assessment cleanup thread, layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
+
+## 21 Dec: two feedback loops (thread "Build activity feedback and event learnings", ADR 0273)
+- Migration 20270525090000: lesson_feedback (lesson_feedback_save: went well/mixed/didn't work + words, one per person per lesson, names
+  the activity + maths lesson), event_learning (event_learning_add/_remove), event_before (same event earlier: from-chain, playbook, or name minus digits).
+- Web: lesson page "How did it go?" card (who taught the class that day or coordinators), Curriculum › How lessons went (Needs a look =
+  2+ "didn't work" or a third), activity page "How it went in class", event Learnings tab (debrief), "Learnings from last time" + Add to plan.
+- Voice: components/speak-words.tsx -> lib/hear.ts -> engine /work/chat/hear; words only, nothing kept. Sarvam on live unverified.
+- Test: u273 (4). Shots /mnt/project-files/feedback-loops/. Next (scoped, awaiting Nimish): 1:1 log, educator profile + recognition, improvement plans.
 
 ## 21 Dec: a scan sent again reads only what was not read (thread "Let teachers re-upload papers that weren't read")
 - Neha's live 33-page file (run a970d679, 10:55 IST): 10 papers read; pages 2, 3, 4, 6 no code and CS0420F9's pages 30-32 unordered, waiting on Upload papers. Sending it again was refused (same bytes, new name, ADR 0184).

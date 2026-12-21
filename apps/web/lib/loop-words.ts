@@ -1,0 +1,16 @@
+import type { IconName } from "@/lib/icons";
+
+// The words of the two feedback loops (ADR 0273), shared by the pages that write them and the pages that read them.
+export type Went = "well" | "mixed" | "not";
+export const WENT: Record<Went, { words: string; icon: IconName; on: string; state: "fine" | "doSoon" | "doNow" }> = {
+  well: { words: "Went well", icon: "above", on: "border-[var(--state-ok)] bg-[var(--state-ok-bg)]", state: "fine" },
+  mixed: { words: "Mixed", icon: "as-expected", on: "border-[var(--state-wait)] bg-[var(--state-wait-bg)]", state: "doSoon" },
+  not: { words: "Didn't work", icon: "below", on: "border-[var(--state-late)] bg-[var(--state-late-bg)]", state: "doNow" },
+};
+
+export type LearningKind = "worked" | "broke" | "change";
+export const LEARNING: Record<LearningKind, { title: string; ask: string; hint: string }> = {
+  worked: { title: "What worked", ask: "What worked well?", hint: "For example: the house relay kept every child moving." },
+  broke: { title: "What broke", ask: "What went wrong?", hint: "For example: the sound system failed at 9:40 and the march had no music." },
+  change: { title: "Change next time", ask: "What should we do differently next time?", hint: "For example: test the sound system the day before." },
+};

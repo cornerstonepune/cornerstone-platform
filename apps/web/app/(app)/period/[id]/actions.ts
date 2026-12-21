@@ -6,6 +6,10 @@ import { engineSend } from "@/lib/engine";
 import { saveLevels, type ChildMark, type LevelsSaved } from "@/lib/educator/data";
 import { isCoordinator, refusal } from "@/lib/timetable-ui";
 import { mustHold } from "@/lib/rights";
+import { sql } from "@/lib/db";
+import { hearRecording } from "@/lib/hear";
+import { refusal as workRefusal } from "@/lib/work";
+import type { Heard } from "@/components/speak-words";
 
 // The lesson page's writes (PR 3 after CP-35, CP-39, CP-40). Nothing is decided here: the engine says who may and why not, and its words
 // come back to the page. A person is found by their sign-in (`requireStaff`, in the action itself); the engine is given their email as `actor`.
@@ -93,4 +97,27 @@ export async function saveLessonLevels(sessionId: string, classId: string, day: 
         ? { note: "The marks are saved, but this activity is linked to no skill yet, so they reach no skill." }
         : {}),
   };
+}
+
+/** How the lesson went, in the words of who taught it (ADR 0273): went well, mixed or didn't work, and a few words. Saying again changes
+ *  it. The database checks who may (who taught the class that day, or a coordinator) and names the lesson plan it is about. */
+export async function saveHowItWent(sessionId: string, went: string, words: string): Promise<Result> {
+  await mustHold("today");
+  await requireStaff();
+  if (!UUID.test(sessionId)) return { error: "That is not a lesson." };
+  if (!["well", "mixed", "not"].includes(went)) return { error: "Choose how it went." };
+  try {
+    await sql`select public.lesson_feedback_save(${sessionId}::uuid, ${went}, ${words.trim().slice(0, 1000) || null})`;
+  } catch (e) {
+    return { error: workRefusal(e, "That was not saved.") };
+  }
+  revalidatePath(`/period/${sessionId}`);
+  return { done: "Saved. The curriculum team sees it beside the lesson plan." };
+}
+
+/** The words of what the educator said into the phone for "How did it go?" (nothing of the recording is kept). */
+export async function hearHowItWent(f: FormData): Promise<Heard> {
+  await mustHold("today");
+  await requireStaff();
+  return hearRecording(f);
 }

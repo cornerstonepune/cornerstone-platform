@@ -9,6 +9,8 @@ import { requireStaff } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { mustHold } from "@/lib/rights";
 import { preview, refusal, type PreviewLine } from "@/lib/work";
+import { hearRecording } from "@/lib/hear";
+import type { Heard } from "@/components/speak-words";
 
 export type Said = { ok: boolean; said: string };
 export type Assign = { step_id: string | null; task_id: string | null; owner_id: string | null; title: string; skip: boolean };
@@ -130,4 +132,42 @@ export async function bulkTasks(f: FormData): Promise<void> {
   }
   const left = ids.length - n;
   back(id, `${n} changed.${how === "done" && left > 0 ? ` ${left} left as they are: each has a document that must be sent, so tick it off on its own page.` : ""}`, true);
+}
+
+/** One line of an event's debrief (ADR 0273): what worked, what broke, or what to change next time. Anyone who sees the event adds one. */
+export async function addLearning(event: string, kind: string, words: string): Promise<Said> {
+  await requireStaff();
+  await mustHold("work");
+  if (!UUID.test(event)) return { ok: false, said: "That event was not found." };
+  if (!["worked", "broke", "change"].includes(kind)) return { ok: false, said: "That could not be saved." };
+  if (!words.trim()) return { ok: false, said: "Write it first." };
+  try {
+    await sql`select public.event_learning_add(${event}::uuid, ${kind}, ${words.trim().slice(0, 1000)})`;
+  } catch (e) {
+    return { ok: false, said: refusal(e) };
+  }
+  revalidatePath(`/work/events/${event}`);
+  return { ok: true, said: "Added. It comes back when this event is planned again." };
+}
+
+/** Take one learning away (who wrote it, or who runs the event). */
+export async function removeLearning(f: FormData): Promise<void> {
+  await requireStaff();
+  await mustHold("work");
+  const id = text(f, "learning");
+  const event = text(f, "event");
+  if (!UUID.test(id) || !UUID.test(event)) redirect("/work");
+  try {
+    await sql`select public.event_learning_remove(${id}::uuid)`;
+  } catch (e) {
+    back(event, refusal(e), false, "learnings");
+  }
+  back(event, "Taken away.", true, "learnings");
+}
+
+/** The words of what was said into the phone for a learning (nothing of the recording is kept). */
+export async function hearLearning(f: FormData): Promise<Heard> {
+  await requireStaff();
+  await mustHold("work");
+  return hearRecording(f);
 }
