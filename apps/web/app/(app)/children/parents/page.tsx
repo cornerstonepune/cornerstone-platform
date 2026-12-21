@@ -23,18 +23,18 @@ import { ActionButton } from "@/components/ui/action";
 import { Button } from "@/components/ui/button";
 import { requireStaff } from "@/lib/auth";
 import { sql } from "@/lib/db";
-import { myDesk, type Desk, type DeskRow, type DeskTicket } from "@/lib/desk";
+import { myDesk, type Desk, type DeskTicket } from "@/lib/desk";
 import { EngineDown, engineGet } from "@/lib/engine";
 import { Icon } from "@/lib/icons";
 import { classWords } from "@/lib/ticket-words";
-import { byType, withTicket, dueWords, levelState, levelWords, myTickets, ticketStory, TICKET_ID, type Ticket } from "@/lib/tickets";
+import { byType, dueWords, levelState, levelWords, myTickets, ticketStory, TICKET_ID, type Ticket } from "@/lib/tickets";
 import { schoolZone } from "@/lib/school-clock";
 import { schoolHoursWords } from "@/lib/school-hours";
 import type { Column } from "@/lib/ux-rules";
 import { answerTicket, closeTicket, putInClass } from "./actions";
+import { queueRows, type QRow } from "./queue-rows";
 import { formPanel, lostPanel, roleWords, ticketBlock, ticketTypes } from "./ticket-block";
 
-type QRow = DeskRow & { ticket?: Ticket };
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
 type Q = Record<string, string | undefined>;
 const HERE = "/children/parents";
@@ -132,7 +132,9 @@ async function desk(q: Q): Promise<{ body: ReactNode; panel?: ReactNode }> {
   const [staff, me, tickets] = await Promise.all([requireStaff(), myDesk(), myTickets()]);
   // the chats seen only through their ticket's type (ADR 0238: Admissions → ops), asked of the engine as `every` and kept to these
   const typed = byType(tickets, me);
-  if (!me.every && !me.classes.length && !typed.size)
+  // a parent's form needs no WhatsApp desk: a reader who sees one by its type (fees → founders) still gets the queue
+  const forms = tickets.filter((x) => x.source === "form");
+  if (!me.every && !me.classes.length && !typed.size && !forms.length)
     return { body: <EmptyState>You teach no class today, so no parents&rsquo; tickets are yours. The coordinator sees every class&rsquo;s.</EmptyState> };
   const show: Show = SHOWS.find((s) => s === q.show) ?? "waiting";
   // `?t=` is a chat's number (a row of the queue) or a ticket's id (the link in an alert email, or a form's row)
@@ -150,24 +152,11 @@ async function desk(q: Q): Promise<{ body: ReactNode; panel?: ReactNode }> {
   const whose = `labels=${me.classes.map((c) => c.label).join(",")}&every=${me.every}`;
   const names = new Map(me.classes.map((c) => [c.label, c.name]));
   for (const x of tickets) if (x.class_label && !names.has(x.class_label)) names.set(x.class_label, classWords(x.class_label)); // a typed ticket's class
-  let rows: QRow[];
-  try {
-    const asks = [...(me.every || me.classes.length ? [whose] : []), ...(typed.size ? ["labels=&every=true"] : [])];
-    const got = await Promise.all(asks.map((w) => engineGet(`/desk/chats?${w}&show=all`)));
-    const bad = got.find((res) => !res.ok);
-    if (bad) return { body: <EmptyState>{refusal(bad.status)}</EmptyState> };
-    const lists = await Promise.all(got.map((res) => res.json() as Promise<DeskRow[]>));
-    const own = me.every || me.classes.length ? (lists.shift() ?? []) : [];
-    const seen = new Set(own.map((r) => r.id));
-    const extra = (lists[0] ?? []).filter((r) => typed.has(r.id) && !seen.has(r.id));
-    rows = [...own, ...extra].map((r) => withTicket(r, byChat.get(r.id)));
-  } catch (e) {
-    if (e instanceof EngineDown) return { body: <EmptyState>{e.message}</EmptyState> };
-    throw e;
-  }
-  // a parent's form is a ticket too: a row of its own (no chat, no name: the ticket holds none)
-  for (const f of tickets.filter((x) => x.source === "form"))
-    rows.push({ id: 0, labels: f.class_label ? [f.class_label] : [], topic: f.type_code, who: "A parent's form", child: null, last: "Form", last_from: "parent", since: Math.floor(new Date(f.opened_at).getTime() / 1000), state: f.state === "open" && !f.replied_at ? "waiting" : "answered", ticket: f });
+  const got = await queueRows(me, whose, typed, byChat, forms);
+  // the WhatsApp desk refused or is down: said above the queue, and the forms are still listed and answered (they need no desk)
+  const deskDown = got.down == null ? null : typeof got.down === "number" ? refusal(got.down) : got.down;
+  if (deskDown && !forms.length) return { body: <EmptyState>{deskDown}</EmptyState> };
+  const rows = got.rows;
   // an open WhatsApp ticket whose chat the desk does not list (deleted or moved in Chatwoot) still counts on the Parents badge:
   // a row of its own, so it can be seen and closed with a reason (live review 17-18 Dec: badge 4, page "No parent is waiting")
   const listed = new Set(rows.map((r) => r.id));
@@ -299,6 +288,11 @@ async function desk(q: Q): Promise<{ body: ReactNode; panel?: ReactNode }> {
     <>
       {outcome(q, who)}
       {refused}
+      {deskDown ? (
+        <Notice tone="bamboo" alert>
+          {deskDown} Parents&rsquo; forms are still listed below.
+        </Notice>
+      ) : null}
       <p className="m-0 text-[length:var(--text-secondary)] text-[color:var(--ink-muted)]" data-quiet-hours>
         Reply deadlines count school hours only: {hours}.
       </p>

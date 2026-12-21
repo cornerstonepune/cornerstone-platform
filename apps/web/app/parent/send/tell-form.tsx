@@ -181,7 +181,7 @@ export function TellForm({ groups, kids, startType, startGroup, viewer }: { grou
 
   return (
     <form data-block="Form" className="b-form" action={send}>
-      <fieldset className="grid gap-[var(--space-2)]">
+      <fieldset className="grid min-w-0 grid-cols-1 gap-[var(--space-2)]">
         <Step n={1}>What is it about?</Step>
         <div className="grid grid-cols-2 gap-[var(--space-2)]" role="group" aria-label="Groups">
           {groups.map((g) => {
@@ -198,12 +198,12 @@ export function TellForm({ groups, kids, startType, startGroup, viewer }: { grou
                   setGroup(g.label);
                   setType(one ? one.code : g.types.some((t) => t.code === type) ? type : null);
                 }}
-                className={`flex min-h-[var(--space-7)] items-center gap-[var(--space-2)] rounded-[var(--radius-control)] px-[var(--space-3)] py-[var(--space-2)] text-left ${on ? "border-2 border-[var(--ink)] bg-[var(--surface)]" : "border border-[var(--line-control)] bg-[var(--ground)] hover:bg-[var(--surface)]"} ${one ? "col-span-2" : ""}`}
+                className={`flex min-h-[var(--space-7)] min-w-0 items-center gap-[var(--space-2)] rounded-[var(--radius-control)] px-[var(--space-3)] py-[var(--space-2)] text-left ${on ? "border-2 border-[var(--ink)] bg-[var(--surface)]" : "border border-[var(--line-control)] bg-[var(--ground)] hover:bg-[var(--surface)]"} ${one ? "col-span-2" : ""}`}
               >
                 <span className={`shrink-0 ${look.tone}`}>
                   <Icon name={look.icon} />
                 </span>
-                <span className="grid">
+                <span className="grid min-w-0 break-words">
                   <span className="text-[length:var(--text-secondary)] font-semibold leading-tight">{look.name}</span>
                   {one ? null : (
                     <span className="text-[length:var(--text-caption)] text-[var(--ink-muted)]">
@@ -231,7 +231,7 @@ export function TellForm({ groups, kids, startType, startGroup, viewer }: { grou
       </fieldset>
 
       {kids.length > 0 ? (
-        <fieldset className="grid gap-[var(--space-2)]">
+        <fieldset className="grid min-w-0 grid-cols-1 gap-[var(--space-2)]">
           <Step n={2}>Which child?</Step>
           <div className="flex flex-wrap gap-[var(--space-2)]" role="radiogroup" aria-label="Which child?">
             {kids.map((k) => (
@@ -275,7 +275,7 @@ export function TellForm({ groups, kids, startType, startGroup, viewer }: { grou
         </fieldset>
       ) : null}
 
-      <fieldset className="grid gap-[var(--space-2)]">
+      <fieldset className="grid min-w-0 grid-cols-1 gap-[var(--space-2)]">
         <Step n={kids.length > 0 ? 3 : 2}>Tell us: type, or speak</Step>
         <div className="b-field">
           <label htmlFor="f-body" className="sr-only">
@@ -284,7 +284,7 @@ export function TellForm({ groups, kids, startType, startGroup, viewer }: { grou
           <textarea id="f-body" name="body" maxLength={2000} rows={4} placeholder={absence ? "A reason, if you like" : "Write here, or record a voice note"} disabled={viewer} />
         </div>
         {files.length ? (
-          <ul className="grid gap-[var(--space-1)]" aria-label="Sending with it">
+          <ul className="grid grid-cols-1 gap-[var(--space-1)]" aria-label="Sending with it">
             {files.map((f) => (
               <li key={f.key} className="flex items-center gap-[var(--space-2)] rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--surface)] px-[var(--space-2)] py-[var(--space-1)]">
                 {f.kind === "voice" ? (
