@@ -10,6 +10,8 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
   quiet (Sarvam REST = 30 s max); speak-words back to 2 min and chat voice notes heard in pieces too.
 - Tests: u275 (3), test_one_to_one (6), test_one_to_one_draft (13). Mock /mnt/project-files/one-to-one/mock-390x3.png.
 
+## 21 Dec: staging seed has lessons (feedback loops thread)
+- deploy/staging/seed_demo.py `lessons()`: a 09:00 lesson per class for today and the last 5 school days (early years name a grade activity), so lesson pages and How did it go? (ADR 0274) can be walked on staging. Needs a reseed run.
 ## 21 Dec: two feedback loops (thread "Build activity feedback and event learnings", ADR 0274)
 - Migration 20270526090000: lesson_feedback (lesson_feedback_save: went well/mixed/didn't work + words, one per person per lesson, names
   the activity + maths lesson), event_learning (event_learning_add/_remove), event_before (same event earlier: from-chain, playbook, or name minus digits).
