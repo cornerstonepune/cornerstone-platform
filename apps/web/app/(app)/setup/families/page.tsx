@@ -192,7 +192,7 @@ export default async function FamiliesPage({ searchParams }: Props) {
       key: "parents", label: "Parents", keep: true, width: "10rem",
       value: (f) => f.parents.map((p) => `${person(p.first, p.last)} ${p.phone ?? ""}`).join(" "),
       cell: (f) => (
-        <div className="fam-lines">
+        <div className="fam-lines fam-par">
           {f.parents.map((p, i) => (
             <div key={i} className="fam-ln">
               <ContactPeek name={(p.last && p.last !== familyName(f) ? person(p.first, p.last) : p.first) || "Parent"} relation={p.relation} phone={p.phone} email={p.email} />

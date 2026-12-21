@@ -7,7 +7,7 @@ import type { FamilyLine } from "./data";
  *  WhatsApp with the sign-in link through `joining/<child>`. */
 export function JoiningCell({ f, joining, here, dayMon }: { f: FamilyLine; joining: Map<string, FormStatus>; here: string; dayMon: (iso: string) => string }) {
   return (
-    <div className="fam-lines">
+    <div className="fam-lines fam-join">
       {f.kids.map((k, i) => {
         const j = joining.get(k.id);
         return (
