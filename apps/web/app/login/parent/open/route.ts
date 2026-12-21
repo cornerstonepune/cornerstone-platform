@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { PARENT_LINK_COOKIE, PARENT_LINK_MINUTES } from "@/lib/parent-session";
+import { onSite } from "@/lib/site-url";
 
 // Where the WhatsApp sign-in link lands (ADR 0147 items 2, 14): `/login/parent/open?token=…`. Opening it SPENDS
 // NOTHING and reads nothing in the database — WhatsApp and link scanners fetch it for a preview. Copy
@@ -11,8 +12,8 @@ import { PARENT_LINK_COOKIE, PARENT_LINK_MINUTES } from "@/lib/parent-session";
 // The parent is signed in only by pressing the page's button (app/login/parent/actions.ts `openParentPage`).
 export async function GET(request: Request): Promise<NextResponse> {
   const token = new URL(request.url).searchParams.get("token") ?? "";
-  if (!token) return NextResponse.redirect(new URL("/login/parent?gone=1", request.url));
-  const answer = NextResponse.redirect(new URL("/login/parent?view=open", request.url));
+  if (!token) return NextResponse.redirect(onSite("/login/parent?gone=1", request));
+  const answer = NextResponse.redirect(onSite("/login/parent?view=open", request));
   answer.cookies.set(PARENT_LINK_COOKIE, token, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",

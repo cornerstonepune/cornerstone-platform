@@ -11,3 +11,11 @@
   parent sees every club of the school). Checked on a local `bin/testdb fresh` + seed: 38 parents see 3 clubs each.
 - Daycare: already seeded (6 children, this month and next); January booking is open to parents until 25 Dec.
 - Unverified: the reseed on the box itself (Nimish's click).
+
+## Part 2: parent sign-in link sent the browser to localhost:3000 on staging
+- Nimish's parent link https://65-2-203-88.sslip.io/login/parent/open?token=… redirected to
+  http://localhost:3000/login/parent?view=open. Route handlers built redirects with `new URL(path, request.url)`; behind
+  Caddy, `next start` sees its inner address, so request.url is http://localhost:3000. On Vercel it was right.
+- Fix: `onSite(path, request)` (lib/site-url.ts) builds on `siteUrl()` (NEXT_PUBLIC_SITE_URL, set on staging, live and
+  in the Playwright server), else the request's address. Used by every route-handler redirect (parent link, staff
+  password link, stop viewing, fees/receipts WhatsApp fallbacks, joining, timetable backTo). proxy.ts was already right.

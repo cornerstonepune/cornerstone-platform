@@ -4,6 +4,7 @@ import { requireStaff } from "@/lib/auth";
 import { namesMayShow } from "@/lib/queries-coordinator";
 import { siteUrl } from "@/lib/site-url";
 import { reminder } from "../../data";
+import { onSite } from "@/lib/site-url";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -23,5 +24,5 @@ export async function GET(req: Request, { params }: { params: Promise<{ family: 
   const reminders = "reminders" in got && got.state === "due" ? got.reminders : [];
   const link = (reminders[n] ?? reminders[0])?.wa_link;
   // only WhatsApp's own address is followed; anything else goes back to the family's panel
-  return NextResponse.redirect(link?.startsWith("https://wa.me/") ? link : new URL(`/fees?drawer=${family}`, req.url), 307);
+  return NextResponse.redirect(link?.startsWith("https://wa.me/") ? link : onSite(`/fees?drawer=${family}`, req), 307);
 }
