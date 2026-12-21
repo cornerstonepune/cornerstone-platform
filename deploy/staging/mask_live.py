@@ -39,7 +39,7 @@ SYSTEM = "('pg_catalog', 'information_schema', 'pg_toast', 'supabase_migrations'
 # The school's own content: curriculum, bank, lessons, settings, fees' rules. No row is about a person, so its words are
 # kept (a question's "Riya has 5 apples" is not a child's record); live's emails and phones are still masked and checked.
 CONTENT = re.compile(
-    r"^(academic_year|access_(group|kind|reach|role_group|table)|activity(_material|_objective|_part_source|_skill)?|"
+    r"^(academic_year|access_(group|kind|reach|role_group|table)|activity(_material|_objective|_part_source|_skill)?|child_state|data_register|"
     r"approval_(kind|state)|assessment_name|blueprint|campus|case_dimension|club(_session)?|config|curriculum_\w+|"
     r"difficulty|domain|evidence_(kind|scale)|fee_(band|band_grade|head|plan|example)|framework(_statement)?|grade|"
     r"item(_objective_tag|_registry_skill|_key_change)?|learning_objective(_skill)?|lesson|level_rule|link_(status|strength)|"
@@ -315,7 +315,16 @@ def mask(conn) -> tuple[set[str], set[str], set[str], set[str]]:
         if v.lower() in masks:
             return masks[v.lower()]
         # a value the column's own check spells out (eval_case: source in ('pedagogy_review', …) for one kind of row)
-        return v if keep or v in lits else scramble(v)
+        if keep or v in lits:
+            return v
+        # JSON kept as text (a page reads it back with ::jsonb): masked leaf by leaf, so it still parses (first run, 21 Dec:
+        # a scrambled "02" broke /children)
+        if v[:1] in "{[":
+            try:
+                return json.dumps(leaf(json.loads(v)), ensure_ascii=False)
+            except ValueError:
+                pass
+        return scramble(v)
 
     def leaf(x, key: str = "", keep: bool = False):
         if isinstance(x, list):
@@ -350,17 +359,18 @@ def mask(conn) -> tuple[set[str], set[str], set[str], set[str]]:
         """Every value short and code-shaped, none a name word: a status, a kind, a grade (at most 40 of them), or any
         number of them in a column named as a code or key (a worksheet's code, unique: scrambled, two could clash)."""
         many = bool(re.search(r"(^|_)(code|key|slug)$", col["c"]))
+        # an array's elements, not its arrays (misconception_codes: a few codes in many combinations)
+        each = f'unnest("{col["c"]}")' if col["d"] == "ARRAY" else f'"{col["c"]}"'
         values = [
             r["v"]
             for r in conn.execute(
-                f'select distinct "{col["c"]}"::text as v from {q(col)} where "{col["c"]}" is not null'
+                f"select distinct v from (select {each}::text as v from {q(col)}) x where v is not null"
                 + ("" if many else " limit 41")
             )
         ]
         def label(v: str) -> bool:  # a few words of a list ("Nursery (Gurukul)", "Grade 5"), never a whole person's name
             return (
-                not many
-                and bool(LABEL.fullmatch(v))
+                bool(LABEL.fullmatch(v))
                 and not DATE_SHAPE.search(v)
                 and " ".join(re.findall(LETTERS + "+", v.lower())) not in full
             )
