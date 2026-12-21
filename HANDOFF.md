@@ -2,6 +2,12 @@
 **Updated:** 2026-12-21 · **By:** paper variety thread, counts and parent Home thread, and earlier: menu-by-role thread, parent notes thread, assessment cleanup thread, layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
+## 21 Dec: a daycare-only child admitted for next year counts as joining (thread "Fix admitted children not reaching console", PR 1759)
+- lib/roll.ts: `later` = a later-year programme with a grade OR daycare. Live read 21 Dec: 148 children, 133 in a class, 10 daycare only,
+  joining 4 -> 5, no class yet 1 -> 0 (Mahika, admitted as 2027-28 daycare only by mistake; admissions PR 157 now picks the year from the joining date).
+- Live 21 Dec (Nimish): Anvit's ₹36,000 recorded, receipt CS/26-27/0001 (first of the main series). Anvit + Mahika still sit in 2027-28; moving them waits on his fee answers.
+- Gaps found: transport has no module (sheet lines only, no office "add a charge"); office cannot start a first daycare booking (only change one).
+
 ## 21 Dec: no paper prints the same question twice (thread "Stop repeated questions in generated papers", PR 1758)
 - Achal: live CS7772A0 (G3 home) printed the same octagonal prism twice; the bank holds draw-only variants (yaw/size/letter) and `_draw` was random.
 - engine/w2_print/variety.py: `twin` (kind + stem + spec without look keys) and `spread`; focus_paper._draw takes no twin while any other is left, then old order, then the least-used kind (home, custom, class papers).
