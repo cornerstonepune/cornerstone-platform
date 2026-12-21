@@ -1,6 +1,12 @@
 # HANDOFF
-**Updated:** 2026-12-21 · **By:** feedback loops thread, tell-the-school thread, re-upload papers thread, transport and charges thread, paper variety thread, counts and parent Home thread, and earlier: menu-by-role thread, parent notes thread, assessment cleanup thread, layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
+**Updated:** 2026-12-21 · **By:** staging walk thread, feedback loops thread, tell-the-school thread, re-upload papers thread, transport and charges thread, paper variety thread, counts and parent Home thread, and earlier: menu-by-role thread, parent notes thread, assessment cleanup thread, layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
+
+## 21 Dec: every PR walked on its own staging before merge (thread "Gate every change on a staging walk", ADR 0275)
+- ci.yml `walk as founder|coordinator|educator` (bin/ci-walk) + aggregate `staging walk`: staging's school on the runner, every page at
+  1440/390 via docs/ux/layout-sweep.mjs, which now also fails a page that errors or is not found. Password made per run, no secret.
+- seed_demo.py: 144 children (live size), long-named families first (LONG_FAMILIES) + 2 long staff names. Staging reseed changes the school
+  (the Rao family walkthrough note is stale). Branch protection must list `staging walk` once it is green (Nimish's click, see PR).
 
 ## 21 Dec: two feedback loops (thread "Build activity feedback and event learnings", ADR 0274)
 - Migration 20270526090000: lesson_feedback (lesson_feedback_save: went well/mixed/didn't work + words, one per person per lesson, names

@@ -53,6 +53,8 @@ if (email) {
 }
 
 const seen = new Set();
+// the h1 of app/error.tsx and app/not-found.tsx
+const FAILED = /^(This page could not load|This page could not be found|Reload this page)/;
 /** Open a page and wait until it stops changing (a streamed page fills in after its title). */
 // Live crawl rule (17 Dec 2026, live down 18:15-18:30 UTC under a sweep plus a crawl): one page at a time, 2 s apart, and a
 // page that could not load means wait 30 s; three in a row and the sweep stops, so a crawl never keeps a sick site down.
@@ -89,6 +91,9 @@ async function measure(route, url) {
       r.status = status;
       r.at = new URL(page.url()).pathname; // where it landed (a refusal or a sign-in sends it elsewhere)
       r.h1 = await page.locator("h1").first().innerText().catch(() => "");
+      // the role walk (ADR 0275): a page that failed is a break too — a server error, the error page (app/error.tsx), or a
+      // page that is not there (a link on another page that leads nowhere). A refusal (/refused) is the role's answer, not a break.
+      if ((status ?? 0) >= 500 || FAILED.test(r.h1)) r.breaks.push({ kind: "page-failed", where: url, text: `${status} ${r.h1}`.trim() });
       for (const h of await page.$$eval('a[href^="/"]', (as) => as.map((a) => a.getAttribute("href").split(/[?#]/)[0]))) seen.add(h);
       if (r.breaks.length) {
         await page.addStyleTag({ content: "[data-layout-break]{outline:3px solid #d00 !important;outline-offset:-1px}" });
@@ -119,7 +124,7 @@ async function sweep(routes) {
 await sweep(staffRoutes);
 
 // the parent pages, as one family sees them (Families › family › See as parent: read-only, ends with Stop viewing)
-if (parentRoutes.length && !live) {
+if (parentRoutes.length && !live && !process.argv.includes("--staff-only")) {
   // a family's own page (Families names each family by its open key, family:<id>)
   await settle("/setup/families");
   const key = await page.locator('[data-open-key^="family:"]').first().getAttribute("data-open-key").catch(() => null);
