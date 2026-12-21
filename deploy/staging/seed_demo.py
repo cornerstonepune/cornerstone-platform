@@ -110,7 +110,7 @@ def children_file(path: Path) -> int:
 
 STAFF = [  # name, role on the list, a role granted beside it, classes (as child_now.section names them), campus
     ("Demo Founder", "coordinator", "owner", [], "Gurukul"),
-    ("Demo Coordinator", "coordinator", None, [], "Gurukul"),
+    ("Demo Coordinator", "coordinator", "coordinator", [], "Gurukul"),  # the grant makes her a desk reader (desk_reader): every class's parent questions
     ("Demo Office", "educator", "office", [], "Gurukul"),
     ("Asha Educator", "educator", None, ["G1 Gurukul"], "Gurukul"),
     ("Bina Educator", "educator", None, ["G2 Gurukul"], "Gurukul"),
