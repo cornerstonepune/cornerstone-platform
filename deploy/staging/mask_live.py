@@ -396,7 +396,7 @@ def mask(conn) -> tuple[set[str], set[str], set[str], set[str]]:
             continue
         if re.search(r"hash|secret|token|password", col["c"]) and col["d"] in TEXT:
             conn.execute(
-                f'update {q(col)} set "{col["c"]}" = {"null" if col["n"] else "md5(random()::text)"}'
+                f'update {q(col)} set "{col["c"]}" = {"null" if col["n"] else "encode(sha256(gen_random_uuid()::text::bytea), 'hex')"}'
             )
             continue
         if col["d"] == "date":
