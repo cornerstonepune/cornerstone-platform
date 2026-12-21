@@ -246,6 +246,7 @@ WEB_CALLS = {
     "event_learning_add",
     "event_learning_remove",
     "event_before",
+    "lesson_feedback_may",
     "tasks_list",
     "task_get",
     "task_add",
