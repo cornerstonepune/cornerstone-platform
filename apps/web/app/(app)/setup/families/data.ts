@@ -6,7 +6,7 @@ import { school, today } from "@/lib/queries-coordinator";
 
 export type Next = { id: string; label: string };
 export type Exception = { id: string; sourceRow: number | null; first: string; last: string; familyId: string | null; familyName: string | null; reason: string; programmeText: string };
-export type Kid = { id: string; first: string | null; ng: string | null; ngc: string | null; nc: string | null; xg: string | null; xgc: string | null; xc: string | null; xs: string | null; dayOnly?: boolean };
+export type Kid = { id: string; first: string | null; ng: string | null; ngc: string | null; nc: string | null; xg: string | null; xgc: string | null; xc: string | null; xs: string | null; nd?: boolean; xd?: boolean; dayOnly?: boolean };
 export type Who = { relation: string | null; first: string | null; last: string | null; phone: string | null; email?: string | null };
 /** A fee year of one family: what is billed, paid and left, and the date of the oldest step already past its date and unpaid (ISO), or null. */
 /** One family's fee year: `late` is what is unpaid on steps already due (a part of `balance`; the rest falls due later). */
@@ -125,7 +125,7 @@ export async function familyStats(plans: Plan[], tickets: Ticket[]): Promise<Sta
 }
 
 /** Every family, sorted by the first parent's name: one query for each concern, joined here by family. A search matches a parent's name, a phone number (only when the query is one) or a child. A daycare-only child is read whether or not its exception is resolved. */
-export async function familyList(q: string, next: Next | null, plans: Plan[], tickets: Ticket[], actor: string): Promise<FamilyLine[]> {
+export async function familyList(q: string, next: Next | null, plans: Plan[], tickets: Ticket[], actor: string, one?: string): Promise<FamilyLine[]> {
   const want = q.trim();
   // phone digits are matched only when the query is itself a phone number (digits, spaces, + ( ) -), never the digits inside a word
   const digits = /^[\d\s+()-]+$/.test(want) ? want.replace(/\D/g, "") : "";
@@ -136,13 +136,15 @@ export async function familyList(q: string, next: Next | null, plans: Plan[], ti
     left join parent p on p.family_id = f.id
     left join pii.parent pp on pp.parent_id = p.id
     where f.tenant_id = ${school()}
+      -- one family only: the family page's tabs read the same lines as its row on Families
+      and (${one ?? null}::uuid is null or f.id = ${one ?? null}::uuid)
       and (${want} = ''
         or exists (select 1 from parent p2 join pii.parent q2 on q2.parent_id = p2.id
                    where p2.family_id = f.id and (strpos(lower(q2.first_name || ' ' || q2.last_name), lower(${want})) > 0
                      or (length(${digits}) >= 3 and strpos(regexp_replace(coalesce(q2.phone, ''), '\\D', '', 'g'), ${digits}) > 0)))
         or exists (select 1 from family_child fc where fc.family_id = f.id and fc.child_id in (select c from found)))
       -- the made-up family kept on live for walkthroughs (its children sit in the 'Demo' classes) stays out of the list; a search still finds it
-      and (${want} <> '' or not exists (
+      and (${want} <> '' or ${one ?? null}::uuid is not null or not exists (
         select 1 from family_child fc join enrolment e on e.child_id = fc.child_id and (e.to_date is null or e.to_date >= ${today()})
         join school_class sc on sc.id = e.class_id where fc.family_id = f.id and sc.section ilike 'demo%'))
     order by f.id, p.created_at, p.id`;
@@ -152,7 +154,8 @@ export async function familyList(q: string, next: Next | null, plans: Plan[], ti
   const [names, kids, only, money, daycare, clubs] = await Promise.all([
     sql<{ family: string; name: string | null }[]>`select id::text as family, nullif(pii.family_name(id), '') as name from family where id in ${sql(ids)}`,
     sql<(Kid & { family: string })[]>`
-      select fc.family_id::text as family, fc.child_id::text as id, n.first_name as first, ag.name as ng, ag.code as ngc, ac.name as nc, bg.name as xg, bg.code as xgc, bc.name as xc, b.set_by as xs
+      select fc.family_id::text as family, fc.child_id::text as id, n.first_name as first, ag.name as ng, ag.code as ngc, ac.name as nc, bg.name as xg, bg.code as xgc, bc.name as xc, b.set_by as xs,
+             coalesce(a.daycare, false) as nd, coalesce(b.daycare, false) as xd
       from family_child fc cross join lateral pii.read_child(fc.child_id, ${actor}) n
       left join year_programme a on a.child_id = fc.child_id and a.academic_year_id = (select id from academic_year where tenant_id = ${school()} and starts_on <= ${today()} order by starts_on desc limit 1)
       left join grade ag on ag.tenant_id = a.tenant_id and ag.code = a.grade_code
@@ -202,7 +205,7 @@ export async function familyList(q: string, next: Next | null, plans: Plan[], ti
       // marked daycare only; a name the record still lacks stays a line of its own
       ...(() => {
         const day = new Set((O.get(id) ?? []).map((o) => o.first.trim().toLowerCase()));
-        const kids = (K.get(id) ?? []).map((k) => ({ ...k, dayOnly: !k.ngc && day.has((k.first ?? "").trim().toLowerCase()) }));
+        const kids = (K.get(id) ?? []).map((k) => ({ ...k, dayOnly: !k.ngc && (!!k.nd || day.has((k.first ?? "").trim().toLowerCase())) }));
         const held = new Set(kids.map((k) => (k.first ?? "").trim().toLowerCase()));
         return { kids, only: (O.get(id) ?? []).map((o) => o.first).filter((n) => !held.has(n.trim().toLowerCase())) };
       })(),

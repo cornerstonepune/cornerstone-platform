@@ -16,8 +16,9 @@ export function JoiningCell({ f, joining, here, dayMon }: { f: FamilyLine; joini
               <StatusChip state="approved" words={`signed ${dayMon(j.signed_at.slice(0, 10))}`} compact />
             ) : j ? (
               <>
-                <StatusChip state="waiting" words={`${j.parts_done}/${j.parts_needed}`} compact />
-                <ActionAnchor kind="send" small href={`${here}/joining/${k.id}`} target="_blank" rel="noopener" aria-label={j.whatsapp_at ? "Resend the Onboarding Form" : "Send the Onboarding Form"} title={j.whatsapp_at ? `Last sent ${dayMon(j.whatsapp_at.slice(0, 10))}; ${j.parts_done} of ${j.parts_needed} parts filled` : undefined}><span className="sr-only">{j.whatsapp_at ? "Resend" : "Send"}</span></ActionAnchor>
+                {/* Nimish 21 Dec: "0/5" and a bare arrow said nothing; the chip says filled, the button says Resend */}
+                <StatusChip state="waiting" words={`${j.parts_done} of ${j.parts_needed} filled`} compact />
+                <ActionAnchor kind="send" small href={`${here}/joining/${k.id}`} target="_blank" rel="noopener" aria-label={j.whatsapp_at ? "Resend the Onboarding Form" : "Send the Onboarding Form"} title={j.whatsapp_at ? `Last sent ${dayMon(j.whatsapp_at.slice(0, 10))}; ${j.parts_done} of ${j.parts_needed} parts filled` : undefined}>{j.whatsapp_at ? "Resend" : "Send"}</ActionAnchor>
               </>
             ) : k.dayOnly ? (
               <span className="fam-faint">—</span>
