@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>SO-one-to-one · the 1:1 log</title>
+<link rel="stylesheet" href="../../docs/frontend/wireframes/kit.css"></head>
+<body>
+<!-- 21 Dec 2026, ADR 0275. Nimish: "log 1v1s in the system, either through a transcript or through a voice note or as a recording, and the
+     system is able to generate like the action items". Phone first; existing kit parts only (Section, DataTable, StatusChip, ActionButton).
+     Names made up. Drawing: /mnt/project-files/one-to-one/mock-390x3.png. -->
+<main>
+  <h1>Staff › 1:1s</h1>
+  <p>Your talks with each member of staff, and what each of you agreed to do.</p>
+  <table>
+    <tr><th>Person</th><th>1:1s</th><th>Actions</th><th></th></tr>
+    <tr><td><b>Priya Kulkarni</b> · Last 1:1 4 Dec</td><td>3</td><td>1 late · 2 open</td><td><button>New 1:1</button></td></tr>
+  </table>
+  <hr>
+  <h1>New 1:1 · Priya Kulkarni</h1>
+  <section aria-label="From last time"><h2>From last time · 2</h2>
+    <label><input type="checkbox"> Upload the November papers · Priya · due 11 Dec · late</label>
+    <label><input type="checkbox"> Find a cover for the Thursday art period · You · due 24 Dec</label>
+  </section>
+  <section aria-label="Today's talk"><h2>Today's talk</h2>
+    <button>Record the talk</button> <button>Upload a recording</button>
+    <label>The words of the talk <textarea></textarea></label>
+    <p>The sound is never kept: it is turned into words and dropped.</p>
+    <button>Write the summary and actions</button>
+  </section>
+  <section aria-label="Summary and actions"><h2>Summary</h2><textarea></textarea>
+    <h2>Actions · 2</h2>
+    <p><input value="Upload the November papers"> <select><option>Priya</option><option>You</option></select> <input type="date"> <button>Take out</button></p>
+    <button>Add an action</button> <button>Sign and send to My jobs</button>
+  </section>
+  <hr>
+  <h1>1:1 · Priya Kulkarni · 21 Dec</h1>
+  <section aria-label="Summary"><h2>Summary</h2><p>…</p></section>
+  <section aria-label="Actions"><h2>Actions · 1 open of 2</h2><label><input type="checkbox"> Upload the November papers · Priya · due 24 Dec</label></section>
+  <section aria-label="The words of the talk"><details><summary>Show the words</summary></details></section>
+</main>
+</body></html>

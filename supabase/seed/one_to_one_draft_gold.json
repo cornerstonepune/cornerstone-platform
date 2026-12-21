@@ -1,0 +1,63 @@
+{
+  "about": "Fixed cases for `engine eval one_to_one_draft` (engine/work/one_to_one.py, ADR 0275): the machine-made words of a 1:1 between a coordinator and an educator (made-up talk, made-up names only), with the made-up children and staff whose names a draft must never carry. A case passes when the draft passes every check by code, has at least `min_actions` actions, gives the educator and the coordinator an action whose title holds each word in `educator_does` / `coordinator_does`, and its summary holds every word in `must` (case aside).",
+  "children": ["Aarav Mehta", "Diya Rao", "Kabir Shah", "Anaya Iyer"],
+  "staff": ["Ritu Kale", "Sameer Joshi", "Neha Pawar", "Farhan Sheikh", "Gauri Deshmukh"],
+  "cases": [
+    {
+      "id": "papers-late",
+      "with": "Ritu Kale",
+      "held_by": "Neha Pawar",
+      "words": "so Ritu how is grade two going. it's going well actually the place value games worked really well the children loved the shop game. okay good. but the November papers are still not uploaded na. yes the scanner at Neev is very slow it takes forever. okay I will ask Farhan in ops to fix the scanner by Wednesday. and can you upload the papers by Friday. yes I will upload them by Friday. also Kabir is struggling with regrouping, maybe extra practice. okay I'll give him some extra practice sheets next week. great thank you",
+      "min_actions": 3,
+      "educator_does": ["upload", "practice"],
+      "coordinator_does": ["scanner"],
+      "must": ["paper"]
+    },
+    {
+      "id": "showcase-wish",
+      "with": "Sameer Joshi",
+      "held_by": "Neha Pawar",
+      "words": "Sameer you said last time you wanted to lead something bigger. haan I would like to lead the Learning Showcase stall for grade four. okay that's a good idea, send me a one page plan before the eighth of January. sure. and I will check with Gauri if the hall is free on that day. one more thing my attendance check in is not working on my phone. okay I'll raise that with the tech team today. thank you",
+      "min_actions": 3,
+      "educator_does": ["plan"],
+      "coordinator_does": ["hall"],
+      "must": ["showcase"]
+    },
+    {
+      "id": "hindi-mix",
+      "with": "Gauri Deshmukh",
+      "held_by": "Ritu Kale",
+      "words": "Gauri kaisa chal raha hai class. thoda mushkil hai, kuch bacche bahut baat karte hain during circle time. hmm, ek kaam karo, try the talking stick routine for two weeks and tell me how it goes. theek hai. aur parent meeting ke liye Diya's parents ko call karna hai, unhone ticket dala tha. haan main kal unko call karti hoon. okay and I will sit in one of your circle times next week to see. ok",
+      "min_actions": 3,
+      "educator_does": ["call"],
+      "coordinator_does": ["circle"],
+      "must": ["circle"]
+    },
+    {
+      "id": "no-actions",
+      "with": "Farhan Sheikh",
+      "held_by": "Neha Pawar",
+      "words": "Farhan just a quick check in, how are things. all good, the new bus route is working fine and parents are happy. good, anything you need from me. no nothing right now, everything is on track. okay great let's catch up next month then",
+      "min_actions": 0,
+      "must": ["bus"]
+    },
+    {
+      "id": "named-children",
+      "with": "Ritu Kale",
+      "held_by": "Sameer Joshi",
+      "words": "Ritu let us talk about Aarav and Anaya. Aarav has been coming late almost every day this month. yes I noticed, I think the parents drop the sister first. can you speak to the parents this week. yes I'll message them tomorrow. Anaya's reading has really improved. yes she reads every evening now. I will put that in her term note. okay good",
+      "min_actions": 2,
+      "educator_does": ["parent"],
+      "must": ["late"]
+    },
+    {
+      "id": "who-unclear",
+      "with": "Neha Pawar",
+      "held_by": "Gauri Deshmukh",
+      "words": "Neha the grade one timetable has a clash on Thursday, music and PE both in the hall. oh yes. someone needs to fix that before school opens on the fourth. I can do it or you can. let me look at it, I'll fix the timetable by the second. also the science kits did not come. I will follow up with the vendor on Monday",
+      "min_actions": 2,
+      "educator_does": ["timetable"],
+      "must": ["timetable"]
+    }
+  ]
+}

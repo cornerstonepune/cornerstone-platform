@@ -1,6 +1,14 @@
 # HANDOFF
-**Updated:** 2026-12-21 · **By:** feedback loops thread, tell-the-school thread, re-upload papers thread, transport and charges thread, paper variety thread, counts and parent Home thread, and earlier: menu-by-role thread, parent notes thread, assessment cleanup thread, layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
+**Updated:** 2026-12-21 · **By:** 1:1 log thread, feedback loops thread, tell-the-school thread, re-upload papers thread, transport and charges thread, paper variety thread, counts and parent Home thread, and earlier: menu-by-role thread, parent notes thread, assessment cleanup thread, layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
+
+## 21 Dec: the 1:1 log (thread "Build the 1:1 log with action items", ADR 0275)
+- Migration 20270527090000: pii.one_to_one (signed once, never changed), task.one_to_one_id + source '1:1'; doors one_to_one_* (who: the
+  person, who held it, coordinators/heads/founders/owners).
+- Engine: work/one_to_one.py + prompt one_to_one_draft v1 (seeded OFF; switch on after `engine eval one_to_one_draft` meets its bar), route POST /work/one-to-one/draft; names out before the model.
+- Web: /staff/one-to-one (list, new?with=, [id]), person menu "1:1s". lib/voice-pieces.ts cuts any recording into <=28 s WAV pieces at the
+  quiet (Sarvam REST = 30 s max); speak-words back to 2 min and chat voice notes heard in pieces too.
+- Tests: u275 (3), test_one_to_one (6), test_one_to_one_draft (13). Mock /mnt/project-files/one-to-one/mock-390x3.png.
 
 ## 21 Dec: two feedback loops (thread "Build activity feedback and event learnings", ADR 0274)
 - Migration 20270526090000: lesson_feedback (lesson_feedback_save: went well/mixed/didn't work + words, one per person per lesson, names

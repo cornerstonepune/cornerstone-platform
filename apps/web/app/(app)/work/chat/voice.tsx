@@ -21,7 +21,7 @@ const EXT: [RegExp, string][] = [
 ];
 const TYPES = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"];
 
-export type Voice = { id: string; name: string; size: number; secs: number };
+export type Voice = { id: string; name: string; size: number; secs: number; blob?: Blob };
 
 export function VoiceButton({ thread, disabled, onReady, onSaid, onRecording }: { thread: string; disabled: boolean; onReady: (v: Voice) => void; onSaid: (s: string | null) => void; onRecording: (on: boolean) => void }) {
   const [phase, setPhase] = useState<"idle" | "recording" | "saving">("idle");
@@ -88,7 +88,7 @@ export function VoiceButton({ thread, disabled, onReady, onSaid, onRecording }: 
       void attachFile(thread, form)
         .catch(() => ({ ok: false, said: "That voice note could not be attached.", file: undefined }))
         .then((got) => {
-          if (got.ok && got.file) onReady({ id: got.file, name: "Voice note", size: blob.size, secs: length });
+          if (got.ok && got.file) onReady({ id: got.file, name: "Voice note", size: blob.size, secs: length, blob });
           else onSaid(got.said);
           setPhase("idle");
         });
