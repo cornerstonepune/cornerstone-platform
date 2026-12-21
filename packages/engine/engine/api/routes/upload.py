@@ -10,7 +10,7 @@ from starlette.concurrency import run_in_threadpool
 from engine.api import deps
 from engine.api.deps import require_upload_token
 from engine.api.models import UploadResponse
-from engine.w3_read import inbox
+from engine.w3_read import inbox, same_file
 
 router = APIRouter()
 _ROOM = 1024 * 1024  # the form's own bytes around the files: boundaries, names
@@ -40,7 +40,8 @@ async def read_upload(
     with pymupdf.open(path) as doc:
         pages = len(doc)
     try:
-        run_id = inbox.start(await run_in_threadpool(deps.tenant_now), path, actor, pages=pages)
+        # sent again under another name: started as the file read before (`same_file`)
+        run_id, path = same_file.start(await run_in_threadpool(deps.tenant_now), path, actor, pages)
     except inbox.Refused as no:
         raise HTTPException(status_code=no.status, detail=str(no)) from no
     background.add_task(inbox.read, run_id, path, actor)

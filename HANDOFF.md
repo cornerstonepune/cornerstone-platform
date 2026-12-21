@@ -1,6 +1,11 @@
 # HANDOFF
-**Updated:** 2026-12-21 · **By:** transport and charges thread, paper variety thread, counts and parent Home thread, and earlier: menu-by-role thread, parent notes thread, assessment cleanup thread, layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
+**Updated:** 2026-12-21 · **By:** re-upload papers thread, transport and charges thread, paper variety thread, counts and parent Home thread, and earlier: menu-by-role thread, parent notes thread, assessment cleanup thread, layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
+
+## 21 Dec: a scan sent again reads only what was not read (thread "Let teachers re-upload papers that weren't read")
+- Neha's live 33-page file (run a970d679, 10:55 IST): 10 papers read; pages 2, 3, 4, 6 no code and CS0420F9's pages 30-32 unordered, waiting on Upload papers. Sending it again was refused (same bytes, new name, ADR 0184).
+- engine/w3_read/same_file.py: the same bytes under another name go back under the earlier file's name (upload route), read as that file: read copies "already", a person's words stand.
+- engine/w3_read/read_before.py: in a new scan, a paper page whose every question has a live answer from another file is not read again; a paper read whole is a skipped line ("already read from an earlier scan"). A misread is fixed on Check, never by rescanning. Tests: tests/test_read_before.py (nightly).
 
 ## 21 Dec: transport routes + every fee-document charge (thread "Build transport and every fee type as proper charges", ADR 0272)
 - Migration 20270524090000: transport_route, transport_place, fee_charge.transport_place_id; transport_charge (one line a month,
@@ -11,6 +16,7 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 - Web: Fees › Transport (routes, month's riders); family window Fee and instalments gets a Children block (Transport, Add a charge,
   Place in this year). Tests: test_transport_charges.py (9), u272 (4).
 - Open: live routes + rates (office enters), Anvit's 2026-27 fee and ₹6,500 January transport (needs Nimish's OK for live writes).
+
 ## 21 Dec: a daycare-only child admitted for next year counts as joining (thread "Fix admitted children not reaching console", PR 1759)
 - lib/roll.ts: `later` = a later-year programme with a grade OR daycare. Live read 21 Dec: 148 children, 133 in a class, 10 daycare only,
   joining 4 -> 5, no class yet 1 -> 0 (Mahika, admitted as 2027-28 daycare only by mistake; admissions PR 157 now picks the year from the joining date).
