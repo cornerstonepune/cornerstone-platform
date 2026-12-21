@@ -1,6 +1,16 @@
 # HANDOFF
-**Updated:** 2026-12-21 · **By:** paper variety thread, counts and parent Home thread, and earlier: menu-by-role thread, parent notes thread, assessment cleanup thread, layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
+**Updated:** 2026-12-21 · **By:** transport and charges thread, paper variety thread, counts and parent Home thread, and earlier: menu-by-role thread, parent notes thread, assessment cleanup thread, layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
+
+## 21 Dec: transport routes + every fee-document charge (thread "Build transport and every fee type as proper charges", ADR 0272)
+- Migration 20270524090000: transport_route, transport_place, fee_charge.transport_place_id; transport_charge (one line a month,
+  due last day of prior month), transport_place_set (join/move/stop, stop reverses from that month), fee_add_charge (registration,
+  admission, seat, annual fee, late fee, referral, switching), year_place (put a child in a copied year).
+- Engine `engine fees month-charges YYYY-MM [--load]` raises next month's club + transport lines; .github/workflows/month-charges.yml
+  runs it 06:00 IST on the 1st. Club months after the first were never charged before this.
+- Web: Fees › Transport (routes, month's riders); family window Fee and instalments gets a Children block (Transport, Add a charge,
+  Place in this year). Tests: test_transport_charges.py (9), u272 (4).
+- Open: live routes + rates (office enters), Anvit's 2026-27 fee and ₹6,500 January transport (needs Nimish's OK for live writes).
 
 ## 21 Dec: no paper prints the same question twice (thread "Stop repeated questions in generated papers", PR 1758)
 - Achal: live CS7772A0 (G3 home) printed the same octagonal prism twice; the bank holds draw-only variants (yaw/size/letter) and `_draw` was random.
