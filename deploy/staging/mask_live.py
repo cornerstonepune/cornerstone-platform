@@ -309,12 +309,13 @@ def mask(conn) -> tuple[set[str], set[str], set[str], set[str]]:
     )
     has_name = AVOID[0] if AVOID else None
 
-    def text(v: str, keep: bool) -> str:
+    def text(v: str, keep: bool, lits: frozenset = frozenset()) -> str:
         if v in masks:
             return masks[v]
         if v.lower() in masks:
             return masks[v.lower()]
-        return v if keep else scramble(v)
+        # a value the column's own check spells out (eval_case: source in ('pedagogy_review', …) for one kind of row)
+        return v if keep or v in lits else scramble(v)
 
     def leaf(x, key: str = "", keep: bool = False):
         if isinstance(x, list):
@@ -407,16 +408,17 @@ def mask(conn) -> tuple[set[str], set[str], set[str], set[str]]:
         content = is_content(col)
         keep = content or (col["s"], col["t"], col["c"]) in coded
         changed = []
+        lits = frozenset(listed.get((col["s"], col["t"], col["c"]), ()))
         if col["d"] in TEXT:
             keep = keep or a_code(col)
             for r in rows(conn, col):
-                new = text(r["v"], keep)
+                new = text(r["v"], keep, lits)
                 if new != r["v"]:
                     changed.append((new, r["ctid"]))
         elif col["d"] == "ARRAY" and col["u"] in TEXTS:
             keep = keep or a_code(col)
             for r in rows(conn, col):
-                new = [None if x is None else text(x, keep) for x in r["v"]]
+                new = [None if x is None else text(x, keep, lits) for x in r["v"]]
                 if new != r["v"]:
                     changed.append((new, r["ctid"]))
         elif col["d"] in ("jsonb", "json"):
