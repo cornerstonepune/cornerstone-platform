@@ -45,11 +45,15 @@ CONTENT = re.compile(
     r"item(_objective_tag|_registry_skill|_key_change)?|learning_objective(_skill)?|lesson|level_rule|link_(status|strength)|"
     r"material_(alias|item|unit_conversion)|milestone|misconception|objective_(link|statement)|observation_(entry_mode|"
     r"outcome|route)|passage|period|playbook(_step)?|programme_word|prompt(_sheet)?|question_(format|objective|type)|"
-    r"registry_skill|report_item|role|rubric|rung|school_class|school_day|sheet_template|skill(_\w+)?|state_colour|"
-    r"subject|english_sample(_edit|_wrong)?|maths_sample|eval_case|gold(_finding)?|"
-    r"taxonomy_case|tenant|threshold|ticket_(level|type)|timetable_(block|limit|slot)|topic|trait|transport_route|"
-    r"validation_(rule|stage)|year_programme)$"
+    r"registry_skill|report_item|role|rubric|rung|school_class|sheet_template|skill(_\w+)?|state_colour|"
+    r"subject|english_sample(_edit|_wrong)?|maths_sample|gold(_finding)?|"
+    r"taxonomy_case|tenant|threshold|ticket_(level|type)|timetable_(block|limit|slot)|topic|trait|"
+    r"validation_(rule|stage))$"
 )
+# Inside content, a column that records a person or their words is masked and hunted all the same, and a table that names a
+# child, a member of staff or a family is never content.
+PERSONAL_COL = re.compile(r"(_by|_who|note|notes|comment|reason|remark|feedback|email|phone|mobile)$|^(by|who)$")
+PERSON_KEY = re.compile(r"(^|_)(child|staff|parent|family|person|educator|teacher|student)_id$")
 EMPTIED = (
     "access_log",
     "password_link",
@@ -70,10 +74,23 @@ NOT_NAMES = set(
     "father guardian parent teacher sir madam mrs miss the and for founder head principal accounts staff".split()
 )
 CODE = re.compile(r"[A-Za-z0-9_.:/+-]{1,40}")
+DATE_SHAPE = re.compile(r"\d{1,4}[/.-]\d{1,2}[/.-]\d{1,4}")  # 12/03/2015, 2015-03-12: never a code, and moved when kept
+
+
+def code_shaped(x: str) -> bool:
+    return bool(CODE.fullmatch(x)) and not DATE_SHAPE.search(x) and not re.search(r"\d{7}", x)
 KEEP_TOKEN = re.compile(
     r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"  # a row's id
-    r"|\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?"  # a date or time
+    r"|\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?"  # a date or time: its day moves
 )
+
+
+def kept(token: str) -> str:
+    """A row's id as it is; a date keeps its year, month and time and takes another day (a birthday in a note is not kept)."""
+    if re.match(r"\d{4}-\d{2}-\d{2}", token):
+        return token[:8] + f"{R.randint(1, 28):02d}" + token[10:]
+    return token
+AT = [""]  # the column being masked, for an error's line (a column's name, never a value)
 AVOID: list[
     re.Pattern
 ] = []  # the real name words, once known: a scramble or a fake name never spells one
@@ -122,7 +139,7 @@ def scramble(s: str) -> str:
     """Letters to random letters, digits to random digits; spaces, lines, punctuation, ids and dates stay."""
     parts, last = [], 0
     for m in KEEP_TOKEN.finditer(s):
-        parts += [_scramble(s[last : m.start()]), m.group()]
+        parts += [_scramble(s[last : m.start()]), kept(m.group())]
         last = m.end()
     out = "".join(parts) + _scramble(s[last:])
     for _ in range(1000):
@@ -182,17 +199,34 @@ TEXT = ("text", "character varying", "character")
 TEXTS = ("_text", "_varchar", "_bpchar")
 
 
-def mask(conn) -> tuple[set[str], set[str], set[str]]:
+def content_test(cols: list[dict]):
+    """The school's own content: a CONTENT table that names no person, and a column of it that records no one."""
+    about_people = {(c["s"], c["t"]) for c in cols if PERSON_KEY.search(c["c"])}
+
+    def is_content(col: dict) -> bool:
+        return (
+            col["s"] == "public"
+            and bool(CONTENT.match(col["t"]))
+            and (col["s"], col["t"]) not in about_people
+            and not PERSONAL_COL.search(col["c"])
+        )
+
+    return is_content
+
+
+def mask(conn) -> tuple[set[str], set[str], set[str], set[str]]:
     cols = columns(conn)
+    is_content = content_test(cols)
     pii_text = [c for c in cols if c["s"] == "pii" and c["d"] in TEXT]
-    # codes: a key, or a check that lists the values (IN, ANY (ARRAY…), a pattern)
+    # codes: a key, or a check on this one column alone that lists its values (IN, = ANY (ARRAY[…]))
     coded = {
         (r["s"], r["t"], r["c"])
         for r in conn.execute(
             "select n.nspname as s, t.relname as t, a.attname as c from pg_constraint k"
             " join pg_class t on t.oid = k.conrelid join pg_namespace n on n.oid = t.relnamespace"
             " join pg_attribute a on a.attrelid = t.oid and a.attnum = any (k.conkey)"
-            " where k.contype = 'f' or (k.contype = 'c' and pg_get_constraintdef(k.oid) ~ '( IN \\(|ANY \\(ARRAY| ~ )')"
+            " where k.contype = 'f' or (k.contype = 'c' and cardinality(k.conkey) = 1"
+            " and pg_get_constraintdef(k.oid) ~ '( IN \\(|= ANY \\(ARRAY\\[)' and pg_get_constraintdef(k.oid) !~ '(length|btrim|trim|~)')"
         )
     }
 
@@ -207,9 +241,12 @@ def mask(conn) -> tuple[set[str], set[str], set[str]]:
             and "email" not in c["c"]
         )
 
+    full: set[str] = set()  # whole names of two words or more: hunted even in the school's content
     for col in filter(is_name, pii_text):
         for r in rows(conn, col):
             names |= words_of(r["v"])
+            if len(w := words_of(r["v"])) >= 2:
+                full.add(" ".join(re.findall(LETTERS + "+", r["v"].lower())))
     if pattern := name_pattern(names):
         AVOID.append(pattern)
     phones: set[str] = set()
@@ -255,8 +292,11 @@ def mask(conn) -> tuple[set[str], set[str], set[str]]:
     def leaf(x, key: str = "", keep: bool = False):
         if isinstance(x, list):
             return [leaf(y, key, keep) for y in x]
-        if isinstance(x, dict):
-            return {k: leaf(y, k, keep) for k, y in x.items()}
+        if isinstance(x, dict):  # a key that is not code-shaped (words someone typed) is scrambled like a value
+            return {
+                (k if keep or (code_shaped(k) and not (has_name and has_name.search(k))) else scramble(k)): leaf(y, k, keep)
+                for k, y in x.items()
+            }
         if isinstance(x, str):
             if got := masks.get(x) or masks.get(x.lower()):
                 return got
@@ -266,12 +306,8 @@ def mask(conn) -> tuple[set[str], set[str], set[str]]:
                 r"\d{4}-\d{2}-\d{2}", x
             ):
                 return x[:8] + f"{R.randint(1, 28):02d}"
-            code = (
-                CODE.fullmatch(x)
-                and not (has_name and has_name.search(x))
-                and not re.search(r"\d{7}", x)
-            )
-            return x if code or KEEP_TOKEN.fullmatch(x) else scramble(x)
+            code = code_shaped(x) and not (has_name and has_name.search(x))
+            return x if code else scramble(x)
         if (
             not keep
             and isinstance(x, int)
@@ -283,18 +319,18 @@ def mask(conn) -> tuple[set[str], set[str], set[str]]:
         return x
 
     def a_code(col: dict) -> bool:
-        """Every value short and code-shaped, at most 40 of them, none a name word: a status, a kind, a grade."""
+        """Every value short and code-shaped, none a name word: a status, a kind, a grade (at most 40 of them), or any
+        number of them in a column named as a code or key (a worksheet's code, unique: scrambled, two could clash)."""
+        many = bool(re.search(r"(^|_)(code|key|slug)$", col["c"]))
         values = [
             r["v"]
             for r in conn.execute(
-                f'select distinct "{col["c"]}"::text as v from {q(col)} where "{col["c"]}" is not null limit 41'
+                f'select distinct "{col["c"]}"::text as v from {q(col)} where "{col["c"]}" is not null'
+                + ("" if many else " limit 41")
             )
         ]
-        return len(values) <= 40 and all(
-            CODE.fullmatch(v)
-            and not (has_name and has_name.search(v))
-            and not re.search(r"\d{7}", v)
-            for v in values
+        return (many or len(values) <= 40) and all(
+            code_shaped(v) and not (has_name and has_name.search(v)) for v in values
         )
 
     for t in EMPTIED:
@@ -306,6 +342,7 @@ def mask(conn) -> tuple[set[str], set[str], set[str]]:
         if col["g"] or (col["s"] == "public" and col["t"] in EMPTIED):
             continue
         where = f"{col['s']}.{col['t']}.{col['c']}"
+        AT[0] = where
         if col["d"] == "bytea":
             conn.execute(
                 f'update {q(col)} set "{col["c"]}" = %s where "{col["c"]}" is not null',
@@ -323,7 +360,7 @@ def mask(conn) -> tuple[set[str], set[str], set[str]]:
                     f"""update {q(col)} set "{col["c"]}" = date_trunc('month', "{col["c"]}")::date + (random() * 27)::int"""
                 )
             continue
-        content = col["s"] == "public" and bool(CONTENT.match(col["t"]))
+        content = is_content(col)
         keep = content or (col["s"], col["t"], col["c"]) in coded
         changed = []
         if col["d"] in TEXT:
@@ -351,17 +388,25 @@ def mask(conn) -> tuple[set[str], set[str], set[str]]:
             )
             print(f"  {where}: {len(changed)} masked")
     conn.commit()
-    return names, emails, phones
+    return names, emails, phones, full
 
 
-def check(conn, names: set[str], emails: set[str], phones: set[str]) -> Counter:
-    """Knows nothing of the mask: every column, as text, searched for live's people."""
+def check(conn, names: set[str], emails: set[str], phones: set[str], full: set[str]) -> Counter:
+    """Knows nothing of the mask: every column, as text, searched for live's people. In the school's own content (where a
+    question's "Riya" may be anyone's name) it hunts whole names, first and last together, rather than single words."""
     named = name_pattern(names)
+    whole = (
+        re.compile("|".join(re.escape(f) for f in sorted(full, key=len, reverse=True)))
+        if full
+        else None
+    )
     found: Counter[str] = Counter()
-    for col in columns(conn):
+    cols = columns(conn)
+    is_content = content_test(cols)
+    for col in cols:
         if col["d"] == "bytea":
             continue
-        content = col["s"] == "public" and bool(CONTENT.match(col["t"]))
+        content = is_content(col)
         for r in conn.execute(
             f'select lower("{col["c"]}"::text) as v from {q(col)} where "{col["c"]}" is not null'
         ):
@@ -375,6 +420,8 @@ def check(conn, names: set[str], emails: set[str], phones: set[str]) -> Counter:
                 found[f"{col['s']}.{col['t']}.{col['c']} (a phone)"] += 1
             if named and not content and named.search(v):
                 found[f"{col['s']}.{col['t']}.{col['c']} (a name word)"] += 1
+            if whole and content and whole.search(" ".join(re.findall(LETTERS + "+", v))):
+                found[f"{col['s']}.{col['t']}.{col['c']} (a whole name)"] += 1
     return found
 
 
@@ -385,13 +432,13 @@ def main() -> None:
                 "set session_replication_role = replica"
             )  # the append-only and forbid triggers: this copy only
             conn.execute("set statement_timeout = 0")
-            names, emails, phones = mask(conn)
-            found = check(conn, names, emails, phones)
+            names, emails, phones, full = mask(conn)
+            found = check(conn, names, emails, phones, full)
     except (
         Exception
     ) as e:  # never a row in the log: the kind of error and its code only
         print(
-            f"::error::masking stopped: {type(e).__name__} {getattr(getattr(e, 'diag', None), 'sqlstate', '') or ''}"
+            f"::error::masking stopped at {AT[0] or 'the start'}: {type(e).__name__} {getattr(getattr(e, 'diag', None), 'sqlstate', '') or ''}"
         )
         sys.exit(1)
     if found:

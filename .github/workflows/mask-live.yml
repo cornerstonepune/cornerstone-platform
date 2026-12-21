@@ -11,7 +11,7 @@
 # staging.yml sets Nimish's sign-in on the server after each reseed.
 #
 # Logs: until the mask has run, a Postgres error can quote a live row ("DETAIL: Failing row contains …"). Every step
-# before the mask runs psql terse and passes its output through `rowless`, which drops DETAIL, CONTEXT and LINE lines.
+# before the mask runs psql with VERBOSITY sqlstate (an error is its code only) and passes its output through `rowless`, which drops DETAIL, CONTEXT and LINE lines.
 name: mask live
 on:
   schedule:
@@ -41,12 +41,14 @@ jobs:
       - run: bin/ci-postgres
       - name: errors without rows
         run: |
-          echo '\set VERBOSITY terse' > .terse.psqlrc
+          echo '\set VERBOSITY sqlstate' > .terse.psqlrc  # an error says only its level and code, never a value
           mkdir -p "$RUNNER_TEMP/bin"
           cat > "$RUNNER_TEMP/bin/rowless" <<'SH'
           #!/usr/bin/env bash
           # runs its command and prints its output without the lines where Postgres quotes a row
-          "$@" 2>&1 | { grep -vE '(DETAIL|CONTEXT|HINT|LINE [0-9]+):|Failing row contains|Command was:|detail:' || true; }
+          # and any quoted text on the lines left ("invalid input syntax for type date: "<a value>"") becomes …
+          "$@" 2>&1 | { grep -vE '(DETAIL|CONTEXT|HINT|LINE [0-9]+):|Failing row contains|Command was:|detail:' || true; } |
+            sed -E "s/\"[^\"]*\"/\"…\"/g; s/'[^']*'/'…'/g"
           exit "${PIPESTATUS[0]}"
           SH
           chmod +x "$RUNNER_TEMP/bin/rowless"

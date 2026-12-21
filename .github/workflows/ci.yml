@@ -572,6 +572,8 @@ jobs:
           mkdir -p "$RUNNER_TEMP/masked"
           ssh -i ~/.ssh/server -o ConnectTimeout=15 "ubuntu@$HOST" 'cd staging/masked 2>/dev/null && tar -c db.dump roles.sql made' 2>/dev/null \
             | tar -x -C "$RUNNER_TEMP/masked" 2>/dev/null && [ -s "$RUNNER_TEMP/masked/db.dump" ] && echo "WALK_DUMP=$RUNNER_TEMP/masked" >> "$GITHUB_ENV" || echo "no masked copy on the server yet: the made-up school"
+          # the key goes before this change's own code runs: the walk never holds a way onto the server
+          rm -f ~/.ssh/server
       - name: the school, this change's site, walked as ${{ matrix.role }}
         env: { TESTDB_CACHE: "${{ runner.temp }}/testdb-cache" }
         run: bin/ci-walk ${{ matrix.role }} "$RUNNER_TEMP/walk"
