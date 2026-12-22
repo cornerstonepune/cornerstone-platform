@@ -274,6 +274,13 @@ WEB_CALLS = {
     "finance_bill_pay",
     "finance_bill_cancel",
     "finance_pnl_get",
+    # salaries and the monthly pay run (ADR 0286)
+    "finance_pay_get",
+    "finance_salary_set",
+    "finance_pay_start",
+    "finance_pay_drop",
+    "finance_slip_set",
+    "finance_pay_close",
     "tasks_list",
     "task_get",
     "task_add",

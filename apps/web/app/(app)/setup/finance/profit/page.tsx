@@ -62,7 +62,7 @@ export default async function ProfitPage({ searchParams }: Props) {
   const partial = from < "2027-06";
   const when = year ? `${MONTH(from)} to ${MONTH(to)}` : MONTH(month);
   return (
-    <Screen stage="School setup" title={`Profit and loss · ${when}`} purpose="Founders only. Tuition is spread evenly over the school year. Salaries are not in yet, so what is left over is too high.">
+    <Screen stage="School setup" title={`Profit and loss · ${when}`} purpose="Founders only. Tuition is spread evenly over the school year. A month without its pay closed has no salaries in it.">
       {year ? (
         <nav aria-label="Year" className="flex items-center gap-[var(--space-3)]">
           <Link href={href({ month: shiftMonth(from, -12) })}>Previous year</Link>
@@ -86,8 +86,8 @@ export default async function ProfitPage({ searchParams }: Props) {
         label={when}
         stats={[
           { id: "earned", line: "Earned", value: rs(income.all ?? 0), icon: "receipts", tone: "quiet" },
-          { id: "spent", line: "Spent, without salaries", value: rs(cost.all ?? 0), icon: "claims", tone: "quiet" },
-          { id: "left", line: "Left over, before salaries", value: rs(left.all ?? 0), icon: "money", tone: "quiet" },
+          { id: "spent", line: "Spent", value: rs(cost.all ?? 0), icon: "claims", tone: "quiet" },
+          { id: "left", line: "Left over", value: rs(left.all ?? 0), icon: "money", tone: "quiet" },
           ...(entity ? [] : [{ id: "unsaid", line: "On lines with no legal entity", value: rs(unsaid), icon: "to-confirm" as const, tone: unsaid ? ("wait" as const) : ("quiet" as const) }]),
         ]}
       />

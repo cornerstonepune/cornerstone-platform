@@ -75,7 +75,7 @@ test.beforeAll(async () => {
   await aPerson(sql, FOUNDER);
   await aPerson(sql, COLLEAGUE);
   // claims of an earlier run are taken back, so this run's queue holds only its own
-  await sql`update expense set status = 'withdrawn' where claimant_id = ${educator} and status = 'submitted'`;
+  await sql`update expense set status = 'withdrawn' where claimant_id = ${educator} and status = 'submitted' and paid_on is null`;
   claim.a = await file(VENDOR.a, "450.50", 3, { note: "Chart paper for the market project" });
   claim.b = await file(VENDOR.b, "450000.00", 2);
   claim.c = await file(VENDOR.c, "1200.00", 1, { bill: false });

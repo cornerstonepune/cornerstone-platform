@@ -11,7 +11,7 @@ export const FIELD = "min-h-[var(--tap)] rounded-[var(--radius-control)] border 
 export const LABEL = "grid gap-[var(--space-1)] text-[length:var(--text-label)] text-[var(--ink-muted)]";
 
 /** The edit-then-confirm window. `changes`: what the save changes, in words (none: nothing to save). */
-export function EditWindow({ open, onClose, title, children, changes, reason, setReason, save, busy, said, confirmLabel, whyNeeded }: { open: boolean; onClose: () => void; title: string; children: React.ReactNode; changes: string[]; reason: string; setReason: (s: string) => void; save: () => void; busy: boolean; said: Saved | null; confirmLabel: string; /** What the why must say; the save waits for it. Left out, the why is optional. */ whyNeeded?: string }) {
+export function EditWindow({ open, onClose, title, children, changes, reason, setReason, save, busy, said, confirmLabel, whyNeeded, keeps }: { open: boolean; onClose: () => void; title: string; children: React.ReactNode; changes: string[]; reason: string; setReason: (s: string) => void; save: () => void; busy: boolean; said: Saved | null; confirmLabel: string; /** What the why must say; the save waits for it. Left out, the why is optional. */ whyNeeded?: string; /** Where the change is kept, for a write that is not in the change log; with no `whyNeeded`, no why is asked for. */ keeps?: string }) {
   const [asking, setAsking] = useState(false);
   const close = () => (setAsking(false), onClose());
   return (
@@ -23,11 +23,11 @@ export function EditWindow({ open, onClose, title, children, changes, reason, se
               <li key={c}>{c}</li>
             ))}
           </ul>
-          <p className="m-0 text-[length:var(--text-label)] text-[var(--ink-muted)]">This is kept in the change log with your name.</p>
-          <label className={LABEL}>
+          <p className="m-0 text-[length:var(--text-label)] text-[var(--ink-muted)]">{keeps ?? "This is kept in the change log with your name."}</p>
+          {keeps && !whyNeeded ? null : <label className={LABEL}>
             {whyNeeded ?? "Why (optional)"}
             <input value={reason} onChange={(e) => setReason(e.target.value)} className={FIELD} maxLength={200} />
-          </label>
+          </label>}
           {said && !said.ok ? <p role="alert" className="m-0 text-[var(--state-late)]">{said.said}</p> : null}
           <div className="flex flex-wrap gap-[var(--space-2)]">
             <Button type="button" disabled={busy || (!!whyNeeded && !reason.trim())} onClick={save}>
