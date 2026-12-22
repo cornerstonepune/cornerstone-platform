@@ -103,7 +103,7 @@ jobs:
           python3 -c 'import hashlib, os; p = os.environ["STAGING_PASSWORD"]; s = os.urandom(16).hex(); n = 16384
           h = hashlib.scrypt(p.encode(), salt=s.encode(), n=n, r=8, p=1, dklen=64, maxmem=1152 * n).hex()
           print(f"update pii.staff set password_hash = $h$scrypt${n}${s}${h}$h$, password_set_at = now() where email like $e$%@example.test$e$ and password_hash is not null; delete from sign_in_failure where email like $e$%@example.test$e$;")' |
-            ssh -i ~/.ssh/server -o ConnectTimeout=15 "ubuntu@$HOST" 'sudo docker exec -i staging-db-1 psql -U postgres -d demo -v ON_ERROR_STOP=1 -f -'
+            ssh -i ~/.ssh/server -o ConnectTimeout=15 "ubuntu@$HOST" 'cd ~/staging && sudo docker compose -f app/deploy/staging/compose.yml --project-directory . -p staging exec -T db psql -U postgres -d demo -v ON_ERROR_STOP=1 -f -'
       - name: reseed asked for, or the server has no school yet
         id: seed
         if: steps.host.outputs.go == 'yes'
