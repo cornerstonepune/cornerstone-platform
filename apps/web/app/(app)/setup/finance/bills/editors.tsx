@@ -59,7 +59,7 @@ export function AddBill({ like, month, today, kinds, campuses, entities, busines
         {like ? "Repeat next month" : "Add a bill"}
         {like ? <span className="sr-only">: {like.vendor}</span> : null}
       </Button>
-      <EditWindow {...w.window} title={like ? `${like.vendor}, ${MONTH(shiftMonth(like.for_month, 1))}` : "Add a bill"} changes={changes} confirmLabel="Yes, add it">
+      <EditWindow {...w.window} keeps="This is kept on the bill with your name." title={like ? `${like.vendor}, ${MONTH(shiftMonth(like.for_month, 1))}` : "Add a bill"} changes={changes} confirmLabel="Yes, add it">
         <p className="m-0">Not what a member of staff paid and claimed: that is counted already.</p>
         {text("Vendor or landlord", "vendor", "text", { maxLength: 120 })}
         {choice("What it is for", "kind", kinds.map((k) => ({ id: k, name: k })), "Choose one")}
@@ -93,7 +93,7 @@ export function PayBill({ bill, today, tds }: { bill: Bill; today: string; tds: 
         Mark paid
         <span className="sr-only">: {bill.vendor}</span>
       </Button>
-      <EditWindow {...w.window} title={`${bill.vendor}, ${rs(bill.amount)}`} changes={changes} confirmLabel="Yes, it is paid">
+      <EditWindow {...w.window} keeps="This is kept on the bill with your name." title={`${bill.vendor}, ${rs(bill.amount)}`} changes={changes} confirmLabel="Yes, it is paid">
         <label className={LABEL}>
           Paid on
           <input type="date" value={on} max={today} onChange={(e) => setOn(e.target.value)} className={FIELD} />
@@ -122,7 +122,7 @@ export function CancelBill({ bill }: { bill: Bill }) {
         Cancel bill
         <span className="sr-only">: {bill.vendor}</span>
       </Button>
-      <EditWindow {...w.window} title={`Cancel · ${bill.vendor}`} changes={[`${rs(bill.amount)} from ${bill.vendor} no longer counts as a cost`]} confirmLabel="Yes, cancel it" whyNeeded="Why it is cancelled">
+      <EditWindow {...w.window} keeps="This is kept on the bill with your name." title={`Cancel · ${bill.vendor}`} changes={[`${rs(bill.amount)} from ${bill.vendor} no longer counts as a cost`]} confirmLabel="Yes, cancel it" whyNeeded="Why it is cancelled">
         <p className="m-0">
           {bill.kind}, {MONTH(bill.for_month)}, {rs(bill.amount)}. It stays in the list, marked cancelled.
         </p>

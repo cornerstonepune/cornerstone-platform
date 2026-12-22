@@ -22,6 +22,11 @@ _Domain terms, one line each. Agents use these words exactly in code, tickets an
 | split (of a payment) | what a payment paid for, charge by charge, kept when it is recorded (`pii.finance_split`); money no charge takes yet waits (ADR 0282) | the due steps (what a family owes) |
 | bill (of a vendor) | what the school owes a vendor or landlord, borne by one business and legal entity (`pii.finance_bill`, ADR 0285) | the claim (a member of staff's own spending) |
 | earned (income) | the part of a fee that belongs to a month: a year's tuition evenly over the school year's months, whatever day an instalment falls due (ADR 0285) | received (money in) |
+| payslip | one person's pay for one month: salary, extra, what is kept back and the claims paid with it (`pii.payslip`, ADR 0286) | the salary (what is agreed a month, `pii.salary`) |
+| kept back | what the law takes from pay before it reaches the bank: PF, ESI, PT, LWF, TDS (ADR 0286) | the school's share (its own cost on top) |
+| tax invoice | what a registered entity gives for one taxable fee, with the GST inside it, numbered and never changed (`pii.finance_invoice`, ADR 0287) | the receipt (money received) |
+| credit note | the paper that undoes one tax invoice, whole, with its why (ADR 0287) | a reversal (of the fee itself) |
+| Tally file | one legal entity's month as balanced debits and credits in Tally's Excel layout; a draft until a founder closes the month, then kept as it is (`pii.finance_file`, ADR 0288) | the bank statement tally (matching payments) |
 | finance switch | PF, ESI, professional tax, labour welfare fund, TDS or GST, on or off for one legal entity from a month; set by a founder, never changed once written (ADR 0281) | a config setting |
 | fee plan | one school year's fees as the fee sheets give them: fee bands, heads, the three payments and their dates, one-time fees, benefits and their cap; seeded rows | a payment plan of one family |
 | agreed fee | a child's fee for a year as the school agreed it at admission, with its own instalments; replaces the plan's instalments and sibling line for that child; the parent sees school's fee, concession and agreed fee, never the reason (ADR 0228) | a correction of one line (ADR 0185) |

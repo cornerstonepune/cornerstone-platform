@@ -18,7 +18,10 @@ export default async function FinanceLayout({ children }: { children: ReactNode 
             { href: "/setup/finance", label: "Setup", icon: "setup" },
             { href: "/setup/finance/books", label: "Money by business", icon: "money" },
             { href: "/setup/finance/bills", label: "Bills and rent", icon: "receipts" },
+            { href: "/setup/finance/pay", label: "Salaries and pay", icon: "claims" },
+            { href: "/setup/finance/gst", label: "GST invoices", icon: "form" },
             { href: "/setup/finance/profit", label: "Profit and loss", icon: "stock" },
+            { href: "/setup/finance/tally", label: "Tally files", icon: "receipts" },
           ]}
         />
       ) : null}
