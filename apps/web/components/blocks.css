@@ -129,7 +129,7 @@
   .b-sq .b-top { display: flex; justify-content: space-between; align-items: center; }
   .b-sq .b-no { font-size: var(--text-label); color: var(--ink-muted); font-variant-numeric: tabular-nums; }
   .b-sq .b-disc { background: var(--ground); color: var(--c); }
-  .b-sq .b-nm { font-weight: 600; line-height: 1.2; }
+  .b-sq .b-nm { font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; }
   .b-sq .b-st { display: flex; align-items: center; gap: var(--space-1); margin-top: auto; font-size: var(--text-label); font-weight: 600; color: var(--c); }
   /* a child picked to be marked (CP-88, a tap on the square): the accent's ring and a tick where the initials were. The ring is a shadow so the
      square's own outline (dashed when not seen, the focus ring) is left alone, and `--ring` keeps it across the lift a pointer gives. */
