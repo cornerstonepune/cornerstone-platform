@@ -2,34 +2,14 @@
 
 // Finance setup's windows (SO-finance-setup, ADR 0281): a switch, a business, an entity. Each opens from its own row, says what the save changes
 // before it writes, and never writes on the first press (edit-window.tsx).
-import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
-import { EditWindow, FIELD, LABEL, type Saved } from "@/components/edit-window";
+import { useState } from "react";
+import { EditWindow, FIELD, LABEL } from "@/components/edit-window";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/lib/icons";
 import { saveBusiness, saveEntity, setSwitch } from "./actions";
+import { useWindow } from "./use-window";
 import type { BusinessRow, Entity, SwitchRow } from "./data";
 import { BUSINESSES, ITEMS, MONTH, monthsFrom } from "./words";
-
-/** What every window here keeps: open or not, the why, the save under way and what it said. */
-function useWindow(write: (why: string) => Promise<Saved>, after?: () => void) {
-  const router = useRouter();
-  const [open, setOpen] = useState(false);
-  const [busy, go] = useTransition();
-  const [said, setSaid] = useState<Saved | null>(null);
-  const [reason, setReason] = useState("");
-  const save = () =>
-    go(async () => {
-      const r = await write(reason);
-      setSaid(r);
-      if (!r.ok) return;
-      setOpen(false);
-      setReason("");
-      after?.();
-      router.refresh();
-    });
-  return { show: () => (setSaid(null), setOpen(true)), window: { open, onClose: () => setOpen(false), reason, setReason, save, busy, said } };
-}
 
 /** A switch's cell press: turns it on (the month and the registration number) or off (the month). */
 export function SwitchEditor({ row, entity, month }: { row: SwitchRow; entity: Entity; month: string }) {
