@@ -17,3 +17,8 @@ Screens: SO-nightly-green
 ## u94:73 (full run 50982743012)
 ADR 0279 (ea9a3d797) hides a tab row holding a single tab (`.b-tabs[role="tablist"]:has(> .b-tab:only-child) { display: none; }`).
 A skill set's panel has one tab (Levels), so u94 now expects no tab and the levels in the panel. Not a bug: the design rule changed.
+
+## u68:204
+ADR 0279 (3d2225ad9) leaves a zero stat tile off My day's summary, so a person with no notes to confirm has no `[data-stat=notes]`.
+u68 waited for that tile; it now waits for the summary itself and reads a missing tile as 0.
+u191:111 failed once and passed on retry in the same run (first page load); left alone.
