@@ -22,7 +22,7 @@ import type { Column } from "@/lib/ux-rules";
 import { rs } from "../data";
 import { ClubsTab } from "./clubs-tab";
 import { changeBooking, chargeLateFee, decideClaim, saveRates } from "./actions";
-import { bookings, claim, claimsToCheck, clubPlaces, nextMonth, rates, REFUSED, type Booking, type Claim, type Rate } from "./data";
+import { bookings, claim, claimsToCheck, clubPlaces, nextMonth, rates, REFUSED, waitingForParents, type Booking, type Claim, type Rate, type Waiting } from "./data";
 import { inviteCard, tellFamilies } from "./tell";
 import { TellTab } from "./tell-tab";
 import { schoolToday } from "@/lib/school-clock";
@@ -41,6 +41,13 @@ const shift = (m: string, by: number) => {
 };
 const hours = (h: string) => String(Number(h));
 const SAID: Record<string, string> = { accepted: "Accepted.", rejected: "Rejected.", booked: "Booking changed.", cancelled: "Booking cancelled.", rate: "Rate added.", window: "Booking window saved.", nolate: "No late fee due now." };
+
+// a child whose last month's week waits for the parent's yes (ADR 0282)
+const WAITING: Column<Waiting>[] = [
+  { key: "child", width: "14rem", label: "Child", keep: true, value: (r) => r.name, cell: (r) => <EntityLink kind="child" id={r.childId}>{r.name}</EntityLink> },
+  { key: "week", width: "18rem", label: "Last month's week", keep: true, value: (r) => r.slots.map((s) => s.start).join(" "), cell: (r) => <WeekStrip days={[...new Set(r.slots.map((s) => s.weekday))]} words={[...new Set(r.slots.map((s) => `${s.start}–${s.end}`))].join(", ")} /> },
+  { key: "state", width: "11rem", label: "Booking", keep: true, status: true, value: () => "Not booked yet", cell: () => <StatusChip state="waiting" words="Not booked yet" compact /> },
+];
 
 // SO-care, the office's desk (/fees/care, frames 8–9; ticket #1137): payments to check, the month's bookings, rates and
 // the booking window. Office only: the 'everything' group, as the fee desk. Every number is the database's or the engine's.
@@ -63,6 +70,7 @@ export default async function CarePage({ searchParams }: Props) {
       down = e.message || ENGINE_RESTARTING;
     }
   }
+  const waiting = show === "bookings" || show === "clubs" ? await waitingForParents(month, me.email) : [];
   const places = show === "clubs" ? await clubPlaces(month, me.email) : null;
   // Tell parents makes sign-in links, so it needs the families right as the family page's own button does
   const mayTell = show === "tell" && Boolean(await requireRight("families"));
@@ -162,7 +170,7 @@ export default async function CarePage({ searchParams }: Props) {
   const monthEnd = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).toISOString().slice(0, 10);
   const fromDefault = today < `${month}-01` ? `${month}-01` : today > monthEnd ? monthEnd : today; // always inside the month
   // the week's edit form and the cancel form: in the side panel of the row that is open (kit DetailPanel), not in the row
-  const changeForms = (r: Booking) => {
+  const changeForms = (r: Pick<Booking, "childId" | "name" | "campus" | "slots" | "fromOn">, waits: boolean) => {
     const own = r.fromOn ?? `${month}-01`; // the booking's own start: a change never moves it earlier
     const fromFor = fromDefault > own ? fromDefault : own;
     return (
@@ -187,15 +195,15 @@ export default async function CarePage({ searchParams }: Props) {
             ))}
           </fieldset>
         ))}
-        <Button type="submit" variant="outline" aria-label={`Change booking of ${r.name}`}>Change</Button>
-        <p className={MUTED}>A change counts in 10-day slabs: 1–10, 11–20, 21–end.</p>
+        <Button type="submit" variant="outline" aria-label={waits ? `Book for ${r.name}` : `Change booking of ${r.name}`}>{waits ? "Book" : "Change"}</Button>
+        <p className={MUTED}>{waits ? "Only when the parent has said yes to you: this books the month and charges its fee." : "A change counts in 10-day slabs: 1–10, 11–20, 21–end."}</p>
       </form>
       <form action={changeBooking}>
         <input type="hidden" name="child" value={r.childId} />
         <input type="hidden" name="campus" value={r.campus} />
         <input type="hidden" name="month" value={month} />
         <input type="hidden" name="cancel" value="1" />
-        <Button type="submit" variant="outline" aria-label={`Cancel booking of ${r.name}`}>Cancel booking</Button>
+        <Button type="submit" variant="outline" aria-label={waits ? `${r.name} is not continuing` : `Cancel booking of ${r.name}`}>{waits ? "Not continuing" : "Cancel booking"}</Button>
       </form>
     </div>
     );
@@ -210,6 +218,9 @@ export default async function CarePage({ searchParams }: Props) {
   const rows = month_?.rows ?? [];
   const chosen = parseOpen(q.open);
   const openRow = show === "bookings" && chosen?.kind === "child" ? rows.find((r) => r.childId === chosen.id) : undefined;
+  const weeks = waiting.filter((r) => r.slots.length);
+  const openWait = show === "bookings" && chosen?.kind === "child" && !openRow ? weeks.find((r) => r.childId === chosen.id) : undefined;
+  const opened = openRow ?? openWait;
   const bookingAt = (id: string) => keep({ show: "bookings", month, page: page > 1 ? String(page) : undefined, open: `child:${id}` });
   const tab = (k: string, label: string) => (
     <Link key={k} href={keep({ show: k === "claims" ? undefined : k, month: k === "bookings" || k === "clubs" || k === "tell" ? month : undefined })} className="b-tab" aria-current={k === show ? "page" : undefined}>
@@ -231,16 +242,16 @@ export default async function CarePage({ searchParams }: Props) {
       title={`Daycare and clubs · ${monthWords(month)}`}
       purpose="Payments to check, the month's bookings, and the rates."
       panel={
-        openRow ? (
+        opened ? (
           <DetailPanel
             summary={{ title: "", stats: [] }}
             open={{
-              key: `child:${openRow.childId}`,
+              key: `child:${opened.childId}`,
               kind: "child",
-              title: openRow.name,
-              line: `${openRow.campus} · ${monthWords(month)} · ${openRow.week}`,
+              title: opened.name,
+              line: `${opened.campus} · ${monthWords(month)} · ${openRow ? openRow.week : "waits for the parent"}`,
               closeHref: keep({ show: "bookings", month, page: page > 1 ? String(page) : undefined }),
-              lead: changeForms(openRow),
+              lead: changeForms(openRow ?? { ...openWait!, fromOn: null }, !openRow),
               tabs: [],
             }}
           />
@@ -257,6 +268,7 @@ export default async function CarePage({ searchParams }: Props) {
           ...(month_
             ? ([
                 { id: "booked", line: "Booked", n: rows.length, icon: "done", tone: "quiet" },
+                { id: "waiting", line: "Waiting for the parent", n: weeks.length, icon: "to-confirm", tone: weeks.length ? "wait" : "quiet" },
                 { id: "unpaid", line: "Not paid", n: rows.filter((r) => r.payment === "Not paid").length, icon: "late", tone: "quiet" },
                 { id: "not-rebooked", line: "Not rebooked", n: month_.notRebooked.length, icon: "fix-this", tone: "quiet" },
               ] satisfies Stat[])
@@ -344,6 +356,29 @@ export default async function CarePage({ searchParams }: Props) {
           ) : down ? null : (
             <EmptyState>No booking for {monthWords(month)}.</EmptyState>
           )}
+          {weeks.length ? (
+            <div className="mt-[var(--space-4)]">
+              <h2 className="mb-[var(--space-2)] text-body font-semibold">Waiting for the parent</h2>
+              <p className="mb-[var(--space-2)]">Last month&apos;s hours, shown to the parent to check. Nothing is booked or charged until the parent presses Book.</p>
+              <DataTable
+                label="Waiting for the parent"
+                columns={WAITING}
+                tone={() => "wait"}
+                rows={weeks}
+                rowKey={(r) => r.childId}
+                limit={weeks.length}
+                more={{ page: 1, href: () => keep({ show: "bookings", month }) }}
+                selected={(r) => r.childId === openWait?.childId}
+                actions={(r) => (
+                  <Button asChild variant="ghost" size="icon">
+                    <Link href={bookingAt(r.childId)} scroll={false} aria-label={`Book for ${r.name}`}>
+                      <Icon name="time" size={16} />
+                    </Link>
+                  </Button>
+                )}
+              />
+            </div>
+          ) : null}
           {month_?.notRebooked.length ? (
             <ul className="mt-[var(--space-3)]">
               {month_.notRebooked.map((n, i) => (
@@ -355,12 +390,12 @@ export default async function CarePage({ searchParams }: Props) {
       ) : null}
 
       {show === "clubs" && places ? (
-        <ClubsTab places={places} month={month} page={page} href={(extra) => keep({ show: "clubs", ...extra })} />
+        <ClubsTab places={places} waiting={waiting.filter((r) => r.clubs.length)} month={month} page={page} href={(extra) => keep({ show: "clubs", ...extra })} />
       ) : null}
 
       {show === "tell" && !mayTell ? <EmptyState>Sending links needs the Families right. Ask an owner to switch it on for you in Roles and access.</EmptyState> : null}
       {show === "tell" && tell && invite ? (
-        <TellTab families={tell} card={invite} month={month} today={today} page={page} told={q.told === "yes" || q.told === "all" ? q.told : "no"} places={q.places === "yes" || q.places === "no" ? q.places : ""} search={(q.q ?? "").trim().slice(0, 60)} href={(extra) => keep({ show: "tell", ...extra })} />
+        <TellTab families={tell} card={invite} month={month} today={today} page={page} told={q.told === "yes" || q.told === "all" ? q.told : "no"} places={q.places === "yes" || q.places === "wait" || q.places === "no" ? q.places : ""} search={(q.q ?? "").trim().slice(0, 60)} href={(extra) => keep({ show: "tell", ...extra })} />
       ) : null}
 
       {show === "rates" && card ? (

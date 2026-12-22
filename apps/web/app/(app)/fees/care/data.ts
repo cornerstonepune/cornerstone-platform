@@ -197,6 +197,30 @@ export async function bookings(month: string, actor: string): Promise<{ rows: Bo
   };
 }
 
+/** A child whose last month's week or club waits for the parent to book it (ADR 0282): nothing is booked or charged. */
+export type Waiting = { childId: string; name: string; campus: string; slots: Booking["slots"]; clubs: string[] };
+export async function waitingForParents(month: string, actor: string): Promise<Waiting[]> {
+  const first = `${month}-01`;
+  return sql<Waiting[]>`
+    with weeks as (
+      select b.child_id, c.name as campus, jsonb_agg(jsonb_build_object('weekday', s.weekday, 'start', to_char(s.starts_at, 'HH24:MI'), 'end', to_char(s.ends_at, 'HH24:MI')) order by s.weekday, s.starts_at) as slots
+      from care_booking b join campus c on c.id = b.campus_id join care_booking_slot s on s.booking_id = b.id
+      where b.tenant_id = ${school()} and b.month = ${first}::date and b.status = 'proposed' and not exists (select 1 from care_booking n where n.supersedes = b.id)
+      group by b.child_id, c.name
+    ), had as (
+      select p.child_id, min(c.name) as campus, array_agg(k.name order by k.name) as clubs
+      from club_place p join club k on k.id = p.club_id join campus c on c.id = k.campus_id
+      where p.tenant_id = ${school()} and p.from_month = ${first}::date and p.to_month < p.from_month
+        and not exists (select 1 from club_place o where o.club_id = p.club_id and o.child_id = p.child_id and o.from_month <= ${first}::date and (o.to_month is null or o.to_month >= ${first}::date))
+      group by p.child_id
+    )
+    select c.id::text as "childId", btrim(n.first_name || ' ' || n.last_name) as name, coalesce(w.campus, h.campus) as campus,
+           coalesce(w.slots, '[]'::jsonb) as slots, coalesce(h.clubs, '{}') as clubs
+    from weeks w full join had h on h.child_id = w.child_id join child c on c.id = coalesce(w.child_id, h.child_id) and c.active
+    cross join lateral pii.read_child(c.id, ${actor}) n
+    order by 2, 1`;
+}
+
 /** The club places that cover the month (`month` is YYYY-MM), newest first, with names (ADR 0248 item 5). */
 export async function clubPlaces(month: string, actor: string): Promise<ClubPlace[]> {
   const rows = await sql<(Omit<ClubPlace, "name" | "by"> & { joinedBy: string })[]>`

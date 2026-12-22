@@ -12,6 +12,7 @@ import { inviteText, type InviteCard, type TellFamily } from "./tell";
 
 const MUTED = "text-[length:var(--text-label)] text-[var(--ink-muted)]";
 const monthName = (m: string) => new Date(`${m}-01T00:00:00Z`).toLocaleDateString("en-GB", { month: "long", timeZone: "UTC" });
+const waits = (f: TellFamily) => f.kids.some((k) => k.waiting.length);
 const hasPlace = (f: TellFamily) => f.kids.some((k) => k.daycare || k.clubs.length);
 
 /** The desk's Tell parents tab (ADR 0280): who has not been told, what each child has in the month, and one WhatsApp button a parent. */
@@ -19,12 +20,12 @@ export function TellTab({ families, card, month, today, page, told, places, sear
   const name = monthName(month);
   const want = search.toLowerCase();
   const named = (f: TellFamily) => !want || [f.name, ...f.kids.map((k) => k.first), ...f.parents.map((p) => p.first)].some((w) => w.toLowerCase().includes(want));
-  const inPlace = families.filter((f) => (!places || (places === "yes") === hasPlace(f)) && named(f));
+  const inPlace = families.filter((f) => (!places || (places === "yes" ? hasPlace(f) : places === "wait" ? waits(f) : !hasPlace(f) && !waits(f))) && named(f));
   const rows = inPlace.filter((f) => told === "all" || f.told === (told === "yes"));
   const columns: Column<TellFamily>[] = [
     { key: "family", width: "13rem", label: "Family", keep: true, value: (r) => r.name, cell: (r) => <EntityLink kind="family" id={r.id}>{r.name}</EntityLink> },
     {
-      key: "month", width: "20rem", label: `In ${name}`, keep: true, value: (r) => (hasPlace(r) ? "has places" : "nothing yet"),
+      key: "month", width: "20rem", label: `In ${name}`, keep: true, value: (r) => (waits(r) ? "to book" : hasPlace(r) ? "booked" : "nothing yet"),
       cell: (r) => (
         <span className="grid gap-[var(--space-1)]">
           {r.kids.map((k) => (
@@ -32,7 +33,8 @@ export function TellTab({ families, card, month, today, page, told, places, sear
               <EntityLink kind="child" id={k.id}>{k.first}</EntityLink>
               {k.daycare ? <StatusChip state="approved" words={k.daycare === "parent" ? "Daycare, by parent" : "Daycare"} compact /> : null}
               {k.clubs.map((c) => <StatusChip key={c} state="approved" words={c} compact />)}
-              {!k.daycare && !k.clubs.length ? <span className={MUTED}>nothing yet</span> : null}
+              {k.waiting.map((w) => <StatusChip key={w} state="waiting" words={`${w}, not booked yet`} compact />)}
+              {!k.daycare && !k.clubs.length && !k.waiting.length ? <span className={MUTED}>nothing yet</span> : null}
             </span>
           ))}
         </span>
@@ -67,8 +69,8 @@ export function TellTab({ families, card, month, today, page, told, places, sear
   ];
   const sample = (f: TellFamily | undefined) => (f?.parents[0] ? inviteText(card, month, f.parents[0].first, f.kids, "(their own link)") : null);
   const samples = [
-    { title: `A family with ${name} places`, text: sample(families.find((f) => hasPlace(f) && f.parents.length)) },
-    { title: "A family with none yet", text: sample(families.find((f) => !hasPlace(f) && f.parents.length)) },
+    { title: "A child who had daycare or a club last month", text: sample(families.find((f) => waits(f) && f.parents.length)) },
+    { title: "Every other family", text: sample(families.find((f) => !waits(f) && f.parents.length)) },
   ].filter((s): s is { title: string; text: string } => s.text !== null);
   const count = (yes: boolean) => inPlace.filter((f) => f.told === yes).length;
   return (
@@ -80,7 +82,7 @@ export function TellTab({ families, card, month, today, page, told, places, sear
         keep={{ show: "tell", month }}
         segments={{ name: "told", label: "Link", value: told, options: [{ value: "no", label: "To send", count: count(false), state: "wait" }, { value: "yes", label: "Sent", count: count(true), state: "ok" }, { value: "all", label: "All", count: inPlace.length }] }}
         search={{ name: "q", value: search || undefined, placeholder: "Parent or child" }}
-        filters={[{ name: "places", label: name, value: places || undefined, all: "Every family", options: [["yes", `Has ${name} places`], ["no", "Nothing yet"]] }]}
+        filters={[{ name: "places", label: name, value: places || undefined, all: "Every family", options: [["wait", "Not booked yet"], ["yes", "Booked"], ["no", "Nothing last month"]] }]}
       />
       {rows.length ? (
         <DataTable label="Families to tell" columns={columns} rows={rows} rowKey={(r) => r.id} tone={(r) => (r.told ? "ok" : "wait")} more={{ page, href: (n: number) => href({ month, told, places: places || undefined, q: search || undefined, page: String(n) }) }} />

@@ -208,26 +208,6 @@ def month(conn: db.Conn, tenant: db.Id, first: date, today: date | None = None) 
     return Month(month=first.strftime("%Y-%m"), rows=rows, not_rebooked=sorted(back))
 
 
-def carry(conn: db.Conn, tenant: db.Id, first: date, *, load: bool, by: str) -> tuple[int, int]:
-    """No reply means the same hours (ADR 0173 item 4): `care_carry` books, as `by`, each child with a live booking last
-    month and no version this month (`first` is the 1st). → (carried, skipped): a child who cannot be booked is
-    skipped by the database with a warning, counted here. Not `load`: the same call inside a transaction that is rolled
-    back (a dry run, a savepoint when the caller is already in one)."""
-    skipped: list[int] = []
-
-    def count(d) -> None:
-        if d.severity_nonlocalized == "WARNING":
-            skipped.append(1)
-
-    conn.add_notice_handler(count)
-    try:
-        with conn.transaction(force_rollback=not load):
-            n = db.one(conn, "select care_carry(%s, %s, %s) as n", (tenant, first, by))["n"]
-    finally:
-        conn.remove_notice_handler(count)
-    return n, len(skipped)
-
-
 def month_charges(conn: db.Conn, tenant: db.Id, first: date, *, load: bool, by: str) -> tuple[int, int]:
     """The month's club and transport lines (ADR 0272): `club_charge` and `transport_charge` for every place open in
     the month (`first` is the 1st), as `by`. Each charges a place once a month, so a second run adds nothing.
@@ -242,7 +222,7 @@ def check_charged(conn: db.Conn, tenant: db.Id) -> tuple[bool, str]:
     """Every child-month's live daycare charge matches its standing version: for each child and month with a
     `care_booking`, the live service lines (kind 'service', `care_booking_id` any version of that child and month, no
     row reverses them) are exactly one, on the standing version, of its `fee`, when that version is 'booked'; none
-    when it is 'cancelled'. → `PASS care-charged: <n> bookings each charged its fee once, <c> cancelled with none` or
+    when it is 'cancelled' or 'proposed' (ADR 0282). → `PASS care-charged: <n> bookings each charged its fee once, <c> cancelled with none` or
     `FAIL care-charged: <k> of <m> child-months charged wrong` (counts only). No booking at the school at all:
     `FAIL care-charged: no daycare booking yet` (an empty database never passes for done)."""
     row = db.one(

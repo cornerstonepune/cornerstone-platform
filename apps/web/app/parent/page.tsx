@@ -199,7 +199,9 @@ export default async function ParentHomePage({ searchParams }: Props) {
             <div className="grid gap-[var(--space-3)]">
               {children.map((c) => {
                 const [t, n] = [thisCare.get(c.child_id), nextCare.get(c.child_id)];
-                const books = live(t) || live(n);
+                // last month's week waits for the parent's yes (ADR 0282)
+                const waits = Boolean(n?.open && (n.status === "proposed" || (n.status === null && live(t))));
+                const books = live(t) || live(n) || waits;
                 const notPaid = [t, n].some((x) => live(x) && x?.paid === "not_paid");
                 const isShown = shown?.child_id === c.child_id;
                 return (
@@ -225,7 +227,7 @@ export default async function ParentHomePage({ searchParams }: Props) {
                             [nextName, n],
                           ] as const
                         ).map(([name, x]) => {
-                          const [state, words] = live(x) && x?.paid ? PAID[x.paid] : (["notYet", "Not booked"] as const);
+                          const [state, words] = live(x) && x?.paid ? PAID[x.paid] : x === n && waits ? (["waiting", "Not booked yet"] as const) : (["notYet", "Not booked"] as const);
                           return (
                             <li key={name} className="flex flex-wrap items-center gap-x-[var(--space-2)] gap-y-[var(--space-1)]">
                               <ServiceChip service="daycare" />

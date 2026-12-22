@@ -125,7 +125,7 @@ export type CareMonth = {
   rate_from_months: number | null;
   rate_to_months: number | null;
   booking_id: string | null;
-  status: "booked" | "cancelled" | null;
+  status: "booked" | "cancelled" | "proposed" | null; // proposed: last month's week, waiting for the parent to book (ADR 0282)
   campus_id: string | null;
   hours_a_day: string | null;
   fee: string | null;
@@ -172,7 +172,7 @@ export type CareStatus = {
   grade: string | null;
   open: boolean;
   closes_on: string;
-  status: "booked" | "cancelled" | null;
+  status: "booked" | "cancelled" | "proposed" | null; // proposed: last month's week, waiting for the parent to book (ADR 0282)
   campus: string | null;
   hours_a_day: string | null;
   fee: string | null;
