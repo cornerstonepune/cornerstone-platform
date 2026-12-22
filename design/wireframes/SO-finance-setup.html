@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>SO-finance-setup · Legal entities, businesses, and PF to GST as switches</title>
+<link rel="stylesheet" href="../../docs/frontend/wireframes/kit.css"></head>
+<body>
+<!-- 22 Dec 2026, ADR 0281. Nimish: "all these things as switch on/off - incl. gst"; "have the entity also as a choice for most items";
+     "only available for founders". Existing kit parts only (CueRow, StatusChip, DataTable, Dialog). Numbers made up. -->
+<main>
+  <p>School setup</p>
+  <h1>Finance setup</h1>
+  <p><button>Add an entity</button></p>
+  <section>
+    <h2>Switches</h2>
+    <table>
+      <tr><th>What</th><th>Creducation Technologies Private Limited</th><th>Creducation School Foundation</th></tr>
+      <tr><td><b>Provident fund (PF)</b><br>Kept from pay and matched by the school</td><td>off · on from Apr 2027 · PUPUN0000000 <button>Drop change</button></td><td>off <button>Turn on</button></td></tr>
+      <tr><td><b>State insurance (ESI)</b><br>Medical cover for lower-paid staff</td><td>on · since Jan 2027 · 33000000000 <button>Turn off</button></td><td>off <button>Turn on</button></td></tr>
+      <tr><td><b>Professional tax · Labour welfare fund · TDS · GST</b><br>A row each</td><td>off <button>Turn on</button></td><td>off <button>Turn on</button></td></tr>
+    </table>
+  </section>
+  <section>
+    <h2>Businesses 5</h2>
+    <table>
+      <tr><th>Business</th><th>Legal entity</th><th>Under GST</th><th></th></tr>
+      <tr><td><b>Daycare</b><br>Monthly daycare and after-school care</td><td>choose one</td><td>Not taxable</td><td><button>Edit</button></td></tr>
+    </table>
+    <p>And School, Clubs, Transport, Shared.</p>
+  </section>
+  <section>
+    <h2>Legal entities 2</h2>
+    <table>
+      <tr><th>Legal entity</th><th>Switches on</th><th>Runs</th><th></th></tr>
+      <tr><td><b>Creducation School Foundation</b></td><td>0 of 6</td><td>Not said yet</td><td><button>Rename</button></td></tr>
+    </table>
+  </section>
+  <section>
+    <h2>Changed lately</h2>
+    <table><tr><th>When</th><th>Who</th><th>What changed</th><th>Why</th></tr>
+      <tr><td>22-Dec-2026 12:10</td><td>A founder</td><td>Provident fund (PF) on from Apr 2027 for Creducation Technologies Private Limited</td><td>Code received</td></tr></table>
+  </section>
+  <section aria-label="Dialogs">
+    <h2>Dialog · Turn on · Provident fund (PF)</h2>
+    <p>From the month (this one or later) · PF establishment code. <button>Save</button> → what changes, in words · Why (optional) → <button>Yes, turn it on</button></p>
+    <h2>Dialog · Daycare</h2>
+    <p>Legal entity · What it sells is taxable under GST. <button>Save</button> → Why: the contract, bill or bank account it follows (needed) → <button>Yes, change it</button></p>
+  </section>
+</main></body></html>

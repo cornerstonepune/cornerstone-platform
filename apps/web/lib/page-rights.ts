@@ -17,6 +17,7 @@ export const OPEN_TO_STAFF: readonly string[] = ["/setup", "/setup/how-it-works"
 /** Addresses whose right is not their menu line's, longest prefix first wins as in `locate`. */
 const OWN: readonly (readonly [string, string])[] = [
   ["/setup/roles", "roles"], // its own right, beside School setup
+  ["/setup/finance", "finance"], // the founders' finance setup (ADR 0281); the database's doors also refuse anyone who is not an owner
   ["/setup/health", "roles"], // live health (17 Dec 2026): uptime, speed and the database's costliest work, for the owners
   ["/feedback/shot", "setup"], // a screenshot sent with a note may show anything on a screen (ADR 0242): School setup opens it
   ["/timetable/rules", "timetable"], // listed on Setup, read by every educator (u73 test 13); its save checks `timetable`
