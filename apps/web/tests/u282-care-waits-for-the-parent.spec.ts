@@ -84,10 +84,10 @@ test("3. last month's club is marked, and Join is what joins it", async ({ brows
   const context = await parentSignedIn(browser, d.mother, d.phone);
   const page = await context.newPage();
   await page.goto("/parent/care/clubs");
-  const row = page.getByRole("row").filter({ hasText: `Club${TAG}` }).filter({ hasText: `Had it in ${monthName(d.thisMonth)}` });
+  const row = page.getByRole("listitem").filter({ hasText: `Club${TAG}` }).filter({ hasText: `Had it in ${monthName(d.thisMonth)}` });
   await expect(row).toHaveCount(1);
   await row.getByRole("button", { name: `Join from ${next()}` }).click();
-  await expect(page.getByRole("row").filter({ hasText: `Club${TAG}` }).filter({ hasText: "In it" })).toHaveCount(1);
+  await expect(page.getByRole("listitem").filter({ hasText: `Club${TAG}` }).filter({ hasText: "In it" })).toHaveCount(1);
   await expect(page.getByText(`Had it in ${monthName(d.thisMonth)}`)).toHaveCount(0);
   expect((await lines()).map((l) => l.amount).sort()).toEqual(["1500.00", "4000.00"]);
   await context.close();
