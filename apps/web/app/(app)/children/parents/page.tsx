@@ -155,6 +155,8 @@ async function desk(q: Q): Promise<{ body: ReactNode; panel?: ReactNode }> {
   const got = await queueRows(me, whose, typed, byChat, forms);
   // the WhatsApp desk refused or is down: said above the queue, and the forms are still listed and answered (they need no desk)
   const deskDown = got.down == null ? null : typeof got.down === "number" ? refusal(got.down) : got.down;
+  // a school with no WhatsApp desk (503) has nothing missing from its forms: said only when there is nothing else to list
+  const quietDown = got.down === 503;
   if (deskDown && !forms.length) return { body: <EmptyState>{deskDown}</EmptyState> };
   const rows = got.rows;
   // an open WhatsApp ticket whose chat the desk does not list (deleted or moved in Chatwoot) still counts on the Parents badge:
@@ -288,7 +290,7 @@ async function desk(q: Q): Promise<{ body: ReactNode; panel?: ReactNode }> {
     <>
       {outcome(q, who)}
       {refused}
-      {deskDown ? (
+      {deskDown && !quietDown ? (
         <Notice tone="bamboo" alert>
           {deskDown} Parents&rsquo; forms are still listed below.
         </Notice>

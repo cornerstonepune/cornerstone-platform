@@ -129,7 +129,7 @@
   .b-sq .b-top { display: flex; justify-content: space-between; align-items: center; }
   .b-sq .b-no { font-size: var(--text-label); color: var(--ink-muted); font-variant-numeric: tabular-nums; }
   .b-sq .b-disc { background: var(--ground); color: var(--c); }
-  .b-sq .b-nm { font-weight: 600; line-height: 1.2; }
+  .b-sq .b-nm { font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; }
   .b-sq .b-st { display: flex; align-items: center; gap: var(--space-1); margin-top: auto; font-size: var(--text-label); font-weight: 600; color: var(--c); }
   /* a child picked to be marked (CP-88, a tap on the square): the accent's ring and a tick where the initials were. The ring is a shadow so the
      square's own outline (dashed when not seen, the focus ring) is left alone, and `--ring` keeps it across the lift a pointer gives. */
@@ -494,10 +494,14 @@
   .b-dialog:not([open]) { display: none; }
   .b-dialog[data-wide] { width: min(64rem, calc(100vw - 2 * var(--space-3))); max-height: 90dvh; }
   .b-dialog::backdrop { background: var(--scrim); }
-  .b-dialog-in { display: flex; flex-direction: column; max-height: inherit; }
+  .b-dialog-in { width: 100%; min-width: 0; display: flex; flex-direction: column; max-height: inherit; }
   .b-dialog-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2); align-items: center; padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4); border-bottom: 1px solid var(--line); }
   .b-dialog-title { font-family: var(--font-sans); font-size: var(--text-title-section); font-weight: 600; overflow-wrap: anywhere; }
-  .b-dialog-body { display: grid; gap: var(--space-3); padding: var(--space-4); overflow-y: auto; overscroll-behavior: contain; }
+  .b-dialog-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); padding: var(--space-4); overflow-y: auto; overscroll-behavior: contain; }
+  /* a field never asks for more than its dialog: a select with long options pushed the box off a phone */
+  .b-dialog-body select { width: 100%; min-width: 0; }
+  .b-dialog-body label.grid { grid-template-columns: minmax(0, 1fr); }
+  @media (max-width: 639px) { .b-dialog-body :where(form, form > div).grid { grid-template-columns: minmax(0, 1fr); } }
   @media (max-width: 639px) { .b-dialog[data-wide] { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; border-radius: 0; } }
   .b-dpanel-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
   .b-dpanel-full { display: inline-flex; align-items: center; min-height: var(--tap); margin-left: auto; }

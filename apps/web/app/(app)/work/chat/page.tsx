@@ -132,7 +132,7 @@ export default async function ChatPage({ searchParams }: { searchParams: Promise
             <section aria-label="Search results" data-results className="grid gap-[var(--space-1)]">
               {searchSaid ? <p role="alert" className="m-0 text-[var(--state-late)]">{searchSaid}</p> : null}
               {!searchSaid && !hits.length ? <EmptyState>{`Nothing found for “${q}” in the chats you read.`}</EmptyState> : null}
-              <ul className="m-0 grid list-none gap-[var(--space-1)] p-0">
+              <ul className="m-0 grid grid-cols-1 list-none gap-[var(--space-1)] p-0">
                 {hits.map((h) => (
                   <li key={h.message_id}>
                     <Link
@@ -155,7 +155,7 @@ export default async function ChatPage({ searchParams }: { searchParams: Promise
               </Link>
             </section>
           ) : rows.length ? (
-            <ul className="m-0 grid list-none gap-[var(--space-1)] p-0">
+            <ul className="m-0 grid grid-cols-1 list-none gap-[var(--space-1)] p-0">
               {rows.map((c) => (
                 <li key={c.id}>
                   <Link

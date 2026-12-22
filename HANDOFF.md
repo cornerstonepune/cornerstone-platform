@@ -1,5 +1,5 @@
 # HANDOFF
-**Updated:** 2026-12-21 · **By:** 1:1 log thread, staging walk thread, feedback loops thread, tell-the-school thread, re-upload papers thread, transport and charges thread, paper variety thread, counts and parent Home thread, and earlier: menu-by-role thread, parent notes thread, assessment cleanup thread, layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
+**Updated:** 2026-12-22 · **By:** demo story thread, 1:1 log thread, staging walk thread, feedback loops thread, tell-the-school thread, re-upload papers thread, transport and charges thread, paper variety thread, counts and parent Home thread, and earlier: menu-by-role thread, parent notes thread, assessment cleanup thread, layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
 ## 22 Dec: what the nightly staging sweep found (thread "Fix breaks the nightly staging sweep found")
@@ -10,6 +10,12 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 - Staff's 500s: the 2 GB staging box stalls ~2 min, ~5 min into every sweep (Question bank to Ticket levels slow, then normal). Its log shows no
   statement over 7 s and no crash; the same pages take 0.3 s locally and pass on live. layout.yml passes --patient (reopen up to 3 times; a page
   that still fails is a break). Cause of the stall not proven (box CPU or memory).
+## 22 Dec: the demo site tells a story (thread "Show the console's full power in the demo", ADR 0278)
+- deploy/staging/seed_story.py after seed_demo.py: Sports Day, chats into tasks, tickets, papers, notes, 1:1s, all dated from the seed's day.
+  staging.yml input `school` (demo default, masked); mask-live.yml no longer reseeds the site. 1:1s are seeded too.
+- Web: chat list no longer spills over the open chat on a laptop (grid-cols-1); a waiting parent form's row names the parent, child and words
+  (pii.ticket_form, so each read is logged); class labels said as "G2 Gurukul", not "class-g2-gurukul", in My jobs and Chat; a school with no
+  WhatsApp desk sees no "not set up" notice above its forms.
 
 ## 21 Dec: the 1:1 log (thread "Build the 1:1 log with action items", ADR 0277)
 - Migration 20270528090000: pii.one_to_one (signed once, never changed), task.one_to_one_id + source '1:1'; doors one_to_one_* (who: the
@@ -18,6 +24,7 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 - Web: /staff/one-to-one (list, new?with=, [id]), person menu "1:1s". lib/voice-pieces.ts cuts any recording into <=28 s WAV pieces at the
   quiet (Sarvam REST = 30 s max); speak-words back to 2 min and chat voice notes heard in pieces too.
 - Tests: u277 (3), test_one_to_one (6), test_one_to_one_draft (13). Mock /mnt/project-files/one-to-one/mock-390x3.png.
+
 ## 21 Dec: page breaks the first masked-live walks found (thread "Fix page breaks the staging walk found")
 - /across 1440 "could not load" on the walk only: bin/ci-walk restored the masked dump without planner statistics (live runs the query in
   0.2 s, pg_stat_statements); ci-walk now runs `vacuum analyze` after the restore. /across + Check page phone labels: Column `line`.
