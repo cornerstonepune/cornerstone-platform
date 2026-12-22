@@ -43,7 +43,9 @@ def _answered(conn, actor: str, text: str, via: str) -> dict:
     meta: dict = {}
 
     def model(vars_: dict, version: int | None) -> dict:
-        return llm.generate(conn, ask.PURPOSE, vars_, version=version, meta=meta, about="ask")
+        return llm.generate(
+            conn, ask.PURPOSE, vars_, version=version, meta=meta, about="ask", within_s=llm.PERSON_WAITS_S
+        )
 
     try:
         if not ask.open_to(conn, staff):

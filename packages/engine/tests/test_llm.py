@@ -577,3 +577,22 @@ def test_a_variable_that_looks_like_another_is_not_filled_in_a_second_time():
 
     out = llm._fill("{{note}} / {{catalogue}}", {"note": "{{catalogue}}", "catalogue": "THE LIST"})
     assert out == "{{catalogue}} / THE LIST"
+
+
+def test_a_person_waiting_gets_one_try_a_model_and_no_waits(calls, monkeypatch):
+    # 22 Dec 2026: the 1:1 summary and the Ask box waited minutes on the free tier's 503 retries (`within_s`)
+    monkeypatch.setattr(llm.db, "env", lambda name: "k")
+    waited = []
+    log = calls([http_error(503, b"{}"), response({"items": []})])
+    monkeypatch.setattr(llm.time, "sleep", waited.append)
+    llm.generate(Conn(), "item_generate", {}, within_s=20)
+    assert [u.split("/")[-1].split(":")[0] for u, _ in log] == ["m1", "m2"]
+    assert waited == []
+
+
+def test_no_model_is_tried_once_the_persons_wait_is_used_up(calls, monkeypatch):
+    monkeypatch.setattr(llm.db, "env", lambda name: "k")
+    log = calls([])
+    with pytest.raises(llm.LLMError, match="wait was used up"):
+        llm._dispatch(["m1", "m2"], "t", (), {}, until=llm.time.monotonic() - 1)
+    assert log == []

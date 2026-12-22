@@ -74,7 +74,8 @@ def test_the_seed_holds_its_row_its_cases_and_its_bar():
     rows = [
         r for r in json.loads((seed / "prompts.json").read_text())["prompts"] if r["purpose"] == oto.PURPOSE
     ]
-    assert [(r["version"], r["active"]) for r in rows] == [(1, False)]  # active once its eval meets the bar
+    # on since its eval met the bar: 6/6, engine-eval run 50969344229 (22 Dec 2026); low effort, a person waits for it
+    assert [(r["version"], r["active"], r.get("effort")) for r in rows] == [(1, True, "low")]
     text = (seed / rows[0]["text_file"]).read_text()
     assert all(text.count(v) == 1 for v in ("{{words}}", "{{today}}", "{{max_actions}}", "{{max_days}}"))
     gold = json.loads((seed / "one_to_one_draft_gold.json").read_text())

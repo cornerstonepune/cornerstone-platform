@@ -12,6 +12,8 @@ question that points at the old one; the old one is retired with who and why, ne
 
 import json
 import re
+import threading
+from functools import lru_cache
 
 from playwright.sync_api import sync_playwright
 
@@ -32,19 +34,34 @@ def _row(conn, item_key):
 
 
 def printed(conn, item_key) -> bytes | None:
-    """The question's own block of a printed page as a PNG, at the width of a page's text (178 mm).
-    Where it sits on a page depends on the questions around it; how it looks does not."""
+    """The question's own block of a printed page as a PNG, or None when the bank has no such question."""
+    page = printed_page(conn, item_key)
+    return None if page is None else drawn(page)
+
+
+def printed_page(conn, item_key) -> str | None:
+    """The question's own block as a page of its own, at the width of a page's text (178 mm). Where it sits on a
+    page depends on the questions around it; how it looks does not."""
     row = _row(conn, item_key)
     if not row:
         return None
     it = inventory.item_from_row(row)
     block = render.render_item(Sheet("CS000000", row["band"], row["difficulty"], 1, "preview", [it]), it, 1)
-    page = (
+    return (
         f'<!doctype html><html><head><meta charset="utf-8"><style>{render.CSS}</style></head>'
         f'<body><div id="q" style="width:178mm;padding:3mm 2mm 1mm">{block}</div></body></html>'
     )
-    # ponytail: a browser per view (~1 s); cache by item_key if the question page is ever busy.
-    with sync_playwright() as pw:
+
+
+_one_at_a_time = threading.Lock()
+
+
+@lru_cache(maxsize=256)
+def drawn(page: str) -> bytes:
+    """The page's block as a PNG: one browser at a time, and a page already drawn is not drawn again. One opening of
+    the Question bank asks for ten pictures at once; a browser each held every database connection and the server's
+    memory for minutes, and Staff, which asks the engine for its counts, took 24 s on live (22 Dec 2026)."""
+    with _one_at_a_time, sync_playwright() as pw:
         browser = pw.chromium.launch()
         try:
             tab = browser.new_page(viewport={"width": 794, "height": 1123}, device_scale_factor=2)

@@ -1,5 +1,5 @@
 import { sql, TENANT_SLUG } from "./db";
-import { enginePost } from "./engine";
+import { engineSendWithin } from "./engine";
 import { staffList } from "./queries";
 
 // What the coordinator's pages read (UI-5: Staff and classes, Classes and children). Names are read here and only here, and
@@ -53,7 +53,10 @@ type EducatorCounts = { staff: string; notes_confirmed: number; notes_late: numb
  *  the counts are extra to the page, so a page without them is still the page. */
 export async function educatorCounts(actor: string): Promise<{ counts: Map<string, EducatorCounts>; answered: boolean }> {
   try {
-    const got = (await enginePost("/reports/counts", { actor })) as { educators?: EducatorCounts[] };
+    // Staff can do without them: a slow engine leaves them out in words, and never holds the page (24 s on live, 22 Dec 2026)
+    const res = await engineSendWithin("/reports/counts", { actor }, 4_000);
+    if (!res.ok) return { counts: new Map(), answered: false };
+    const got = (await res.json()) as { educators?: EducatorCounts[] };
     return { counts: new Map((got.educators ?? []).map((e) => [e.staff, e])), answered: true };
   } catch {
     return { counts: new Map(), answered: false };
