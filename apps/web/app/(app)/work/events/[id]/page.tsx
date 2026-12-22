@@ -2,14 +2,16 @@ import { notFound } from "next/navigation";
 import { Screen } from "@/components/app-frame";
 import { DataTable } from "@/components/data-table";
 import { EmptyState } from "@/components/empty-state";
-import { EntityLink } from "@/components/entity-link";
+import { Band, DayTile, Fact, Note, Notes, CueRow, Who, WorkBar, WorkMark } from "@/components/cue";
 import { Fold } from "@/components/fold";
 import Link from "@/components/link";
+import { Icon } from "@/lib/icons";
 import { Section } from "@/components/section";
 import { SectionTabs } from "@/components/section-tabs";
 import { StatusChip } from "@/components/status-chip";
 import { Button } from "@/components/ui/button";
 import { ActionButton, ActionLink } from "@/components/ui/action";
+import { AddTask } from "./add-task";
 import { requireStaff } from "@/lib/auth";
 import { myRights, needRight } from "@/lib/rights";
 import { schoolToday } from "@/lib/school-clock";
@@ -28,9 +30,7 @@ const LABEL = "grid gap-[var(--space-1)] text-[length:var(--text-label)] text-[v
 const UUID = /^[0-9a-f-]{36}$/;
 const DAYS = (from: string, to: string) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
 const DAY = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" }).replace("Sept", "Sep");
-const LONG = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).replace("Sept", "Sep");
 const weeksOf = (d: number | null) => (d === null ? "No date" : d > 7 ? `${Math.ceil(d / 7)} weeks before` : d > 0 ? "1 week before" : d === 0 ? "On the day" : "After");
-const STATE_CHIP = { todo: "toDo", doing: "next", waiting: "waiting", done: "done" } as const;
 
 export default async function EventPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string; said?: string; wrong?: string }> }) {
   await needRight("work");
@@ -53,7 +53,6 @@ export default async function EventPage({ params, searchParams }: { params: Prom
   const groups = [...new Set(sorted.map((t) => weeksOf(before(t))))];
   const late = list.filter((t) => isLate(t, today)).length;
   const toGo = DAYS(today, ev.on_date);
-  const pct = ev.tasks ? Math.round((ev.done / ev.tasks) * 100) : 0;
 
   const plan: Column<TaskLine>[] = [
     {
@@ -62,18 +61,22 @@ export default async function EventPage({ params, searchParams }: { params: Prom
       keep: true,
       value: (t) => t.title,
       cell: (t) => (
-        <span className="flex flex-wrap items-center gap-[var(--space-1)]">
-          <Link href={`/work/tasks/${t.id}`} className={`font-semibold ${t.state === "done" ? "text-[var(--ink-muted)] line-through" : ""}`} data-open-task={t.id}>
-            {t.title}
-          </Link>
+        <CueRow
+          lead={<WorkMark state={t.state} late={isLate(t, today)} />}
+          title={
+            <Link href={`/work/tasks/${t.id}`} data-open-task={t.id} data-done={t.state === "done" ? "" : undefined}>
+              {t.title}
+            </Link>
+          }
+        >
+          {t.state === "doing" || t.state === "waiting" ? <StatusChip state={t.state === "doing" ? "next" : "waiting"} words={STATE_WORDS[t.state]} compact /> : null}
           {t.urgent && t.state !== "done" ? <StatusChip state="doNow" words="Urgent" compact /> : null}
-        </span>
+          {t.must_send ? <Fact icon="attached">{t.must_send} to send</Fact> : null}
+        </CueRow>
       ),
     },
-    { key: "state", label: "State", width: "8rem", status: true, keep: true, value: (t) => t.state, cell: (t) => <StatusChip state={STATE_CHIP[t.state]} words={STATE_WORDS[t.state]} compact /> },
-    { key: "owner", label: "Owner", width: "10rem", keep: true, value: (t) => t.owner ?? "Nobody yet", cell: (t) => (t.owner_id ? <EntityLink kind="staff" id={t.owner_id}>{t.owner ?? ""}</EntityLink> : <span className="text-[var(--ink-muted)]">Nobody yet</span>), tone: (t) => (!t.owner_id && t.state !== "done" ? "wait" : null) },
-    { key: "due", label: "Due", width: "6rem", num: true, value: (t) => t.due_on, cell: (t) => <span className="whitespace-nowrap">{t.due_on ? DAY(t.due_on) : ""}</span>, tone: (t) => (isLate(t, today) ? "act" : null) },
-    { key: "must", label: "Must send", width: "6rem", num: true, value: (t) => t.must_send },
+    { key: "due", label: "Due", width: "9rem", status: true, keep: true, value: (t) => t.due_on, cell: (t) => <Due t={t} today={today} /> },
+    { key: "owner", label: "Who", width: "14rem", keep: true, value: (t) => t.owner ?? "Nobody yet", cell: (t) => <Who id={t.owner_id} name={t.owner} /> },
   ];
 
   const people = (() => {
@@ -91,66 +94,75 @@ export default async function EventPage({ params, searchParams }: { params: Prom
     return [...m.values()].sort((a, b) => b.late - a.late || b.open - a.open || a.name.localeCompare(b.name));
   })();
   const who: Column<(typeof people)[number]>[] = [
-    { key: "who", label: "Person", keep: true, value: (p) => p.name, cell: (p) => (p.id ? <EntityLink kind="staff" id={p.id}>{p.name}</EntityLink> : <span className="text-[var(--ink-muted)]">{p.name}</span>) },
-    { key: "open", label: "Open", width: "6rem", num: true, keep: true, value: (p) => p.open },
-    { key: "late", label: "Late", width: "6rem", num: true, keep: true, value: (p) => p.late, tone: (p) => (p.late ? "act" : null) },
-    { key: "done", label: "Done", width: "6rem", num: true, keep: true, value: (p) => p.done },
+    { key: "who", label: "Who", keep: true, value: (p) => p.name, cell: (p) => <Who id={p.id} name={p.id ? p.name : null} /> },
+    { key: "late", label: "Late", width: "9rem", status: true, keep: true, value: (p) => p.late, cell: (p) => (p.late ? <StatusChip state="overdue" words={`${p.late} late`} compact /> : p.open ? null : <StatusChip state="done" words="All done" compact />) },
+    { key: "done", label: "Done", width: "14rem", keep: true, value: (p) => p.done, cell: (p) => <WorkBar done={p.done} late={p.late} of={p.open + p.done} /> },
   ];
 
-  const facts = `${LONG(ev.on_date)} · ${ev.state === "planning" ? (toGo === 0 ? "today" : toGo > 0 ? `${toGo} ${toGo === 1 ? "day" : "days"} to go` : `${-toGo} days ago`) : ev.state === "done" ? "done" : "cancelled"} · ${ev.playbook ? `from ${ev.playbook}` : "no playbook"} · ${ev.done} of ${ev.tasks} tasks done (${pct}%)${late ? ` · ${late} late` : ""}`;
+  const when = ev.state === "cancelled" ? { state: "blank" as const, words: "Cancelled" } : ev.state === "done" || toGo < 0 ? { state: "done" as const, words: ev.state === "done" ? "Done" : `${-toGo} ${toGo === -1 ? "day" : "days"} ago` } : { state: toGo <= 7 ? ("doNow" as const) : ("waiting" as const), words: toGo ? `${toGo} ${toGo === 1 ? "day" : "days"} to go` : "Today" };
 
   return (
     <Screen
       stage="Work"
       stageName={<Link href="/work">Events</Link>}
       title={ev.name}
-      purpose={facts}
+      purpose=""
+      action={runs && tab === "plan" ? <AddTask key={`${asked.said ?? ""}${list.length}`} event={id} staff={staff} /> : undefined}
     >
+      <Band lead={<DayTile date={ev.on_date} big />} label="This event at a glance">
+        <span className="b-glance-f">
+          <StatusChip state={when.state} words={when.words} />
+          {late ? <StatusChip state="overdue" words={`${late} late`} /> : null}
+          <span data-event-owner>
+            <Who id={ev.owner_id} name={ev.owner} />
+          </span>
+          {ev.playbook ? <Fact icon="from-school">{ev.playbook} playbook</Fact> : null}
+        </span>
+        <WorkBar done={ev.done} late={late} of={ev.tasks} />
+      </Band>
       <SectionTabs
         part="work-event"
         label="This event"
         tabs={[
-          { href: base, label: "Plan", count: list.filter((t) => t.state !== "done").length },
-          { href: `${base}?tab=learnings`, label: "Learnings", count: learnt.length },
-          { href: `${base}?tab=people`, label: "People" },
+          { href: base, label: "Plan", icon: "checklist", count: list.filter((t) => t.state !== "done").length },
+          { href: `${base}?tab=learnings`, label: "Learnings", icon: "idea", count: learnt.length },
+          { href: `${base}?tab=people`, label: "People", icon: "class" },
         ]}
       />
-      <p className="m-0" data-event-owner>
-        Owner: <EntityLink kind="staff" id={ev.owner_id}>{ev.owner ?? ""}</EntityLink>
-      </p>
       {asked.said ? <p role="status" className="m-0 text-[var(--state-ok)]" data-said>{asked.said}</p> : null}
       {asked.wrong ? <p role="alert" className="m-0 text-[var(--state-late)]" data-said>{asked.wrong}</p> : null}
 
       {tab === "learnings" ? (
-        <Section title="Debrief" count={learnt.length} why="What worked, what broke, what to change. It opens at the top of the plan when this event is made again." label="Debrief">
+        <Section title="Debrief" count={learnt.length} label="Debrief">
           <div className="grid gap-[var(--space-3)] lg:grid-cols-3" data-debrief>
             {(Object.keys(LEARNING) as LearningKind[]).map((k) => {
               const lines = learnt.filter((l) => l.kind === k);
               return (
-                <div key={k} className="card grid content-start gap-[var(--space-2)]" data-card data-learning-kind={k}>
-                  <h3 className="flex items-center gap-[var(--space-1)] text-[length:var(--text-title-small)] font-semibold">
+                <div key={k} className="grid content-start gap-[var(--space-2)]" data-learning-kind={k}>
+                  <h3 className="b-jobs-h m-0" data-state={LEARNING[k].tone}>
+                    <Icon name={LEARNING[k].icon} size={18} />
                     {LEARNING[k].title}
-                    <span className="b-sec-n">{lines.length}</span>
+                    <span>{lines.length}</span>
                   </h3>
-                  {lines.length ? (
-                    <ul className="grid gap-[var(--space-1)]">
-                      {lines.map((l) => (
-                        <li key={l.id} className="grid gap-[var(--space-0)] border-b border-[var(--line)] pb-[var(--space-1)]" data-learning={l.id}>
-                          <span className="whitespace-pre-line">{l.words}</span>
-                          <span className="flex flex-wrap items-center gap-[var(--space-2)] text-[length:var(--text-label)] text-[var(--ink-muted)]">
-                            {nameOf.get(l.by_staff) ?? "Staff"} · {DAY(l.created_at.toISOString().slice(0, 10))}
-                            {l.by_staff === me.id || runs ? (
-                              <form action={removeLearning}>
-                                <input type="hidden" name="learning" value={l.id} />
-                                <input type="hidden" name="event" value={id} />
-                                <button type="submit" className="min-h-[var(--tap)] text-[var(--link)]">Take away</button>
-                              </form>
-                            ) : null}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : null}
+                  {lines.map((l) => (
+                    <Note
+                      key={l.id}
+                      kind={k}
+                      by={nameOf.get(l.by_staff) ?? "Staff"}
+                      data-learning={l.id}
+                      act={
+                        l.by_staff === me.id || runs ? (
+                          <form action={removeLearning}>
+                            <input type="hidden" name="learning" value={l.id} />
+                            <input type="hidden" name="event" value={id} />
+                            <Button type="submit" variant="outline" size="sm">Take away</Button>
+                          </form>
+                        ) : null
+                      }
+                    >
+                      {l.words}
+                    </Note>
+                  ))}
                   <AddLearning event={id} kind={k} />
                 </div>
               );
@@ -158,63 +170,35 @@ export default async function EventPage({ params, searchParams }: { params: Prom
           </div>
         </Section>
       ) : tab === "people" ? (
-        <Section title="People" count={people.length} why="Who has what on this event: open, late and done tasks." label="People">
-          {people.length ? <DataTable label="People on this event" columns={who} rows={people} rowKey={(p) => p.id ?? "none"} limit={people.length} tone={() => undefined} wide /> : <EmptyState>No tasks yet, so nobody is on this event.</EmptyState>}
+        <Section title="People" count={people.length} label="People">
+          {people.length ? <DataTable label="People on this event" columns={who} rows={people} rowKey={(p) => p.id ?? "none"} tableClass="b-cuelist" limit={people.length} tone={() => undefined} wide /> : <EmptyState>No tasks yet, so nobody is on this event.</EmptyState>}
         </Section>
       ) : (
         <>
           {lastTimes.length ? <LastTime before={lastTimes} event={id} runs={runs} names={nameOf} planned={new Set(list.map((t) => t.title.trim().toLowerCase()))} /> : null}
           {toGo < 0 && ev.state !== "cancelled" && !learnt.length ? (
             <p className="card m-0 flex flex-wrap items-center justify-between gap-[var(--space-2)]" data-card data-debrief-ask>
-              <span>
-                <b>The event is over.</b> Write down what worked, what broke and what to change, so next time starts from it.
-              </span>
+              <b>How did it go?</b>
               <ActionLink kind="make" primary href={`${base}?tab=learnings`}>
                 Write the debrief
               </ActionLink>
             </p>
           ) : null}
-          {runs ? (
-            <form action={addEventTask} aria-label="Add a task" className="flex flex-wrap items-end gap-[var(--space-2)]" data-quick-add>
-              <input type="hidden" name="event" value={id} />
-              <label className={`${LABEL} min-w-48 flex-1`}>
-                New task
-                <input name="title" required maxLength={200} className={FIELD} placeholder="Book the hall and sound" />
-              </label>
-              <label className={LABEL}>
-                Owner
-                <select name="owner" className={FIELD} defaultValue="">
-                  <option value="">Nobody yet</option>
-                  {staff.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className={LABEL}>
-                Due
-                <input name="due" type="date" className={FIELD} />
-              </label>
-              <label className="flex min-h-[var(--tap)] items-center gap-[var(--space-1)]">
-                <input type="checkbox" name="urgent" /> Urgent
-              </label>
-              <ActionButton kind="make">Add task</ActionButton>
-            </form>
-          ) : null}
-          <Section title="Plan" count={list.length} why="Tasks by weeks before the event. Open one to see how to do it." label="Plan">
+          <Section title="Plan" count={list.length} label="Plan">
             {list.length ? (
               <DataTable
                 label="Tasks of this event"
                 columns={plan}
                 rows={sorted}
                 rowKey={(t) => t.id}
+                tableClass="b-cuelist"
                 limit={sorted.length}
                 tone={() => undefined}
                 wide
                 folds={groups.map((g) => {
                   const rows = sorted.filter((t) => weeksOf(before(t)) === g);
-                  return { key: g, head: `${g} · ${rows.length}`, open: true, rows };
+                  const done = rows.filter((t) => t.state === "done").length;
+                  return { key: g, head: <span className="b-wkhead">{g}<WorkBar done={done} late={rows.filter((t) => isLate(t, today)).length} of={rows.length} /></span>, open: done < rows.length, rows };
                 })}
                 select={
                   runs
@@ -256,7 +240,7 @@ export default async function EventPage({ params, searchParams }: { params: Prom
                 }
               />
             ) : (
-              <EmptyState>{runs ? "No tasks yet. Add the first one above." : "No tasks on this event yet."}</EmptyState>
+              <EmptyState>{runs ? "No tasks yet. Add the first one." : "No tasks on this event yet."}</EmptyState>
             )}
           </Section>
           {runs ? (
@@ -303,53 +287,49 @@ export default async function EventPage({ params, searchParams }: { params: Prom
   );
 }
 
+/** When a task is due: red once its day has passed, amber today, green when done, quiet otherwise. */
+function Due({ t, today }: { t: TaskLine; today: string }) {
+  if (t.state === "done") return <StatusChip state="done" words="Done" compact />;
+  if (!t.due_on) return <Fact icon="week">No date</Fact>;
+  const days = DAYS(t.due_on, today);
+  if (days > 0) return <StatusChip state="overdue" words={`${days} ${days === 1 ? "day" : "days"} late`} compact />;
+  return days === 0 ? <StatusChip state="waiting" words="Today" compact /> : <Fact icon="week">{DAY(t.due_on)}</Fact>;
+}
+
 /** Last time (ADR 0274): the same event before, with what was learnt, at the top of the plan. A "change" or "broke" line can be put on
  *  this event's plan as a task in one tap (who runs the event); one already on the plan says so. */
 function LastTime({ before, event, runs, names, planned }: { before: Before[]; event: string; runs: boolean; names: Map<string, string>; planned: Set<string> }) {
   const order: LearningKind[] = ["change", "broke", "worked"];
-  const n = before.reduce((s, b) => s + b.learnings.length, 0);
-  return (
-    <Section title="Learnings from last time" count={n} why="What was learnt the last time this event ran. Put what needs doing on this plan." label="Learnings from last time">
-      <div className="grid gap-[var(--space-3)]" data-last-time>
-        {before.map((b) => (
-          <div key={b.id} className="grid gap-[var(--space-2)]">
-            <p className="m-0 text-[length:var(--text-label)] text-[var(--ink-muted)]">
-              <Link href={`/work/events/${b.id}?tab=learnings`} className="font-semibold">
-                {b.name}
-              </Link>{" "}
-              · {DAY(b.on_date)} {b.on_date.slice(0, 4)}
-            </p>
-            <ul className="grid gap-[var(--space-1)]">
-              {[...b.learnings].sort((x, y) => order.indexOf(x.kind) - order.indexOf(y.kind)).map((l: Learning) => {
-                const title = l.words.replace(/\s+/g, " ").trim().slice(0, 200);
-                const on = planned.has(title.toLowerCase());
-                return (
-                  <li key={l.id} className="flex flex-wrap items-start justify-between gap-[var(--space-2)] border-b border-[var(--line)] pb-[var(--space-1)]" data-last-learning={l.kind}>
-                    <span className="grid min-w-0 flex-1 gap-[var(--space-0)]">
-                      <span className="text-[length:var(--text-label)] font-semibold text-[var(--ink-muted)]">{LEARNING[l.kind].title}</span>
-                      <span className="whitespace-pre-line">{l.words}</span>
-                      <span className="text-[length:var(--text-label)] text-[var(--ink-muted)]">{names.get(l.by_staff) ?? "Staff"}</span>
-                    </span>
-                    {l.kind !== "worked" ? (
-                      on ? (
-                        <StatusChip state="done" words="On the plan" compact />
-                      ) : runs ? (
-                        <form action={addEventTask}>
-                          <input type="hidden" name="event" value={event} />
-                          <input type="hidden" name="title" value={title} />
-                          <ActionButton kind="make" small>
-                            Add to plan
-                          </ActionButton>
-                        </form>
-                      ) : null
-                    ) : null}
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        ))}
-      </div>
+  return before.map((b) => (
+    <Section key={b.id} title="Learnings from last time" count={b.learnings.length} aside={<Link href={`/work/events/${b.id}?tab=learnings`}>{b.name}</Link>} label="Learnings from last time">
+      <Notes data-last-time="">
+        {[...b.learnings].sort((x, y) => order.indexOf(x.kind) - order.indexOf(y.kind)).map((l: Learning) => {
+          const title = l.words.replace(/\s+/g, " ").trim().slice(0, 200);
+          return (
+            <Note
+              key={l.id}
+              kind={l.kind}
+              by={names.get(l.by_staff) ?? "Staff"}
+              data-last-learning={l.kind}
+              act={
+                l.kind === "worked" ? null : planned.has(title.toLowerCase()) ? (
+                  <StatusChip state="done" words="On the plan" compact />
+                ) : runs ? (
+                  <form action={addEventTask}>
+                    <input type="hidden" name="event" value={event} />
+                    <input type="hidden" name="title" value={title} />
+                    <ActionButton kind="make" small>
+                      Add to plan
+                    </ActionButton>
+                  </form>
+                ) : null
+              }
+            >
+              {l.words}
+            </Note>
+          );
+        })}
+      </Notes>
     </Section>
-  );
+  ));
 }

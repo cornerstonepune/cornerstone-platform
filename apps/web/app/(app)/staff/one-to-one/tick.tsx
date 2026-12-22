@@ -15,7 +15,7 @@ export function Tick({ task, done, title }: { task: string; done: boolean; title
         checked={on}
         disabled={busy}
         aria-label={`Done: ${title}`}
-        className="size-[var(--space-3)]"
+        className="size-[var(--space-4)]"
         data-tick={task}
         onChange={() =>
           go(async () => {

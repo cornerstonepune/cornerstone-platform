@@ -12,10 +12,10 @@ export function DayTabs({ waiting, notes, show, onMe, notesOpen = true }: { wait
       keep={["day"]}
       current={show === "work" ? "/my-day?show=work" : show === "onme" ? "/my-day?show=onme" : show === "lessons" ? "/my-day" : undefined}
       tabs={[
-        { href: "/my-day", label: "Today", also: ["/period"] },
-        ...(onMe ? [{ href: "/my-day?show=onme", label: "My jobs", count: onMe.count }] : []),
-        { href: "/my-day?show=work", label: "Waiting on you", count: waiting },
-        ...(notesOpen ? [{ href: "/notes", label: "Notes", count: notes }] : []),
+        { href: "/my-day", label: "Today", icon: "today", also: ["/period"] },
+        ...(onMe ? [{ href: "/my-day?show=onme", label: "My jobs", icon: "checklist", count: onMe.count } as const] : []),
+        { href: "/my-day?show=work", label: "Waiting on you", icon: "late", count: waiting },
+        ...(notesOpen ? [{ href: "/notes", label: "Notes", icon: "note", count: notes } as const] : []),
       ]}
     />
   );

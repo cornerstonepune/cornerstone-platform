@@ -47,6 +47,7 @@ export function FilterBar({
   wrap: wrapAsked,
   segments,
   inline,
+  unboxed,
 }: {
   /** The page's own path. */
   action: string;
@@ -62,6 +63,8 @@ export function FilterBar({
   segments?: Segments | readonly Segments[];
   /** Several segmented controls side by side in the one row, each under its label, wrapping only when the screen is narrow (instead of one a line). */
   inline?: boolean;
+  /** Only the row itself, no box round it (it sits in a page's own bar beside its action). */
+  unboxed?: boolean;
 }) {
   const form = useRef<HTMLFormElement>(null);
   const segs: readonly Segments[] = !segments ? [] : "name" in segments ? [segments as Segments] : (segments as readonly Segments[]);
@@ -174,7 +177,7 @@ export function FilterBar({
     </label>
   );
   return (
-    <section data-block="FilterBar" data-filterbar aria-label="Filters" className="mb-[var(--space-3)] min-w-0 max-w-full">
+    <section data-block="FilterBar" data-filterbar data-bare={unboxed ? "" : undefined} aria-label="Filters" className="mb-[var(--space-3)] min-w-0 max-w-full">
       <Card
         as="form"
         compact

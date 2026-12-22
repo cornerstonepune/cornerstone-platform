@@ -1329,3 +1329,59 @@ table.grid td[data-zero] {
   color: var(--ink-faint);
   font-weight: 500;
 }
+
+/* A list of cues (components/cue.tsx) on a phone: the thing on its own line, then when it is due and the one thing to do, side by side */
+@media (max-width: 767px) {
+  table.grid.list.b-cuelist tbody tr:not(.under) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    padding: var(--space-2);
+  }
+  table.grid.list.b-cuelist tbody tr:not(.under):has(> td.state) > td:first-child {
+    grid-column: 1 / -1;
+  }
+  table.grid.list.b-cuelist tbody tr:not(.under) > td.state {
+    grid-column: 1;
+    grid-row: 2;
+    padding-left: calc(36px + var(--space-2));
+    text-align: left;
+  }
+  table.grid.list.b-cuelist tbody tr:not(.under) > td.act {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  table.grid.list.b-cuelist tbody tr:not(.under) > td:first-child a {
+    display: inline;
+    min-height: 0;
+  }
+}
+/* in a list of cues a button is always there, never faint until pointed at */
+table.b-cuelist td.act .act-row { opacity: 1; }
+/* the rows explain themselves: the list needs no head of its own unless its rows can be chosen or it has more than two kinds of cell */
+table.b-cuelist:not(:has(td.pick)):not(:has(th:nth-child(4))) thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (max-width: 767px) {
+  /* choosing many rows at once is desk work: on a phone a row is opened, not ticked */
+  table.grid.list.b-cuelist tbody tr:not(.under):has(> td.pick) { padding-left: var(--space-2); }
+  table.grid.list.b-cuelist tbody tr:not(.under):has(> td.pick) > td.pick { display: none; }
+  table.grid.list.b-cuelist tbody tr:not(.under):has(> td.state) > td.pick + td { grid-column: 1 / -1; }
+  table.grid.list.b-cuelist tbody tr:not(.under):has(> td.pick) > td.state { grid-column: 1; }
+  table.grid.list.b-cuelist tbody tr:not(.under) > td:not(:first-child):not(.pick + td):not(.state):not(.act) { grid-column: 2; grid-row: 2; }
+  table.grid.list.b-cuelist tbody tr:not(.under) > td:not(:first-child):not(.pick + td):not(.state):not(.act)::before { display: none; }
+}
+/* the thing's name is the whole cell: pressing anywhere on it opens it */
+table.b-cuelist td:has(> .b-cuerow) { position: relative; }
+table.b-cuelist .b-cuerow-n a::after { content: ""; position: absolute; inset: 0; }
+table.b-cuelist .b-cuerow-m :is(a, button) { position: relative; }
+/* a page named after a person or a thing: its title reads as a title, not as a blue link */
+h1 a { color: inherit; }
+@media (max-width: 767px) {
+  table.grid.list.b-cuelist tr.under > td { height: auto; }
+  table.grid.list.b-cuelist .b-wkhead .b-workbar { width: 5.5rem; }
+}
+@media (max-width: 767px) {
+  /* the whole first cell opens the row, so its name needs no tall box of its own */
+  table.grid.list.b-cuelist tbody tr:not(.under) .b-cuerow-n a { display: inline; min-height: 0; }
+  table.grid.list.b-cuelist tbody tr:not(.under):has(> td.pick) > td.state { padding-left: calc(22px + var(--space-2)); }
+  .b-cuebar { flex-wrap: nowrap; overflow-x: auto; padding: 2px; }
+  .b-cuebar > a { flex: none; }
+}

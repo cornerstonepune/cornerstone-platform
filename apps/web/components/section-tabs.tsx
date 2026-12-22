@@ -2,6 +2,7 @@
 
 import { usePathname, useSearchParams } from "next/navigation";
 import Link from "@/components/link";
+import { Icon, type IconName } from "@/lib/icons";
 
 // The tabs of a part of the site (ADR 0213, P6/P7): Fees, Money and Stock each show one row of them on every page under it, so a
 // person moves between the part's pages without the page drawing its own links. The current tab is the longest one the path starts
@@ -9,7 +10,7 @@ import Link from "@/components/link";
 // tab to tab (the campus chosen on Stock). `count` is what waits on the person, shown only when something does. `hide` is a path the
 // row stays off (a print page). `part` names the row for the specs: data-<part>-tabs. A tab's href (or an `also`) may carry a query, such as
 // Curriculum's To review (`/setup/curriculum?view=review`): it lights only on that very path with those very params, and wins over the bare path.
-export type SectionTab = { href: string; label: string; count?: number; also?: readonly string[] };
+export type SectionTab = { href: string; label: string; count?: number; icon?: IconName; also?: readonly string[] };
 
 /** `current`: the lit tab's href, when the page knows better than its address (My day opens its work tab for a filter in the address). */
 /** `extra`: one control at the row's end that is not a tab (Curriculum's Upload, a typed action). */
@@ -31,6 +32,7 @@ export function SectionTabs({ part, label, tabs, keep = [], hide, current, extra
     <nav aria-label={label} {...{ [`data-${part}-tabs`]: "" }} className="b-tabs">
       {tabs.map((t) => (
         <Link key={t.href} href={kept.size ? `${t.href}${t.href.includes("?") ? "&" : "?"}${kept}` : t.href} className="b-tab" aria-current={t.href === on ? "page" : undefined} data-tab={t.href.replace(/\?.*$/, "").split("/").slice(2).join("-") + (t.href.includes("?") ? `-${t.href.split("=").pop()}` : "") || "home"}>
+          {t.icon ? <Icon name={t.icon} size={18} /> : null}
           {t.label}
           {t.count ? <span className="b-num" data-count={t.count}>({t.count.toLocaleString("en-IN")})</span> : null}
         </Link>
