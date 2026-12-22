@@ -34,7 +34,7 @@ test.afterAll(async () => {
   await sql.end();
 });
 
-test("1. a parent who owes both says what the payment is for @core", async ({ browser }) => {
+test("1. a parent who owes both says what the payment is for", async ({ browser }) => {
   const owed = await left(true);
   expect(owed).toBeGreaterThan(0);
   const context = await parentSignedIn(browser, d.mother, phone);
@@ -53,7 +53,7 @@ test("1. a parent who owes both says what the payment is for @core", async ({ br
   await context.close();
 });
 
-test("2. the office accepts it for daycare, and the booking reads Paid @core", async ({ page }) => {
+test("2. the office accepts it for daycare, and the booking reads Paid", async ({ page }) => {
   const school = await left(false);
   const [{ id }] = await claims();
   await page.goto(`/fees/care?claim=${id}`);
