@@ -12,6 +12,13 @@ import { activityEdit } from "@/lib/activity-edit";
 import { nextToApprove, placeOf, type Crumb } from "@/lib/detail-trail";
 import { activityFacts, activityPage, activitySiblings, objectiveOf } from "@/lib/teaching";
 import { needRight } from "@/lib/rights";
+import { activityFeedback } from "@/lib/loops";
+import { WENT } from "@/lib/loop-words";
+import { staffNames } from "@/lib/work";
+import { Section } from "@/components/section";
+import { StatusChip } from "@/components/status-chip";
+import { GradeChip } from "@/components/grade-chip";
+import { grades as schoolGrades } from "@/lib/queries";
 
 // One activity on one page (Nimish, 19 Nov 2026; CP-53 before it; 17 Dec 2026 "so convoluted": the topic's activities beside it, this one lit,
 // and the parts on one sheet in the order a teacher uses them): the full path, the title, one line of what it is for, grade and subject, and a
@@ -28,7 +35,9 @@ export default async function ActivityScreen({ params, searchParams }: { params:
   await openTo(me);
   const page = await activityPage(code);
   if (!page) notFound();
-  const [facts, gate, beside] = await Promise.all([activityFacts(me, page.code), gateFor(me.email), activitySiblings(page.code)]);
+  const [facts, gate, beside, said] = await Promise.all([activityFacts(me, page.code), gateFor(me.email), activitySiblings(page.code), activityFeedback(page.code)]);
+  const [who, gnames] = said.length ? await Promise.all([staffNames(), schoolGrades()]) : [[], null];
+  const nameOf = new Map(who.map((x) => [x.id, x.name]));
   const here = `/setup/activities/${encodeURIComponent(page.code)}`;
   const base = { back: q.back, from: q.from };
   const at = (more: Record<string, string | undefined> = {}) => {
@@ -123,6 +132,33 @@ export default async function ActivityScreen({ params, searchParams }: { params:
         skillHref={skillHref}
       />
       </div>
+      <Section
+        id="feedback"
+        title="How it went in class"
+        count={said.length}
+        why={said.length ? `${said.filter((f) => f.went === "well").length} went well · ${said.filter((f) => f.went === "mixed").length} mixed · ${said.filter((f) => f.went === "not").length} didn't work` : "What educators say after teaching it shows here."}
+        label="How it went in class"
+      >
+        {said.length ? (
+          <ul className="grid gap-[var(--space-2)]" data-feedback-lines>
+            {said.map((f) => (
+              <li key={f.id} className="grid gap-[var(--space-1)] border-b border-[var(--line)] pb-[var(--space-2)]" data-went={f.went}>
+                <span className="flex flex-wrap items-center gap-[var(--space-2)] text-[length:var(--text-label)] text-[var(--ink-muted)]">
+                  <StatusChip state={WENT[f.went].state} words={WENT[f.went].words} compact />
+                  <GradeChip grade={f.grade} label={gnames?.name(f.grade) ?? f.grade} href={`/children/${f.class_id}`} />
+                  <span>{nameOf.get(f.staff_id) ?? "Educator"}</span>
+                  <Link href={`/period/${f.session_id}`} className="whitespace-nowrap">
+                    {new Date(`${f.on_day}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" }).replace("Sept", "Sep")}
+                  </Link>
+                </span>
+                {f.words ? <span className="whitespace-pre-line">{f.words}</span> : null}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="m-0 text-[var(--ink-muted)]">Nothing said yet. After teaching it, an educator taps How did it go? on the lesson.</p>
+        )}
+      </Section>
     </Screen>
   );
 }

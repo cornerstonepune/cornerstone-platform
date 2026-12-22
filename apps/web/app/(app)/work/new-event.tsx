@@ -20,7 +20,7 @@ type Start = "playbook" | "last" | "blank";
 type Mine = { owner: string; skip: boolean; title: string };
 
 const weeks = (d: number) => (d > 7 ? `${Math.ceil(d / 7)} weeks before` : d > 0 ? "1 week before" : d === 0 ? "On the day" : "After");
-const shortDay = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+const shortDay = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "short" }).replace("Sept", "Sep");
 const key = (l: PreviewLine, i: number) => `${l.step_id ?? ""}|${l.task_id ?? ""}|${i}`;
 
 export function NewEvent({ playbooks, events, staff }: { playbooks: { id: string; name: string; steps: number; used: number }[]; events: { id: string; name: string; on_date: string; tasks: number }[]; staff: { id: string; name: string }[] }) {

@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 # Runs ON the staging server, as root, from ~ubuntu/staging (ADR 0250). .github/workflows/staging.yml has already put the
 # commit's code (with its built website) in ./app.new and, on a reseed, the demo database in ./seed/{roles.sql,db.dump}.
-#   SITE_HOST=<ip-with-dashes>.sslip.io bash app.new/deploy/staging/deploy.sh [reseed]
+#   SITE_HOST=<ip-with-dashes>.sslip.io bash app.new/deploy/staging/deploy.sh [reseed|keep] [demo|masked]
+# The server holds two schools side by side, each its own database (ADR 0278): `demo` (the made-up school with its story) and
+# `postgres` (the masked copy of live). The second word says which one the site shows from now on; without it, the one it
+# showed last. A reseed rebuilds that one only, and never touches the other.
 # Order: the database first, then the engine and the website on the new code. Fails loudly; the old code keeps serving
 # until the new engine has been built.
 set -euo pipefail
@@ -15,6 +18,16 @@ for f in db_password engine_key auth_secret; do
   [ -s "$f" ] || { openssl rand -hex 24 > "$f"; chmod 600 "$f"; }
 done
 mkdir -p data assessments seed
+case "${2:-}" in
+  demo) echo demo > school_db ;;
+  masked) echo postgres > school_db ;;
+  "") [ -s school_db ] || echo postgres > school_db ;;
+  *) echo "the school is demo or masked, not $2" >&2; exit 1 ;;
+esac
+DB=$(cat school_db)
+# which migrations each school has had
+applied=migrations.applied
+[ "$DB" = postgres ] || applied="migrations.applied.$DB"
 # The website speaks TLS to any database not on its own host (apps/web/lib/db.ts), as to live's: the box's Postgres gets a
 # certificate of its own, made once (owned by the image's postgres user, 999, as Postgres insists for the key)
 if [ ! -s db_tls/server.key ]; then
@@ -32,7 +45,7 @@ dc() { docker compose -f app/deploy/staging/compose.yml --project-directory . -p
 # The two .env files, written whole every deploy from the server's secrets; ANTHROPIC_API_KEY arrives on stdin's file.
 key=$(cat engine_key)
 {
-  echo "DATABASE_URL=postgresql://app_engine:$(cat db_password)@db:5432/postgres"
+  echo "DATABASE_URL=postgresql://app_engine:$(cat db_password)@db:5432/$DB"
   echo "ENGINE_KEY=$key"
   echo "TENANT_SLUG=cornerstone-pune"
   echo "STAGING=1"
@@ -40,7 +53,7 @@ key=$(cat engine_key)
   [ -s gemini_key ] && echo "GEMINI_API_KEY=$(cat gemini_key)"
 } > engine.env
 {
-  echo "DATABASE_URL=postgresql://app_web:$(cat db_password)@db:5432/postgres"
+  echo "DATABASE_URL=postgresql://app_web:$(cat db_password)@db:5432/$DB"
   echo "ENGINE_URL=https://engine.$SITE_HOST"
   echo "ENGINE_KEY=$key"
   echo "AUTH_SECRET=$(cat auth_secret)"
@@ -53,31 +66,50 @@ chmod 600 engine.env web.env
 say "the database"
 dc up -d db
 for _ in $(seq 60); do dc exec -T db pg_isready -U postgres -q && break; sleep 2; done
-psql() { dc exec -T db psql -U postgres -d postgres -v ON_ERROR_STOP=1 -q "$@"; }
-seeded=$(psql -tAc "select to_regclass('public.tenant') is not null" | tr -d '[:space:]')
+psql() { dc exec -T db psql -U postgres -d "$DB" -v ON_ERROR_STOP=1 -q "$@"; }
+has=$(dc exec -T db psql -U postgres -d template1 -tAc "select 1 from pg_database where datname = '$DB'" | tr -d '[:space:]')
+seeded=no
+[ "$has" != 1 ] || seeded=$(psql -tAc "select to_regclass('public.tenant') is not null" | tr -d '[:space:]')
 if [ "${1:-}" = reseed ] || [ "$seeded" != t ]; then
   [ -s seed/db.dump ] || { echo "the database is empty and no demo dump came with this deploy: run staging with reseed" >&2; exit 1; }
-  say "the demo school, from this commit's build (every row made up)"
+  say "the school, built again in the database $DB (the other school is left as it is)"
   dc stop engine web 2>/dev/null || true
   dc exec -T db psql -U postgres -d template1 -v ON_ERROR_STOP=1 -q \
-    -c "drop database if exists postgres with (force)" -c "create database postgres"
-  dc exec -T db psql -U postgres -d postgres -q -f - < seed/roles.sql >/dev/null
-  dc exec -T db pg_restore -U postgres -d postgres --exit-on-error < seed/db.dump
+    -c "drop database if exists $DB with (force)" -c "create database $DB"
+  dc exec -T db psql -U postgres -d "$DB" -q -f - < seed/roles.sql >/dev/null
+  dc exec -T db pg_restore -U postgres -d "$DB" --exit-on-error < seed/db.dump
   # the dump's logins carry CI's passwords; the server's own replace them
   psql -c "alter role app_web password '$(cat db_password)'" -c "alter role app_engine password '$(cat db_password)'"
+  # the masked copy of live (ADR 0276) is at main's migrations when it was made: the ones it has not had since, recorded as
+  # `supabase db push` records them (the made-up school has them all, and adds nothing here)
+  if [ "$(psql -tAc "select to_regclass('supabase_migrations.schema_migrations') is not null" | tr -d '[:space:]')" = t ]; then
+    had=$(psql -tAc "select version from supabase_migrations.schema_migrations")
+    for f in app/supabase/migrations/*.sql; do
+      v=$(basename "$f" | cut -d_ -f1)
+      echo "$had" | grep -qx "$v" && continue
+      echo "  $(basename "$f")"
+      psql -f - < "$f" >/dev/null
+      psql -c "insert into supabase_migrations.schema_migrations (version) values ('$v')"
+    done
+  fi
+  # the masked copy's demo.founder has a throwaway password; Nimish's, hashed on the runner (staging.yml), replaces it
+  if [ -s seed/demo_founder.hash ]; then
+    psql -c "update pii.staff set password_hash = '$(cat seed/demo_founder.hash)', password_set_at = now() where email = 'demo.founder@example.test'"
+    rm -f seed/demo_founder.hash
+  fi
   psql -c "vacuum analyze"
-  ls app/supabase/migrations/*.sql | xargs -n1 basename > migrations.applied
+  ls app/supabase/migrations/*.sql | xargs -n1 basename > "$applied"
   rm -f seed/db.dump seed/roles.sql
 else
   say "the migrations staging has not had"
-  touch migrations.applied
+  touch "$applied"
   n=0
   for f in app/supabase/migrations/*.sql; do
     b=$(basename "$f")
-    grep -qxF "$b" migrations.applied && continue
+    grep -qxF "$b" "$applied" && continue
     echo "  $b"
     psql -f - < "$f" >/dev/null
-    echo "$b" >> migrations.applied
+    echo "$b" >> "$applied"
     n=$((n + 1))
   done
   echo "applied $n"
@@ -96,4 +128,4 @@ dc exec -T engine engine load --settings >/dev/null
 echo "$(cd app && cat .commit 2>/dev/null)" > commit
 rm -rf app.old
 docker image prune -f >/dev/null
-echo "staging runs $(cat commit) at https://$SITE_HOST"
+echo "staging runs $(cat commit) at https://$SITE_HOST, showing the school in the database $DB"

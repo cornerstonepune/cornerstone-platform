@@ -21,6 +21,7 @@ import pymupdf
 
 from engine.core import db, roster, settings
 from engine.w3_read import checked, legacy, marking, page_order, placing, printed_paper, render_pdf, sorting
+from engine.w3_read.read_before import fresh, skipped_as_read
 
 # Where the school's scans live, on this Mac and on the server alike (`deploy/compose.server.yml` mounts only this):
 # a copy cut anywhere else can be read here but never shown on the approval screens.
@@ -338,15 +339,15 @@ def _read_copy(conn, scan, copy, row, name, actor, again, orders: Callable[[], d
         _given(conn, copy["qr"], cid)
     # which of the paper's pages each photographed one is: a copy split across two files starts part-way
     where = _placing(scan, copy, cut, pdf, _margin(conn), orders().get(code))
-    if (
-        where is None
-    ):  # a person says which page each photograph is (`page_order.say`); `of` is how many pages it has
+    if where is None:  # a person says which page each photograph is (`page_order.say`); `of`: its pages
         return {**row, "skipped": True, "unplaced": True, "of": len(pymupdf.open(pdf)),
                 "why": f"which pages of {code} these are could not be told apart"}  # fmt: skip
-    read, placed, twice, refused = where
+    (read, placed, twice, refused), before = fresh(conn, scan, mine and copy["qr"], by_key, where)
+    if not placed:  # every page of it was read from another file: not again
+        return skipped_as_read(row)
     if read != copy["runs"][0]:  # named by every page it holds, never as a file an earlier sorting cut
         cut = _cut(scan, read, f"copy{row['copy']:02d}-p{'-'.join(map(str, read))}-{code}.pdf")
-    missing, lacks = _lacks(pdf, placed, twice, refused)
+    missing, lacks = _lacks(pdf, placed + sorted(before), twice, refused)
     # a page whose photograph was refused is read by nobody, and goes whole to a person (`reading._not_found`)
     template["paper_pages"] = placed + (missing if refused else [])
     file_page = {p: f for f, p in enumerate(placed, 1)}

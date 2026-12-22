@@ -403,8 +403,10 @@ jobs:
           ../../bin/ci-shard pw-args "$RUNNER_TEMP/assigned.txt" >"$RUNNER_TEMP/files.txt"
           echo "runner ${{ matrix.shard }} of $SHARDS: $(wc -l <"$RUNNER_TEMP/files.txt") spec files, $(wc -l <"$RUNNER_TEMP/assigned.txt") tests"
           mapfile -t FILES <"$RUNNER_TEMP/files.txt"
-          # the results file is named for this command alone: set for the listing above, the json reporter would write there and not to stdout
-          PLAYWRIGHT_JSON_OUTPUT_NAME=results.json npx playwright test "${FILES[@]}" --max-failures=10 --reporter=list,json
+          # the results file is named for this command alone: set for the listing above, the json reporter would write there and not to stdout.
+          # No --max-failures: a shard that stopped at 10 left the rest of its tests unrun, and the failures behind them unseen until the
+          # next night (20 Dec 2026: 140 tests "did not run" on one full run). The job's 30 minutes still bound a broken build.
+          PLAYWRIGHT_JSON_OUTPUT_NAME=results.json npx playwright test "${FILES[@]}" --reporter=list,json
         working-directory: apps/web
         env:
           TEST_WEB_DATABASE_URL: postgresql://app_web:ci-web@127.0.0.1:5432/postgres
@@ -524,6 +526,74 @@ jobs:
       - name: the database's slow statements
         if: always()
         run: grep -A2 "duration:" "$RUNNER_TEMP/postgres/log" || echo "no statement took over a second"
+
+  # The walk (ADR 0275, Nimish 21 Dec 2026: every change tested on staging as a real user, merged only once that passes).
+  # Each pull request gets its own copy of staging on the runner, the same school as a staging reseed (live's size, long names),
+  # and is walked as founder (with every parent page, through See as parent), coordinator and educator: every page at 1440 and
+  # 390 px, failing on a page that errors or leads nowhere and on any break a person would see (docs/ux/layout-sweep.mjs).
+  # One shared staging server cannot do this: ten open pull requests carry ten sets of migrations. The server itself is walked
+  # after each merge (layout.yml). The password is made per run (bin/ci-walk), so no secret is held and nobody types one.
+  walk-role:
+    name: walk as ${{ matrix.role }}
+    needs: [plan]
+    if: github.event_name == 'pull_request' && (needs.plan.outputs.browser == 'true' || needs.plan.outputs.engine == 'true')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix: { role: [founder, coordinator, educator] }
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
+    steps:
+      - uses: actions/checkout@v4
+      - run: bin/ci-postgres
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync --frozen
+        working-directory: packages/engine
+      # the browser core's cached test database (same key): a hit restores it instead of six minutes of building
+      - uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/testdb-cache
+          key: testdb-${{ hashFiles('supabase/migrations/**', 'supabase/seed/**', 'bin/testdb', 'packages/engine/uv.lock', 'packages/engine/engine/core/**', 'packages/engine/engine/assess/**', 'packages/engine/engine/adapters/**', 'packages/engine/engine/skills/**', 'packages/engine/engine/w1_bank/**', 'packages/engine/engine/w2_print/**') }}
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: apps/web/package-lock.json }
+      - run: npm ci
+        working-directory: apps/web
+      - run: npx playwright install --with-deps chromium
+        working-directory: apps/web
+      # The masked copy of live (mask-live.yml, ADR 0276), kept on the staging server; with none there, or no way in, the walk
+      # takes the made-up school. Only the masked copy ever leaves live, and it holds no name, phone, email, note or scan.
+      - name: the masked copy of live, from the staging server
+        env: { KEY: "${{ secrets.LIGHTSAIL_SSH_KEY }}", HOST: "${{ secrets.STAGING_HOST }}" }
+        run: |
+          [ -n "$KEY" ] && [ -n "$HOST" ] || { echo "no staging server: the made-up school"; exit 0; }
+          install -m 700 -d ~/.ssh && printf '%s\n' "$KEY" > ~/.ssh/server && chmod 600 ~/.ssh/server
+          ssh-keyscan -T 15 "$HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          mkdir -p "$RUNNER_TEMP/masked"
+          ssh -i ~/.ssh/server -o ConnectTimeout=15 "ubuntu@$HOST" 'cd staging/masked 2>/dev/null && tar -c db.dump roles.sql made' 2>/dev/null \
+            | tar -x -C "$RUNNER_TEMP/masked" 2>/dev/null && [ -s "$RUNNER_TEMP/masked/db.dump" ] && echo "WALK_DUMP=$RUNNER_TEMP/masked" >> "$GITHUB_ENV" || echo "no masked copy on the server yet: the made-up school"
+          # the key goes before this change's own code runs: the walk never holds a way onto the server
+          rm -f ~/.ssh/server
+      - name: the school, this change's site, walked as ${{ matrix.role }}
+        env: { TESTDB_CACHE: "${{ runner.temp }}/testdb-cache" }
+        run: bin/ci-walk ${{ matrix.role }} "$RUNNER_TEMP/walk"
+      # each break outlined in red, and the servers' logs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "walk-${{ matrix.role }}", path: "${{ runner.temp }}/walk", retention-days: 7 }
+
+  # The one pass or fail for the walk, the name branch protection requires. Left out (a change to documents alone, a push to
+  # main, the nightly) it says so and passes.
+  walk:
+    name: staging walk
+    needs: [plan, walk-role]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - run: |
+          echo "plan: ${{ needs.plan.result }}, walks: ${{ needs.walk-role.result }}"
+          [ "${{ needs.plan.result }}" = success ] || exit 1
+          [ "${{ needs.walk-role.result }}" = success ] || [ "${{ needs.walk-role.result }}" = skipped ]
 
   # The one pass or fail for the browser tests, under the name the single job had: every shard green, and every listed
   # test ran in exactly one shard, none skipped (bin/ci-browser-check).

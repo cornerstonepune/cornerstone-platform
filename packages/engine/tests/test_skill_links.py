@@ -215,7 +215,7 @@ def test_prerequisites_come_from_the_ladders_grades_and_no_skill_comes_before_it
             " where o.subject_code <> 'ENG'"
         )
     }
-    assert rows == expected and len(rows) == 167
+    assert rows == expected and len(rows) == 199  # 167, then 32 for the shape and number skills (ADR 0244)
     assert ("MUL.FACTS", "MUL.GROUPS") in rows and ("ADD.2D1D", "ADD.1D1D") in rows
     tenant = conn.execute("select id from tenant where slug = %s", (db.tenant_slug(),)).fetchone()["id"]
     add = (

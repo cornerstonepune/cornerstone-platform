@@ -68,6 +68,7 @@ from engine.api.routes import (
     voice,
     week,
     work,
+    work_ask,
 )
 from engine.checks import pulse
 from engine.core.settings import MissingSetting
@@ -149,6 +150,7 @@ app.include_router(desk.keyed)
 app.include_router(desk.hook)
 app.include_router(notices.keyed)
 app.include_router(work.keyed)
+app.include_router(work_ask.keyed)
 app.include_router(admissions.router)
 app.include_router(money_queue.keyed)
 app.include_router(money_rules.keyed)

@@ -51,6 +51,10 @@ right; WCAG 2.2 AA; type is large (body and tables 15 px, nothing under 13 px) a
    (`wide` only for words that need the page); in a narrow box or on a phone a row is a compact card. A thing opened from a list
    opens beside it or in a large window (`DetailPanel`, in the URL) so it is read and corrected without leaving the list; money
    changes only through its forms, behind a review and confirm, never by clicking a figure.
+13. **Read by its cues first (Nimish, 22 Dec 2026, ADR 0279).** Four signals, one job each: the tile's colour is the part of school
+   life, its drawing the exact thing; red, amber and green are urgency only, on a chip with its word; the button's colour is what a
+   press does. A page passes a name to `CueTile` / `CueRow` and never picks a colour. A sentence that explains the screen is cut:
+   say it with a chip, a face, a day or a bar. A form that adds something opens from one button.
 10. **When Nimish corrects a look, it becomes a rule here or a check**, so it is never corrected twice.
 
 | Need | Part (`apps/web/components`) |
@@ -65,6 +69,9 @@ right; WCAG 2.2 AA; type is large (body and tables 15 px, nothing under 13 px) a
 | A part of a page: heading, count, one line of why, a link at the right; its content on white, no box (ADR 0213) | `Section` (`section.tsx`) |
 | A titled box (a form that groups, something that floats) | `Card` (`cards.tsx`) |
 | Nothing to show, a refusal, a notice | `EmptyState`, `NotYours`, `Notice` |
+| A job, a parent's subject, any thing in a list: its tile, name and line of chips | `CueRow`, `CueTile`, `Fact` (`cue.tsx`); list it with `DataTable tableClass="b-cuelist"` |
+| A person, a day, how far work has got | `Who` / `Face`, `DayTile`, `WorkMark` / `WorkBar` (`cue.tsx`) |
+| The top of one thing's page; what was learnt | `Band`; `Notes` / `Note` (`cue.tsx`) |
 | Tabs | `ui/tabs.tsx` |
 | An icon | `Icon` (`lib/icons.tsx`), one set, one stroke |
 | How much of a whole is paid or done (paid green, the rest in its state) | `ShareBar`, `PaidSplit` (`share-bar.tsx`) |

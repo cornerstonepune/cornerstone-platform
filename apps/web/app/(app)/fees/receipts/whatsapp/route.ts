@@ -4,6 +4,7 @@ import { sql } from "@/lib/db";
 import { namesMayShow, school } from "@/lib/queries-coordinator";
 import { requireRight } from "@/lib/rights";
 import { mobile, one, whatsapp } from "../data";
+import { onSite } from "@/lib/site-url";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -18,8 +19,8 @@ export async function GET(req: Request) {
   const parent = q.get("parent") ?? "";
   const r = no && UUID.test(parent) ? await one(no, me.email) : null;
   const p = r?.parents.find((x) => x.id === parent);
-  if (!r || !p || !mobile(p.phone)) return NextResponse.redirect(new URL(`/fees/receipts?r=${encodeURIComponent(no)}`, req.url), 307);
+  if (!r || !p || !mobile(p.phone)) return NextResponse.redirect(onSite(`/fees/receipts?r=${encodeURIComponent(no)}`, req), 307);
   await sql`insert into fee_receipt_send (tenant_id, payment_id, parent_id, channel, state, asked_by)
             values (${school()}, ${r.paymentId}, ${p.id}, 'whatsapp', 'opened', ${me.email})`;
-  return NextResponse.redirect(whatsapp(p.phone as string, p.first, r, r.school, r.words), 307);
+  return NextResponse.redirect(whatsapp(p.phone as string, p.first, r, r.school, r.waWords), 307);
 }

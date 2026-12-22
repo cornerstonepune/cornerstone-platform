@@ -1,125 +1,63 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SO-work-on-me · On me: everything waiting on a person today</title>
-<!-- ADR 0260 (work: events, tasks, playbooks, staff chat). Waived SO drawing, drawn first. Names come from fake-names.json; numbers are made up. -->
+<title>SO-work-on-me · On me: one list from the school's records</title>
+<!-- ADR 0260, 0267 (On me from the school's records). Waived SO drawing. Names are made up; numbers are made up. -->
 <link rel="stylesheet" href="../../apps/web/design-system/tokens.css">
 <style>
 *{box-sizing:border-box}
 body{margin:0;padding:var(--space-3);background:var(--surface);color:var(--ink);font-family:var(--font-sans);font-size:var(--text-body);line-height:var(--lh-body)}
-.doc>h1{font-size:var(--text-title-page);line-height:var(--lh-title-page);margin:0 0 var(--space-2)}
+h1{font-size:var(--text-title-page);margin:0 0 var(--space-2)}
 .three{margin:0 0 var(--space-4);padding:var(--space-card);background:var(--ground);border-radius:var(--radius-card);max-width:90ch;box-shadow:var(--shadow-card)}
 .three p{margin:0 0 var(--space-1)}
-section.state{margin:0 0 var(--space-5)}
-section.state>h2{font-size:var(--text-title-section);margin:0 0 var(--space-1)}
-.see{color:var(--ink-muted);margin:0 0 var(--space-2);max-width:90ch}
 .frames{display:flex;flex-wrap:wrap;gap:var(--space-4);align-items:flex-start}
-.frame{border:thin solid var(--line-control);border-radius:var(--radius-card);background:var(--ground);overflow:hidden;box-shadow:var(--shadow-card)}
+.frame{border:thin solid var(--line-control);border-radius:var(--radius-card);background:var(--ground);box-shadow:var(--shadow-card);padding:var(--space-3)}
 .wide{width:1280px}.phone{width:390px}
-.app{display:flex;min-height:760px}
-.rail{width:84px;flex:none;background:var(--menu);border-right:thin solid var(--line);padding:var(--space-2) 0;display:flex;flex-direction:column;gap:var(--space-0)}
-.rail .logo{width:30px;height:30px;border-radius:var(--radius-small);background:var(--brand-clay);margin:0 auto var(--space-2)}
-.rail a{display:flex;flex-direction:column;align-items:center;gap:var(--space-0);margin:0 var(--space-1);padding:var(--space-1) 0;border-radius:var(--radius-control);color:var(--menu-ink-muted);font-size:var(--text-caption);text-decoration:none}
-.rail a[aria-current]{background:var(--menu-hover);color:var(--menu-ink);font-weight:var(--weight-label)}
-.rail hr{border:0;border-top:thin solid var(--line);margin:var(--space-1) var(--space-2)}
-.i{width:18px;height:18px;flex:none}
-main{flex:1;min-width:0;padding:var(--space-3) var(--space-4)}
-.trail{font-size:var(--text-caption);color:var(--ink-muted);margin:0}
-.head{display:flex;align-items:flex-end;gap:var(--space-3);margin:var(--space-0) 0 var(--space-2)}
-.head .t{flex:1;min-width:0}
-h1.p{font-size:var(--text-title-page);line-height:var(--lh-title-page);font-weight:var(--weight-title-page);margin:0}
-.purpose{margin:var(--space-0) 0 0;color:var(--ink-muted)}
-.btn{display:inline-flex;align-items:center;gap:var(--space-1);min-height:var(--tap);padding:0 var(--space-2);border-radius:var(--radius-control);border:thin solid var(--line-control);background:var(--ground);color:var(--ink);font:inherit;font-weight:var(--weight-label);white-space:nowrap}
-.btn.pri{background:var(--action);color:var(--action-ink);border-color:transparent}
-.btn.make .i{color:var(--action)}.btn.pri .i{color:var(--action-ink)}
-.btn.sm{min-height:32px;font-size:var(--text-secondary)}
+h2{font-size:var(--text-title-section);margin:0 0 var(--space-1)}
 .tabs{display:flex;gap:var(--space-3);border-bottom:thin solid var(--line);margin:0 0 var(--space-2)}
-.tabs a{padding:var(--space-1) 0;color:var(--ink-muted);text-decoration:none;font-weight:var(--weight-label);border-bottom:2px solid transparent;display:flex;gap:var(--space-1);align-items:center}
-.tabs a[aria-current]{color:var(--ink);border-color:var(--action)}
-.tabs .n{font-size:var(--text-caption);background:var(--state-late-bg);color:var(--state-late);border-radius:var(--radius-pill);padding:0 var(--space-1)}
-.tags{display:flex;flex-wrap:wrap;gap:var(--space-1);margin:0 0 var(--space-2);align-items:center}
-.tag{display:inline-flex;gap:var(--space-1);align-items:center;border:thin solid var(--line-control);border-radius:var(--radius-pill);padding:var(--space-0) var(--space-2);font-size:var(--text-secondary);background:var(--ground)}
-.tag b{font-family:var(--font-num)}
-.tag.on{background:var(--action);color:var(--action-ink);border-color:transparent}
-.tag.late{border-color:var(--state-late);color:var(--state-late)}.tag.wait{border-color:var(--state-wait);color:var(--state-wait)}
-.tag .sp{flex:1}
-.tray{background:var(--surface);border-radius:var(--radius-card);padding:var(--space-1)}
-table.g{width:100%;border-collapse:separate;border-spacing:0 4px}
-table.g th{font-size:var(--text-label);text-align:left;padding:var(--space-1) var(--space-2);color:var(--ink);font-weight:var(--weight-label);white-space:nowrap}
-table.g td{background:var(--ground);padding:var(--space-1) var(--space-2);vertical-align:middle;white-space:nowrap}
-table.g td:first-child{border-radius:var(--radius-small) 0 0 var(--radius-small)}table.g td:last-child{border-radius:0 var(--radius-small) var(--radius-small) 0}
-table.g tr.grp td{background:transparent;font-weight:var(--weight-label);color:var(--ink-muted);font-size:var(--text-label);padding-top:var(--space-2)}
-table.g td.w{white-space:normal;width:100%}
-table.g tr.sel td{background:var(--highlight)}
-.r{text-align:right}.num{font-family:var(--font-num)}
-.tick{width:20px;height:20px;border:2px solid var(--line-control);border-radius:50%;display:inline-grid;place-items:center}
-.tick.done{background:var(--state-ok);border-color:var(--state-ok);color:var(--action-ink)}.tick .i{width:12px;height:12px}
-.done-t{color:var(--ink-faint);text-decoration:line-through}
-.who{display:inline-flex;align-items:center;gap:var(--space-1)}
-.av{width:24px;height:24px;border-radius:50%;display:inline-grid;place-items:center;font-size:var(--text-caption);font-weight:var(--weight-label);background:var(--kind-activity-bg);color:var(--kind-activity);flex:none}
-.av.b{background:var(--kind-child-bg);color:var(--kind-child)}.av.c{background:var(--subject-arts-bg);color:var(--subject-arts-ink)}.av.d{background:var(--kind-objective-bg);color:var(--kind-objective)}.av.e{background:var(--subject-movement-bg);color:var(--subject-movement)}.av.none{background:var(--state-quiet-bg);color:var(--ink-muted)}
-.st{display:inline-block;font-size:var(--text-caption);font-weight:var(--weight-label);border-radius:var(--radius-pill);padding:0 var(--space-1)}
-.st.todo{background:var(--state-quiet-bg);color:var(--state-quiet)}.st.doing{background:var(--kind-assessment-bg);color:var(--kind-assessment)}.st.waiting{background:var(--state-wait-bg);color:var(--state-wait)}.st.done{background:var(--state-ok-bg);color:var(--state-ok)}
-.late{color:var(--state-late);font-weight:var(--weight-label)}.soon{color:var(--state-wait);font-weight:var(--weight-label)}.muted{color:var(--ink-muted)}.sm{font-size:var(--text-secondary)}
-.urg{display:inline-block;background:var(--state-late-bg);color:var(--state-late);font-size:var(--text-caption);font-weight:var(--weight-label);border-radius:var(--radius-small);padding:0 var(--space-1);margin-right:var(--space-1)}
-.k{display:inline-block;font-size:var(--text-caption);font-weight:var(--weight-label);border-radius:var(--radius-small);padding:0 var(--space-1);white-space:nowrap}
-.k.ev{background:var(--subject-movement-bg);color:var(--subject-movement)}.k.par{background:var(--kind-child-bg);color:var(--kind-child)}.k.staff{background:var(--kind-activity-bg);color:var(--kind-activity)}.k.con{background:var(--kind-period-bg);color:var(--kind-period)}.k.les{background:var(--subject-numeracy-bg);color:var(--subject-numeracy)}.k.show{background:var(--subject-arts-bg);color:var(--subject-arts-ink)}
-.meta{display:inline-flex;gap:var(--space-2);color:var(--ink-muted);font-size:var(--text-secondary);align-items:center}
-.meta .i{width:14px;height:14px}
-.bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;display:flex;width:140px}
-.bar i{display:block;height:100%}.bar .d{background:var(--state-ok)}.bar .g{background:var(--kind-assessment)}.bar .l{background:var(--state-late)}
-.quick{display:flex;gap:var(--space-1);align-items:center;border:thin solid var(--line-control);border-radius:var(--radius-control);padding:0 var(--space-2);min-height:var(--tap);color:var(--ink-faint);background:var(--ground);margin:0 0 var(--space-2)}
-.quick .i{color:var(--action)}
-.split{display:flex;gap:var(--space-3);align-items:flex-start}.split>.l{flex:1;min-width:0}
-.panel{width:420px;flex:none;background:var(--ground);border-radius:var(--radius-card);box-shadow:var(--shadow-pop);padding:var(--space-3)}
-.panel h2{font-size:var(--text-title-small);margin:var(--space-1) 0}
-.facts{display:flex;flex-wrap:wrap;gap:var(--space-1);margin:var(--space-1) 0 var(--space-2)}
-.fact{border:thin solid var(--line);border-radius:var(--radius-control);padding:var(--space-0) var(--space-1);font-size:var(--text-secondary);color:var(--ink-muted)}.fact b{color:var(--ink)}
-.seg{display:flex;border:thin solid var(--line-control);border-radius:var(--radius-control);overflow:hidden;margin:0 0 var(--space-2)}.seg span{flex:1;text-align:center;padding:var(--space-1) 0;font-size:var(--text-secondary);border-left:thin solid var(--line-control)}.seg span:first-child{border-left:0}.seg .on{background:var(--action);color:var(--action-ink);font-weight:var(--weight-label)}
-.how{border:thin solid var(--brand-haldi);background:var(--subject-arts-bg);border-radius:var(--radius-card);padding:var(--space-2);margin:0 0 var(--space-2);font-size:var(--text-secondary)}
-.how h3{font-size:var(--text-body);margin:0}.how ul{margin:var(--space-0) 0;padding-left:var(--space-3)}.how .src{color:var(--ink-muted);font-size:var(--text-caption)}
-.doc-row{display:flex;gap:var(--space-2);align-items:center;border:thin solid var(--line);border-radius:var(--radius-control);padding:var(--space-1) var(--space-2);margin:0 0 var(--space-1);font-size:var(--text-secondary)}
-.doc-row .ft{width:30px;height:30px;border-radius:var(--radius-small);background:var(--kind-activity-bg);color:var(--kind-activity);display:grid;place-items:center;font-size:var(--text-caption);font-weight:var(--weight-label)}
-.doc-row .sp{flex:1}.must{color:var(--state-late);font-size:var(--text-caption);font-weight:var(--weight-label)}
-.msg{display:flex;gap:var(--space-1);margin:0 0 var(--space-2);font-size:var(--text-secondary)}.msg .w{color:var(--ink-muted);font-size:var(--text-caption)}
-.sys{color:var(--ink-faint);font-size:var(--text-caption);text-align:center;margin:0 0 var(--space-2)}
-.compose{display:flex;gap:var(--space-1);align-items:center;border:thin solid var(--line-control);border-radius:var(--radius-control);padding:0 var(--space-1) 0 var(--space-2);min-height:var(--tap);color:var(--ink-faint)}
-.compose .sp{flex:1}
-.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-2)}
-.card{background:var(--ground);border-radius:var(--radius-card);box-shadow:var(--shadow-tile);padding:var(--space-card)}
-.card h3{margin:0 0 var(--space-0);font-size:var(--text-title-small)}
-.dialog{background:var(--ground);border-radius:var(--radius-card);box-shadow:var(--shadow-pop);padding:var(--space-3);width:760px;margin:var(--space-3) auto}
-.choice{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--space-1);margin:0 0 var(--space-2)}
-.choice div{border:thin solid var(--line-control);border-radius:var(--radius-control);padding:var(--space-2);font-size:var(--text-secondary)}
-.choice div b{display:block;font-size:var(--text-body)}
-.choice .on{border:2px solid var(--action);background:var(--highlight)}
-.field{display:flex;flex-direction:column;gap:var(--space-0);font-size:var(--text-secondary);color:var(--ink-muted)}
+.tabs span{padding:var(--space-1) 0;color:var(--ink-muted)}.tabs .on{color:var(--ink);border-bottom:2px solid var(--action);font-weight:var(--weight-label)}
+.tags{display:flex;flex-wrap:wrap;gap:var(--space-1);margin:0 0 var(--space-2)}
+.tag{border:thin solid var(--line-control);border-radius:var(--radius-pill);padding:var(--space-0) var(--space-2);font-size:var(--text-secondary)}
+.tag.on{background:var(--action);color:var(--action-ink);border-color:transparent}.tag.late{border-color:var(--state-late);color:var(--state-late)}
+table{width:100%;border-collapse:separate;border-spacing:0 4px}
+th{font-size:var(--text-label);text-align:left;padding:var(--space-1) var(--space-2);font-weight:var(--weight-label)}
+td{background:var(--surface);padding:var(--space-1) var(--space-2);vertical-align:middle}
+tr.grp td{background:transparent;font-weight:var(--weight-label);color:var(--ink-muted);padding-top:var(--space-2)}
+.late{color:var(--state-late);font-weight:var(--weight-label)}.muted{color:var(--ink-muted)}
+.btn{display:inline-flex;align-items:center;min-height:var(--tap);padding:0 var(--space-2);border-radius:var(--radius-control);border:thin solid var(--line-control);background:var(--ground)}
+.btn.pri{background:var(--action);color:var(--action-ink);border-color:transparent}
+.item{display:flex;gap:var(--space-2);padding:var(--space-2);border-top:thin solid var(--line);align-items:center}
+.item b{display:block}.item .sp{flex:1;min-width:0}
+.k{display:inline-block;width:20px;height:20px;border-radius:var(--radius-small);background:var(--kind-activity-bg);color:var(--kind-activity);text-align:center;font-size:var(--text-caption);font-weight:var(--weight-label);flex:none}
+.grph{margin:var(--space-2) 0 var(--space-1);font-weight:var(--weight-label);color:var(--ink-muted)}
+.field{display:grid;gap:var(--space-0);margin:0 0 var(--space-2);color:var(--ink-muted);font-size:var(--text-secondary)}
 .field span.v{border:thin solid var(--line-control);border-radius:var(--radius-control);padding:var(--space-1) var(--space-2);color:var(--ink);font-size:var(--text-body)}
-.row3{display:grid;grid-template-columns:2fr 1fr 1fr;gap:var(--space-2);margin:0 0 var(--space-2)}
-.foot{display:flex;justify-content:flex-end;gap:var(--space-1);margin-top:var(--space-2)}
-.ph{padding:var(--space-2)}
-.ph h1.p{font-size:var(--text-title-section)}
-.pl{display:flex;flex-direction:column}
-.pl .it{display:flex;gap:var(--space-2);padding:var(--space-2);border-top:thin solid var(--line);align-items:flex-start}
-.pl .it:first-child{border-top:0}
-.pl .b{flex:1;min-width:0}.pl .tt{font-weight:var(--weight-label)}
-.box{background:var(--ground);border-radius:var(--radius-card);box-shadow:var(--shadow-tile);margin:0 0 var(--space-2)}
-.sec{display:flex;gap:var(--space-1);align-items:baseline;margin:var(--space-2) 0 var(--space-1)}.sec h2{font-size:var(--text-title-small);margin:0}
-.chatl{width:320px;flex:none;border-right:thin solid var(--line);padding:var(--space-2)}
-.cl{display:flex;gap:var(--space-2);padding:var(--space-1);border-radius:var(--radius-control);align-items:center}
-.cl.on{background:var(--highlight)}.cl .b{flex:1;min-width:0}.cl .tt{font-weight:var(--weight-label);display:flex;gap:var(--space-1)}.cl .ln{color:var(--ink-muted);font-size:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.unread{background:var(--kind-child);color:var(--action-ink);border-radius:var(--radius-pill);font-size:var(--text-caption);padding:0 var(--space-1);font-weight:var(--weight-label)}
-.conv{flex:1;min-width:0;display:flex;flex-direction:column;padding:var(--space-2) var(--space-3)}
-.bub{max-width:70%;background:var(--surface);border-radius:var(--radius-card);padding:var(--space-1) var(--space-2);margin:0 0 var(--space-1)}
-.bub.me{align-self:flex-end;background:var(--action-soft)}
-.bub .w{font-size:var(--text-caption);color:var(--ink-muted)}
-.menu{background:var(--ground);border-radius:var(--radius-control);box-shadow:var(--shadow-pop);padding:var(--space-1);width:220px;font-size:var(--text-secondary)}
-.menu div{padding:var(--space-1) var(--space-2);border-radius:var(--radius-small);display:flex;gap:var(--space-1);align-items:center}.menu .on{background:var(--highlight);font-weight:var(--weight-label)}
-.mtask{border:thin solid var(--kind-activity);background:var(--kind-activity-bg);border-radius:var(--radius-control);padding:var(--space-1) var(--space-2);font-size:var(--text-secondary);margin:var(--space-0) 0 0}
-.note{font-size:var(--text-caption);color:var(--ink-faint);margin:var(--space-1) 0 0}
-.load{display:flex;gap:var(--space-0);align-items:center}
-.load i{display:block;width:10px;height:14px;border-radius:2px;background:var(--kind-assessment)}.load i.l{background:var(--state-late)}.load i.e{background:var(--line)}
-.phbar{display:flex;align-items:center;gap:var(--space-1);padding:var(--space-2);border-bottom:thin solid var(--line)}
-.phbar .logo{width:24px;height:24px;border-radius:var(--radius-small);background:var(--brand-clay)}.phbar .sp{flex:1}
-.bottom{display:flex;justify-content:space-around;border-top:thin solid var(--line);padding:var(--space-1) 0;font-size:var(--text-caption);color:var(--ink-muted)}
-.bottom span{display:flex;flex-direction:column;align-items:center}.bottom .on{color:var(--ink);font-weight:var(--weight-label)}
-</style></head><body><div class="doc"><h1>SO-work-on-me · On me: everything waiting on a person today</h1><div class="three"><p><b>What it is for.</b> One list of everything waiting on me, from every place in the console: event tasks, asks from colleagues, parent tickets, and what the console already knows is due (attendance not taken, papers not checked). It is My day's first tab.</p><p><b>The main action</b> is to tick a task done, or open it. Adding is one line: “@name what by when”.</p><p><b>Order is fixed:</b> urgent and late first, then today by time, then the week. Filter tags with counts filter the one table. No board, no columns to drag.</p></div><section class="state"><h2>Laptop: On me tab of My day</h2><p class="see">The tags filter the one table. “Asked by me” lists what I gave others, so a manager sees what is pending on them.</p><div class="frames"><div class="frame wide"><div class="app"><nav class="rail" aria-label="Main menu"><span class="logo"></span><a href="#" aria-current=page><svg class="i " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2"/></svg>My day</a><a href="#"><svg class="i " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/></svg>Work</a><a href="#"><svg class="i " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Parents</a><hr><a href="#"><svg class="i " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><polyline points="16 11 18 13 22 9"/></svg>Attendance</a><a href="#"><svg class="i " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Timetable</a><a href="#"><svg class="i " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>Children</a><a href="#"><svg class="i " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg>Assessments</a><a href="#"><svg class="i " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12M6 8h12M6 13l8.5 8M6 13h3M9 13c6.667 0 6.667-10 0-10"/></svg>Fees</a><a href="#"><svg class="i " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>Setup</a></nav><main><p class="trail">My day</p><div class="head"><div class="t"><h1 class="p">Good morning, Dev</h1><p class="purpose">Friday 18 Dec · 6 waiting on you, 2 late</p></div><button class="btn pri"><svg class="i " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New task</button></div><nav class="tabs"><a aria-current=page>On me <span class="n">2</span></a><a>Lessons</a><a>Attendance</a><a>Parents</a></nav><div class="tags"><span class="tag on">All <b>6</b></span><span class="tag late">Late <b>2</b></span><span class="tag">Today <b>3</b></span><span class="tag">This week <b>9</b></span><span class="tag">Parents <b>2</b></span><span class="tag">Events <b>2</b></span><span class="tag">Asked by me <b>4</b></span></div><div class="quick"><svg class="i " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Add a task: “@Bina photo list by Friday” makes it for Bina, due Friday</div><div class="tray"><table class="g"><thead><tr><th></th><th>From</th><th>What</th><th></th><th class="r">Due</th><th></th></tr></thead><tbody><tr class=grp><td colspan=6>Do first: urgent or late</td></tr><tr><td><span class="tick"></span></td><td><span class="k ev">Sports Day</span></td><td class="w"><b><span class='urg'>Urgent</span>Send Grade 2 race list</b><div class="muted sm">Asked by Asha Almond</div></td><td><span class="meta"><svg class="i " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>3<svg class="i " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 12-9 9a5 5 0 0 1-7-7l9-9a3.5 3.5 0 0 1 5 5l-9 9a2 2 0 0 1-3-3l8-8"/></svg>1</span></td><td class="r late">Today 11:00</td><td><button class="btn sm">Open</button></td></tr><tr><td><span class="tick"></span></td><td><span class="k par">Parent</span></td><td class="w"><b>Mother of Finn Fox asks about Monday pickup</b><div class="muted sm">WhatsApp · Grade 2 A</div></td><td><span class="meta"></span></td><td class="r late">Late 40 min</td><td><button class="btn sm">Reply</button></td></tr><tr class=grp><td colspan=6>Today</td></tr><tr><td><span class="tick"></span></td><td><span class="k con">Console</span></td><td class="w"><b>Take attendance, Grade 2 A</b><div class="muted sm">Not taken yet</div></td><td><span class="meta"></span></td><td class="r soon">by 9:00</td><td><button class="btn sm">Take</button></td></tr><tr><td><span class="tick"></span></td><td><span class="k staff">Staff</span></td><td class="w"><b>Share Neev campus photo list</b><div class="muted sm">From chat with Bina Basil</div></td><td><span class="meta"><svg class="i " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>1</span></td><td class="r soon">Today</td><td><button class="btn sm">Open</button></td></tr><tr><td><span class="tick"></span></td><td><span class="k show">Showcase</span></td><td class="w"><b>Draft Grade 2 stall plan</b><div class="muted sm">Learning Showcase · playbook step 4</div></td><td><span class="meta"><svg class="i " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 12-9 9a5 5 0 0 1-7-7l9-9a3.5 3.5 0 0 1 5 5l-9 9a2 2 0 0 1-3-3l8-8"/></svg>2</span></td><td class="r ">Fri</td><td><button class="btn sm">Open</button></td></tr><tr><td><span class="tick"></span></td><td><span class="k par">Parent</span></td><td class="w"><b>Father of Ivy Ibis sent a leave note</b><div class="muted sm">WhatsApp · reply or close</div></td><td><span class="meta"></span></td><td class="r ">by 4:30</td><td><button class="btn sm">Reply</button></td></tr></tbody></table></div><div class="sec"><h2>My events</h2><span class="muted sm">my part · whole event</span></div><div class="tray"><table class="g"><tbody><tr><td><span class="k ev">Sports Day</span></td><td class="w"><b>Sports Day</b> <span class="muted">· 19 Dec · owner Asha Almond</span></td><td class="num">2 of 5 mine</td><td><span class="bar"><i class="d" style="--w:0;width:44%"></i><i class="l" style="width:6%"></i></span></td><td class="num muted">18 of 41</td></tr><tr><td><span class="k show">Showcase</span></td><td class="w"><b>Learning Showcase</b> <span class="muted">· 20 Feb · owner Esha Elder</span></td><td class="num">0 of 3 mine</td><td><span class="bar"><i class="d" style="width:14%"></i></span></td><td class="num muted">4 of 28</td></tr></tbody></table></div></main></div></div></div></section><section class="state"><h2>Phone: same list, thumbs first</h2><p class="see">Tick on the left, due on the right. Swiping a row right ticks it done; left snoozes it to tomorrow.</p><div class="frames"><div class="frame phone"><div class="phbar"><span class="logo"></span><b>Cornerstone</b><span class="sp"></span><svg class="i " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><svg class="i " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21a2 2 0 0 0 4 0"/></svg></div><div class="ph"><h1 class="p">On me</h1><p class="purpose sm">Fri 18 Dec · 6 waiting, 2 late</p><div class="tags"><span class="tag on">All <b>6</b></span><span class="tag late">Late <b>2</b></span><span class="tag">Today <b>3</b></span><span class="tag">Asked by me <b>4</b></span></div><div class="box pl"><div class="it"><span class="tick"></span><div class="b"><span class="k ev">Sports Day</span><div class="tt"><span class='urg'>Urgent</span>Send Grade 2 race list</div><div class="muted sm">Asked by Asha Almond</div></div><span class="late sm">Today 11:00</span></div><div class="it"><span class="tick"></span><div class="b"><span class="k par">Parent</span><div class="tt">Mother of Finn Fox asks about Monday pickup</div><div class="muted sm">WhatsApp · Grade 2 A</div></div><span class="late sm">Late 40 min</span></div><div class="it"><span class="tick"></span><div class="b"><span class="k con">Console</span><div class="tt">Take attendance, Grade 2 A</div><div class="muted sm">Not taken yet</div></div><span class="soon sm">by 9:00</span></div><div class="it"><span class="tick"></span><div class="b"><span class="k staff">Staff</span><div class="tt">Share Neev campus photo list</div><div class="muted sm">From chat with Bina Basil</div></div><span class="soon sm">Today</span></div><div class="it"><span class="tick"></span><div class="b"><span class="k show">Showcase</span><div class="tt">Draft Grade 2 stall plan</div><div class="muted sm">Learning Showcase · playbook step 4</div></div><span class=" sm">Fri</span></div><div class="it"><span class="tick"></span><div class="b"><span class="k par">Parent</span><div class="tt">Father of Ivy Ibis sent a leave note</div><div class="muted sm">WhatsApp · reply or close</div></div><span class=" sm">by 4:30</span></div></div><div class="quick"><svg class="i " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> @name what by when</div></div><div class="bottom"><span class="on"><svg class="i " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2"/></svg>My day</span><span class=""><svg class="i " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/></svg>Work</span><span class=""><svg class="i " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Chat</span><span class=""><svg class="i " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Parents</span></div></div></div></section></div></body></html>
+.days{display:flex;gap:var(--space-1);margin:0 0 var(--space-2)}.days span{border:thin solid var(--line-control);border-radius:var(--radius-control);min-width:var(--tap);min-height:var(--tap);display:grid;place-items:center}.days .on{background:var(--highlight);border-color:var(--action)}
+.dialog{background:var(--ground);border-radius:var(--radius-card);box-shadow:var(--shadow-pop);padding:var(--space-3);width:420px}
+</style></head><body><h1>SO-work-on-me · On me: one list, Late / Today / Tomorrow</h1>
+<div class="three"><p><b>What it is for.</b> A teacher opens the console the evening before and sees tomorrow already laid out, without anyone typing it.</p>
+<p><b>What it shows.</b> One table grouped Late, Today and Tomorrow (the next school day). Each row has its kind's drawing: task, lesson, cover, duty, scans to upload, parent notes to sign, parent message. Each opens where it lives.</p>
+<p><b>What it does.</b> Only a hand-made task has Done. Everything else is gone when it is done where it lives (the lesson taught, the scans in, the notes signed, the parent answered). Tags: All, Late, Today, Tomorrow, Asked by me.</p></div>
+<div class="frames">
+<div class="frame wide"><div class="tabs"><span class="on">On me <b>4</b></span><span>Lessons</span><span>Waiting on you</span><span>Notes</span></div>
+<div class="tags"><span class="tag on">All 11</span><span class="tag late">Late 1</span><span class="tag">Today 6</span><span class="tag">Tomorrow 4</span><span class="tag">Asked by me 2</span></div>
+<table><thead><tr><th>What</th><th>Where</th><th>When</th><th>State</th><th></th></tr></thead><tbody>
+<tr class="grp"><td colspan="5">Late 1</td></tr>
+<tr><td><span class="k">T</span> Collect trip forms</td><td>Sports Day</td><td class="late">late 2 days</td><td>To do</td><td><span class="btn">Done</span></td></tr>
+<tr class="grp"><td colspan="5">Today 6</td></tr>
+<tr><td><span class="k">D</span> Gate duty</td><td>Main gate · 7:45–8:15</td><td>7:45</td><td></td><td></td></tr>
+<tr><td><span class="k">L</span> Maths</td><td>Grade 3 Rose · 8:30–9:15</td><td>8:30</td><td></td><td></td></tr>
+<tr><td><span class="k">P</span> Parent message, Level 3 · Concern</td><td>Grade 3 Rose</td><td class="late">late</td><td></td><td></td></tr>
+<tr><td><span class="k">U</span> Scans to upload: Fractions check</td><td>Grade 3 Rose · 24 copies given</td><td></td><td></td><td></td></tr>
+<tr><td><span class="k">N</span> Sign 6 parent notes</td><td>Grade 3 Rose</td><td></td><td></td><td></td></tr>
+<tr class="grp"><td colspan="5">Tomorrow 4</td></tr>
+<tr><td><span class="k">D</span> Assembly duty</td><td>Hall · 8:15</td><td>8:15</td><td></td><td></td></tr>
+<tr><td><span class="k">C</span> Cover Grade 4 Lotus</td><td>3 lessons from 10:00</td><td>10:00</td><td></td><td></td></tr>
+<tr><td><span class="k">L</span> English</td><td>Grade 3 Rose · 8:30–9:15</td><td>8:30</td><td></td><td></td></tr>
+</tbody></table></div>
+<div class="frame phone"><div class="tabs"><span class="on">On me 4</span><span>Lessons</span></div>
+<div class="tags"><span class="tag on">All 11</span><span class="tag late">Late 1</span><span class="tag">Today 6</span></div>
+<div class="grph">Late 1</div><div class="item"><span class="k">T</span><div class="sp"><b>Collect trip forms</b><span class="muted">Sports Day · late 2 days</span></div><span class="btn">Done</span></div>
+<div class="grph">Today 6</div><div class="item"><span class="k">L</span><div class="sp"><b>Maths</b><span class="muted">Grade 3 Rose · 8:30</span></div></div>
+<div class="item"><span class="k">U</span><div class="sp"><b>Scans to upload: Fractions check</b><span class="muted">24 copies given</span></div></div>
+<div class="grph">Tomorrow 4</div><div class="item"><span class="k">D</span><div class="sp"><b>Assembly duty</b><span class="muted">Hall · 8:15</span></div></div></div>
+</div></body></html>

@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SO-today · Today in the order of the teaching day</title>
+<!-- ADR 0263 (Today follows the teaching day; the "Console by role" map Nimish OK'd 19 Dec 2026). Waived SO drawing, drawn first. Names are made up; numbers are made up. -->
+<link rel="stylesheet" href="../../apps/web/design-system/tokens.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:var(--space-3);background:var(--surface);color:var(--ink);font-family:var(--font-sans);font-size:var(--text-body);line-height:var(--lh-body)}
+h1.doc{font-size:var(--text-title-page);margin:0 0 var(--space-2)}
+.see{color:var(--ink-muted);margin:0 0 var(--space-3);max-width:90ch}
+.frames{display:flex;flex-wrap:wrap;gap:var(--space-4);align-items:flex-start}
+.frame{border:thin solid var(--line-control);border-radius:var(--radius-card);background:var(--ground);overflow:hidden;box-shadow:var(--shadow-card);padding:var(--space-3)}
+.phone{width:390px}.wide{width:1280px}
+h2.p{font-size:var(--text-title-page);margin:0}
+.purpose{color:var(--ink-muted);margin:var(--space-0) 0 var(--space-2)}
+.tabs{display:flex;gap:var(--space-3);border-bottom:thin solid var(--line);margin:0 0 var(--space-2);font-weight:var(--weight-label)}
+.tabs span{padding:var(--space-1) 0;color:var(--ink-muted)}.tabs .on{color:var(--ink);border-bottom:2px solid var(--action)}
+.sec{font-size:var(--text-title-section);font-weight:var(--weight-label);margin:var(--space-3) 0 var(--space-1)}
+.box{border:thin solid var(--line);border-radius:var(--radius-card);padding:var(--space-2)}
+.now{border:thin solid var(--action);border-radius:var(--radius-card);padding:var(--space-2);display:grid;gap:var(--space-1)}
+.now small{color:var(--action);font-weight:var(--weight-label)}
+.row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:var(--space-2);align-items:center;min-height:var(--tap);padding:var(--space-1) 0;border-bottom:thin solid var(--line)}
+.row:last-child{border-bottom:0}
+.row b{display:block}.row .d{color:var(--ink-muted);font-size:var(--text-secondary)}
+.chip{font-size:var(--text-caption);font-weight:var(--weight-label);border-radius:var(--radius-pill);padding:0 var(--space-1)}
+.chip.late{background:var(--state-late-bg);color:var(--state-late)}.chip.wait{background:var(--state-wait-bg);color:var(--state-wait)}.chip.ok{background:var(--state-ok-bg);color:var(--state-ok)}
+.btn{display:inline-flex;align-items:center;min-height:var(--tap);padding:0 var(--space-2);border-radius:var(--radius-control);border:thin solid var(--line-control);font-weight:var(--weight-label);white-space:nowrap}
+.btn.pri{background:var(--action);color:var(--action-ink);border-color:transparent}
+.note{display:flex;justify-content:flex-end;margin:var(--space-2) 0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-4)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--space-2)}
+.stat{border:thin solid var(--line);border-radius:var(--radius-card);padding:var(--space-2)}.stat b{font-size:var(--text-title-section);display:block}.stat span{color:var(--ink-muted);font-size:var(--text-secondary)}
+</style></head><body>
+<h1 class="doc">SO-today · Today in the order of the teaching day</h1>
+<p class="see">One scroll: the lesson now and the next (period numbers, the clock beside), what is due from her today (check in, attendance, parent questions saying who replies), her class (who is away, children with notes to support), her jobs. Every row: a short title, one detail line, one button. "Note about a child" opens the observation window (ADR 0240) with the child picked first; photos are said to be not yet possible. Her lessons follow, full width. Leaders see four school figures above, each a count with its noun.</p>
+<div class="frames">
+<div class="frame phone" aria-label="Educator, phone 390">
+  <h2 class="p">My day</h2>
+  <p class="purpose">Your day in order: the lesson now, what is due from you, your class, your jobs.</p>
+  <div class="tabs"><span class="on">Today</span><span>My jobs 1</span><span>Waiting on you</span><span>Notes</span></div>
+  <div class="sec">Now and next</div>
+  <div class="now"><small>Now · P2</small><b>Maths · Grade 2 A</b><span class="d">Exchange in subtraction</span><span><span class="btn pri">Plan</span> <span class="btn">Record after</span></span></div>
+  <div class="row"><span></span><span><b>Next: P3 English</b><span class="d">Grade 2 A · Story sequencing</span></span><span class="btn">Plan</span></div>
+  <div class="sec">Due today</div>
+  <div class="box">
+    <div class="row"><span class="chip wait">Today</span><span><b>Take attendance</b><span class="d">Grade 2 A · not taken</span></span><span class="btn pri">Take</span></div>
+    <div class="row"><span class="chip late">Late</span><span><b>Reply to Priya · Aarav</b><span class="d">Parent question · you reply · late 20 min</span></span><span class="btn">Reply</span></div>
+  </div>
+  <div class="sec">My class</div>
+  <div class="box">
+    <div class="row"><span class="chip wait">Away</span><span><b>Grade 2 A: 2 children away today</b><span class="d">Meera, Kabir</span></span><span class="btn">See</span></div>
+    <div class="row"><span class="chip wait">To support</span><span><b>Ira Joshi</b><span class="d">2 notes to support, last 6 weeks</span></span><span></span></div>
+  </div>
+  <div class="sec">My jobs</div>
+  <div class="box"><div class="row"><span class="chip wait">Today</span><span><b>Send Sports Day photos</b><span class="d">due today · from Neha</span></span><span class="btn">Open</span></div></div>
+  <div class="sec">Your lessons today</div>
+  <div class="box"><div class="row"><span><b>P1</b> 08:50</span><span><b>Circle words</b><span class="d">English · Grade 2 A</span></span><span class="btn">Plan</span></div></div>
+  <div class="note"><span class="btn pri">+ Note about a child</span></div>
+</div>
+<div class="frame wide" aria-label="Coordinator, laptop 1280">
+  <h2 class="p">My day</h2>
+  <p class="purpose">Your day in order: the lesson now, what is due from you, your class, your jobs.</p>
+  <div class="tabs"><span class="on">Today</span><span>My jobs 3</span><span>Waiting on you 4</span><span>Notes 2</span></div>
+  <div class="stats"><div class="stat"><span>children in today</span><b>128 of 140</b></div><div class="stat"><span>parent questions late</span><b>3</b></div><div class="stat"><span>notes left unconfirmed</span><b>1</b></div><div class="stat"><span>lessons not done last week</span><b>6</b></div></div>
+  <div class="note"><span class="btn pri">+ Note about a child</span></div>
+  <div class="grid2">
+    <div><div class="sec">Now and next</div><div class="now"><small>Now · P4</small><b>Maths · Grade 3 B</b><span class="d">Fractions of a set</span></div>
+      <div class="sec">Due today</div><div class="box"><div class="row"><span class="chip late">Late</span><span><b>Reply: Fees</b><span class="d">Parent question · Office replies · late 2 days</span></span><span class="btn">Reply</span></div></div></div>
+    <div><div class="sec">My class</div><div class="box"><div class="row"><span class="chip ok">All in</span><span><b>Grade 3 B: no one away today</b><span class="d">24 of 24 children in</span></span><span class="btn">See</span></div></div>
+      <div class="sec">My jobs</div><div class="box"><div class="row"><span class="chip late">Late</span><span><b>Annual Day: assign stalls</b><span class="d">due 18 Dec · from Neha · Annual Day</span></span><span class="btn">Open</span></div></div></div>
+  </div>
+  <div class="sec">Your lessons today</div><div class="box">Lessons side by side in period order (P1, P2 …), each with Plan and Record.</div>
+</div>
+</div>
+</body></html>

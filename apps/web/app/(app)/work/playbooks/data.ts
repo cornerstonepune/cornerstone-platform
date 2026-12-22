@@ -13,4 +13,4 @@ export const libraryDocs = (): Promise<LibraryDoc[]> =>
 export const keeperChoices = (): Promise<Staff[]> => staffNames();
 
 /** "Dec 2026" from an ISO day, as the drawing says it. */
-export const monthOf = (day: string | null) => (day ? new Date(`${day.slice(0, 10)}T00:00:00Z`).toLocaleDateString("en-IN", { month: "short", year: "numeric", timeZone: "UTC" }) : "");
+export const monthOf = (day: string | null) => (day ? new Date(`${day.slice(0, 10)}T00:00:00Z`).toLocaleDateString("en-IN", { month: "short", year: "numeric", timeZone: "UTC" }).replace("Sept", "Sep") : "");

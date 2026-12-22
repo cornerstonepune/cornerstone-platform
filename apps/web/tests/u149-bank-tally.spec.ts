@@ -69,7 +69,7 @@ test("1. the office uploads a statement: a line is proposed, one has no payment,
   const cheque = region(page, "Recorded transfers with no bank line").getByRole("row").filter({ hasText: `C${TAG}` });
   await expect(cheque).toContainText("₹52,500.00");
   await expect(cheque).toContainText("not in the bank");
-  await expect(cheque.getByRole("link", { name: /Testfamily/ })).toHaveAttribute("href", `/fees/${f.family}`);
+  await expect(cheque.getByRole("link", { name: /Testfamily/ })).toHaveAttribute("href", `/setup/families/${f.family}`); // a family's name links to its one home (ADR 0186)
 });
 
 test("2. confirming matches the line; a line is set aside only with a note", async ({ page }) => {

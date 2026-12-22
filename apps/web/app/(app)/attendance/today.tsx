@@ -127,11 +127,11 @@ async function officeView(days: ClassDay[], gate: Map<string, { in: number; abse
   const classCols: Column<ClassDay>[] = [
     { key: "class", label: "Class", keep: true, width: "12rem", value: (d) => d.name, cell: (d) => <Link href={at({ class: d.id })}><ClassLink id={d.id} name={d.name} inside /></Link> },
     { key: "taken", label: "Register", keep: true, status: true, width: "9rem", value: (d) => (taken(d) ? "taken" : "not taken"), cell: (d) => <StatusChip state={taken(d) ? "done" : "waiting"} words={taken(d) ? "taken" : "not taken"} compact /> },
-    { key: "here", label: "Here", keep: true, num: true, width: "5rem", value: (d) => count(d, "here") },
-    { key: "away", label: "Away", keep: true, num: true, width: "5rem", value: (d) => count(d, "away") },
-    { key: "late", label: "Late", keep: true, num: true, width: "5rem", value: (d) => count(d, "late") },
-    { key: "gate-in", label: "In at the gate", keep: true, num: true, width: "8rem", value: (d) => gate.get(d.id)?.in ?? 0 },
-    { key: "gate-absent", label: "Absent on the gate report", keep: true, num: true, width: "9rem", value: (d) => gate.get(d.id)?.absent ?? 0 },
+    { key: "here", label: "Here", keep: true, num: true, width: "5rem", value: (d) => (taken(d) ? count(d, "here") : "—") },
+    { key: "away", label: "Away", keep: true, num: true, width: "5rem", value: (d) => (taken(d) ? count(d, "away") : "—") },
+    { key: "late", label: "Late", keep: true, num: true, width: "5rem", value: (d) => (taken(d) ? count(d, "late") : "—") },
+    { key: "gate-in", label: "In at the gate", keep: true, num: true, width: "8rem", value: (d) => gate.get(d.id)?.in ?? "—" },
+    { key: "gate-absent", label: "Absent on the gate report", keep: true, num: true, width: "9rem", value: (d) => gate.get(d.id)?.absent ?? "—" },
   ];
   const day = open ? days.find((d) => d.id === open) : null;
   const untaken = days.filter((d) => !taken(d));

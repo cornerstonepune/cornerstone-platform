@@ -59,13 +59,13 @@ def to(push):
 def test_a_class_ticket_alerts_that_class_and_a_classless_one_the_desk_readers(school):
     s, c = school, school["c"]
     push = FakePush()
-    t = opened(s, 8101, ["class-k2-f", "absence"])
+    t = opened(s, 8101, ["class-k2-f", "pickup"])
     assert alerts.tell(c, s["tenant"], t["id"], push) == 1
     assert to(push) == ["teacher"]  # K2 F's educator; not K2 G's, not the coordinator
     _, said = push.sent[0]
     assert said == {
         "title": "Level 2 parent ticket",
-        "body": "Absence · K2 F",
+        "body": "Late, early or changed pickup · K2 F",
         "url": f"/children/parents?t={t['id']}",
         "tag": f"ticket-{t['id']}",
     }  # no name, no number, no words
@@ -77,7 +77,7 @@ def test_a_class_ticket_alerts_that_class_and_a_classless_one_the_desk_readers(s
 
 def test_an_escalation_step_alerts_its_roles_phones(school):
     s, c = school, school["c"]
-    t = opened(s, 8103, ["class-k2-f", "absence"])
+    t = opened(s, 8103, ["class-k2-f", "pickup"])
     push = FakePush()
     late = t["reply_due"] + dt.timedelta(minutes=5)
     escalate.tick(c, s["tenant"], late, tr.FakeMail(), "https://site.example.test", push)

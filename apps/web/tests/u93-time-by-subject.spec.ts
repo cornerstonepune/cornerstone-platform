@@ -238,8 +238,9 @@ test("the Materials page is out of the menu but stays: at its address and from a
   const res = await page.goto("/timetable/materials");
   expect(res?.status()).toBe(200);
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Materials");
-  const [{ id }] = await sql<{ id: string }[]>`
-    select s.id::text as id from session s join school_day d on d.id = s.school_day_id where s.school_class_id = ${klass} and s.subject_code = 'math' order by d.on_date limit 1`;
-  await page.goto(`/timetable?class=${klass}&view=week&open=lesson:${id}&tab=materials`);
+  const [{ id, day }] = await sql<{ id: string; day: string }[]>`
+    select s.id::text as id, d.on_date::text as day from session s join school_day d on d.id = s.school_day_id where s.school_class_id = ${klass} and s.subject_code = 'math' order by d.on_date limit 1`;
+  // the lesson's own week: on a weekend the week view opens on the coming week, where the lesson is not
+  await page.goto(`/timetable?class=${klass}&view=week&day=${day}&open=lesson:${id}&tab=materials`);
   await expect(page.locator("[data-block=DetailPanel] [data-materials-link]")).toHaveAttribute("href", new RegExp(`^/timetable/materials\\?`));
 });

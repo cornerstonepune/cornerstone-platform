@@ -175,7 +175,7 @@ def test_the_audit_check_still_counts_every_prerequisite_whatever_its_status(con
     assert (
         got["prerequisites"]
         == conn.execute("select count(*) as n from skill_prerequisite_audit").fetchone()["n"]
-        == 282
+        == 314
     )
     assert not [d for d in got["disagree"] if "before itself" in d]
 

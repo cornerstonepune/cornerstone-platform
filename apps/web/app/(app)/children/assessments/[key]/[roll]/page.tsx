@@ -20,7 +20,7 @@ import { assessmentCard, standing } from "@/lib/queries-card";
 import { readAs, reading, waits } from "@/lib/reading-words";
 import { sql } from "@/lib/db";
 import { childNames } from "@/lib/queries-children";
-import { misconceptionNames, setSkills } from "@/lib/queries";
+import { assessmentSkillPage, misconceptionNames, setSkills } from "@/lib/queries";
 import { assessmentHref, openIdOf, paperHref } from "@/lib/assessment-ui";
 import { assessmentPanel } from "../../assessment-panel";
 import { dateWords, weekWords } from "@/lib/week";
@@ -86,7 +86,7 @@ export default async function PaperPage({ params, searchParams }: Props) {
   const [named] = mine.length > 1 && UUID.test(q.answer ?? "") ? await sql<{ id: string }[]>`select c.sheet_instance_id as id from item_result r join capture c on c.id = r.capture_id where r.id = ${q.answer!}::uuid` : [];
   const sheet = mine.find((p) => p.id === named?.id) ?? mine.find((p) => p.qr === q.copy) ?? mine.find((p) => p.stage !== "replaced") ?? mine[0];
   if (!sheet || !(await sees(me, [{ sheet: sheet.id }]))) notFound();
-  const [header, answers, g] = await deadline(Promise.all([paperHeader(sheet.id, me.email), paperAnswers(sheet.id), grades()]));
+  const [header, answers, g, skillHref] = await deadline(Promise.all([paperHeader(sheet.id, me.email), paperAnswers(sheet.id), grades(), assessmentSkillPage(set)]));
   // a copy before it prints has no answers yet, and its questions are the page: a home assessment's, and a class copy drawn for its child
   const editing = (kind === "focus" || (sheet.drawn && (kind === "practice" || kind === "assessment" || kind === "evaluation"))) && (sheet.stage === "made" || sheet.stage === "printed") && answers.length === 0;
   if (answers.length === 0 && !header && !editing) notFound();
@@ -103,9 +103,8 @@ export default async function PaperPage({ params, searchParams }: Props) {
   // child's is not written on, nor the paper signed off, until a person says
   const doubt = [...new Map(answers.map((a) => [`${a.capture_id}/${a.file_page}`, a])).values()];
   const none = Promise.resolve(undefined);
-  const [names, skills, siblings, unnamed, keys, proofs, lost, touched, [spot], boxes, staff, mayLeave] = await deadline(
+  const [skills, siblings, unnamed, keys, proofs, lost, touched, [spot], boxes, staff, mayLeave] = await deadline(
     Promise.all([
-      misconceptionNames(),
       setSkills(),
       sameChildPapers(sheet.id),
       // the wrong answers no named mistake explains: asked only where a wrong answer carries no mistake
@@ -127,6 +126,15 @@ export default async function PaperPage({ params, searchParams }: Props) {
       answers.some((a) => a.left_out) ? staffNames() : new Map<string, string>(),
       // whoever may sign off papers may leave a question out of the marks of every paper of the assessment, and put it back: the whole of it in their reach
       decidable(me).then((may) => (may("papers") ? childrenIfAll(me, key) : null)),
+    ]),
+  );
+  // the names of the mistakes this paper's answers carry, and of those offered for a wrong answer no named mistake explains
+  const names = await deadline(
+    misconceptionNames(undefined, [
+      ...new Set([
+        ...answers.flatMap((a) => a.misconception_codes),
+        ...unnamed.flatMap((u) => Object.values(u ?? {}).flatMap((x) => (x?.shortlist ?? []).map(([c]) => c))),
+      ]),
     ]),
   );
   const marks = answers.map((a) => ({ a, m: markOf(a) }));
@@ -171,7 +179,7 @@ export default async function PaperPage({ params, searchParams }: Props) {
       read: x.a.human_read ?? x.a.read ?? x.a.guess ?? "",
       system: x.a.read ?? x.a.guess ?? "",
       // the system had no reading of this box, whatever a person has said of it since
-      leftOut: lo ? { by: (lo.staff_id && staff.get(lo.staff_id)) || "an educator", on: new Date(lo.at).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: zone }), words: lo.words.charAt(0).toLowerCase() + lo.words.slice(1) } : null,
+      leftOut: lo ? { by: (lo.staff_id && staff.get(lo.staff_id)) || "an educator", on: new Date(lo.at).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: zone }).replace("Sept", "Sep"), words: lo.words.charAt(0).toLowerCase() + lo.words.slice(1) } : null,
       slot: x.a.slot,
       sisters: x.a.sisters.flatMap((rid) => answers.filter((o) => !o.left_out && o.capture_id === x.a.capture_id && o.slot === x.a.slot && boxOf(o.id) === rid).map((o) => ({ rid, label: qLabel(o, answers.indexOf(o)) }))),
       none: !(x.a.read ?? x.a.guess) && (!!w?.doubt || (!!x.a.answer_state && x.a.answer_state !== "blank" && x.a.answer_state !== "written")),
@@ -221,7 +229,7 @@ export default async function PaperPage({ params, searchParams }: Props) {
             <dt className="b-vh">Assessment</dt>
             <dd className="b-muted basis-full">
               {[sheet.band ? g.name(sheet.band) : null, weekWords(week), KIND_WORDS[kind]].filter(Boolean).join(" · ")}
-              {set ? <> · <Link href={`/setup/skills/${encodeURIComponent(set)}`}>The skill</Link></> : null}
+              {skillHref ? <> · <Link href={skillHref}>The skill</Link></> : null}
               {" · "}<Link href={assessmentHref(key)}>The assessment</Link>
               {sheet.child_id ? <> · <Link href={`/growth/${sheet.child_id}`}>This child</Link></> : null}
             </dd>

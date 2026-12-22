@@ -60,9 +60,18 @@ def add(
     days_ago=0,
 ):
     return c.execute(
-        "select public.observation_add(%s, %s, %s, %s, %s, current_date - %s, 'typed', null) as id",
+        AT_SCHOOL_DAY,
         (kid, area, theme, signal, words, days_ago),
     ).fetchone()["id"]
+
+
+# A note `d` days before the school's today, not the server's: between 18:30 and 00:00 UTC Pune is a day ahead, and a
+# note dated the server's tomorrow is the school's today (nightly 19 Dec, 23:50 UTC: "after today" not refused).
+AT_SCHOOL_DAY = (
+    "with a (k, ar, th, si, w, d) as (values (%s::uuid, %s, %s, %s, %s, %s::int))"
+    " select public.observation_add(k, ar, th, si, w,"
+    " internal.school_day((select tenant_id from child where id = k), now()) - d, 'typed', null) as id from a"
+)
 
 
 def notes(c, kid):
@@ -94,7 +103,7 @@ def test_a_note_is_kept_with_its_area_colour_and_writer(c):
 def test_area_theme_words_and_day_are_checked(c):
     kid = child(c)
     rows.asking_as(c, person(c, "coordinator"))
-    call = "select public.observation_add(%s, %s, %s, %s, %s, current_date - %s, 'typed', null)"
+    call = AT_SCHOOL_DAY
     refused(c, call, (kid, "nope", None, "green", "Kind to a friend", 0), "school's areas")
     refused(
         c, call, (kid, "curiosity", "pushes_in", "green", "Kind to a friend", 0), "theme is not in this area"

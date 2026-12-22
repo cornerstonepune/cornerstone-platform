@@ -3,7 +3,7 @@
   "data_register": [
     {
       "code": "name",
-      "what": "Your child's name, date of birth, and the languages spoken at home.",
+      "what": "Your child's name, date of birth (and who in the office entered it), and the languages spoken at home.",
       "why": "So your child's educators know whose work is whose. The name and date of birth are kept apart from everything else, and are never sent to the computer service that reads handwriting.",
       "how_long": "While your child is at the school. How long after they leave is for the school to decide.",
       "who_sees": "Your child's educators and the school's coordinator.",
@@ -35,19 +35,19 @@
     },
     {
       "code": "care",
-      "what": "Your child's daycare bookings and after-school clubs: which days and times, which campus, the hours a day, the month's fee and the rate it was worked out from, and every change you or the office made.",
+      "what": "Your child's daycare bookings, after-school clubs and school transport (route, pickup point, from which month): which days and times, which campus, the hours a day, the month's fee and the rate it was worked out from, and every change you or the office made.",
       "why": "So the daycare staff know who comes when, and the school charges each month's fee correctly.",
       "how_long": "While your child is at the school, and as long as the law asks the school to keep its accounts. How long after they leave is for the school to decide.",
       "who_sees": "The school's coordinator and office, and you on your own page; never a child's class educators.",
-      "tables": ["public.care_booking", "public.care_booking_slot", "public.club_place"]
+      "tables": ["public.care_booking", "public.care_booking_slot", "public.club_place", "public.transport_place"]
     },
     {
       "code": "requests",
-      "what": "What you send the school from your parent page: an absence for your child with its dates, a concern, or a grievance, in your own words, and the school's one answer to it.",
+      "what": "What you send the school from your parent page: what it is about, an absence for your child with its dates, your own words, any voice note, photo or file you add, and the school's one answer to it.",
       "why": "So the school knows your child will be away, and so a concern or a grievance reaches the people meant to read it and gets an answer you can see.",
       "how_long": "While a child of the family is at the school. How long after they leave is for the school to decide.",
-      "who_sees": "You, never the other parent of your family. At the school: the office sees absences and concerns; a grievance only the head, the founder and the coordinators. Never your child's educators.",
-      "tables": ["pii.parent_request"]
+      "who_sees": "You, never the other parent of your family. At the school: the people who handle what it is about (your child's class educators for day-to-day and school-life matters; the office, the coordinators, the head or the founders for the rest); a complaint about the school only the head, the founders and the coordinators.",
+      "tables": ["pii.parent_request", "pii.parent_request_file"]
     },
     {
       "code": "joining_form",

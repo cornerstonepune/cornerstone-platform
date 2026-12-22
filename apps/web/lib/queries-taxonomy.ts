@@ -1,4 +1,4 @@
-import { unstable_cache } from "next/cache";
+import { kept as keptRead } from "./kept";
 import { sql } from "./db";
 
 // The worksheet library read by the school team's taxonomy (goals/s12-worksheets-by-taxonomy.yaml). Which
@@ -73,8 +73,8 @@ async function readWorksheetsOutside(): Promise<number> {
 export const LIBRARY_TAG = "worksheet-library";
 const LIBRARY_SECONDS = 600;
 const kept = { revalidate: LIBRARY_SECONDS, tags: [LIBRARY_TAG] };
-export const taxonomyMap = unstable_cache(readTaxonomyMap, ["taxonomy-map"], kept);
-export const worksheetsOutsideTaxonomy = unstable_cache(readWorksheetsOutside, ["worksheets-outside-taxonomy"], kept);
+export const taxonomyMap = keptRead(readTaxonomyMap, ["taxonomy-map"], kept);
+export const worksheetsOutsideTaxonomy = keptRead(readWorksheetsOutside, ["worksheets-outside-taxonomy"], kept);
 
 /** The cases one worksheet holds, and how many of its questions are each. */
 export async function worksheetCases(code: string): Promise<{ code: string; label: string; section: string; n: number }[]> {

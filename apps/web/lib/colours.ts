@@ -1,3 +1,4 @@
+import { kept as keptRead } from "./kept";
 import { sql } from "./db";
 import { levels } from "./levels";
 
@@ -29,7 +30,10 @@ export type ColourRules = {
   order: string[];
 };
 
-export async function colourRules(): Promise<ColourRules> {
+/** Seeded rules, kept 5 minutes across requests (19 Dec 2026: every child page asked for them; live database short of memory). */
+export const colourRules = keptRead(colourRulesNow, ["colour-rules"], { revalidate: 300 });
+
+async function colourRulesNow(): Promise<ColourRules> {
   const [[r], { order }] = await Promise.all([sql<{ min_events: number; min_days: number; window: number; repeat_min: number; recheck: number; promote: number; demote: number; levels: Record<string, string> }[]>`
     select (select value::numeric from config where key = 'state.min_events')::float as min_events,
            (select value::numeric from config where key = 'state.min_days')::float as min_days,

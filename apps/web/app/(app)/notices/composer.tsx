@@ -9,10 +9,12 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { Card } from "@/components/cards";
+import { Fact } from "@/components/cue";
 import { Dialog } from "@/components/dialog";
 import { Notice } from "@/components/parts";
 import { ActionButton } from "@/components/ui/action";
 import { Button } from "@/components/ui/button";
+import { Icon } from "@/lib/icons";
 import { reachFor, saveDraft, type Reach } from "../messages/actions";
 import type { Choices } from "../messages/data";
 import { EmailWords, WhatsAppWords, toWhatsApp, whatsAppWarnings, type Audience } from "../messages/format";
@@ -20,9 +22,9 @@ import { familiesFor, publishNotice } from "./actions";
 import { AiDraft } from "./ai-draft";
 
 const WAYS = [
-  { id: "home", label: "Home page", says: "On each family's Home page, in the console" },
-  { id: "email", label: "Email", says: "From admin@, to both parents" },
-  { id: "whatsapp", label: "WhatsApp", says: "To one parent a family; Meta approves the words first" },
+  { id: "home", label: "Home page", icon: "parent", says: "On each family's Home page, in the console" },
+  { id: "email", label: "Email", icon: "email", says: "From admin@, to both parents" },
+  { id: "whatsapp", label: "WhatsApp", icon: "whatsapp", says: "To one parent a family; Meta approves the words first" },
 ] as const;
 const ALL = WAYS.map((w) => w.id as string);
 
@@ -125,6 +127,7 @@ export function Composer({ choices, number }: { choices: Choices; number: string
                 <em>I</em>
               </Button>
               <Button type="button" variant="outline" onClick={() => mark("- ", "", true)}>
+                <Icon name="checklist" size={16} />
                 List
               </Button>
               <Button type="button" variant="outline" onClick={() => mark("[", "](https://)")}>
@@ -133,10 +136,10 @@ export function Composer({ choices, number }: { choices: Choices; number: string
             </div>
             <textarea ref={words} id="notice-words" name="words" maxLength={1000} rows={8} required value={body} onChange={(e) => setBody(e.target.value)} className="py-[var(--space-2)]" />
             <span className={`text-[length:var(--text-label)] ${body.length > most ? "text-[var(--state-late)]" : "text-[var(--ink-muted)]"}`}>
-              {body.length} of {most.toLocaleString("en-IN")} characters. **bold**, _italic_, a line starting “- ” is a list.
+              {body.length} of {most.toLocaleString("en-IN")} characters
             </span>
           </div>
-          <div className="grid gap-[var(--space-3)] sm:grid-cols-2">
+          <div className="grid gap-[var(--space-3)] sm:grid-cols-2 [&>*]:min-w-0">
             <div className="b-field">
               <label htmlFor="notice-on">Day of the event (optional)</label>
               <input id="notice-on" name="on" type="date" value={on} onChange={(e) => setOn(e.target.value)} />
@@ -146,7 +149,7 @@ export function Composer({ choices, number }: { choices: Choices; number: string
               <input id="notice-until" name="until" type="date" value={until} min={on || undefined} onChange={(e) => setUntil(e.target.value)} />
             </div>
             <div className="b-field">
-              <label htmlFor="notice-file">Attachment: one PDF, JPG or PNG, up to 4 MB</label>
+              <label htmlFor="notice-file">Attach a PDF or photo (up to 4 MB)</label>
               <input id="notice-file" name="file" type="file" accept=".pdf,.jpg,.jpeg,.png" className="py-[var(--space-1)]" onChange={(e) => setFile(e.target.files?.[0]?.name ?? null)} />
             </div>
             <div className="b-field">
@@ -198,9 +201,7 @@ export function Composer({ choices, number }: { choices: Choices; number: string
                   ))}
                 </Row>
               </>
-            ) : (
-              <p className="m-0 text-[length:var(--text-label)] text-[var(--ink-muted)]">Pick Email or WhatsApp to narrow by campus, class or fees.</p>
-            )}
+            ) : null}
           </fieldset>
 
           <fieldset className="grid gap-[var(--space-2)] border-0 border-t border-[var(--line)] p-0 pt-[var(--space-2)]">
@@ -210,6 +211,7 @@ export function Composer({ choices, number }: { choices: Choices; number: string
               {WAYS.map((w) => (
                 <label key={w.id} className="b-chip-radio" title={w.says}>
                   <input type="checkbox" className="sr-only" checked={has(w.id)} onChange={() => setWays((x) => (x.includes(w.id) ? (x.length > 1 ? x.filter((y) => y !== w.id) : x) : [...x, w.id]))} />
+                  <Icon name={w.icon} size={16} />
                   {w.label}
                 </label>
               ))}
@@ -231,9 +233,9 @@ export function Composer({ choices, number }: { choices: Choices; number: string
               </Row>
             ) : null}
             <dl className="m-0 flex flex-wrap gap-[var(--space-4)]" data-reach="">
-              <Fact n={reach?.families} words="families" />
-              {has("email") ? <Fact n={reach?.emails} words="emails" /> : null}
-              {has("whatsapp") ? <Fact n={reach?.phones} words="WhatsApp" /> : null}
+              <Figure n={reach?.families} words="families" />
+              {has("email") ? <Figure n={reach?.emails} words="emails" /> : null}
+              {has("whatsapp") ? <Figure n={reach?.phones} words="WhatsApp" /> : null}
             </dl>
             {reach && has("whatsapp") ? (
               <Notice tone={waOver ? "terracotta" : "neem"}>
@@ -305,9 +307,7 @@ export function Composer({ choices, number }: { choices: Choices; number: string
                 {busy ? "Saving…" : "Save, then test"}
               </ActionButton>
             )}
-            <span className="text-[length:var(--text-label)] text-[var(--ink-muted)]">
-              {direct ? "It shows on their Home page at once. Nothing goes on email or WhatsApp." : "Next: a test to your own phone and email, then a founder approves. Nothing reaches parents before that."}
-            </span>
+            {direct ? <Fact icon="parent">On their Home page at once</Fact> : <Fact icon="to-confirm">You test it, then a founder approves</Fact>}
           </div>
         </Card>
       </form>
@@ -345,7 +345,7 @@ function Pick({ on, toggle, label, n, radio }: { on: boolean; toggle: () => void
   );
 }
 
-function Fact({ n, words }: { n: number | undefined; words: string }) {
+function Figure({ n, words }: { n: number | undefined; words: string }) {
   return (
     <div className="grid">
       <dd className="m-0 text-[length:var(--text-figure)] font-semibold tabular-nums">{n === undefined ? "…" : n.toLocaleString("en-IN")}</dd>

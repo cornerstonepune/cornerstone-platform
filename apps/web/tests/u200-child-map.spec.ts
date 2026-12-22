@@ -63,13 +63,35 @@ test("2. a live link colours its objective with the child's answers; the dialog 
     values (${lo.tenant}, ${SET}, ${A}, ${lo.code}, 'live', 'u200 linker', 'u200 checker', ${st.id}, now())
     on conflict do nothing returning id`;
   expect(link, "this question kind had no link before the test (a link left behind by another test is a fault, not a skip)").toBeTruthy();
+  // what the page threw or logged as an error: a click that opens nothing is often a page that broke while it was drawn
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
   try {
     await page.goto(`/growth/${child}/map`);
     const row = page.locator(`[data-lo="${lo.code}"]`);
     await expect(row).toContainText("3"); // its three answers
     await expect(row.locator("[data-block=StatusChip]")).not.toContainText("not seen yet");
     await expect(page.locator("[data-testid=unlinked]")).toContainText("3 of");
+    // what the browser asked for after the click, and when: a click whose address never changes says here whether the
+    // page's request left, came back, or failed (CI only, 19-21 Dec)
+    const t0 = Date.now();
+    const asked: string[] = [];
+    const at = () => `${Date.now() - t0}ms`;
+    page.on("request", (r) => asked.push(`${at()} > ${r.method()} ${r.url().replace(/^https?:\/\/[^/]+/, "")} ${r.headers()["rsc"] ? "rsc" : ""}`));
+    page.on("requestfinished", async (r) => asked.push(`${at()} < ${(await r.response())?.status()} ${r.url().replace(/^https?:\/\/[^/]+/, "")}`));
+    page.on("requestfailed", (r) => asked.push(`${at()} x ${r.failure()?.errorText} ${r.url().replace(/^https?:\/\/[^/]+/, "")}`));
     await row.getByRole("link", { name: lo.title }).click();
+    // the address names the objective first: it can be sent, and a dialog that never opens then says which half broke
+    // (with any error the page raised beside the address, and what the browser asked for)
+    await expect
+      .poll(() => [page.url(), ...errors].join(" | "), { timeout: 15_000 })
+      .toMatch(new RegExp(`/growth/${child}/map\\?.*lo=${lo.code}`))
+      .catch((e: Error) => {
+        throw new Error(`${e.message}\nasked after the click:\n${asked.join("\n")}`);
+      });
+    test.info().annotations.push({ type: "asked after the click", description: asked.join(" ; ") });
+    expect(errors, "errors the map raised").toEqual([]);
     const dialog = page.locator("[data-block=Dialog][open]");
     await expect(dialog).toBeVisible();
     await expect(dialog).toContainText("3 of 3");

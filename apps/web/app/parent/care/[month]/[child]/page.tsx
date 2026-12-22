@@ -48,7 +48,7 @@ import { schoolToday } from "@/lib/school-clock";
 
 type Props = { params: Promise<{ month: string; child: string }>; searchParams: Promise<Record<string, string | undefined>> };
 
-const on = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+const on = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }).replace("Sept", "Sep");
 const monthOf = (ym: string, year = false) => new Date(`${ym}-01T00:00:00Z`).toLocaleDateString("en-GB", { month: "long", ...(year ? { year: "numeric" } : {}), timeZone: "UTC" });
 const num = (n: number) => n.toLocaleString("en-IN");
 const say = (n: number) => String(Math.round(n * 10) / 10);

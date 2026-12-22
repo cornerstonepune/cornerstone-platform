@@ -17,6 +17,7 @@ export const OPEN_TO_STAFF: readonly string[] = ["/setup", "/setup/how-it-works"
 /** Addresses whose right is not their menu line's, longest prefix first wins as in `locate`. */
 const OWN: readonly (readonly [string, string])[] = [
   ["/setup/roles", "roles"], // its own right, beside School setup
+  ["/setup/finance", "finance"], // the founders' finance setup (ADR 0281); the database's doors also refuse anyone who is not an owner
   ["/setup/health", "roles"], // live health (17 Dec 2026): uptime, speed and the database's costliest work, for the owners
   ["/feedback/shot", "setup"], // a screenshot sent with a note may show anything on a screen (ADR 0242): School setup opens it
   ["/timetable/rules", "timetable"], // listed on Setup, read by every educator (u73 test 13); its save checks `timetable`
@@ -33,6 +34,10 @@ const OWN: readonly (readonly [string, string])[] = [
   // Fees' own tabs with rights of their own (10 Dec 2026: they are tabs of the Fees line, no longer lines of the menu)
   ["/fees/care", "care"],
   ["/fees/receipts", "receipts"],
+  // a person's 1:1s (ADR 0277): every member of staff opens their own (Leave's right, which every role holds); the database's doors decide
+  // whose 1:1s they see and who holds one
+  ["/staff/one-to-one", "leave"],
+  ["/work/chat", "work"], // Staff chat, a tab of Messages on the menu (ADR 0266), still opened by Work's right
 ];
 
 const under = (path: string, prefix: string) => path === prefix || path.startsWith(`${prefix}/`);
@@ -51,6 +56,7 @@ export function rightOf(address: string): string | null | undefined {
  *  Guide. ADR 0198: nobody signs in to "Not yours to open". */
 export function homeFor(rights: readonly string[]): string {
   if (rights.includes("today")) return "/my-day";
-  const line = SECTIONS.find((s) => s.group && rights.includes(s.key));
+  // Attendance before the rest (the office's first job of the day), then the rail's order (ADR 0266 put Children before Attendance on the rail)
+  const line = SECTIONS.find((s) => s.key === "register" && rights.includes(s.key)) ?? SECTIONS.find((s) => s.group && rights.includes(s.key));
   return line?.pages[0].href ?? "/guide";
 }

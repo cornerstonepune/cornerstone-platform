@@ -5,7 +5,7 @@ import { useRef, useState, useTransition } from "react";
 import { Notice } from "@/components/parts";
 import { ActionButton } from "@/components/ui/action";
 import { readBill, type Bill } from "@/lib/bill-file";
-import { rupees } from "@/lib/money-format";
+import { rs } from "@/lib/money-format";
 import { claimPayment, readScreenshot, type ClaimSaid } from "./actions";
 
 const MOST = 5 * 2 ** 20; // a photo the browser makes smaller may start this large; a PDF must be under 2.5 MB (ADR 0169 item 4)
@@ -49,7 +49,7 @@ export function ClaimForm({ due, today, token }: { due: number; today: string; t
       if (mine !== picked.current) return;
       let any = false;
       if (read.amount && !typed.current.amount) {
-        setAmount(read.amount.replace(/\.00$/, ""));
+        setAmount(read.amount);
         filledBy.current.amount = true;
         any = true;
       }
@@ -106,7 +106,7 @@ export function ClaimForm({ due, today, token }: { due: number; today: string; t
       ) : null}
       {said && "sent" in said ? (
         <Notice tone="neem">
-          {`Sent. ${rupees(said.sent.amount).replace(/\.00$/, "")}, ref ${said.sent.reference}. The office will check it against the bank.`}
+          {`Sent. ${rs(said.sent.amount)}, ref ${said.sent.reference}. The office will check it against the bank.`}
           {said.kept ? "" : " The screenshot did not reach the office; they will check by the reference."}
         </Notice>
       ) : null}

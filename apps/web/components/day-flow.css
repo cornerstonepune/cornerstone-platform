@@ -1,28 +1,42 @@
-/* My day as the day runs (ADR 0239): the steps strip, the timeline of lessons and the step blocks under it. Tokens only. */
+/* My day (ADR 0239, Today ADR 0263): the Today scroll, the timeline of lessons and the boxes. Tokens only. */
 @layer components {
-  .b-flow { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-1); margin: var(--space-2) 0 var(--space-3); list-style: none; padding: 0; }
-  /* a phone: each step as wide as its word ("Attendance" ran 6 px out of a fifth of a 390 px screen on live, 17 Dec) */
-  @media (max-width: 599px) { .b-flow { grid-template-columns: repeat(5, auto); justify-content: space-between; } }
-  .b-flow a { display: grid; gap: var(--space-1); color: var(--ink-muted); font-size: var(--text-caption); font-weight: 600; text-decoration: none; text-align: center; min-height: var(--tap); align-content: center; }
-  .b-flow a::before { content: ""; display: block; height: 5px; border-radius: var(--radius-pill); background: var(--line); }
-  .b-flow a[data-step="done"]::before { background: var(--state-ok); }
-  .b-flow a[data-step="now"] { color: var(--ink); }
-  .b-flow a[data-step="now"]::before { background: var(--action); }
+  /* Today (ADR 0263): one scroll in the order of the day. A phone: one column, Now first, the Note button kept in reach at the bottom.
+     From a laptop's width: Now and Due today on the left, My class and My jobs on the right, the day's lessons full width under them. */
+  .b-today { display: grid; gap: var(--space-3); margin: var(--space-2) 0 var(--space-4); }
+  .b-today-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); align-items: start; }
+  .b-today-grid > .b-sec + .b-sec { margin-top: 0; }
+  @media (min-width: 64rem) { .b-today-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-5); } }
+  /* the leader's figures and the Note button share one row; the button keeps to the right, first thing on a phone */
+  .b-today-top { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-3); align-items: center; }
+  .b-today-top > [data-school-figures] { flex: 1 1 auto; min-width: 0; }
+  .b-today-note { margin-left: auto; }
+  .b-today .b-daystep { max-width: none; }
+  .b-today-now { display: grid; gap: var(--space-2); }
+  /* the lesson running now, in its subject's colour: its drawing, its topic, then Plan and Record */
+  .b-now-card { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-2) var(--space-3); align-items: center; background: var(--sb); border-color: transparent; }
+  .b-now-i { display: grid; place-items: center; width: var(--space-7); height: var(--space-7); border-radius: var(--radius-control); background: var(--panel); color: var(--si); }
+  .b-now-b { display: grid; min-width: 0; }
+  .b-now-card .b-tl-acts { grid-column: 1 / -1; }
+  .b-subjtile { display: inline-grid; place-items: center; flex: none; width: var(--cue); height: var(--cue); border-radius: var(--radius-control); background: var(--sb); color: var(--si); }
+  /* a list of cues outside a table: the row, then the one thing to press */
+  .b-cues { display: grid; grid-template-columns: minmax(0, 1fr); margin: 0; padding: 0; width: 100%; list-style: none; }
+  .b-cues > li { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); min-height: var(--tap); padding: var(--space-2) 0; border-bottom: 1px solid var(--line); }
+  .b-cues > li:last-child { border-bottom: 0; padding-bottom: 0; }
+  .b-cues > li:first-child { padding-top: 0; }
+  .b-cues > li > :last-child:not(:first-child) { flex: none; }
+  .b-now-k { font-size: var(--text-label); font-weight: 600; color: var(--si); }
+  .b-now-t { font-size: var(--text-lead); line-height: var(--lh-lead); overflow-wrap: anywhere; }
+  .b-now-l { color: var(--ink-muted); }
+  .b-today-in { margin: 0 0 var(--space-2); }
+  .b-tl-t b[data-period-n] { color: var(--ink); font-weight: 700; }
 
   /* the page's full width (Nimish 18 Dec: "its in half"). One column on a phone, in the day's order; from a laptop's width the lessons
      take the left, side by side in time order, and check in, attendance, parents and assess stand in a column on the right. */
   .b-day { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); align-items: start; }
   .b-day > .b-sec + .b-sec { margin-top: 0; }
-  @media (min-width: 75rem) {
-    .b-day[data-day-layout="steps"] { grid-template-columns: minmax(0, 1fr) minmax(20rem, 26rem); grid-template-rows: auto auto auto 1fr; column-gap: var(--space-5); }
-    .b-day[data-day-layout="steps"] > #step-day { grid-column: 1; grid-row: 1 / span 4; }
-    .b-day[data-day-layout="steps"] > .b-sec:not(#step-day) { grid-column: 2; }
-  }
   /* a step's box (b-step is the stepper's pill in blocks.css: sharing its name drew these cards as ovals on live, 18 Dec) */
   .b-daystep { max-width: 44rem; }
   .b-day .b-daystep { max-width: none; }
-  .b-step-n { display: inline-grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: var(--action); color: var(--action-ink); font-size: var(--text-caption); font-weight: 700; margin-right: var(--space-1); vertical-align: 1px; }
-  .b-step-n[data-done] { background: var(--state-ok); }
   .b-flow-line { margin: 0 0 var(--space-2); color: var(--ink-muted); }
   .b-flow-row { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
   .b-flow-checkin { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
@@ -35,10 +49,16 @@
   .b-tl > li { display: grid; grid-template-columns: 3rem minmax(0, 1fr); gap: var(--space-2); align-items: start; }
   .b-tl-t { font-variant-numeric: tabular-nums; color: var(--ink-muted); font-size: var(--text-secondary); padding-top: var(--space-2); display: grid; gap: var(--space-1); justify-items: start; }
   .b-tl-now { background: var(--action); color: var(--action-ink); border-radius: var(--radius-small); font-size: var(--text-caption); font-weight: 700; padding: 0 var(--space-1); }
-  .b-tl-card { gap: var(--space-1); }
+  .b-tl-card { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-1) var(--space-2); align-items: center; }
+  .b-tl-b { display: grid; min-width: 0; }
+  .b-tl-card .b-tl-acts { grid-column: 1 / -1; }
+  .b-dayboard { display: grid; gap: var(--space-2); min-width: 0; }
+  .b-dayboard > section { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-0); min-width: 0; }
+  .b-dayboard h3 { margin: 0; font-size: var(--text-label); font-weight: 600; color: var(--ink); }
+  .b-dayboard li[data-now] a { box-shadow: inset 0 0 0 2px currentColor; }
+  @media (min-width: 48rem) { .b-dayboard > section { grid-template-columns: 9rem minmax(0, 1fr); align-items: center; } }
   .b-tl > li[data-now] .b-tl-card { border-color: var(--action); outline: 1px solid var(--action); outline-offset: -2px; }
   .b-tl-end { font-size: var(--text-caption); color: var(--ink-faint); }
-  .b-tl-plan { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--tap); padding: 0 var(--space-2); border: 1px solid var(--line-control); border-radius: var(--radius-control); color: var(--ink); font-weight: 550; text-decoration: none; }
   .b-row-note { display: block; font-size: var(--text-caption); color: var(--ink-faint); }
   .b-tl > li[data-past] .b-tl-card { background: var(--surface); }
   .b-tl-sub { font-size: var(--text-caption); font-weight: 650; color: var(--si, var(--ink-muted)); display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-2); align-items: center; }
@@ -51,15 +71,10 @@
     .b-tl > li { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; gap: var(--space-1); align-items: stretch; }
     .b-tl-t { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1); padding-top: 0; font-weight: 650; color: var(--ink); }
     .b-tl-t .b-tl-end::before { content: "– "; }
-    .b-tl-card { grid-template-rows: auto 1fr auto; }
+    .b-tl-card { grid-template-rows: 1fr auto; }
     .b-tl-acts { align-self: end; }
   }
 
-  .b-told { list-style: none; margin: 0 0 var(--space-3); padding: 0; display: grid; gap: var(--space-2); }
-  .b-told li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-2); align-items: start; }
-  .b-told b { display: block; }
-  .b-told p { margin: 0; color: var(--ink-muted); font-size: var(--text-secondary); }
-  .b-counts { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0 0 var(--space-2); }
 
   .b-rows { list-style: none; margin: 0; padding: 0; width: 100%; }
   .b-rows > li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--space-2); align-items: center; padding: var(--space-2) 0; border-bottom: 1px solid var(--line); min-height: var(--tap); }

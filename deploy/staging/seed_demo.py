@@ -1,4 +1,4 @@
-"""The demo school on the staging server: made-up families, children, staff and their fees, daycare and attendance.
+"""The demo school on the staging server: made-up families, children, staff and their fees, daycare, clubs and attendance.
 
 Run on a database `bin/testdb fresh` has just built (deploy/staging/reseed.sh does both):
     DATABASE_URL=… STAGING_PASSWORD=… uv run --project packages/engine python deploy/staging/seed_demo.py
@@ -19,6 +19,8 @@ import tempfile
 from datetime import date, timedelta
 from pathlib import Path
 
+import seed_story
+
 from engine.core import db, settings
 from engine.core.staff import NODE_DEFAULT_N, add, give_role, staff_hash
 
@@ -32,10 +34,21 @@ LAST = "Agarwal Bhosale Deshpande Gokhale Iyer Joshi Kulkarni Mehta Nair Patil R
 ADULT_F = "Aditi Gauri Kavita Madhuri Neha Pooja Rashmi Sneha Swati Vaishali".split()
 ADULT_M = "Amit Anand Kunal Mahesh Nikhil Rahul Sachin Sameer Sandeep Vikram".split()
 
-# (programme words as the children file writes them, children) — every grade the school teaches, a few on daycare
+# (programme words as the children file writes them, children) — every grade the school teaches, a few on daycare.
+# Live's size (144 children, 21 Dec 2026), so a page shows as many rows as the school's does: 38 children hid tables that
+# only break at live's length (the PR walk, ADR 0275).
 GRADES = [
-    ("Playgroup", 3), ("Nursery (Gurukul)", 3), ("K1 (Gurukul)", 4), ("K2", 5),
-    ("Grade 1", 5), ("Grade 2", 6), ("Grade 3", 5), ("Grade 4", 4), ("Grade 5", 3),
+    ("Playgroup", 10), ("Nursery (Gurukul)", 14), ("K1 (Gurukul)", 16), ("K2", 18),
+    ("Grade 1", 20), ("Grade 2", 20), ("Grade 3", 18), ("Grade 4", 16), ("Grade 5", 12),
+]
+# The first families take the longest names a real Pune roll holds, so a cell meets them on every page: a long parent
+# name ran over the next cell on live Families (21 Dec 2026, PR 1765) and 38 short demo names never showed it.
+# (last name, mother, father, children's first names) — one family of four, one with one parent only (father blank).
+LONG_FAMILIES = [
+    ("Venkatasubramanian", "Bhagyalakshmi", "Venkataramanan", ["Sai Shreenidhi", "Lakshminarayanan"]),
+    ("Deshpande-Kulkarni", "Shubhangi Madhavi", "Chandrashekhar", ["Aadhya Sai Lakshmi"]),
+    ("Raghunathan Iyengar", "Padmavathi", "", ["Hiranmayee"]),
+    ("Bandyopadhyay", "Rajyalakshmi", "Satyanarayana", ["Vishwaroop", "Yajnavalkya", "Jayalakshmi", "Ananthapadmanabhan"]),
 ]
 GRADE_AGE = {"Playgroup": 2, "Nursery (Gurukul)": 3, "K1 (Gurukul)": 4, "K2": 5, "Grade 1": 6, "Grade 2": 7,
              "Grade 3": 8, "Grade 4": 9, "Grade 5": 10}
@@ -75,30 +88,57 @@ def years(conn: db.Conn, t) -> None:
 
 
 def children_file(path: Path) -> int:
-    """The children file in the export's own shape: families of one to three children, two parents each."""
+    """The children file in the export's own shape: families of one to three children, two parents each, after the
+    long-named families (LONG_FAMILIES) first."""
     kids = [(word, i) for word, n in GRADES for i in range(n)]
     R.shuffle(kids)
     today = date.today()
-    rows, k = [], 0
+    rows, k, fam = [], 0, -1
     while k < len(kids):
-        size = R.choice([1, 1, 1, 2, 2, 3])
-        last = R.choice(LAST)
-        mum, dad = R.choice(ADULT_F), R.choice(ADULT_M)
-        fam = len(rows)
+        fam += 1
+        long = LONG_FAMILIES[fam] if fam < len(LONG_FAMILIES) else None
+        size = len(long[3]) if long else R.choice([1] * 9 + [2, 2, 3])  # most families one child, as live (144 children, 132 families)
+        last = long[0] if long else R.choice(LAST)
+        mum, dad = (long[1], long[2]) if long else (R.choice(ADULT_F), R.choice(ADULT_M))
         mum_ph, dad_ph = phone(), phone()  # one family: the same parents, by the same numbers, on every child's row
-        for word, _ in kids[k : k + size]:
+        handle = last.lower().replace(" ", "").replace("-", "")
+        for j, (word, _) in enumerate(kids[k : k + size]):
             girl = R.random() < 0.5
-            first = R.choice(FIRST_GIRL if girl else FIRST_BOY)
+            first = long[3][j] if long else R.choice(FIRST_GIRL if girl else FIRST_BOY)
             born = date(today.year - GRADE_AGE[word] - 1, R.randint(1, 12), R.randint(1, 28))
             joined = date(R.choice([2023, 2024, 2025, 2026]), 6, 15)
             prog = word + (", Daycare Gurukul" if R.random() < 0.2 and word != "Playgroup" else "")
+            father = (
+                [dad, last, f"{dad.lower()}.{handle}{fam}@example.test", dad_ph, "Father"] if dad else ["", "", "", "", ""]
+            )
             rows.append([
                 first, last, born.strftime("%d-%b-%Y"), prog, joined.strftime("%d-%b-%Y"),
-                mum, last, f"{mum.lower()}.{last.lower()}{fam}@example.test", mum_ph, "Mother",
-                dad, last, f"{dad.lower()}.{last.lower()}{fam}@example.test", dad_ph, "Father",
+                mum, last, f"{mum.lower().replace(' ', '.')}.{handle}{fam}@example.test", mum_ph, "Mother",
+                *father,
                 "", "", "", "", "",
             ])
         k += size
+    # one family with names as long as live's (21 Dec: long real names ran over their table cells on live, never on staging's
+    # short made-up ones), so the layout check on staging finds that before live does. Appended last: the random families stay as they were.
+    long_last = "Ramachandran-Fitzwilliams"
+    for first, word in (("Saraswathiamma Devika", "Grade 2"), ("Aaravindakshan Omkar", "K1 (Gurukul)")):
+        born = date(today.year - GRADE_AGE[word] - 1, 3, 4)
+        rows.append([
+            first, long_last, born.strftime("%d-%b-%Y"), word + ", Daycare Gurukul", date(2025, 6, 15).strftime("%d-%b-%Y"),
+            "Bhagyashree Lakshminarayan", long_last, "bhagyashree.long@example.test", "5555509991", "Mother",
+            "Jaswinderpal Kohli", f"{long_last} (parent)", "jaswinderpal.long@example.test", "5555509992", "Father",
+            "", "", "", "", "",
+        ])
+    # the family the story is told on (seed_story.py): a child in Grade 2 and her brother in K2, after the random ones too
+    last, mum, dad, children = seed_story.FAMILY
+    for first, word in children:
+        born = date(today.year - GRADE_AGE[word.split(",")[0]] - 1, 7, 12)
+        rows.append([
+            first, last, born.strftime("%d-%b-%Y"), word, date(2025, 6, 15).strftime("%d-%b-%Y"),
+            mum, last, "rhea.sathaye@example.test", "5555509981", "Mother",
+            dad, last, "nikhil.sathaye@example.test", "5555509982", "Father",
+            "", "", "", "", "",
+        ])
     with path.open("w", newline="") as f:
         w = csv.writer(f)
         for line in HEAD:
@@ -108,24 +148,28 @@ def children_file(path: Path) -> int:
     return len(rows)
 
 
-STAFF = [  # name, role on the list, a role granted beside it, classes (as child_now.section names them), campus
-    ("Demo Founder", "coordinator", "owner", [], "Gurukul"),
-    ("Demo Coordinator", "coordinator", None, [], "Gurukul"),
-    ("Demo Office", "educator", "office", [], "Gurukul"),
-    ("Asha Educator", "educator", None, ["G1 Gurukul"], "Gurukul"),
-    ("Bina Educator", "educator", None, ["G2 Gurukul"], "Gurukul"),
-    ("Chitra Educator", "educator", None, ["G3 Gurukul"], "Gurukul"),
-    ("Deepa Educator", "educator", None, ["G4 Gurukul", "G5 Gurukul"], "Gurukul"),
-    ("Esha Educator", "educator", None, ["K2 Gurukul"], "Gurukul"),
-    ("Farah Educator", "educator", None, ["K1 Gurukul", "N Gurukul"], "Neev"),
+STAFF = [  # name, sign-in, role on the list, a role granted beside it, classes (as child_now.section names them), campus
+    ("Demo Founder", "demo.founder", "coordinator", "owner", [], "Gurukul"),
+    # the grant makes her a desk reader (desk_reader): every class's parent questions
+    ("Meenal Apte", "demo.coordinator", "coordinator", "coordinator", [], "Gurukul"),
+    ("Suresh Pawar", "demo.office", "educator", "office", [], "Gurukul"),
+    ("Asha Rane", "asha.educator", "educator", None, ["G1 Gurukul"], "Gurukul"),
+    ("Bina Kulkarni", "bina.educator", "educator", None, ["G2 Gurukul"], "Gurukul"),
+    ("Chitra Menon", "chitra.educator", "educator", None, ["G3 Gurukul"], "Gurukul"),
+    ("Deepa Joshi", "deepa.educator", "educator", None, ["G4 Gurukul", "G5 Gurukul"], "Gurukul"),
+    ("Esha Naik", "esha.educator", "educator", None, ["K2 Gurukul"], "Gurukul"),
+    ("Farah Shaikh", "farah.educator", "educator", None, ["K1 Gurukul", "N Gurukul"], "Neev"),
+    # names as long as the school's real ones, for the staff lists, timetables and "who wrote it" cells
+    ("Venkatalakshmi Ramachandran", "venkatalakshmi.ramachandran", "educator", None, [], "Gurukul"),  # no class: G1 has its class educator
+    ("Shubhangi Deshpande-Kulkarni", "shubhangi.deshpande-kulkarni", "coordinator", None, [], "Neev"),
 ]
 
 
 def people(conn: db.Conn, password: str) -> None:
     n = int(settings.threshold(conn, "password.scrypt_n", NODE_DEFAULT_N))
     founder = "demo.founder@example.test"
-    for name, role, grant, classes, campus in STAFF:
-        email = name.lower().replace(" ", ".") + "@example.test"
+    for name, sign_in, role, grant, classes, campus in STAFF:
+        email = f"{sign_in}@example.test"
         if conn.execute("select 1 from pii.staff where email = %s", (email,)).fetchone():
             continue
         add(conn, email, name, role, staff_hash(password, os.urandom(16).hex(), n), classes, campus)
@@ -175,6 +219,36 @@ def daycare(conn: db.Conn, t) -> None:
             )
     print(f"daycare: {len(kids)} children booked for {this:%b %Y} and the month after")
 
+
+# (name, youngest age in months, rupees a month, places or None, [(weekday, starts, ends)]) — made up, for the parent's
+# Clubs page; no child holds a place, so a walkthrough joins one
+CLUBS = [
+    ("Art club", 48, 2500, 12, [(2, "14:30", "15:30"), (4, "14:30", "15:30")]),
+    ("Chess club", 72, 2000, 10, [(3, "14:30", "15:30")]),
+    ("Football club", 60, 3000, None, [(1, "15:00", "16:00"), (5, "15:00", "16:00")]),
+]
+
+
+def clubs(conn: db.Conn, t) -> None:
+    """Three after-school clubs at the campus most children are in, so a parent has something to join (a parent sees
+    every club of the school, so one campus, not one set each)."""
+    campus = db.one(
+        conn,
+        "select k.campus_id from child_now c join school_class k on k.id = c.class_id where c.active"
+        " group by k.campus_id order by count(*) desc limit 1",
+    )["campus_id"]
+    for name, age, fee, cap, sessions in CLUBS:
+        club = db.one(
+            conn,
+            "insert into club (tenant_id, campus_id, name, min_age_months, monthly_fee, capacity)"
+            " values (%s, %s, %s, %s, %s, %s) returning id",
+            (t, campus, name, age, fee, cap),
+        )["id"]
+        conn.cursor().executemany(
+            "insert into club_session (club_id, tenant_id, weekday, starts_at, ends_at) values (%s, %s, %s, %s, %s)",
+            [(club, t, d, a, b) for d, a, b in sessions],
+        )
+    print(f"clubs: {len(CLUBS)}")
 
 def attendance(conn: db.Conn, t) -> None:
     """The last 15 school days (Monday to Friday): most present, a few absent or on leave, as the gate file reads."""
@@ -229,8 +303,10 @@ def main() -> None:
         )
         payments(conn, t)
         daycare(conn, t)
+        clubs(conn, t)
         attendance(conn, t)
         conn.commit()
+        seed_story.tell(conn, t)
 
 
 if __name__ == "__main__":

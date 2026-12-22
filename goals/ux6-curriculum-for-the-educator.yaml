@@ -14,6 +14,8 @@ goal: >
 #   - the bank listed every taught skill of every grade, with a stock table of four level columns and "removed";
 #   - Worksheets read every skill of the school (`skillSets()` with no scope) and listed every worksheet, 50 a page.
 # A class's grade is the database's one rule, `class_band`; grades and levels are read through lib/queries.ts, never named.
+# 2026-12-20: the 17 Dec library rebuild replaced the stock view with one skills-by-level table (each level counted);
+# the test proving the columns was renamed to say so.
 # The coordinator has every class, so no one grade is theirs: their pages open as before, every grade closed.
 says:
   - words: "It should be teacher-specific."
@@ -23,7 +25,7 @@ says:
   - words: "Most of the pages just have a long list for no reason."
     proved_by: "apps/web/tests/u42-curriculum-for-the-educator.spec.ts::the question bank opens on the educator's grade, every grade one tap away"
   - words: "They should have the right set of columns which are important."
-    proved_by: "apps/web/tests/u42-curriculum-for-the-educator.spec.ts::the bank's stock columns are every member of staff's, beside the educator's own grade's count"
+    proved_by: "apps/web/tests/u42-curriculum-for-the-educator.spec.ts::the bank's skills table is the educator's grade, beside every grade's for the coordinator"
   - words: "Most of the pages just have a long list for no reason."
     proved_by: "apps/web/tests/u42-curriculum-for-the-educator.spec.ts::the question bank opens on the educator's grade, every grade one tap away"
 manual: []

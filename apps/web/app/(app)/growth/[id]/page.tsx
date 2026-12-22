@@ -1,13 +1,13 @@
 import { Card } from "@/components/cards";
 import Link from "@/components/link";
 import { EntityLink, EntityText } from "@/components/entity-link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Notice, Panel } from "@/components/parts";
 import { Screen } from "@/components/app-frame";
 import { EmptyState } from "@/components/empty-state";
 import { StatTiles, type Stat } from "@/components/stat-tile";
 import { ActionButton, ActionLink } from "@/components/ui/action";
-import { ChildTabs, childTab, StateWords } from "./tabs";
+import { ChildTabs, childTab, StateWords, viewHref } from "./tabs";
 import { ChildDays, attendanceOf } from "./days";
 import { requireStaff } from "@/lib/auth";
 import { NotYours } from "@/components/not-yours";
@@ -33,6 +33,12 @@ import { reportOf, reportWords } from "@/lib/queries-reports";
 import { paperScreensOf } from "@/lib/queries-assessment-extras";
 import { needRight } from "@/lib/rights";
 import { ObservationsPanel } from "./observations-panel";
+import { AddObservation } from "./observe";
+import { FindingsBrief } from "./findings";
+import { Section } from "@/components/section";
+import { findingsOf, observationAreas, observationsOf } from "@/lib/observations";
+import { schoolToday } from "@/lib/school-clock";
+import { ToCheck } from "./child-bar";
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | undefined>> };
 const MACHINE = ["correct", "wrong", "blank"];
@@ -45,7 +51,8 @@ export default async function ChildPage({ params, searchParams }: Props) {
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   if (!isMine(await reachOf(me), await deadline(childSection(id)))) return <NotYours what="This child's class" />;
   const q = await searchParams;
-  const [child, skills, evidence, pending, papers, names, mistakes, sheets, staff, rules, report, g, states, topicPapers, levels] = await deadline(Promise.all([
+  if (q.tab === "reports") redirect(`/growth/${id}/report`); // the tab's own address, as ?tab=learning opens Learning
+  const [child, skills, evidence, pending, papers, names, mistakes, sheets, staff, rules, report, g, states, topicPapers, levels, notes, areas, today, days] = await deadline(Promise.all([
     childHeader(id, me.email),
     childSkills(id),
     childEvidence(id),
@@ -61,6 +68,12 @@ export default async function ChildPage({ params, searchParams }: Props) {
     childStates(),
     childTopicPapers(id, me),
     childLevels(id),
+    // the notes are read under their own right (internal.observation_reader: learning reach); a person who may open the child but not
+    // their notes gets the page without "What adults saw" and without "Add a note", never a page that cannot load
+    observationsOf(id).catch(() => null),
+    observationAreas(),
+    schoolToday(),
+    attendanceOf(id),
   ]));
   if (!child) notFound();
   // each paper opens its own screen under Assessments; the class, its picture under Children
@@ -94,7 +107,6 @@ export default async function ChildPage({ params, searchParams }: Props) {
   });
   const tab = childTab(q.tab);
   const who = <EntityLink kind="child" id={id}>{child.first_name}</EntityLink>;
-  const days = await deadline(attendanceOf(id));
   const here = days.filter((d) => d.status === "present").length;
   const away = days.filter((d) => d.status !== "present").length;
   const pct = here + away ? Math.round((100 * here) / (here + away)) : null;
@@ -108,8 +120,20 @@ export default async function ChildPage({ params, searchParams }: Props) {
     ...(byColour("grey") ? [{ id: "grey", n: byColour("grey"), line: states.colours.grey.count_words, tone: "quiet" as const }] : []),
     { id: "not-yet", n: notYet, line: "not assessed yet", tone: "quiet" },
   ];
-  const here40 = pct === null ? "" : ` · ${pct}% here, last 40 school days`;
-  const sub = `${child.section} · roll ${child.roll_no} · works at ${g.name(child.band)}${here40}`;
+  const sub = `Roll ${child.roll_no} · works at ${g.name(child.band)}`; // the class is the line above, beside its Edit
+  // the header says attendance as a chip and opens grade and class with Edit (they were tabs; console by role, B3)
+  const chips = (
+    <span className="inline-flex flex-wrap items-center gap-[var(--space-2)]">
+      {pct === null ? null : (
+        <Link href={viewHref(id, "attendance")} className="b-gchip whitespace-nowrap max-md:min-h-[var(--tap)]" data-attendance-chip title="Days present in the last 40 school days">
+          Present {pct}%
+        </Link>
+      )}
+      <Link href={viewHref(id, "class")} className="inline-flex min-h-[var(--tap)] items-center whitespace-nowrap text-[length:var(--text-label)]" data-edit-class>
+        Edit grade and class
+      </Link>
+    </span>
+  );
   const firstCheck = !shown.length && !child.n_events && !pending.length;
   const step = firstCheck ? await firstStepOf() : null;
   async function firstStepOf() {
@@ -134,12 +158,14 @@ export default async function ChildPage({ params, searchParams }: Props) {
   // the header's action (Nimish, 10 Dec): the home assessment, its own view of the page; the report card and the parent report are tabs
   const action = (
     <>
+      {notes ? <AddObservation child={id} name={child.first_name} areas={areas} today={today} label="Add a note" header primary={!first} /> : null}
       {first}
       {firstCheck ? null : (
-        <ActionLink kind="make" primary={!first} href={`/growth/${id}?tab=home`}>
+        <ActionLink kind="make" href={`/growth/${id}?tab=home`}>
           Home assessment
         </ActionLink>
       )}
+      {chips}
     </>
   );
 
@@ -216,6 +242,23 @@ export default async function ChildPage({ params, searchParams }: Props) {
     </div>
   );
 
+  // Overview's second question after "where is the child in their work": what the adults around them saw (ADR 0240's findings, the most
+  // urgent first); the notes themselves and every next step are on Notes
+  const found = findingsOf(notes ?? []).filter((f) => f.kind !== "early").slice(0, 3);
+  const adultsSaw = notes?.length ? (
+    <Section
+      title="What adults saw"
+      count={notes.length}
+      why={found.length ? `From ${notes.length} ${notes.length === 1 ? "note" : "notes"}. A pattern needs 3 notes on 2 days.` : `${notes.length} ${notes.length === 1 ? "note" : "notes"}, nothing repeats yet. A pattern needs 3 notes on 2 days.`}
+      aside={<Link href={viewHref(id, "notes")}>Every note</Link>}
+      label="What adults saw"
+    >
+      {found.length ? <FindingsBrief name={child.first_name} found={found} areas={areas} /> : null}
+    </Section>
+  ) : null;
+  // To check is a banner on every view (it was a tab)
+  const banner = tab === "tocheck" ? null : <ToCheck id={id} name={child.first_name} waiting={waiting} />;
+
   const body =
     tab === "home" ? (
       <div className="max-w-5xl">{firstCheck ? <EmptyState>{child.first_name} has no checked answers yet, so there is nothing to build a home assessment from.</EmptyState> : <FocusPanel childId={id} name={child.first_name} staff={staffNames} draw={readDraw(q.draw)} />}</div>
@@ -260,6 +303,7 @@ export default async function ChildPage({ params, searchParams }: Props) {
         )}
         {firstCheck ? null : <TopicsPanel id={id} name={child.first_name} open={q.topic} skills={skills} answers={evidence} names={names} mistakes={mistakes} papers={topicPapers} levels={levels} states={states} />}
         {mistakes.length ? <RepeatedMistakes rows={mistakes} opens={new Set(evidence.map((e) => `${e.rung_code}|${e.skill_code}`))} /> : null}
+        {adultsSaw}
       </div>
     );
 
@@ -272,7 +316,8 @@ export default async function ChildPage({ params, searchParams }: Props) {
       action={action}
       next={null}
     >
-      <ChildTabs id={id} current={tab} counts={{ tocheck: waiting, checks: checks.length, papers: sheets.length }} says={{ parent: reportWords(report).short }} />
+      <ChildTabs id={id} current={tab} counts={{ checks: checks.length, papers: sheets.length }} says={{ parent: reportWords(report).short }} />
+      {banner}
       {notices}
       {body}
     </Screen>

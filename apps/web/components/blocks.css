@@ -129,7 +129,7 @@
   .b-sq .b-top { display: flex; justify-content: space-between; align-items: center; }
   .b-sq .b-no { font-size: var(--text-label); color: var(--ink-muted); font-variant-numeric: tabular-nums; }
   .b-sq .b-disc { background: var(--ground); color: var(--c); }
-  .b-sq .b-nm { font-weight: 600; line-height: 1.2; }
+  .b-sq .b-nm { font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; }
   .b-sq .b-st { display: flex; align-items: center; gap: var(--space-1); margin-top: auto; font-size: var(--text-label); font-weight: 600; color: var(--c); }
   /* a child picked to be marked (CP-88, a tap on the square): the accent's ring and a tick where the initials were. The ring is a shadow so the
      square's own outline (dashed when not seen, the focus ring) is left alone, and `--ring` keeps it across the lift a pointer gives. */
@@ -245,7 +245,7 @@
   /* ---------- HeatGrid, FortnightGrid ---------- */
   .b-heat { display: grid; grid-template-columns: 96px repeat(var(--cols), minmax(0, 1fr)); gap: var(--space-0); }
   .b-heat .b-h { font-size: var(--text-label); font-weight: 600; color: var(--chart-axis); padding: var(--space-1); }
-  .b-heat[data-icons] { grid-template-columns: minmax(var(--space-5), max-content) repeat(var(--cols), var(--space-5)) auto; width: max-content; }
+  .b-heat[data-icons] { grid-template-columns: minmax(var(--space-5), max-content) repeat(var(--cols), minmax(var(--space-6), max-content)) auto; width: max-content; } /* wide enough for "Q12" (staging sweep, 22 Dec) */
   .b-heat[data-icons] .b-hc { justify-content: center; padding: var(--space-1) var(--space-0); }
   a.b-hc { text-decoration: none; }
   .b-hc { display: flex; align-items: center; gap: var(--space-1); padding: var(--space-1); border-radius: var(--radius-small); background: var(--cb); color: var(--c); font-size: var(--text-label); font-weight: 600; }
@@ -391,7 +391,9 @@
   .b-lane-empty { padding: var(--space-3) var(--space-2); color: var(--ink-muted); font-size: var(--text-label); }
   .b-nchips { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
   .b-nchip { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--tap); padding: 0 var(--space-2); border: 0; border-radius: var(--radius-pill); background: var(--cb, var(--kind-child-bg)); color: var(--c, var(--kind-child)); font-size: var(--text-label); font-weight: 600; cursor: pointer; }
-  .b-nchip .b-no { font-weight: 400; color: var(--ink-muted); }
+  /* a roll number never wraps or shrinks (walk, 21 Dec: 20 to a class at 390 px); !important over globals.css's phone-card rules, which
+     let everything in a card cell wrap and shrink (unlayered, so they beat this layer otherwise) */
+  .b-nchip .b-no { flex: none !important; min-width: max-content !important; white-space: nowrap !important; overflow-wrap: normal !important; font-weight: 400; color: var(--ink-muted); }
   .b-peek { gap: var(--space-3); }
   .b-peek-h { display: flex; align-items: center; gap: var(--space-2); }
   .b-peek-h .b-who { display: grid; flex: 1; min-width: 0; }
@@ -492,17 +494,21 @@
   .b-dialog:not([open]) { display: none; }
   .b-dialog[data-wide] { width: min(64rem, calc(100vw - 2 * var(--space-3))); max-height: 90dvh; }
   .b-dialog::backdrop { background: var(--scrim); }
-  .b-dialog-in { display: flex; flex-direction: column; max-height: inherit; }
+  .b-dialog-in { width: 100%; min-width: 0; display: flex; flex-direction: column; max-height: inherit; }
   .b-dialog-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2); align-items: center; padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4); border-bottom: 1px solid var(--line); }
   .b-dialog-title { font-family: var(--font-sans); font-size: var(--text-title-section); font-weight: 600; overflow-wrap: anywhere; }
-  .b-dialog-body { display: grid; gap: var(--space-3); padding: var(--space-4); overflow-y: auto; overscroll-behavior: contain; }
+  .b-dialog-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); padding: var(--space-4); overflow-y: auto; overscroll-behavior: contain; }
+  /* a field never asks for more than its dialog: a select with long options pushed the box off a phone */
+  .b-dialog-body select { width: 100%; min-width: 0; }
+  .b-dialog-body label.grid { grid-template-columns: minmax(0, 1fr); }
+  @media (max-width: 639px) { .b-dialog-body :where(form, form > div).grid { grid-template-columns: minmax(0, 1fr); } }
   @media (max-width: 639px) { .b-dialog[data-wide] { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; border-radius: 0; } }
   .b-dpanel-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
   .b-dpanel-full { display: inline-flex; align-items: center; min-height: var(--tap); margin-left: auto; }
   .b-tabs { display: flex; gap: var(--space-1); border-bottom: 1px solid var(--line); overflow-x: auto; }
   .b-tabs-extra { margin-left: auto; display: inline-flex; align-items: center; padding-bottom: var(--space-1); }
   .b-tab { min-height: var(--tap); padding: 0 var(--space-3); border: 0; background: none; color: var(--ink-faint); font-size: var(--text-body); font-weight: 600; cursor: pointer; white-space: nowrap; }
-  .b-tab[aria-selected="true"], .b-tab[aria-current="page"] { color: var(--ink); font-weight: 600; box-shadow: inset 0 -2px 0 var(--action); }
+  .b-tab[aria-selected="true"], .b-tab[aria-current="page"], .b-tab[aria-current="true"] { color: var(--ink); font-weight: 600; box-shadow: inset 0 -2px 0 var(--action); }
   /* a panel beside the page is 20rem: its tabs sit closer so four fit without a hidden one (live 18 Dec: the lesson panel's History) */
   .b-dpanel[data-inline] .b-tabs { gap: var(--space-0); }
   .b-dpanel[data-inline] .b-tab { padding: 0 var(--space-1); }
@@ -633,7 +639,10 @@
   @media (max-width: 767px), (hover: none), (pointer: coarse) {
     .b-act, .b-act-sm, .b-btn-sm { min-height: var(--tap); }
   }
-  .b-act-primary .b-act-i { background: var(--glass); color: var(--action-ink); }
+  /* on a filled button the icon sits bare in the button's own ink: a pale tile inside a filled button read as a sticker on a
+     disabled button (ADR 0270). The outlined buttons keep their tinted tile: that tile is the action's colour. */
+  .b-act-primary { padding-left: var(--space-2); }
+  .b-act-primary .b-act-i { background: none; color: var(--action-ink); width: auto; }
   .b-act-primary:hover { border-color: transparent; filter: brightness(1.08); }
   [data-action="take"] { --act: var(--kind-child); --act-bg: var(--kind-child-bg); }
   [data-action="upload"] { --act: var(--kind-activity); --act-bg: var(--kind-activity-bg); }
@@ -938,4 +947,156 @@
   .b-pair { display: grid; gap: var(--space-3) var(--space-6); align-items: start; }
   @media (min-width: 1024px) { .b-pair { grid-template-columns: minmax(0, 30rem) minmax(0, 1fr); } }
   .b-pair > .b-sec { margin-block: 0; min-width: 0; }
+}
+
+/* The cues of school work (components/cue.tsx; DESIGN.md §0 rule 13). A tile's colour is the part of school life, its drawing the thing itself;
+   how urgent it is stays on a chip in red, amber or green, and what a press does stays on the button. */
+@layer components {
+  [data-area="teach"] { --k: var(--kind-activity); --kb: var(--kind-activity-bg); }
+  [data-area="care"] { --k: var(--kind-child); --kb: var(--kind-child-bg); }
+  [data-area="papers"] { --k: var(--kind-assessment); --kb: var(--kind-assessment-bg); }
+  [data-area="parents"] { --k: var(--kind-skill); --kb: var(--kind-skill-bg); }
+  [data-area="events"] { --k: var(--stage-early); --kb: var(--stage-early-bg); }
+  [data-area="run"] { --k: var(--kind-period); --kb: var(--kind-period-bg); }
+
+  :root { --cue: 36px; --cue-mark: 22px; }
+
+  .b-cue { display: inline-grid; place-items: center; flex: none; width: var(--cue); height: var(--cue); border-radius: var(--radius-control); color: var(--k); background: var(--kb); }
+  .b-cue[data-big] { width: var(--space-7); height: var(--space-7); border-radius: var(--radius-control); }
+
+  .b-cuerow { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+  .b-cuerow-t { display: grid; gap: calc(var(--space-0) / 2); min-width: 0; }
+  .b-cuerow-n { font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
+  .b-cuerow-n a { color: inherit; text-decoration: none; }
+  .b-cuerow-n a:hover { text-decoration: underline; }
+  .b-cuerow-m { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-0) var(--space-2); font-weight: 400; }
+  .b-fact { display: inline-flex; align-items: center; gap: var(--space-0); font-size: var(--text-label); line-height: var(--lh-label); color: var(--ink-muted); }
+  .b-fact a { color: inherit; text-decoration: none; }
+
+  /* a day as a leaf of a wall calendar */
+  .b-leaf { display: inline-grid; flex: none; width: 44px; overflow: hidden; border-radius: var(--radius-control); background: var(--panel); box-shadow: var(--shadow-tile); text-align: center; color: var(--ink); }
+  .b-leaf > span { background: var(--stage-early-bg); color: var(--stage-early); font-size: var(--text-caption); line-height: var(--lh-caption); font-weight: 600; }
+  .b-leaf > b { font-family: var(--font-num); font-size: var(--text-figure); line-height: 1.5; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .b-leaf > i { font-style: normal; font-size: var(--text-caption); line-height: 1; color: var(--ink-muted); padding-bottom: var(--space-1); }
+  .b-leaf[data-big] { width: 72px; border-radius: var(--radius-control); }
+  .b-leaf[data-big] > span { background: var(--stage-early); color: var(--action-ink); padding-block: calc(var(--space-0) / 2); }
+  .b-leaf[data-big] > b { font-size: var(--text-title-page); line-height: 1.3; }
+
+  .b-person { display: inline-flex; align-items: center; gap: var(--space-1); min-width: 0; }
+  .b-person .b-avatar { background: var(--kind-child-bg); color: var(--kind-child); }
+  .b-person a { color: inherit; text-decoration: none; }
+  .b-person a:hover { text-decoration: underline; }
+  .b-person[data-nobody] { color: var(--state-wait); font-weight: 600; }
+  .b-person[data-nobody] .b-avatar { background: var(--state-wait-bg); color: var(--state-wait); border: 1px dashed currentColor; }
+
+  .b-mark { display: inline-grid; flex: none; color: var(--c); }
+  .b-mark[data-state="quiet"] { --c: var(--line-control); }
+
+  .b-workbar { display: inline-flex; align-items: center; gap: var(--space-2); min-width: 0; width: 100%; }
+  .b-workbar-t { display: flex; flex: 1; gap: calc(var(--space-0) / 2); height: var(--space-1); min-width: var(--space-7); overflow: hidden; border-radius: var(--radius-pill); background: var(--state-quiet-bg); }
+  .b-workbar-t > i { flex: var(--n) 1 0; background: var(--c); }
+  .b-workbar-t > i[data-state="quiet"] { background: transparent; }
+  .b-workbar-n { font-family: var(--font-num); font-variant-numeric: tabular-nums; font-size: var(--text-label); color: var(--ink-muted); white-space: nowrap; }
+  .b-workbar-n i { font-style: normal; }
+  .b-wkhead .b-workbar-n i { display: none; }
+  .b-workbar-n b { color: var(--ink); font-weight: 600; }
+
+  /* My jobs: the bar of filters and its one action, the kinds as coloured tiles, the day's lessons as a strip */
+  .b-jobs { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); min-width: 0; }
+  .b-jobs-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
+  [data-filterbar][data-bare] { margin: 0; }
+  [data-filterbar][data-bare] > .card { padding: 0; border: 0; box-shadow: none; background: none; }
+  .b-cuebar { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+  .b-cuebar > a { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--tap); padding: var(--space-0) var(--space-3) var(--space-0) var(--space-0); border-radius: var(--radius-control); background: var(--panel); box-shadow: var(--shadow-tile); color: var(--ink); font-weight: 600; text-decoration: none; }
+  .b-cuebar > a:hover { box-shadow: var(--shadow-lift); }
+  .b-cuebar > a[aria-current] { background: var(--kb); color: var(--k); }
+  .b-cuebar b { font-family: var(--font-num); font-size: var(--text-figure); font-variant-numeric: tabular-nums; }
+  .b-jobs-g { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); min-width: 0; }
+  .b-jobs-h { display: flex; align-items: center; gap: var(--space-1); margin: var(--space-1) 0 0; font-size: var(--text-title-section); line-height: var(--lh-title-section); font-weight: 600; color: var(--c); }
+  .b-jobs-h[data-state="quiet"] { color: var(--ink); }
+  .b-jobs-h > span { display: inline-grid; place-items: center; min-width: 24px; height: 24px; padding: 0 var(--space-1); border-radius: var(--radius-pill); background: var(--cb); font-family: var(--font-num); font-size: var(--text-label); font-variant-numeric: tabular-nums; }
+  .b-lessons { display: flex; gap: var(--space-1); margin: 0; padding: calc(var(--space-0) / 2); list-style: none; overflow-x: auto; }
+  .b-lessons > li { flex: 1 0 6.5rem; min-width: 0; }
+  .b-lessons a { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0 var(--space-1); min-height: 100%; padding: var(--space-1) var(--space-2); border-radius: var(--radius-control); background: var(--sb); color: var(--si); text-decoration: none; }
+  .b-lessons a:hover { box-shadow: inset 0 0 0 1px currentColor; }
+  .b-lessons b { font-family: var(--font-num); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .b-lessons a > span { grid-column: 1 / -1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-label); font-weight: 600; }
+  .b-events { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: calc(var(--space-0) / 2); list-style: none; }
+  .b-events > li { flex: 1 1 16rem; max-width: 24rem; padding: var(--space-2); border-radius: var(--radius-control); background: var(--panel); box-shadow: var(--shadow-tile); }
+  .b-events .b-cuerow-t { flex: 1; }
+  .b-nudge { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); padding: var(--space-1) var(--space-2) var(--space-1) var(--space-3); border-radius: var(--radius-control); background: var(--highlight); color: var(--link); }
+  .b-nudge > p { flex: 1; margin: 0; color: var(--ink); font-weight: 600; }
+  .b-cuerow-n a[data-done] { color: var(--ink-muted); font-weight: 400; text-decoration: line-through; }
+  .b-face .b-avatar { width: var(--cue); height: var(--cue); background: var(--kind-child-bg); color: var(--kind-child); }
+  .b-wkhead { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-0) var(--space-3); font-weight: 600; }
+  .b-wkhead .b-workbar { width: 9rem; }
+
+  /* the top of one thing's page */
+  .b-glance { display: flex; align-items: flex-start; gap: var(--space-3); margin-bottom: var(--space-3); }
+  .b-glance-t { display: grid; flex: 1; gap: var(--space-2); min-width: 0; max-width: 44rem; }
+  .b-glance-f { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); }
+
+  /* how a job is done; the days a duty falls on; a chat in the list */
+  .b-dos { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: var(--space-2); }
+  .b-dos > div { padding: var(--space-2) var(--space-3); border-radius: var(--radius-control); background: var(--cb); }
+  .b-dos h4 { margin: 0 0 var(--space-0); color: var(--c); font-size: var(--text-label); font-weight: 600; }
+  .b-dos ul { display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
+  .b-dos li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-1); align-items: start; color: var(--ink); }
+  .b-dos li > svg { margin-top: calc(var(--space-0) / 2); color: var(--c); }
+  .b-went { color: var(--c); }
+  .b-wkdots { display: inline-flex; gap: var(--space-0); }
+  .b-wkdots > i { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: var(--radius-pill); background: var(--surface); color: var(--ink-faint); font-style: normal; font-size: var(--text-caption); font-weight: 600; }
+  .b-wkdots > i[data-on] { background: var(--kind-period); color: var(--action-ink); }
+  .b-wkdots > i[data-today] { outline: 2px solid var(--state-wait); outline-offset: 1px; }
+  .b-chats { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-0); margin: 0; padding: 0; list-style: none; }
+  .b-chats a { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0 var(--space-2); padding: var(--space-1) var(--space-2); border-radius: var(--radius-control); color: var(--ink); text-decoration: none; }
+  .b-chats a:hover { background: var(--surface); }
+  .b-chats a[aria-current] { background: var(--highlight); }
+  .b-chats-t { display: grid; min-width: 0; }
+  .b-chats-t > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .b-chats-t > strong { font-weight: 600; }
+  .b-chats a[data-new] .b-chats-t > strong { font-weight: 700; }
+  .b-chats-t > span { font-size: var(--text-secondary); color: var(--ink-muted); }
+  .b-chats a[data-new] .b-chats-t > span { color: var(--ink); }
+  .b-chats-e { display: grid; justify-items: end; gap: var(--space-0); font-size: var(--text-caption); color: var(--ink-muted); white-space: nowrap; }
+  .b-chats-e > span { display: inline-flex; gap: var(--space-0); min-height: 20px; }
+  .b-count-new { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 var(--space-0); border-radius: var(--radius-pill); background: var(--action); color: var(--action-ink); font-weight: 600; }
+  .b-count-new[data-muted-count] { background: var(--surface); color: var(--ink-muted); }
+  .b-steps-l { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+  .b-step-h > button { flex: none; }
+  .b-steps-l > li { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); gap: var(--space-1) var(--space-3); padding: var(--space-3); border-radius: var(--radius-control); background: var(--panel); box-shadow: var(--shadow-tile); }
+  .b-step-when { display: grid; align-content: center; justify-items: center; align-self: start; min-height: var(--space-7); padding: var(--space-1); border-radius: var(--radius-control); background: var(--stage-early-bg); color: var(--stage-early); text-align: center; font-size: var(--text-caption); line-height: var(--lh-caption); font-weight: 600; }
+  .b-step-when > b { font-family: var(--font-num); font-size: var(--text-figure); line-height: var(--lh-figure); }
+  .b-step-b { display: grid; gap: var(--space-2); min-width: 0; }
+  .b-step-h { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-1) var(--space-2); }
+  .b-step-h h3 { margin: 0; font-size: var(--text-title-small); font-weight: 600; }
+  @media (max-width: 767px) { .b-steps-l > li { grid-template-columns: 3.5rem minmax(0, 1fr); padding: var(--space-2); column-gap: var(--space-2); } }
+  .b-docs { display: grid; grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr)); gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+  .b-docs > li { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding: var(--space-2); border-radius: var(--radius-control); background: var(--panel); box-shadow: var(--shadow-tile); }
+  @media (max-width: 767px) { .b-docs { grid-template-columns: minmax(0, 1fr); } }
+
+  /* a parent's question: their words in one line of the list, the open one's facts, bubbles and story */
+  .b-said { flex: 1 0 100%; color: var(--ink); display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+  @media (max-width: 767px) { .b-said { -webkit-line-clamp: 2; } }
+  .b-tabs[role="tablist"]:has(> .b-tab:only-child) { display: none; } /* one tab is no choice */
+  .b-tkfacts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); }
+  .b-said-box { display: grid; gap: var(--space-2); justify-self: start; max-width: 40rem; padding: var(--space-2) var(--space-3); border-radius: var(--radius-control); background: var(--kind-skill-bg); color: var(--ink); }
+  .b-said-box[data-school] { justify-self: end; background: var(--highlight); }
+  .b-fold > summary { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--tap); cursor: pointer; color: var(--link); font-weight: 600; list-style: none; }
+  .b-fold > summary::-webkit-details-marker { display: none; }
+  .b-story { display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none; font-size: var(--text-label); }
+  .b-story > li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-2); }
+  .b-story > li > svg, .b-story time { color: var(--ink-muted); }
+  .b-story time { white-space: nowrap; }
+
+  /* what was learnt, as notes */
+  .b-learns { display: grid; grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr)); gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+  .b-learn { display: grid; grid-template-rows: auto 1fr auto; gap: var(--space-1); padding: var(--space-2) var(--space-3); border-radius: var(--radius-control); background: var(--cb); list-style: none; }
+  .b-learn-h { display: flex; align-items: center; gap: var(--space-1); color: var(--c); font-size: var(--text-label); font-weight: 600; }
+  .b-learn-w { color: var(--ink); white-space: pre-line; }
+  .b-learn-f { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-1); min-height: 32px; }
+  @media (max-width: 767px) {
+    .b-learns { display: flex; overflow-x: auto; margin-inline: calc(-1 * var(--space-2)); padding-inline: var(--space-2); scroll-snap-type: x proximity; }
+    .b-learns > .b-learn { flex: 0 0 82%; scroll-snap-align: center; }
+  }
 }

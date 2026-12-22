@@ -1,7 +1,7 @@
 import { Screen } from "@/components/app-frame";
 import { DataTable } from "@/components/data-table";
 import { EmptyState } from "@/components/empty-state";
-import { EntityLink } from "@/components/entity-link";
+import { CueRow, Fact, Who } from "@/components/cue";
 import { FilterBar } from "@/components/filter-bar";
 import Link from "@/components/link";
 import { Section } from "@/components/section";
@@ -12,6 +12,7 @@ import { playbooks, type PlaybookLine } from "@/lib/work";
 import { keeperChoices, monthOf, rolesOfSchool } from "./data";
 import { DraftFromFiles } from "./draft-dialog";
 import { PlaybookEditor } from "./editors";
+import { WorkTabs } from "../work-tabs";
 
 // Work › Playbooks (ADR 0260): how the school does things, kept: the steps of a recurring job, who does each and when, what to send. All staff
 // read; whoever keeps playbooks (right `playbooks`) makes and changes them. Events / Jobs tags with counts filter the one table.
@@ -36,31 +37,34 @@ export default async function PlaybooksPage({ searchParams }: { searchParams: Pr
       keep: true,
       value: (p) => p.name,
       cell: (p) => (
-        <span className="grid gap-[var(--space-1)]">
-          <Link href={`/work/playbooks/${p.id}`} className="font-semibold" data-open-playbook={p.id}>
-            {p.name}
-          </Link>
-          {p.purpose ? <span className="text-[length:var(--text-label)] text-[var(--ink-muted)]">{p.purpose}</span> : null}
-        </span>
+        <CueRow
+          cue={p.kind === "event" ? "event" : "playbook"}
+          title={
+            <Link href={`/work/playbooks/${p.id}`} data-open-playbook={p.id}>
+              {p.name}
+            </Link>
+          }
+        >
+          <Fact icon="checklist">{p.steps} {p.steps === 1 ? "step" : "steps"}</Fact>
+          {p.docs ? <Fact icon="attached">{p.docs} {p.docs === 1 ? "document" : "documents"}</Fact> : null}
+          {p.used ? <Fact icon="history">Used {p.used === 1 ? "once" : `${p.used} times`}, last {monthOf(p.last_used)}</Fact> : <Fact icon="history">Not used yet</Fact>}
+        </CueRow>
       ),
     },
-    { key: "kind", label: "Kind", width: "7rem", value: (p) => (p.kind === "event" ? "Event" : "Job") },
-    { key: "keeper", label: "Keeper", width: "11rem", value: (p) => p.keeper, cell: (p) => (p.keeper ? <EntityLink kind="staff" id={p.keeper_id}>{p.keeper}</EntityLink> : null) },
-    { key: "steps", label: "Steps", width: "6rem", num: true, value: (p) => p.steps },
-    { key: "docs", label: "Documents", width: "7rem", num: true, value: (p) => p.docs },
-    { key: "used", label: "Times used", width: "7rem", num: true, value: (p) => p.used },
-    { key: "last", label: "Last used", width: "8rem", value: (p) => monthOf(p.last_used), cell: (p) => <span className="whitespace-nowrap">{monthOf(p.last_used)}</span> },
+    { key: "keeper", label: "Keeper", width: "14rem", keep: true, value: (p) => p.keeper ?? "Nobody yet", cell: (p) => <Who id={p.keeper_id} name={p.keeper} /> },
   ];
 
   return (
     <Screen
       stage="Work"
       title="Playbooks"
-      purpose="How we do things here: steps, who and when, what to send. An event made from a playbook gives each task its instructions."
+      purpose=""
       action={make}
     >
+      <WorkTabs />
       <FilterBar
         action="/work/playbooks"
+        unboxed
         filters={[]}
         segments={{
           name: "kind",
@@ -75,7 +79,7 @@ export default async function PlaybooksPage({ searchParams }: { searchParams: Pr
       />
       <Section title="Playbooks" count={rows.length} label="Playbooks">
         {rows.length ? (
-          <DataTable label="Playbooks" columns={cols} rows={rows} rowKey={(p) => p.id} limit={rows.length} wide />
+          <DataTable label="Playbooks" columns={cols} rows={rows} rowKey={(p) => p.id} limit={rows.length} tableClass="b-cuelist" wide />
         ) : (
           <EmptyState action={keeper && !all.length ? <PlaybookEditor staff={staff} /> : undefined}>
             {all.length ? "No playbook of this kind. Choose All." : keeper ? "No playbooks yet. Make the first one: Sports Day, the Learning Showcase, sending term reports." : "No playbooks yet. Whoever keeps them adds them here."}

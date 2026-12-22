@@ -191,9 +191,12 @@ export default async function ReportsScreen({ searchParams }: Props) {
       title="Reports"
       purpose="Each child's report, line by line. Nothing goes to a parent until two educators approve it."
       action={
-        <ActionLink kind="sign" primary href={toApprove ? openHref(toApprove.child_id) : "/my-day"}>
-          Approve lines
-        </ActionLink>
+        // the one main action only when there is a line to approve: with none it led to My day (ADR 0270)
+        toApprove ? (
+          <ActionLink kind="sign" primary href={openHref(toApprove.child_id)}>
+            Approve lines
+          </ActionLink>
+        ) : undefined
       }
       next={null}
       panel={<DetailPanel open={panel} summary={summary} />}

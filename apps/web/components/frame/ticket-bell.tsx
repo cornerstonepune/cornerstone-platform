@@ -62,7 +62,7 @@ function BellCount() {
   const w = use(useWalk().tickets);
   return (
     <>
-      <span className="sr-only">{w.n ? `${w.n} parents waiting on you${w.late ? `, ${w.late} late` : ""}` : "No parent is waiting on you"}</span>
+      <span className="sr-only">{w.n ? `${w.n} ${w.n === 1 ? "parent" : "parents"} waiting on you${w.late ? `, ${w.late} late` : ""}` : "No parent is waiting on you"}</span>
       {w.n ? (
         <span
           aria-hidden="true"

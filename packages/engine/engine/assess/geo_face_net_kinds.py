@@ -12,22 +12,31 @@ from engine.assess.items import Item, Response
 
 def g3_face_shapes(rng: random.Random, rung: str, level: str) -> Item:
     if level == "Easy":
-        want = rng.choice(["circle", "square", "triangle"])
+        want = rng.choice(["circle", "square", "triangle", "pentagon", "hexagon"])
         has = {
             "circle": ["cylinder", "cone"],
             "square": ["cube", "square_pyramid"],
-            "triangle": ["square_pyramid", "triangular_prism"],
+            "triangle": ["square_pyramid", "triangular_prism", "triangular_pyramid"],
+            "pentagon": ["pentagonal_prism", "pentagonal_pyramid"],
+            "hexagon": ["hexagonal_prism", "hexagonal_pyramid"],
         }[want]
         right = rng.choice(has)
         wrong = {
             "circle": {"M_GEO_2D_FOR_3D": "sphere"},
             "square": {"M_GEO_FACE_SHAPE": "cylinder"},
             "triangle": {"M_GEO_FACE_SHAPE": "cube"},
+            "pentagon": {"M_GEO_FACE_SHAPE": "hexagonal prism"},
+            "hexagon": {"M_GEO_FACE_SHAPE": "pentagonal prism"},
         }[want]
         return make(
             "G3.3D.HAS_FACE",
             rung,
-            f"Which 3D shape has a {want} face?",
+            rng.choice(
+                [
+                    f"Which 3D shape has a {want} face?",
+                    f"Tick the 3D shape that has at least one {want} face.",
+                ]
+            ),
             [],
             [tick("ans", NAMES[right], wrong, ["cuboid"], rng)],
             face=want,
@@ -108,6 +117,9 @@ def g3_face_shapes(rng: random.Random, rung: str, level: str) -> Item:
             rs,
             face=face,
         )
+    sides = {"triangle": 3, "square": 4, "pentagon": 5, "hexagon": 6, "octagon": 8}
+    shape = rng.choice(sorted(sides))
+    n = sides[shape]
     q = rng.choice(
         [
             (
@@ -119,8 +131,37 @@ def g3_face_shapes(rng: random.Random, rung: str, level: str) -> Item:
                 "No: the two ends can be any shape, e.g. triangles; the sides are rectangles.",
             ),
             (
-                "A pyramid has a hexagon base. What shape are its other faces, and how many? Explain.",
-                "6 triangles, one on each side of the hexagon.",
+                "Can a 3D shape have no flat faces at all? Explain.",
+                "Yes: a sphere has only a curved surface.",
+            ),
+            (
+                "How are the faces of a cube and a cuboid the same, and how are they different? Explain.",
+                "Both have 6 flat faces; a cube's are all squares, a cuboid's are rectangles (two may be squares).",
+            ),
+            (
+                "A cylinder and a cone both have a circle face. How are their other surfaces different? Explain.",
+                "A cylinder has 2 circle faces and a curved surface joining them; a cone has 1 circle and a curved"
+                " surface that comes to a point.",
+            ),
+            (
+                "Which has more faces, a square-based pyramid or a triangular prism? Explain.",
+                "Both have 5: the pyramid a square and 4 triangles, the prism 2 triangles and 3 rectangles.",
+            ),
+            (
+                f"A pyramid has a {shape} base. What shape are its other faces, and how many? Explain.",
+                f"{n} triangles, one on each side of the {shape}.",
+            ),
+            (
+                f"A prism has a {shape} at each end. What shape are its other faces, and how many? Explain.",
+                f"{n} rectangles, one on each side of the {shape}.",
+            ),
+            (
+                f"How many faces does a pyramid with a {shape} base have altogether? Explain.",
+                f"{n + 1}: the {shape} base and {n} triangles.",
+            ),
+            (
+                f"How many faces does a prism with a {shape} at each end have altogether? Explain.",
+                f"{n + 2}: the two {shape} ends and {n} rectangles.",
             ),
         ]
     )
@@ -137,6 +178,8 @@ NET_OPTIONS = [
     "cylinder",
     "cone",
     "hexagonal_prism",
+    "pentagonal_pyramid",
+    "hexagonal_pyramid",
 ]
 NET_MIX = {
     "cuboid": "cube",
@@ -146,7 +189,10 @@ NET_MIX = {
     "cylinder": "cone",
     "cone": "cylinder",
     "hexagonal_prism": "hexagon-based pyramid",
+    "pentagonal_pyramid": "pentagonal prism",
+    "hexagonal_pyramid": "hexagonal prism",
 }
+BASES = {4: "square", 5: "pentagon", 6: "hexagon"}
 
 
 def g3_nets(rng: random.Random, rung: str, level: str) -> Item:
@@ -169,12 +215,27 @@ def g3_nets(rng: random.Random, rung: str, level: str) -> Item:
             ],
         )
     if level == "Medium":
+        if rng.random() < 0.5:
+            # a pyramid's net needs one triangle on each side of its base: a child who does not match the faces to
+            # the net says yes to a net with one too few
+            base = rng.choice(sorted(BASES))
+            drawn = rng.choice([base, base - 1])  # the net drawer puts at most one triangle on each side
+            ok = drawn == base
+            return make(
+                "G3.NET.PYRAMID_YN",
+                rung,
+                f"Will this net fold to make a {BASES[base]}-based pyramid?",
+                [{"draw": "net", "net": f"pyramid_wrong:{base},{drawn}"}],
+                [tick("ans", "yes" if ok else "no", {} if ok else {"M_GEO_NET_COUNT": "yes"}, ["no"], rng)],
+                base=base,
+                triangles=drawn,
+            )
         n = rng.choice(NET_OPTIONS)
         ans = N.NET_FOLDS[n]
         return make(
             "G3.NET.NAME",
             rung,
-            "What 3D shape does this net make?",
+            rng.choice(["What 3D shape does this net make?", "Fold this net up. What 3D shape do you get?"]),
             [{"draw": "net", "net": n}],
             [tick("ans", ans, {"M_GEO_NET_SHAPE": NET_MIX[n]}, ["cube", "sphere"], rng)],
         )
@@ -221,7 +282,8 @@ def g3_nets(rng: random.Random, rung: str, level: str) -> Item:
             figs,
             [tick("ans", ans, {}, list("ABCD"), rng)],
         )
-    n, drawn = rng.choice([(5, 4), (6, 5), (4, 3), (5, 6)])
+    # never more triangles than sides: the net drawer has one side for each (a (5, 6) here could not print)
+    n, drawn = rng.choice([(5, 4), (6, 5), (4, 3), (6, 4)])
     names = {4: "square", 5: "pentagon", 6: "hexagon"}
     return make(
         "G3.NET.WHY_NOT",

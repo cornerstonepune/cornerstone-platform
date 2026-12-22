@@ -357,6 +357,18 @@
    "description": "Every fixed case of playbook_draft passes its checks by code (steps, roles, days, no child's name) and holds its must-have words (ADR 0260): a person still reads, edits and saves each draft"
   },
   {
+   "key": "eval.one_to_one_draft.passed",
+   "value": 1,
+   "unit": "proportion",
+   "description": "Every fixed case of one_to_one_draft passes its checks by code (summary, actions with an owner and a due date in range, no name) and holds its must-have actions and words (ADR 0277): the coordinator still reads, changes and signs each draft"
+  },
+  {
+   "key": "eval.work_ask.passed",
+   "value": 1,
+   "unit": "proportion",
+   "description": "Every fixed case of work_ask passes its checks by code (only the facts' numbers, only listed sources, no child's name, no ranking words) and holds its must-have words (ADR 0264): every answer is logged and a person can mark it unhelpful"
+  },
+  {
    "key": "eval.parent_report.held",
    "value": 1,
    "unit": "proportion",

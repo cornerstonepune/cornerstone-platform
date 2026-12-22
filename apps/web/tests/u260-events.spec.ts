@@ -34,6 +34,8 @@ test.beforeAll(async () => {
 });
 test.afterAll(async () => {
   await sql`delete from chat_thread where event_id in (select id from school_event where name like ${`${TAG}%`})`;
+  // a task's own thread (a question asked on a task) holds the task too, not only its event
+  await sql`delete from chat_thread where task_id in (select t.id from task t join school_event e on e.id = t.event_id where e.name like ${`${TAG}%`})`;
   await sql`delete from task where event_id in (select id from school_event where name like ${`${TAG}%`})`;
   await sql`delete from school_event where name like ${`${TAG}%`}`;
   await sql`delete from playbook_step where playbook_id = ${pb}::uuid`;
@@ -46,7 +48,7 @@ test("1. an event made from a playbook has its two tasks, dated back from the da
   await page.getByRole("button", { name: "New event" }).first().click();
   const box = page.getByRole("dialog", { name: "New event" });
   await box.getByLabel("Name").fill(`${TAG} Sports Day 2027`);
-  await box.getByLabel("Date").fill(ON);
+  await box.getByLabel("Date", { exact: true }).fill(ON);
   await box.getByLabel("Owner").selectOption(who);
   await box.getByLabel("Playbook", { exact: true }).selectOption(pb);
   await expect(box.getByText(`${TAG} Book the ground`)).toBeVisible();
@@ -92,6 +94,7 @@ test("3. Done leaves a task with a document that must be sent", async ({ page })
 
 test("4. a task added from the event's page is on the event, for the owner chosen", async ({ page }) => {
   await page.goto(`/work/events/${event}`);
+  await page.getByRole("button", { name: "Add a task", exact: true }).click();
   const add = page.getByRole("form", { name: "Add a task" });
   await add.getByLabel("New task").fill(`${TAG} Hire the sound system`);
   await add.getByLabel("Owner").selectOption(who);

@@ -11,7 +11,7 @@ window.__uxProbe = function (w, route) {
   // P1 explains itself
   const h1s = all('h1'); R.h1 = h1s[0] ? txt(h1s[0]) : '';
   R.m.h1 = h1s.length; if (h1s.length !== 1) fail(1, `${h1s.length} h1`);
-  const purpose = h1s[0] && (h1s[0].parentElement.querySelector('p') || h1s[0].nextElementSibling);
+  const purpose = h1s[0] && (h1s[0].parentElement.querySelector('p') || h1s[0].nextElementSibling || main.querySelector('[data-block=Band]')); // a thing's page may say it with chips (ADR 0279)
   R.m.purposeWords = purpose ? txt(purpose).split(' ').length : 0;
   if (!purpose || !R.m.purposeWords) fail(1, 'no purpose line'); else if (R.m.purposeWords > 20) fail(1, `purpose ${R.m.purposeWords} words`);
   const actionBg = w.getComputedStyle(d.documentElement).getPropertyValue('--action').trim();

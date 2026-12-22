@@ -90,7 +90,7 @@ export function RoleEditor({ role, vocab, holders, addable, mine, ownerOnly }: {
   const job = { rights: now, teaches: true, office: true, keepsStore: true };
   const rail = railFor(job);
   const menuGroups = [
-    ...RAIL_GROUPS.map((g) => ({ key: g.key, label: g.label, lines: rail.filter((s) => g.holds.includes(s.group)).map((s) => s.label) })),
+    ...RAIL_GROUPS.map((g) => ({ key: g.key, label: g.label, lines: rail.filter((s) => s.place === g.key).map((s) => s.label) })),
     { key: "mine", label: "Their own (person's menu)", lines: mineFor(job).map((s) => s.label) },
     { key: "setup", label: SETUP_GROUP.label, lines: now.includes("setup") ? ["School setup"] : [] },
   ];

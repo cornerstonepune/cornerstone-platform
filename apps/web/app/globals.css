@@ -1245,18 +1245,14 @@ table.grid tbody tr[data-tone="wait"] td.lead {
   }
 }
 
-/* The four ways to make an assessment open under their button as wide as their words, never past the screen's edge: on a
-   phone the buttons wrap inside the card and the card lines up with the button's right edge (u43, no action off-screen). */
+/* Make an assessment's card opens under its button as wide as its words, never past the screen's edge (u43, no action off-screen).
+   It starts at the button's left edge: on a phone the button sits at the page's left, so a card lined up with its right edge
+   (as it was until 20 Dec 2026) began 100 px off the screen once the button grew to "Make an assessment". */
 [data-make-ways] {
   left: 0;
+  right: auto;
   width: max-content;
   max-width: min(48rem, calc(100vw - 2 * var(--space-3)));
-}
-@media (max-width: 700px) {
-  [data-make-ways] {
-    left: auto;
-    right: 0;
-  }
 }
 
 /* a PlaceLink whose window is still loading (components/place-link.tsx): the words pulse, the pointer waits */
@@ -1275,3 +1271,120 @@ table.grid tbody tr[data-tone="wait"] td.lead {
     opacity: 0.6;
   }
 }
+
+/* ADR 0270 (the impeccable + Apple-design pass, 20 Dec 2026). The parts of the page no component draws: the text a person
+   selects, the caret they type at, the scrollbars and the tick boxes take the school's own tokens, not the browser's blue and grey. */
+@layer base {
+  ::selection {
+    background: var(--highlight);
+    color: var(--ink);
+  }
+  input,
+  textarea,
+  [contenteditable] {
+    caret-color: var(--action);
+  }
+  input[type="checkbox"],
+  input[type="radio"],
+  progress {
+    accent-color: var(--action);
+  }
+  html {
+    scrollbar-color: var(--ink-16) transparent;
+  }
+}
+
+/* A person who asks the system for less transparency gets solid surfaces where the page floats glass (the table head,
+   the sticky bars, the open panel); one who asks for more contrast gets firm edges on every card and control. */
+@media (prefers-reduced-transparency: reduce) {
+  .data-table table.grid thead th {
+    background: var(--panel);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .b-dpanel[data-panel="open"]:not([data-inline])::before {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+@media (prefers-contrast: more) {
+  .card,
+  .b-stat,
+  .b-act {
+    border-color: var(--line-control);
+  }
+  :root {
+    --ink-muted: var(--ink);
+  }
+}
+
+/* A figure of nothing (0, ₹0) is drawn quiet, in a table cell and in a summary tile, so the counts that need someone stand out
+   (taste: tell zero from a figure that needs work). The number stays, at full contrast for reading (ink-faint is 4.6:1). */
+.data-table table.grid td[data-zero],
+table.grid td[data-zero] {
+  color: var(--ink-faint);
+  font-weight: 400;
+}
+.b-stat[data-zero] .b-stat-n {
+  color: var(--ink-faint);
+  font-weight: 500;
+}
+
+/* A list of cues (components/cue.tsx) on a phone: the thing on its own line, then when it is due and the one thing to do, side by side */
+@media (max-width: 767px) {
+  table.grid.list.b-cuelist tbody tr:not(.under) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    padding: var(--space-2);
+  }
+  table.grid.list.b-cuelist tbody tr:not(.under):has(> td.state) > td:first-child {
+    grid-column: 1 / -1;
+  }
+  table.grid.list.b-cuelist tbody tr:not(.under) > td.state {
+    grid-column: 1;
+    grid-row: 2;
+    padding-left: calc(var(--cue) + var(--space-2));
+    text-align: left;
+  }
+  table.grid.list.b-cuelist tbody tr:not(.under) > td.act {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  table.grid.list.b-cuelist tbody tr:not(.under) > td:first-child a {
+    display: inline;
+    min-height: 0;
+  }
+}
+/* in a list of cues a button is always there, never faint until pointed at */
+table.b-cuelist td.act .act-row { opacity: 1; }
+/* the rows explain themselves: the list needs no head of its own unless its rows can be chosen or it has more than two kinds of cell */
+table.b-cuelist:not(:has(td.pick)):not(:has(th:nth-child(4))) thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (max-width: 767px) {
+  /* choosing many rows at once is desk work: on a phone a row is opened, not ticked */
+  table.grid.list.b-cuelist tbody tr:not(.under):has(> td.pick) { padding-left: var(--space-2); }
+  table.grid.list.b-cuelist tbody tr:not(.under):has(> td.pick) > td.pick { display: none; }
+  table.grid.list.b-cuelist tbody tr:not(.under):has(> td.state) > td.pick + td { grid-column: 1 / -1; }
+  table.grid.list.b-cuelist tbody tr:not(.under):has(> td.pick) > td.state { grid-column: 1; }
+  table.grid.list.b-cuelist tbody tr:not(.under) > td:not(:first-child):not(.pick + td):not(.state):not(.act) { grid-column: 2; grid-row: 2; }
+  table.grid.list.b-cuelist tbody tr:not(.under) > td:not(:first-child):not(.pick + td):not(.state):not(.act)::before { display: none; }
+}
+/* the thing's name is the whole cell: pressing anywhere on it opens it */
+table.b-cuelist td:has(> .b-cuerow) { position: relative; }
+table.b-cuelist .b-cuerow-n a::after { content: ""; position: absolute; inset: 0; }
+table.b-cuelist .b-cuerow-m :is(a, button) { position: relative; }
+/* a page named after a person or a thing: its title reads as a title, not as a blue link */
+h1 a { color: inherit; }
+@media (max-width: 767px) {
+  table.grid.list.b-cuelist tr.under > td { height: auto; }
+  table.grid.list.b-cuelist .b-wkhead .b-workbar { width: 5.5rem; }
+}
+@media (max-width: 767px) {
+  /* the whole first cell opens the row, so its name needs no tall box of its own */
+  table.grid.list.b-cuelist tbody tr:not(.under) .b-cuerow-n a { display: inline; min-height: 0; }
+  table.grid.list.b-cuelist tbody tr:not(.under):has(> td.pick) > td.state { padding-left: calc(var(--cue-mark) + var(--space-2)); }
+  .b-cuebar { flex-wrap: nowrap; overflow-x: auto; padding: calc(var(--space-0) / 2); }
+  .b-cuebar > a { flex: none; }
+}
+/* a chat's lines: mine on the highlight, a face beside everyone else's, and a ⋯ that stays quiet */
+[data-chat-lines] > li[data-mine] { background: var(--highlight); border-color: transparent; box-shadow: none; }
+[data-chat-lines] summary { border-color: transparent; background: transparent; box-shadow: none; color: var(--ink-muted); }

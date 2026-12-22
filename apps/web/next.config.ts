@@ -19,8 +19,8 @@ const nextConfig: NextConfig = {
   redirects: async () => [
     // the site opens on Today (13 Nov 2026); the old skill list that stood here is Curriculum's, at /setup/curriculum/skills
     { source: "/", destination: "/my-day", permanent: false },
-    // Messages is part of Notices (ADR 0257, 18 Dec 2026)
-    { source: "/messages", destination: "/notices", permanent: true },
+    // Messages (ADR 0265): the old address opens Parent questions, the first of Messages' tabs (it pointed at Notices, ADR 0257)
+    { source: "/messages", destination: "/children/parents", permanent: false },
     { source: "/capture", destination: "/children/assessments", permanent: true },
     // the blocks gallery is retired (ADR 0213): the one kit replaces it, its reference design/wireframes/DS-kit.html
     { source: "/setup/blocks", destination: "/setup", permanent: true },
@@ -45,6 +45,18 @@ const nextConfig: NextConfig = {
     { source: "/setup/fees", destination: "/fees", permanent: true },
     { source: "/setup/fees/bank", destination: "/fees/bank", permanent: true },
     { source: "/setup/fees/:family", destination: "/fees/:family", permanent: true },
+  ],
+  // Browser hardening on every answer (OWASP ASVS V14.4, 20 Dec 2026 functional audit): no other site may frame a console page
+  // (a framed page could trick a click on Record payment or Send), and a served file is read as the type it says, never sniffed.
+  headers: async () => [
+    {
+      source: "/:path*",
+      headers: [
+        { key: "X-Frame-Options", value: "SAMEORIGIN" },
+        { key: "Content-Security-Policy", value: "frame-ancestors 'self'" },
+        { key: "X-Content-Type-Options", value: "nosniff" },
+      ],
+    },
   ],
   outputFileTracingRoot: repo,
   // a claim's bill is sent with the form (app/(app)/money/new): a shrunk photo is well under this, and Vercel takes 4.5 MB in all

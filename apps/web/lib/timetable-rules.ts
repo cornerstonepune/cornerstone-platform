@@ -51,7 +51,7 @@ export const day = (n: number) => DAYS[n] ?? "";
 export function blockWhen(b: Block): string {
   if (b.on_date) {
     const d = new Date(`${b.on_date}T00:00:00Z`);
-    return d.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+    return d.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).replace("Sept", "Sep");
   }
   return `Every ${day(b.weekday ?? 0)}${b.week ? ` (week ${b.week})` : ""}`;
 }

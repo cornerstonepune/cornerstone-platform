@@ -1,13 +1,217 @@
 # HANDOFF
-**Updated:** 2026-12-18 · **By:** layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
+**Updated:** 2026-12-22 · **By:** finance setup thread, demo story thread, 1:1 log thread, staging walk thread, feedback loops thread, tell-the-school thread, re-upload papers thread, transport and charges thread, paper variety thread, counts and parent Home thread, and earlier: menu-by-role thread, parent notes thread, assessment cleanup thread, layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
-## 19 Dec: Curriculum map says what its numbers mean (thread "Remap the console by role")
-- Grades grid: headers centred, each with an ⓘ (components/tip.tsx) saying what it counts; counts centred; "Everything" -> "Ready to teach".
-- Under the grid, the open grade read out in sentences (components/curriculum/grade-readout.tsx): ready of total, then each gap
-  biggest first with its meaning, "See which" (the unit filter) and the next step button (Studio / Sign-off / lessons queue).
-- u230 test 2 fails locally before and after this change: getByRole('region', { name: "Objective" }) also matches "Objectives".
-- Next in this thread: one information-architecture blueprint by role (educator, coordinator, founder, office, parent).
+## 22 Dec: the founders' finance setup (thread "Design the school's finance and payroll model", ADR 0281)
+- Step 1 of 6. School setup › Finance setup (/setup/finance), role `owner` only (right `finance` AND the database's `finance_may()`): legal
+  entities (two seeded), the entity and GST answer of each business, and PF, ESI, PT, LWF, TDS, GST on or off per entity from a month.
+- Migration 20270530090000: pii.legal_entity, pii.finance_business, pii.finance_switch (rows only added). Every switch is off and nothing reads
+  one yet. The edit-then-confirm window moved from Setup › Tickets to components/edit-window.tsx.
+- Next: business, campus and entity on every charge and claim, and each payment's split kept. Then bills and P&L, salaries and the pay run
+  (Frappe HR), GST invoices, a Tally file per entity. Ask Nimish before any switch is turned on or any hosting is paid for.
+
+## 22 Dec: why Staff was slow, on live too (thread "Fix breaks the nightly staging sweep found")
+- Not a random stall: opening the Question bank asks the engine for ten pictures, each in a browser of its own, all at once (2.1 GB measured),
+  each holding a pool connection; Staff then waited up to 30 s for the engine's counts (24 s on live, sweep of 01:57 UTC).
+- `question.drawn`: one at a time (273 MB, same 8 s for ten), kept in memory; the route gives its connection back before drawing. Staff waits
+  4 s for the counts, then says they are not available. "The skill" is not shown for a retired skill set (3 codes, 12 old papers on live).
+
+## 22 Dec: the staging sweep waits for the box (thread "Fix breaks the nightly staging sweep found")
+- layout.yml waits for a running staging deploy and sweeps again if one started mid-sweep (a school swapped mid-sweep gave false not-founds).
+- It passes --patient: a page that could not load is reopened up to 3 times, 45 s apart; one that still fails is a break. The PR walk and the
+  live sweep stay strict. The stall's cause: section above.
+## 22 Dec: what the nightly staging sweep found (thread "Fix breaks the nightly staging sweep found")
+- "The skill" on every assessment opened /setup/skills/<skill set code> = not found (0 of 178 set codes are registry skills on live). Now
+  `assessmentSkillHref` (lib/skill-set-href.ts) -> /setup/skill-sets/<code>, none for a worksheet or chosen areas. Not timeouts: a slow page shows "could not load".
+- Class report: heat-map columns fit "Q12"; the Every child chip says "Got it" (the column already says "On this paper").
+- Focus paper and /growth not-founds: the school on staging was swapped mid-sweep (reseed 02:37-02:47 UTC), not a bug.
+- Staff's 500s: the 2 GB staging box stalls ~2 min, ~5 min into every sweep. Its database log: no crash, one statement cancelled at the time
+  limit; the same pages take 0.3 s locally and pass on live. Cause: section above.
+
+## 22 Dec: the demo site tells a story (thread "Show the console's full power in the demo", ADR 0278)
+- deploy/staging/seed_story.py after seed_demo.py: Sports Day, chats into tasks, tickets, papers, notes, 1:1s, all dated from the seed's day.
+  staging.yml input `school` (demo default, masked); mask-live.yml no longer reseeds the site. 1:1s are seeded too.
+- Web: chat list no longer spills over the open chat on a laptop (grid-cols-1); a waiting parent form's row names the parent, child and words
+  (pii.ticket_form, so each read is logged); class labels said as "G2 Gurukul", not "class-g2-gurukul", in My jobs and Chat; a school with no
+  WhatsApp desk sees no "not set up" notice above its forms.
+
+## 21 Dec: the 1:1 log (thread "Build the 1:1 log with action items", ADR 0277)
+- Migration 20270528090000: pii.one_to_one (signed once, never changed), task.one_to_one_id + source '1:1'; doors one_to_one_* (who: the
+  person, who held it, coordinators/heads/founders/owners).
+- Engine: work/one_to_one.py + prompt one_to_one_draft v1 (seeded OFF; switch on after `engine eval one_to_one_draft` meets its bar), route POST /work/one-to-one/draft; names out before the model.
+- Web: /staff/one-to-one (list, new?with=, [id]), person menu "1:1s". lib/voice-pieces.ts cuts any recording into <=28 s WAV pieces at the
+  quiet (Sarvam REST = 30 s max); speak-words back to 2 min and chat voice notes heard in pieces too.
+- 22 Dec follow-up: engine-eval can score one_to_one_draft (workflow choice + .github/eval/command.py); a failed write shows above the draft.
+- 22 Dec: one_to_one_draft v1 scored 6/6 (engine-eval run 50969344229), switched on in seed/prompts.json.
+- 22 Dec: live 1:1 summary / Ask took 1-15 min: Anthropic credit is 0 (HTTP 400 "credit balance is too low"), so every call fell to
+  free Gemini with 503 retries. llm.generate(within_s=20) on the four page-facing routes: one try per model, no waits; effort low on work_ask + one_to_one_draft.
+- Tests: u277 (3), test_one_to_one (6), test_one_to_one_draft (13). Mock /mnt/project-files/one-to-one/mock-390x3.png.
+
+## 21 Dec: page breaks the first masked-live walks found (thread "Fix page breaks the staging walk found")
+- /across 1440 "could not load" on the walk only: bin/ci-walk restored the masked dump without planner statistics (live runs the query in
+  0.2 s, pg_stat_statements); ci-walk now runs `vacuum analyze` after the restore. /across + Check page phone labels: Column `line`.
+- /notices: column widths trimmed to fit 1302 px with Sent shown; waiting chips `wrap`. /parent/receipts: fixed widths (was 5 free x 14rem).
+- docs/ux/layout-check.js: a cell's content cut by a hiding frame inside the cell is not a spill (the answer Cut over its page photo).
+
+## 21 Dec: staging + PR walks on a masked copy of live (ADR 0276, Nimish's card)
+- mask-live.yml could not start (`shell:` may not name runner.temp: 422 on dispatch); `rowless` now lives in /usr/local/bin.
+- First masked copy made 21 Dec 18:17 UTC (run 50864769550, 52 MB, 487 name words / 260 emails / 279 phones checked absent); staging reseeded from it. Runs 1-6 stopped on the runner on live-only rules (append-only TRUNCATE, file size check, eval_case kind rule, 64-hex token hash); a stop prints only column + constraint name.
+- .github/workflows/mask-live.yml (weekly Sun 02:00 IST + by hand): live dump -> deploy/staging/mask_live.py (masks, then fails if any
+  real name word is left) -> ~/staging/masked on the staging box -> staging reseeded. ci-walk fetches it; made-up school is the fallback.
+- mask_live.py v2 after an independent privacy review: scrambles every text/array/jsonb in every schema unless content, FK, CHECK-listed
+  or a short code column; check searches names/emails/phones in every column; errors print type + SQLSTATE only; copy steps run via `rowless`.
+- deploy/staging/walk_logins.py: walk.founder/coordinator added, educator = biggest class's class teacher; demo.founder gets a throwaway
+  password in the dump, and staging.yml sends only the hash of STAGING_PASSWORD, set by deploy.sh after the restore.
+
+## 21 Dec: every PR walked on its own staging before merge (thread "Gate every change on a staging walk", ADR 0275)
+- ci.yml `walk as founder|coordinator|educator` (bin/ci-walk) + aggregate `staging walk`: staging's school on the runner, every page at
+  1440/390 via docs/ux/layout-sweep.mjs, which now also fails a page that errors or is not found. Password made per run, no secret.
+- seed_demo.py: 144 children (live size), long-named families first (LONG_FAMILIES) + 2 long staff names. Staging reseed changes the school
+  (the Rao family walkthrough note is stale). Branch protection must list `staging walk` once it is green (Nimish's click, see PR).
+## 21 Dec: lesson card asks the database (feedback loops thread, ADR 0274 follow-up)
+- PR 1773's role read from staff rows still hid the card on staging: staff row rules hide a coordinator's own row from app_web.
+  Migration 20270527090000 public.lesson_feedback_may(session) = lesson_feedback_save's who-may rule; lib/loops.ts mayTellHow calls it.
+- u274 test 5 cannot make a coordinator without staff reach (the fixture grants it); the proof is the staging walk after deploy.
+
+## 21 Dec: lesson card for coordinators (feedback loops thread, ADR 0274 follow-up)
+- Staging walk found the "How did it go?" card hidden from the demo coordinator and founder: the page asked `isCoordinator()` (staff reach
+  'all'), stricter than lesson_feedback_save (roles coordinator/head/founder/owner). lib/loops.ts mayTellHow now asks the same roles. u274 test 5.
+- lib/hear.ts: an engine/speech failure now says "could not be heard just now", not "No words were heard" (staging has no SARVAM_API_KEY).
+
+## 21 Dec: staging seed has lessons (feedback loops thread)
+- deploy/staging/seed_demo.py `lessons()`: a 09:00 lesson per class for today and the last 5 school days (early years name a grade activity), so lesson pages and How did it go? (ADR 0274) can be walked on staging. Needs a reseed run.
+## 21 Dec: two feedback loops (thread "Build activity feedback and event learnings", ADR 0274)
+- Migration 20270526090000: lesson_feedback (lesson_feedback_save: went well/mixed/didn't work + words, one per person per lesson, names
+  the activity + maths lesson), event_learning (event_learning_add/_remove), event_before (same event earlier: from-chain, playbook, or name minus digits).
+- Web: lesson page "How did it go?" card (who taught the class that day or coordinators), Curriculum › How lessons went (Needs a look =
+  2+ "didn't work" or a third), activity page "How it went in class", event Learnings tab (debrief), "Learnings from last time" + Add to plan.
+- Voice: components/speak-words.tsx -> lib/hear.ts -> engine /work/chat/hear; words only, nothing kept. Sarvam on live unverified.
+- Test: u274 (4). Shots /mnt/project-files/feedback-loops/. Next (scoped, awaiting Nimish): 1:1 log, educator profile + recognition, improvement plans.
+
+## 21 Dec: Tell the school sorted in two taps, with voice notes and photos (thread "Rebuild the parent Tell the school form", ADR 0273)
+- /parent/send: group tiles then the school's ticket types (ADR 0263) as chips; the form's ticket takes the type (level, owner, routing).
+  Child chips (one child picked already, "Both"); no "The whole family". Voice note (MediaRecorder), photos (shrunk to 1600 px) and PDFs.
+- Migration 20270525090000: pii.parent_request.type_code, pii.parent_request_file (4 files, 4 MB), pii.file_parent_request_typed,
+  pii.ticket_form / ticket_form_file / ticket_form_answer (gated by internal.ticket_seen). Parent questions › a form's ticket now shows the
+  words, plays the voice, shows photos and answers (before: "answer it from Requests", a page that never existed).
+- "See as parent" was why the old dropdown "did not work": the view is read-only; the form now says so. Tests: test_tell_the_school.py, u151.
+- Walk after merge (390 px, real Chromium, fake mic): all 18 parent types filed and ticketed by type; a 3 s recorded voice note + photo
+  played and shown to staff, answered, ticket resolved, parent sees the answer. It found the form spilling 46 px sideways once a voice
+  note was added (grid tracks sized to the audio row's min-content): fieldsets and the file list are now grid-cols-1 + min-w-0.
+  Walk script kept at /mnt/project-files/tell-school/walk/walk.spec.ts.txt (not a repo test: layout is not tested, check_pr rule 7).
+- Staging walk (Rao parent via Copy sign-in link, Farah = Nursery educator) found two more: with no WhatsApp desk (staging; or live
+  if Chatwoot is down) Parent questions showed only "not set up" and hid every form; and a reader with no class who sees a form by
+  type (fees → founders) got "You teach no class". Forms need no desk, so both now list the forms (desk trouble is a notice above).
+  Staging gap, not code: demo.coordinator is not a desk reader there (live sets that by config), so classless forms show to nobody.
+
+## 21 Dec: a scan sent again reads only what was not read (thread "Let teachers re-upload papers that weren't read")
+- Neha's live 33-page file (run a970d679, 10:55 IST): 10 papers read; pages 2, 3, 4, 6 no code and CS0420F9's pages 30-32 unordered, waiting on Upload papers. Sending it again was refused (same bytes, new name, ADR 0184).
+- engine/w3_read/same_file.py: the same bytes under another name go back under the earlier file's name (upload route), read as that file: read copies "already", a person's words stand.
+- engine/w3_read/read_before.py: in a new scan, a paper page whose every question has a live answer from another file is not read again; a paper read whole is a skipped line ("already read from an earlier scan"). A misread is fixed on Check, never by rescanning. Tests: tests/test_read_before.py (nightly).
+
+## 21 Dec: Fees list Receipt column follows the year on screen
+- A family's newest receipt for the selected year shows first (Anvit: 2027-28 shows CS/26-27/0001, 2026-27 shows 0002 transport).
+
+## 21 Dec: transport routes + every fee-document charge (thread "Build transport and every fee type as proper charges", ADR 0272)
+- Migration 20270524090000: transport_route, transport_place, fee_charge.transport_place_id; transport_charge (one line a month,
+  due last day of prior month), transport_place_set (join/move/stop, stop reverses from that month), fee_add_charge (registration,
+  admission, seat, annual fee, late fee, referral, switching), year_place (put a child in a copied year).
+- Engine `engine fees month-charges YYYY-MM [--load]` raises next month's club + transport lines; .github/workflows/month-charges.yml
+  runs it 06:00 IST on the 1st. Club months after the first were never charged before this.
+- Web: Fees › Transport (routes, month's riders); family window Fee and instalments gets a Children block (Transport, Add a charge,
+  Place in this year). Tests: test_transport_charges.py (9), u272 (4).
+- Open: live routes + rates (office enters), Anvit's 2026-27 fee and ₹6,500 January transport (needs Nimish's OK for live writes).
+
+## 21 Dec: a daycare-only child admitted for next year counts as joining (thread "Fix admitted children not reaching console", PR 1759)
+- lib/roll.ts: `later` = a later-year programme with a grade OR daycare. Live read 21 Dec: 148 children, 133 in a class, 10 daycare only,
+  joining 4 -> 5, no class yet 1 -> 0 (Mahika, admitted as 2027-28 daycare only by mistake; admissions PR 157 now picks the year from the joining date).
+- Live 21 Dec (Nimish): Anvit's ₹36,000 recorded, receipt CS/26-27/0001 (first of the main series). Anvit + Mahika still sit in 2027-28; moving them waits on his fee answers.
+- Gaps found: transport has no module (sheet lines only, no office "add a charge"); office cannot start a first daycare booking (only change one).
+
+## 21 Dec: no paper prints the same question twice (thread "Stop repeated questions in generated papers", PR 1758)
+- Achal: live CS7772A0 (G3 home) printed the same octagonal prism twice; the bank holds draw-only variants (yaw/size/letter) and `_draw` was random.
+- engine/w2_print/variety.py: `twin` (kind + stem + spec without look keys) and `spread`; focus_paper._draw takes no twin while any other is left, then old order, then the least-used kind (home, custom, class papers).
+- Live geometry bank, 4-question draws: twin risk on 21/41 levels before, 2 after. Open: GEO.3D.FACES Easy + Hard hold only 3 distinct questions each (bank gap).
+
+## 20 Dec: whole rupees on every parent page (ADR 0271 follow-up)
+- Parent Pay, Receipts list and Clubs use `rs` (no paise on a whole amount), as Home does; u181 updated. The printed receipt keeps its paise.
+
+## 20 Dec: assistant switched on for the pilot (branch plan/work-ask-on)
+- Prompt work_ask v1 scored 16/16 on the server (engine eval run 50619095977); active in supabase/seed/prompts.json. Who may ask is still config work.ask (owner, founder, coordinator, head).
+
+## 20 Dec: one roll, one family name, parent Home money, check-in on school days (thread "Fix mismatched counts and parent Home bugs", ADR 0271)
+- lib/roll.ts + components/roll-line.tsx: Children (whole school), Families and Fees each say how their count sits in the roll
+  (live 20 Dec: 144 children/132 families = 133 in a class + 10 daycare only + 1 joining 2027-28; fees 2026-27 = 132 children/120 families, 1 no fee line).
+- Migration 20270523090000: pii.family_name / pii.parent_family_name (children's surname, else first parent's); console + parent pages use it.
+- Parent Home: amount said once, whole rupees (u152 updated). Check-in hidden when today is not a school day (u239 #4).
+- Open (Nimish): the saved school Wi-Fi address (18 Dec 02:41 UTC) may be a home network.
+
+## 19 Dec: why the console feels slow (thread "stability + uptime dashboard")
+- Live DB (Supabase Micro) has 434 MB usable RAM and runs 450-860 MB in SWAP all week (dashboard Observability > Database,
+  7 days); CPU ~95% idle. Swap-ins = the random multi-second stalls at light load. Query tuning alone cannot fix that.
+- This PR: child page attendance read uses the (tenant, child, on_date) index (6.1 s -> 0.12 s under load) and runs with the
+  other reads; seeded rows (school zone, levels, colour rules, child states, observation areas) kept 5 min across requests.
+
+## 19 Dec: Ticket types from the parent notes (thread "Turn parent notes into family profiles", ADR 0263)
+- Migration 20270521090000: ticket_type gains owner_role, escalate_roles, class_sees, words, example; 18 types from 5,446
+  parent conversations (+ concern form, other); fees -> founders, daycare/transport/uniform/admissions -> ops, kept from class.
+- engine/desk/classify.py sorts a parent's WhatsApp words by the rows (most serious level wins); tickets.parent_wrote takes
+  `words`, opens at the words' type or raises an open ticket. Escalation and my_tickets use the type's owner at its level.
+- Setup › Tickets shows Owner, Told when late, Class sees, Sorting words. Tests: test_ticket_types_from_notes.py, u263.
+- Measured on the dump: 87% sorted, Fee 92% agreement; two fresh reviews fixed (raise deadline, reopen words, fee words private, false alarms). u233 test 1/2 fail on a re-run of a reused test DB ("1 h 59 min" vs
+  "2 h"): passed on first run, not caused by this change.
+- Next: family profiles (Akanksha's notes + facts from the notes), parent WhatsApp menu by the 4 groups.
+
+## 19 Dec: Work assistant pilot (thread "Ask", branch plan/work-ask, ADR 0264)
+- Engine: POST /work/ask and /work/ask/voice (work/ask.py, work/ask_facts.py, routes/work_ask.py); intents from supabase/seed/work_ask_words.json;
+  model never sees a name ("Child A"); answers checked by code, else the facts as bullets; every question in ask_log (migration 20270522110000).
+- Web: Ask box on My day (my-day/ask-on-me.tsx, one line in page.tsx), /work/ask, /work/ask/log; gate work.ask (public.ask_open, lib/rights askOpen).
+- Prompt work_ask v1 seeded INACTIVE (14 gold cases, bar eval.work_ask.passed=1): route answers 503 until `engine eval work_ask` passes, then flip active.
+- Unverified: a real model's answers (no key here), real Sarvam audio.
+- Review fixes: every word of a name (2+ letters, two-word names whole and by word) and staff names kept out; name read logged as 'work ask'; voice checks the day's cap before Sarvam; history puts a name back only for a child still readable.
+## 19 Dec: On me from the records (branch plan/work-on-me-records, ADR 0267)
+- Migration 20270521100000: on_me(day) one door (task, lesson, cover, duty, upload, notes, ticket), duty table + doors, on_me_for and
+  task_late_line for the engine, task_done keeps its chat line. Web: On me grouped Late/Today/Tomorrow, /work/duties, menu Duties.
+- Engine: work/evening.py (evening note 18:00, asker alerts), runner.run_evening/run_asker; words are message.work_*.push templates.
+- Review fixes 19 Dec: old late/done tasks marked told in the migration (+7-day window), evening note uses real rights (rights_of), Today's My jobs reads on_me.
+- Unverified: live data volume (16 ms on 480 papers); WhatsApp for the evening note not built (needs a Meta template).
+
+## 19 Dec: stale + duplicate assessments (thread "Delete stale unuploaded assessments", branch claude/project-thread-7zm5v9)
+- Live data (Nimish's OK): 27 assessments (246 copies) made >10 days ago with no upload voided; 36 exact duplicate copies
+  (same child, kind, week, questions; none uploaded) voided. Export + restore.sql in project files assessment-cleanup/.
+- Cause of duplicates: /papers/make keyed idempotency on the form token `once`; a slow first Make (8.6 s) and three more presses,
+  each a new token, printed every child's paper four times (17 Dec). Fix: the key leaves `once` out, so the same `seen`
+  papers come back (`already`). Test tests/api/test_maker_no_double_make.py (not in core.txt: adding it needs a plan/ branch).
+
+## 19 Dec: Menu by role (thread "Remap the console by role", ADR 0266, drawing SO-menu-by-role)
+- Rail headings Today / Classes / Lessons / Office (lib/menu.ts `place`); one Messages line = Parent questions + Staff chat +
+  Notices (tab row from ADR 0265); Families its own Office line, no tab row.
+- Family home is /setup/families/<id> first, Fees second (lib/entities.ts). Phone bar: My day, Children, Assessments, Messages + More.
+- Rail groups are plain divs (a labelled region "Classes" clashed with pages' own "Classes" regions).
+- Fail before and after locally (not this change): u13 test 5 (/library maps to curriculum; /work pages unreached), u101 7,
+  u123 1, u17 question bank, u51 Assessments, u65 grid, u230 2, u260-events 1 (owner select label matches "Date").
+- Curriculum page sample (PR 1726) live: headers centred with an ⓘ, grade read out in sentences with next steps.
+- Merged as PR 1736 (cdbffb6). B1b: the bar's search offers the person's own pages by a word (lib/places.ts, matched in the
+  browser) and three jobs before typing (drawing SO-search-places, spec u266). No mic: browser speech may leave the school.
+- PR 1739 merged. Then: "who is absent today" lists today's absent/leave children in the person's classes, and a parent's name
+  finds the family (Families right) — lib/search.ts, no model. Sentence questions stay the assistant's (ADR 0264, PR 1729).
+
+## 19 Dec: Work reach (thread "Work reach", branch plan/work-reach, ADR 0262)
+- "Get alerts on this phone" card (work/phone-card.tsx) on On me and Work chat: install-first, Allow alerts, test alert, It arrived / didn't; shared hook lib/use-phone-alerts.ts (bell uses it too).
+- Engine POST /work/alerts/test (work/reach.py): push only, caller's own devices; every Work push carries `badge` (work_badge_of); sw.js sets the icon badge.
+- Migration 20270522100000: staff_push.alert_ok_at, push_device/push_confirm, staff_reach, staff_numbers_plan, work_badge(_of).
+- Setup > Staff: Reach column + "Not reachable" tag, "Load WhatsApp numbers" dialog (dry run, then Save). Menu Work line shows the count.
+- Review fixes: the count skips chats no longer readable and muted ones, It arrived needs a test sent in the last 10 minutes, a failed count cannot abort the runner.
+- Unverified: a real push reaching a real phone; first live proof is a person pressing the test button.
+
+## 19 Dec: staff chat basics (builder `work-chat-basics`, branch plan/work-chat-basics)
+- ADR 0261; migration 20270521110000_chat_basics.sql: reply, edit (15 min, old words in `edits`), delete, Seen by, voice notes
+  (chat_file.secs, `chat_message.heard`, engine `POST /work/chat/hear`), search (`chat_search`), mute (`chat_member.muted_until`), the
+  poll sees edits/deletes/reads (`chat_thread.touched_at`). No table; functions 329 to 338.
+- Web: /work/chat thread.tsx (message menu, long press, reply chip, edit, delete, seen dialogs), voice.tsx (MediaRecorder, 4 min),
+  chat-menu.tsx (mute), search box in the Chat page, audio in files.tsx and the file route (byte ranges).
+- Tests: engine tests/test_chat_basics.py (15), web tests/u261-chat-basics.spec.ts (8, 390 px, fake microphone).
+- Unverified: a real phone's long press and Safari's recorder (mp4); Sarvam with a live key.
 
 ## 18 Dec: Work (thread "Build events, tasks, playbooks and staff chat", branch plan/work-and-playbooks, PR 1720)
 - ADR 0260; migration 20270510090000_work.sql: 7 tables + doors; rights work/events/playbooks count only while config work.on

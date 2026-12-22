@@ -44,7 +44,8 @@ def school(monkeypatch):
 def test_a_teaching_role_in_the_whole_school_group_opens_no_money_or_family_screen(school, code):
     c, s = school
     rights = _rights(c, s["tenant"], code)
-    assert rights == TEACHING
+    # a special educator also reads a child's development and support needs (ADR 0234, right child_health): neither money nor family
+    assert rights == TEACHING | ({"child_health"} if code == "special_educator" else set())
     assert not rights & MONEY_AND_FAMILIES
 
 

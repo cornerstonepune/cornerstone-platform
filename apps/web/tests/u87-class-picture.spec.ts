@@ -123,7 +123,8 @@ test("A child: the panel opened full page, at /children/[class]/[roll], with the
   await expect(page.locator("h1")).toHaveText("Where this child is");
   await expect(page.getByTestId("stage").first()).toContainText(`Sr. No. 3 · ${NAMES[2]}`);
   const full = page.locator("[data-block=DetailPanel]");
-  await expect(full.getByRole("tab")).toHaveText(["Skills", "Notes", "Papers", "Report"]);
+  // the full page adds Care, the joining form's health words, read only when opened (ADR 0234)
+  await expect(full.getByRole("tab")).toHaveText(["Skills", "Notes", "Papers", "Report", "Care"]);
   await expect(full.locator("[data-panel-close]")).toHaveCount(0);
   await expect(full.locator("[data-block=ChildGraph]")).toBeVisible();
   await page.goto(`/children/${klass}/3?tab=report`);

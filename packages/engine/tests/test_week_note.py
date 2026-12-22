@@ -7,6 +7,7 @@ import uuid
 import pytest
 
 from engine.adapters import jev
+from engine.assess import geometry_kinds
 from engine.core import db
 from engine.w2_print import week_note
 from tests.rows import a_child_in
@@ -115,7 +116,9 @@ def test_a_grade_1_class_may_declare_every_skill_grade_1_teaches(conn):
         "SUB.2D2D",
         "DATA.TALLY",
         "MUL.GROUPS",
-    }
+    } | {
+        code for code, (grade, *_) in geometry_kinds.SETS.items() if grade == "G1"
+    }  # ADR 0245: time, data, length
     assert set(week_note.options(conn, "G1")) == grade_1
     grade_2 = set(week_note.options(conn, "G2"))
     assert {"ADD.2D1D", "ADD.2D2D", "SUB.2D1D", "SUB.2D2D"} <= grade_2

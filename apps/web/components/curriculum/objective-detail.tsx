@@ -14,7 +14,7 @@ import { objectiveOf } from "@/lib/teaching";
 // line stores after a colon), its lesson, the answers that reached it and its questions kind by kind and level by level.
 
 const say = (n: number) => n.toLocaleString("en-IN");
-const day = (d: string | null) => (d ? new Date(`${d}T00:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "short" }) : "");
+const day = (d: string | null) => (d ? new Date(`${d}T00:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "short" }).replace("Sept", "Sep") : "");
 const RELATION: Record<string, string> = { meets: "Meets", partly_meets: "Partly meets", extends: "Goes beyond" };
 const KIND: Record<string, string> = { game: "Game", activity: "Activity", story: "Story", real_task: "Real task" };
 

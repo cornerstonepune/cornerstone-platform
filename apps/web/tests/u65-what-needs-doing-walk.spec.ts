@@ -99,7 +99,9 @@ test("what waits is one grid grouped by urgency, most urgent group first, each r
 });
 
 test("every row's page and every task opens a page that exists and shows that item", async ({ page }) => {
-  test.setTimeout(240_000);
+  // one page after another, each about 1 s: 212 of them on 20 Dec 2026 (every class the other tests make adds its rows), 231 s
+  // locally, so 240 s ran out on a runner; the pages are not slow, the sum is
+  test.setTimeout(480_000);
   await open(page, "/my-day?show=work&all=1");
   const keys = await workCards(page).evaluateAll((els) => els.map((e) => ({ key: `${e.getAttribute("data-card-kind")}|${e.getAttribute("data-card-class")}`, href: e.getAttribute("href")! })));
   const links: { href: string; shows: string | null; what: string }[] = [];

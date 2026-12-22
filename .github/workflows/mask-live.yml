@@ -1,0 +1,117 @@
+# The masked copy of live (ADR 0276, Nimish's card of 21 Dec 2026): staging and every pull request walk (ADR 0275) run on live's
+# real shapes, counts and lengths with nothing left that says who anyone is.
+#
+# Live is only read (one pg_dump, as `rehearse update-live` does). On this runner the copy takes main's migrations live has
+# not had yet, then deploy/staging/mask_live.py masks it and checks that no word of any real name is left; one found and
+# the run stops before anything is dumped. The masked dump goes to the staging server (~/staging/masked), where each PR walk
+# fetches it. The staging site itself keeps the made-up school with its story (ADR 0278). Nothing unmasked leaves this runner, and nothing is kept as an artifact.
+#
+# Weekly, at night (live's database is small and its disk budget is shared: the dump runs when no one works), and by hand.
+# Secrets: LIVE_DATABASE_URL (as migrate live), STAGING_HOST, LIGHTSAIL_SSH_KEY. No staging password goes into the dump:
+# staging.yml sets Nimish's sign-in on the server after each reseed.
+#
+# Logs: until the mask has run, a Postgres error can quote a live row ("DETAIL: Failing row contains …"). Every step
+# before the mask runs psql with VERBOSITY sqlstate (an error is its code only) and passes its output through `rowless`, which drops DETAIL, CONTEXT and LINE lines.
+name: mask live
+on:
+  schedule:
+    - cron: "30 20 * * 6" # Sunday 02:00 IST
+  workflow_dispatch:
+
+concurrency: { group: mask-live, cancel-in-progress: false }
+
+env:
+  UV_PYTHON: "3.12"
+
+jobs:
+  mask:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    permissions: { contents: read, actions: write }
+    env:
+      LIVE: "${{ secrets.LIVE_DATABASE_URL }}"
+      COPY: postgresql://postgres:postgres@127.0.0.1:5432/postgres
+      PSQLRC: ${{ github.workspace }}/.terse.psqlrc
+    steps:
+      # the code of the ref the run is for: main on the schedule, the branch it was started from by hand
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync --frozen
+        working-directory: packages/engine
+      - run: bin/ci-postgres
+      - name: errors without rows
+        run: |
+          echo '\set VERBOSITY sqlstate' > .terse.psqlrc  # an error says only its level and code, never a value
+          mkdir -p "$RUNNER_TEMP/bin"
+          cat > "$RUNNER_TEMP/bin/rowless" <<'SH'
+          #!/usr/bin/env bash
+          # runs its command and prints its output without the lines where Postgres quotes a row
+          # and any quoted text on the lines left ("invalid input syntax for type date: "<a value>"") becomes …
+          "$@" 2>&1 | { grep -vE '(DETAIL|CONTEXT|HINT|LINE [0-9]+):|Failing row contains|Command was:|detail:' || true; } |
+            sed -E "s/\"[^\"]*\"/\"…\"/g; s/'[^']*'/'…'/g"
+          exit "${PIPESTATUS[0]}"
+          SH
+          # on the PATH by a fixed name: a step's `shell:` cannot name runner.temp
+          sudo install -m 755 "$RUNNER_TEMP/bin/rowless" /usr/local/bin/rowless
+      - name: live answers, read only
+        run: |
+          [ -n "$LIVE" ] || { echo "::error::LIVE_DATABASE_URL is not set"; exit 1; }
+          psql "$LIVE" -tAc "set default_transaction_read_only = on; select 'live ' || version()" >/dev/null
+      # as rehearse-update-live.yml: the migrations live has, the tables made there by hand, then every row (engine live copy)
+      - name: the copy's schema, as live's
+        shell: rowless bash -eo pipefail {0}
+        run: |
+          psql "$COPY" -q -v ON_ERROR_STOP=1 -c "create role anon nologin; create role authenticated nologin; create role service_role nologin;"
+          applied=$(psql "$LIVE" -tAc "select version from supabase_migrations.schema_migrations")
+          for f in supabase/migrations/*.sql; do v=$(basename "$f" | cut -d_ -f1); if echo "$applied" | grep -qx "$v"; then psql "$COPY" -q -v ON_ERROR_STOP=1 -f "$f" >/dev/null; fi; done
+          tables="select schemaname || '.' || tablename from pg_tables where schemaname in ('public', 'pii') order by 1"
+          for t in $(LC_ALL=C comm -13 <(psql "$COPY" -tAc "$tables" | LC_ALL=C sort) <(psql "$LIVE" -tAc "$tables" | LC_ALL=C sort)); do
+            pg_dump "$LIVE" --schema-only --no-owner --no-privileges --table="$t" | psql "$COPY" -q -v ON_ERROR_STOP=1 >/dev/null
+          done
+          psql "$COPY" -q -v ON_ERROR_STOP=1 -c "create schema supabase_migrations; create table supabase_migrations.schema_migrations (version text primary key);"
+          psql "$LIVE" -tAc "select version from supabase_migrations.schema_migrations" | psql "$COPY" -q -v ON_ERROR_STOP=1 -c "copy supabase_migrations.schema_migrations from stdin"
+      # the copy's own append-only triggers refuse its TRUNCATE (curriculum_fix, 21 Dec): off for the copy's sessions only, in
+      # its address (never PGOPTIONS, which would reach live's connection too)
+      - name: the copy's rows, every one of live's
+        env:
+          COPY: "${{ env.COPY }}?options=-c%20session_replication_role%3Dreplica"
+          DATABASE_URL: "${{ env.COPY }}?options=-c%20session_replication_role%3Dreplica"
+        run: rowless bin/engine live copy
+      - name: main's migrations live has not had yet
+        shell: rowless bash -eo pipefail {0}
+        run: |
+          applied=$(psql "$COPY" -tAc "select version from supabase_migrations.schema_migrations")
+          for f in supabase/migrations/*.sql; do
+            v=$(basename "$f" | cut -d_ -f1)
+            echo "$applied" | grep -qx "$v" && continue
+            echo "applying ${f##*/}"
+            psql "$COPY" -q -v ON_ERROR_STOP=1 -f "$f" >/dev/null
+            psql "$COPY" -q -v ON_ERROR_STOP=1 -c "insert into supabase_migrations.schema_migrations (version) values ('$v')"
+          done
+      # prints counts and table.column names only, never a value
+      - name: masked, and checked that no real name is left
+        env: { DATABASE_URL: "${{ env.COPY }}" }
+        run: uv run --project packages/engine python deploy/staging/mask_live.py
+      # the walkers only, with a throwaway password; demo.founder's is set on the server by staging.yml
+      - name: the walkers' sign-ins
+        env: { DATABASE_URL: "${{ env.COPY }}" }
+        run: WALK_PASSWORD="$(openssl rand -hex 16)" uv run --project packages/engine python deploy/staging/walk_logins.py
+      - name: the masked dump
+        run: |
+          PATH="/usr/lib/postgresql/17/bin:$PATH"
+          d="$RUNNER_TEMP/masked" && mkdir -p "$d"
+          psql "$COPY" -q -c "vacuum analyze"
+          pg_dumpall --dbname="$COPY" --roles-only --no-role-passwords | grep -vE '^(CREATE|ALTER) ROLE postgres( |;)' |
+            sed -E 's/^CREATE ROLE ([^;]+);$/DO $$ BEGIN CREATE ROLE \1; EXCEPTION WHEN duplicate_object THEN NULL; END $$;/' >"$d/roles.sql"
+          pg_dump --format=custom --file="$d/db.dump" "$COPY"
+          echo "masked from live $(date -u '+%d %b %Y %H:%M') UTC, main ${GITHUB_SHA::7}" > "$d/made"
+          echo "masked dump: $(du -h "$d/db.dump" | cut -f1)"
+      - name: onto the staging server
+        env: { KEY: "${{ secrets.LIGHTSAIL_SSH_KEY }}", HOST: "${{ secrets.STAGING_HOST }}" }
+        run: |
+          install -m 700 -d ~/.ssh && printf '%s\n' "$KEY" > ~/.ssh/server && chmod 600 ~/.ssh/server
+          ssh-keyscan -T 15 "$HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          S="ssh -i $HOME/.ssh/server -o ConnectTimeout=15 ubuntu@$HOST"
+          tar -C "$RUNNER_TEMP/masked" -c db.dump roles.sql made | $S 'set -e; rm -rf ~/staging/masked.new; mkdir -p ~/staging/masked.new
+            tar -x -C ~/staging/masked.new; chmod 700 ~/staging/masked.new; rm -rf ~/staging/masked; mv ~/staging/masked.new ~/staging/masked'
+          rm -rf "$RUNNER_TEMP/masked"

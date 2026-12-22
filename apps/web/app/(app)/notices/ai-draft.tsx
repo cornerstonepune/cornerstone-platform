@@ -5,6 +5,7 @@
 import { useState, useTransition } from "react";
 import { Notice } from "@/components/parts";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { Icon } from "@/lib/icons";
 import { draftWithAI } from "./actions";
 import { VoiceButton } from "./voice-button";
 
@@ -28,8 +29,11 @@ export function AiDraft({ onDraft }: { onDraft: (d: { title: string; words: stri
     <section aria-label="Draft it for me" className="grid gap-[var(--space-2)] rounded-[var(--radius-control)] bg-[var(--kind-note-bg)] p-[var(--space-3)]" data-ai-draft="">
       <div className="flex flex-wrap items-center gap-[var(--space-2)]">
         <span className="min-w-0 grow basis-64">
-          <strong>Draft it for me</strong>
-          <span className="block text-[length:var(--text-label)] text-[var(--ink-muted)]">Say or type what it is about, in any language. AI writes the title and words; you check them.</span>
+          <strong className="inline-flex items-center gap-[var(--space-1)]">
+            <Icon name="from-draft" size={18} />
+            Draft it for me
+          </strong>
+          <span className="block text-[length:var(--text-label)] text-[var(--ink-muted)]">Speak or type, in any language</span>
         </span>
         <VoiceButton
           busy={busy}
@@ -39,6 +43,7 @@ export function AiDraft({ onDraft }: { onDraft: (d: { title: string; words: stri
           }}
         />
         <label className={`${buttonVariants({ variant: "outline" })} cursor-pointer`}>
+          <Icon name="upload" size={16} />
           Upload a voice note
           <input
             type="file"

@@ -3,13 +3,19 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/lib/icons";
+import { placesFor, startersFor } from "@/lib/places";
+import { useWalk } from "./walk";
 
 // The search in the bar: a typeahead with no results page (docs/frontend/screens.json `bar`). What is typed goes in the body of a
 // POST to /api/search and nowhere else: not in an address, not in a log line, not in any analytics call (there is none). At most
 // five suggestions come back; choosing one opens its screen. A field, not a form: nothing here can put the term in an address.
+// A page of the person's own menu is offered first when a word names it ("fees", "absent", "notice": lib/places.ts, matched here and
+// sent nowhere), and before anything is typed the box offers three jobs the person's menu holds.
 type Hit = { label: string; href: string };
 
-export function SearchBox() {
+// `ask`: the assistant is open to this person (ADR 0264 pilot); then, once something is typed, the panel ends with "Ask the assistant".
+// The question is not handed over: /work/ask opens empty, so nothing typed reaches an address.
+export function SearchBox({ ask = false }: { ask?: boolean }) {
   const [typed, setTyped] = useState("");
   const [hits, setHits] = useState<Hit[] | null>(null);
   const [at, setAt] = useState(-1);
@@ -22,6 +28,8 @@ export function SearchBox() {
     q.addEventListener("change", set);
     return () => q.removeEventListener("change", set);
   }, []);
+  const pages = useWalk().sections.flatMap((d) => d.pages);
+  const [starting, setStarting] = useState(false);
   const list = useId();
   const router = useRouter();
   const asked = useRef(0);
@@ -40,7 +48,7 @@ export function SearchBox() {
         const res = await fetch("/api/search", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ q }), cache: "no-store" });
         const got = res.ok ? ((await res.json()) as { hits: Hit[] }).hits : [];
         if (mine === asked.current) {
-          setHits(got.slice(0, 5));
+          setHits([...placesFor(pages, q).map((p) => ({ label: `Go to ${p.label}`, href: p.href })), ...got].slice(0, 5));
           setAt(-1);
         }
       } catch {
@@ -48,11 +56,15 @@ export function SearchBox() {
       }
     }, 150);
     return () => clearTimeout(wait);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the menu's pages do not change while the page is open
   }, [typed]);
+  const starters = starting && !typed.trim() ? startersFor(pages).map((p) => ({ label: p.label, href: p.href })) : null;
+  const shown = hits ?? starters;
 
   const open = (h: Hit) => {
     setTyped("");
     setHits(null);
+    setStarting(false);
     router.push(h.href);
   };
 
@@ -69,36 +81,42 @@ export function SearchBox() {
         name="q"
         type="search"
         role="combobox"
-        aria-expanded={hits !== null}
+        aria-expanded={shown !== null}
         aria-controls={list}
         aria-autocomplete="list"
         autoComplete="off"
-        placeholder={narrow ? "Search" : "Find a child or paper"}
+        placeholder={narrow ? "Search" : "Find a child, paper or page"}
         value={typed}
         onChange={(e) => setTyped(e.target.value.slice(0, 80))}
+        onFocus={() => setStarting(true)}
+        onBlur={() => setTimeout(() => setStarting(false), 150)}
         onKeyDown={(e) => {
-          const n = hits?.length ?? 0;
+          const n = shown?.length ?? 0;
           if (e.key === "ArrowDown" && n) {
             e.preventDefault();
             setAt((at + 1) % n);
           } else if (e.key === "ArrowUp" && n) {
             e.preventDefault();
             setAt((at - 1 + n) % n);
-          } else if (e.key === "Enter" && hits?.length) {
+          } else if (e.key === "Enter" && shown?.length) {
             e.preventDefault();
-            open(hits[Math.max(at, 0)]);
-          } else if (e.key === "Escape") setHits(null);
+            open(shown[Math.max(at, 0)]);
+          } else if (e.key === "Escape") {
+            setHits(null);
+            setStarting(false);
+          }
         }}
         className="min-h-[var(--tap)] w-full rounded-[var(--radius-control)] border border-transparent bg-[var(--panel)] pr-[var(--space-2)] pl-9 text-[length:var(--text-body)] text-[var(--ink)] min-[701px]:w-[240px] min-[701px]:focus:w-85"
       />
-      {hits !== null ? (
+      {shown !== null ? (
         <div id={list} className="absolute top-full right-0 left-0 z-40 mt-1 rounded-[var(--radius-card)] bg-[var(--panel)] p-[var(--space-1)] text-[var(--ink)] shadow-[var(--shadow-pop)] min-[701px]:w-105 min-[701px]:left-auto">
-          {hits.length ? (
-            <ul aria-label="Found" role="listbox">
-              {hits.map((h, i) => (
+          {shown.length ? (
+            <ul aria-label={hits ? "Found" : "Start here"} role="listbox">
+              {shown.map((h, i) => (
                 <li key={h.href} role="option" aria-selected={i === at}>
                   <a
                     href={h.href}
+                    onMouseDown={(e) => e.preventDefault()}
                     onClick={(e) => {
                       e.preventDefault();
                       open(h);
@@ -115,6 +133,20 @@ export function SearchBox() {
               Nothing found: try part of a name, a Sr. No., a skill or a paper code.
             </p>
           )}
+          {hits && ask ? (
+            <a
+              href="/work/ask"
+              data-ask-link
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={(e) => {
+                e.preventDefault();
+                open({ label: "Ask the assistant", href: "/work/ask" });
+              }}
+              className="mt-1 flex min-h-[var(--tap)] items-center gap-[var(--space-1)] rounded-[var(--radius-control)] border-t border-[var(--line)] px-[var(--space-2)] py-[var(--space-2)] text-[length:var(--text-label)] no-underline hover:bg-[var(--surface)]"
+            >
+              Ask the assistant
+            </a>
+          ) : null}
         </div>
       ) : null}
     </div>

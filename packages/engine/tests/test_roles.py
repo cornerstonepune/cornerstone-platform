@@ -66,6 +66,8 @@ WEB_WRITES = {
     "public.club": {"INSERT", "UPDATE"},
     "public.club_session": {"INSERT", "UPDATE"},
     "public.club_place": {"INSERT"},
+    # the office keeps the bus routes and their fees (ADR 0272); a child joins or stops only through transport_place_set
+    "public.transport_route": {"INSERT", "UPDATE"},
     # the school edits its ticket levels and types in Setup (ADR 0233); a ticket and its story are written by the engine
     # and the two doors below, never by the site
     "public.ticket_level": {"INSERT", "UPDATE"},
@@ -84,11 +86,19 @@ WEB_CALLS = {
     "parent_by_email",
     "parent_children",
     "parent_account",
+    "parent_family_name",
+    "family_name",
     "parent_fee_years",  # the parent's fees one year at a time (live review 17-18 Dec: two years were added up as one)
     "parent_requests",
     "file_parent_request",
     "office_requests",
     "answer_parent_request",
+    # Tell the school (ADR 0273): the parent's typed form with its files; a form ticket read, its file and its answer
+    "file_parent_request_typed",
+    "ticket_form",
+    "ticket_form_file",
+    "ticket_form_answer",
+    "parent_ticket_types",
     # the parent desk made WhatsApp first (ADR 0147): a link's phone finds its parent
     "parent_by_phone",
     "wa_link_number_end",  # the last four digits a sign-in link is for, shown before the press (ADR 0164 item 7)
@@ -173,6 +183,11 @@ WEB_CALLS = {
     # after-school clubs (ticket #1138, ADR 0170): the parent's read and the one join/stop door, which charges
     "parent_clubs",
     "parent_club",
+    # transport and the office's charges (ADR 0272): a child on a route from a month, one line of the fee document added
+    # to a child's year, and a child placed in the office's year (2026-27)
+    "transport_place_set",
+    "fee_add_charge",
+    "year_place",
     "care_late_fee",  # the office presses a daycare late fee; the database computes it (ADR 0174 item 1)
     "office_wa_link",  # the office makes a parent's sign-in link, the hash only, 48 hours (ADR 0175)
     "office_add_birthday",  # the office adds a child's missing birthday, never changes one (ADR 0248 item 1)
@@ -226,6 +241,26 @@ WEB_CALLS = {
     "event_preview",
     "event_make",
     "event_set",
+    # the two feedback loops (ADR 0274): how a lesson went, an event's learnings, the same event before
+    "lesson_feedback_save",
+    "event_learning_add",
+    "event_learning_remove",
+    "event_before",
+    # the 1:1 log (ADR 0277): who holds one, the people, the list, one in full, what is still open, signing, ticking an action
+    "one_to_one_may_hold",
+    "one_to_one_people",
+    "one_to_one_list",
+    "one_to_one_get",
+    "one_to_one_open_actions",
+    "one_to_one_sign",
+    "one_to_one_action_done",
+    "lesson_feedback_may",
+    # the founders' finance setup (ADR 0281): who may, the read, an entity, a business, a switch
+    "finance_may",
+    "finance_setup_get",
+    "finance_entity_save",
+    "finance_business_save",
+    "finance_switch_set",
     "tasks_list",
     "task_get",
     "task_add",
@@ -244,8 +279,32 @@ WEB_CALLS = {
     "staff_phone",
     "staff_phone_set",
     "work_open",
+    # Work: the assistant (ADR 0264)
+    "ask_open",
+    "ask_history",
+    "ask_log_list",
+    "ask_feedback",
+    "ask_readable_children",
     "chat_file_add",
     "chat_file",
+    # Work reach (ADR 0262): proving a phone, who is reachable, a sheet of numbers, the count on the Work line
+    "push_device",
+    "push_confirm",
+    "staff_reach",
+    "staff_numbers_plan",
+    "work_badge",
+    # staff chat basics (ADR 0261)
+    "chat_edit",
+    "chat_withdraw",
+    "chat_seen",
+    "chat_search",
+    "chat_mute",
+    "chat_voice",
+    "chat_heard",
+    "on_me",  # On me from the school's records, one door (ADR 0267)
+    "duties_list",  # the duty rota and its three doors (ADR 0267)
+    "duty_save",
+    "duty_end",
 }
 
 

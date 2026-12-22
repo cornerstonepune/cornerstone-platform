@@ -16,7 +16,7 @@ export const addDays = (d: string, n: number) => new Date(Date.parse(`${d}T00:00
 /** A day in words, day before month: "Mon 23 Nov". */
 export function dateWords(day: string): string {
   const d = new Date(`${day}T00:00:00Z`);
-  return `${d.toLocaleDateString("en-GB", { weekday: "short", timeZone: "UTC" })} ${d.getUTCDate()} ${d.toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" })}`;
+  return `${d.toLocaleDateString("en-GB", { weekday: "short", timeZone: "UTC" })} ${d.getUTCDate()} ${d.toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" }).replace("Sept", "Sep")}`;
 }
 
 export type Period = "today" | "week" | "month";

@@ -10,6 +10,7 @@ from collections.abc import Mapping
 from typing import Any, Protocol
 
 from engine.core import db
+from engine.desk import classify
 
 
 class Push(Protocol):
@@ -41,6 +42,14 @@ def payload(ticket: Mapping[str, Any], late: str | None = None) -> dict[str, str
         "url": f"/children/parents?t={ticket['id']}",
         "tag": f"ticket-{ticket['id']}",
     }
+
+
+def tell_new(conn: db.Conn, tenant: db.Id, ticket_id: db.Id, push: Push | None, words: str | None) -> int:
+    """A ticket just opened, reopened or retyped: those who see it, and the roles its words name as well (a fee in a
+    message about a child's safety: the founders, engine/desk/classify.py) → how many devices took it."""
+    sent = tell(conn, tenant, ticket_id, push)
+    kind = classify.classify(conn, tenant, words)
+    return sent + (tell(conn, tenant, ticket_id, push, roles=list(kind.also)) if kind and kind.also else 0)
 
 
 def tell(

@@ -38,9 +38,12 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
     { title: "Families", holds: "Each family, its parents, children and both years' grades", now: fam ? `${n(fam.families)} families · ${n(fam.open)} to fix` : "", href: "/setup/families", show: coordinator && fam !== null },
     { title: "Fees", holds: "What each family owes and has paid", now: fees ? `${n(fees.families)} families · ${n(fees.overdue)} overdue` : "", href: "/fees", show: coordinator && fees !== null },
     { title: "Roles and access", holds: "What each role opens, and who holds it", now: "", href: "/setup/roles", show: rights.includes("roles") },
+    // live health (17 Dec 2026) opened by the same right as Roles, and linked from nowhere else: an owner found it only by its address
+    { title: "Live health", holds: "Uptime, page speed and the database's costliest work, from a one-minute pulse", now: "", href: "/setup/health", show: rights.includes("roles") },
     { title: "Tickets", holds: "How long a parent may wait for each level of message, who is told when it is late, and the kinds of ticket", now: "", href: "/setup/tickets", show: rights.includes("setup") },
     { title: "Timetable rules", holds: "The rules the timetable keeps when a lesson is placed", now: "", href: "/timetable/rules", show: rights.includes("timetable") },
     { title: "Money rules", holds: "The limits, approvals and categories the school's money follows", now: "", href: "/money/rules", show: money },
+    { title: "Finance setup", holds: "The legal entities, and PF, ESI, tax and GST on or off for each", now: "", href: "/setup/finance", show: rights.includes("finance") },
     { title: "Documents", holds: "The school's documents: fee structures, policies and forms, each with its earlier versions", now: "", href: "/setup/documents", show: true },
     { title: "Catalogue", holds: "Every material the school uses, and the category each files under", now: "", href: "/setup/catalogue", show: true },
     { title: "How it works", holds: "What the site does for you, and what it leaves to you", now: "", href: "/setup/how-it-works", show: true },

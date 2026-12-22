@@ -199,7 +199,7 @@ export default async function LibraryPage({ searchParams }: Props) {
                               </Link>
                             </div>
                             {/* the question's kind, a small label under it (a column sum, a number wall) */}
-                            <div className="mt-[var(--space-1)] text-[length:var(--text-label)] text-[var(--ink-muted)]">{kindWords(words, it.fmt)}</div>
+                            <div className="mt-[var(--space-1)] text-[length:var(--text-label)] text-[var(--ink-muted)]" data-kind>{kindWords(words, it.fmt)}</div>
                           </div>
                         </td>
                         {oneNumber(it) ? (

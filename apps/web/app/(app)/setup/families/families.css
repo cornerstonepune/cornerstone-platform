@@ -36,3 +36,8 @@
 .fam-class { display: inline-flex; align-items: center; gap: var(--space-1); white-space: nowrap; }
 /* 18 Dec (live, menu open at 1440): ten columns ran ~90px past the card. A child's Send button is a line tall, so each child reads across at the same height in every column. */
 @media (min-width: 701px) { .fam-table .fam-ln .b-act { min-height: 0; height: var(--space-5); padding-block: 0; } }
+/* 21 Dec (live): a long parent name ran over the Child column, and "0 of 5 filled" with Resend over the fees: both wrap inside their cell */
+/* 21 Dec (live sweep, every row at 1440): a long child name, a long class with "· office", "Daycare only" and long parent names
+   ran past their cells. Every text line wraps inside its own cell; a figure never breaks (td.num and .num stay on one line). */
+.fam-table td:not(.num) .fam-ln { white-space: normal; overflow-wrap: anywhere; flex-wrap: wrap; row-gap: var(--space-0); }
+.fam-table .fam-ln .num, .fam-table .fam-class { white-space: nowrap; }

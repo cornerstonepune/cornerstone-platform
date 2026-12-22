@@ -6,7 +6,7 @@ import { ServiceChip } from "@/components/service-chip";
 import { StatusChip } from "@/components/status-chip";
 import { WeekStrip } from "@/components/week-strip";
 import { sql } from "@/lib/db";
-import { rupees } from "@/lib/money-format";
+import { rs } from "@/lib/money-format";
 import { parentPage } from "@/lib/parent-session";
 import type { Column } from "@/lib/ux-rules";
 import { setClub } from "./actions";
@@ -33,7 +33,7 @@ type ClubRow = {
 const DAYS = ["", "Mon", "Tue", "Wed", "Thu", "Fri"];
 const real = (s: string | undefined): s is string => !!s && /^\d{4}-\d{2}-\d{2}$/.test(s) && new Date(`${s}T00:00:00Z`).toISOString().slice(0, 10) === s;
 const monthName = (day: string) => new Date(`${day}T00:00:00Z`).toLocaleDateString("en-GB", { month: "long", timeZone: "UTC" });
-const dayMonth = (day: string) => new Date(`${day}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+const dayMonth = (day: string) => new Date(`${day}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }).replace("Sept", "Sep");
 /** The 1st of the month after (by) `n` months from a "YYYY-MM-DD" day, as text. */
 const monthAfter = (day: string, n: number) => new Date(Date.UTC(Number(day.slice(0, 4)), Number(day.slice(5, 7)) - 1 + n, 1)).toISOString().slice(0, 10);
 const clock = (t: string) => `${Number(t.slice(0, 2)) % 12 || 12}:${t.slice(3, 5)}`;
@@ -113,7 +113,7 @@ const COLUMNS: Column<ClubRow>[] = [
     value: (r) => whenWords(r.sessions),
     cell: (r) => <WeekStrip days={[...new Set(r.sessions.map((x) => x.weekday))]} words={stripWords(r.sessions)} said="Meets" />,
   },
-  { key: "fee", label: "A month", width: "6.25rem", value: (r) => r.monthly_fee, cell: (r) => rupees(r.monthly_fee), num: true },
+  { key: "fee", label: "A month", width: "6.25rem", value: (r) => r.monthly_fee, cell: (r) => rs(r.monthly_fee), num: true },
   { key: "place", label: "Joined", width: "13rem", value: (r) => (r.place_id ? "In it" : "action"), cell: placeCell, keep: true },
 ];
 

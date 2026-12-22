@@ -26,6 +26,18 @@ SYM_SHAPES = [
 ]
 
 
+# sides of the shapes that are not regular, where counting sides gives a wrong number of lines of symmetry
+SIDES = {
+    "irregular_octagon": 8,
+    "rhombus": 4,
+    "rectangle": 4,
+    "kite": 4,
+    "isosceles_triangle": 3,
+    "trapezium": 4,
+    "parallelogram": 4,
+}
+
+
 def _mosaic(rng: random.Random, cols: int, rows: int, sym: str) -> set[tuple[int, int]]:
     """A random pattern with exactly the symmetry asked for, checked by `symmetry_of` (drawn again if it has more)."""
     for _ in range(200):
@@ -94,6 +106,15 @@ def g2_sym_lines(rng: random.Random, rung: str, level: str) -> Item:
                 "rhombus",
                 "isosceles_triangle",
                 "regular_hexagon",
+                "regular_pentagon",
+                "kite",
+                "heart",
+                "arrow",
+                "trapezium",
+                "semicircle",
+                "parallelogram",
+                "scalene_triangle",
+                "right_triangle",
             ]
         )
         n = S.SHAPE_LINES[sh]
@@ -101,7 +122,12 @@ def g2_sym_lines(rng: random.Random, rung: str, level: str) -> Item:
         return make(
             "G2.SYM.COUNT",
             rung,
-            "Draw all the lines of symmetry. How many are there?",
+            rng.choice(
+                [
+                    "Draw all the lines of symmetry. How many are there?",
+                    "Fold this cut-out shape so the two halves match. How many different folds can you find?",
+                ]
+            ),
             [{"draw": "polygon", "shape": sh, "size": 90}],
             [num("ans", n, wrong, "lines of symmetry")],
             shape=sh,
@@ -199,12 +225,30 @@ def g2_reflect(rng: random.Random, rung: str, level: str) -> Item:
 
 def g3_sym_all(rng: random.Random, rung: str, level: str) -> Item:
     if level == "Easy":
-        sh = rng.choice(["square", "isosceles_triangle", "rectangle", "kite", "heart"])
+        sh = rng.choice(
+            [
+                "square",
+                "isosceles_triangle",
+                "rectangle",
+                "kite",
+                "heart",
+                "arrow",
+                "trapezium",
+                "semicircle",
+                "rhombus",
+                "equilateral_triangle",
+            ]
+        )
         n = S.SHAPE_LINES[sh]
         return make(
             "G3.SYM.COUNT",
             rung,
-            "Draw all the lines of symmetry. How many are there?",
+            rng.choice(
+                [
+                    "Draw all the lines of symmetry. How many are there?",
+                    "Draw every line of symmetry on this shape, the diagonals too. How many are there?",
+                ]
+            ),
             [{"draw": "polygon", "shape": sh, "size": 90}],
             [
                 num(
@@ -228,17 +272,28 @@ def g3_sym_all(rng: random.Random, rung: str, level: str) -> Item:
                     "regular_octagon",
                     "irregular_octagon",
                     "rhombus",
+                    "rectangle",
+                    "kite",
+                    "isosceles_triangle",
+                    "trapezium",
+                    "parallelogram",
                 ]
             )
             n = S.SHAPE_LINES[sh]
+            # a shape that is not regular: a child who counts its sides gives the number of sides
             wrong = {
-                "M_SYM_SIDES_COUNT": 8 if sh == "irregular_octagon" else (4 if sh == "rhombus" else -1),
+                "M_SYM_SIDES_COUNT": SIDES.get(sh, -1),
                 "M_SYM_VERTICAL_ONLY": 1,
             }
             return make(
                 "G3.SYM.POLYGON",
                 rung,
-                "How many lines of symmetry does this shape have?",
+                rng.choice(
+                    [
+                        "How many lines of symmetry does this shape have?",
+                        "In how many ways can you fold this shape so the two halves match exactly?",
+                    ]
+                ),
                 [{"draw": "polygon", "shape": sh, "size": 90}],
                 [num("ans", n, wrong)],
                 shape=sh,

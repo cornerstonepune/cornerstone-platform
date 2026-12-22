@@ -31,7 +31,7 @@ export function ClassGrid({ cells, label, onTap, showName = true }: { cells: rea
             {showName ? <span className="b-nm"><EntityLink kind="child" id={c.childId} inside>{c.name}</EntityLink></span> : null}
             <span className="b-st">
               <Icon name={c.icon} size={ICON_SIZE.table} />
-              {c.words}
+              {c.look === "unseen" ? <span className="sr-only">{c.words}</span> : c.words}
             </span>
           </>
         );

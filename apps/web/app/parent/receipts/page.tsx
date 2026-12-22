@@ -7,6 +7,7 @@ import { sql } from "@/lib/db";
 import { parentPage } from "@/lib/parent-session";
 import { school } from "@/lib/queries-coordinator";
 import { PaymentsTable, parentReceipts } from "./payments";
+import { parentFamilyName } from "../data";
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
@@ -17,9 +18,10 @@ export default async function ParentReceipts({ searchParams }: Props) {
   const q = await searchParams;
   const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
   const no = first(q.r).trim().slice(0, 40);
-  const [rows, children] = await Promise.all([
+  const [rows, children, familyName] = await Promise.all([
     parentReceipts(me.id, no || undefined),
     sql<{ first_name: string; last_name: string }[]>`select first_name, last_name from pii.parent_children(${me.id})`,
+    parentFamilyName(me.id),
   ]);
 
   if (no) {
@@ -37,7 +39,7 @@ export default async function ParentReceipts({ searchParams }: Props) {
       );
     }
     const [t] = await sql<{ name: string }[]>`select name from tenant where id = ${school()}`;
-    const family = children[0] ? `the ${children[0].last_name} family` : "the family";
+    const family = familyName ? `the ${familyName} family` : "the family";
     return (
       <ParentFrame me={me} trail={[["Fees", "/parent/pay"], ["Receipts", "/parent/receipts"], [r.no]]}>
         <div className="mb-[var(--space-3)] flex flex-wrap items-center justify-end gap-[var(--space-2)]">

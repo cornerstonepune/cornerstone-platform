@@ -1,0 +1,35 @@
+{
+  "about": "The words the assistant (engine/work/ask.py, ADR 0264) reads a question by, and the fixed sentences it says without a model. A question is matched to an intent by these phrases, counted, the first intent in `order` winning a tie; a question that matches none is 'not something I can answer yet'. A model never decides which records are read.",
+  "order": ["howto", "child", "instruction", "pending", "plan"],
+  "intents": {
+    "howto": ["how do i teach", "how to teach", "how should i teach", "how do i run", "how do i do this lesson", "this lesson", "teach this", "steps of", "materials for", "what do i need for"],
+    "child": ["how is", "how are", "doing", "progress", "how has", "struggling", "improving"],
+    "instruction": ["where is the instruction", "instruction", "instructions", "playbook", "first-pager", "first pager", "event", "annual day", "sports day", "showcase", "what do we do for", "checklist"],
+    "pending": ["pending", "on me", "due", "to do", "todo", "overdue", "my tasks", "tasks", "what should i do", "what is left", "outstanding"],
+    "plan": ["teach tomorrow", "teach today", "do i teach", "my lessons", "timetable", "schedule", "my day", "which classes", "what lessons", "lessons tomorrow", "lessons today", "my periods"]
+  },
+  "tomorrow": ["tomorrow", "next day"],
+  "stop_words": ["the", "for", "and", "what", "where", "how", "who", "when", "this", "that", "with", "from", "have", "does", "about", "instruction", "instructions", "event", "playbook", "tell", "show", "give", "need", "pending", "tasks", "task", "doing", "my", "our", "your"],
+  "banned": ["good at", "bad at", "weak at", "strong at", "gifted", "talented", "lazy", "slow learner", "naughty"],
+  "examples": [
+    "What do I teach tomorrow?",
+    "How do I teach this lesson?",
+    "How is a child in my class doing? (say their name)",
+    "What is pending on me?",
+    "Where is the instruction for Annual Day?"
+  ],
+  "unknown": "That is not something I can answer yet. I can answer questions like these:",
+  "nothing": {
+    "plan": "I found no lessons of yours for that day.",
+    "howto": "I found no lesson of yours with an activity to teach on that day.",
+    "child": "I found nothing recorded yet about that child.",
+    "pending": "Nothing is pending on you. No open task has your name on it.",
+    "instruction": "I found no event or playbook with that name. Open Work to see the list."
+  },
+  "not_yours": "I can only tell you about children in your own classes.",
+  "which_child": "Say which child, by name. I can tell you how a child in your classes is doing.",
+  "several": "More than one child in your classes matches that name. Ask again with the full name.",
+  "fallback": "I could not write this up safely, so here is what I found:",
+  "daily": "That is enough questions for today. Ask again tomorrow.",
+  "unclear_voice": "I could not hear a question. Try again, or type it."
+}

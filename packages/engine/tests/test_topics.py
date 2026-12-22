@@ -67,6 +67,9 @@ def test_the_topics_are_the_operations_and_a_kind_of_question_is_never_one():
         "Multiples & factors",
         "Number sense",
         "Data handling",
+        # the shape, time and length questions drawn by code from the school's own level sheets (ADR 0244, 0245)
+        "Shapes & space",
+        "Time & measurement",
     ]
     holds = {code: t["name"] for t in tops for code in t["skill_sets"]}
     assert {
@@ -116,7 +119,11 @@ def test_every_taxonomy_case_sits_in_a_taught_skill_and_nothing_else_is_taught()
             " from skill s where s.taught_by is null"
         ).fetchall()
     assert rows
-    grade_1_beyond_the_taxonomy = {"DATA.TALLY", "MUL.GROUPS"}
+    from engine.assess import geometry_kinds
+
+    # plus the skills of the school's own level sheets (Achal sir's G1-G3 sheets, 16 Dec; ADR 0244, 0245), taught as
+    # those sheets say: shapes, odd and even, patterns, time, data and length hold no addition case
+    grade_1_beyond_the_taxonomy = {"DATA.TALLY", "MUL.GROUPS"} | set(geometry_kinds.SETS)
     assert {r["code"] for r in rows if r["holds_cases"]} | grade_1_beyond_the_taxonomy == {
         r["code"] for r in rows if r["taught"]
     }

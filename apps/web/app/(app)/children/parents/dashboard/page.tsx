@@ -4,10 +4,12 @@
 // theirs. No parent, no child and no words are on this page: a ticket holds none.
 import { Screen } from "@/components/app-frame";
 import { TicketsTabs } from "@/components/frame/tickets-tabs";
+import { CueRow, CueTile, Fact, ticketCue } from "@/components/cue";
 import { DataTable } from "@/components/data-table";
 import { EmptyState } from "@/components/empty-state";
 import { EntityLink } from "@/components/entity-link";
 import { FilterBar, type Segments } from "@/components/filter-bar";
+import { GradeChip } from "@/components/grade-chip";
 import { NotYours } from "@/components/not-yours";
 import { Section } from "@/components/section";
 import { StatTiles } from "@/components/stat-tile";
@@ -15,7 +17,8 @@ import { StatusChip } from "@/components/status-chip";
 import { requireStaff } from "@/lib/auth";
 import { myDesk } from "@/lib/desk";
 import { requireRight } from "@/lib/rights";
-import { duration, GROUPS, MISSED_RED, PERIODS, ticketDashboard, ticketTotals, type DashRow, type Group, type Period } from "@/lib/tickets";
+import { gradeOfLabel } from "@/lib/ticket-words";
+import { duration, GROUPS, levelState, MISSED_RED, PERIODS, ticketDashboard, ticketTotals, type DashRow, type Group, type Period } from "@/lib/tickets";
 import type { Column } from "@/lib/ux-rules";
 
 const HERE = "/children/parents/dashboard";
@@ -35,6 +38,14 @@ function Spark({ values, label }: { values: readonly number[]; label: string }) 
   );
 }
 
+/** A row's name with its cue: a subject's tile, a class's chip, a level's chip. */
+function Named({ by, r }: { by: Group; r: DashRow }) {
+  if (by === "type") return <CueRow lead={<CueTile cue={ticketCue(r.group_key)} quiet />} title={r.group_label} />;
+  if (by === "class" && r.group_key.startsWith("class-")) return <GradeChip grade={gradeOfLabel(r.group_key)} label={r.group_label} />;
+  if (by === "level" && Number(r.group_key)) return <StatusChip state={levelState(Number(r.group_key))} words={r.group_label} compact />;
+  return <>{r.group_label}</>;
+}
+
 export default async function TicketDashboard({ searchParams }: Props) {
   await requireStaff();
   if (!(await requireRight("tickets"))) return <NotYours what="Parent ticket numbers" right />;
@@ -49,9 +60,9 @@ export default async function TicketDashboard({ searchParams }: Props) {
 
   const label = `Tickets in ${period === "term" ? "the term (90 days)" : PERIODS[period].words}`;
   const stats = [
-    { id: "tickets", n: totals?.tickets ?? 0, line: label.replace(/^Tickets/, "tickets") },
-    { id: "on-time", line: "replied on time", value: totals?.missed_pct == null ? "—" : `${Math.round(100 - totals.missed_pct)}%` },
-    { id: "first-reply", line: "median first reply", value: duration(totals?.median_first_reply_minutes) },
+    { id: "tickets", n: totals?.tickets ?? 0, line: label.replace(/^Tickets/, "tickets"), icon: "tickets" as const },
+    { id: "on-time", line: "replied on time", icon: "done" as const, value: totals?.missed_pct == null ? "—" : `${Math.round(100 - totals.missed_pct)}%` },
+    { id: "first-reply", line: "median first reply", icon: "late" as const, value: duration(totals?.median_first_reply_minutes) },
   ];
   const segments: Segments[] = [
     { name: "period", label: "Period", options: (Object.keys(PERIODS) as Period[]).map((p) => ({ value: p, label: PERIODS[p].words })), value: period },
@@ -61,32 +72,32 @@ export default async function TicketDashboard({ searchParams }: Props) {
 
   const nowrap = (s: string | number) => <span className="whitespace-nowrap">{s}</span>;
   const cols: Column<DashRow>[] = [
-    { key: "group", label: GROUP_WORDS[by], keep: true, value: (r) => r.group_label, cell: (r) => (by === "educator" && r.group_key !== "-" ? <EntityLink kind="staff" id={null}>{r.group_label}</EntityLink> : r.group_label) },
+    { key: "group", label: GROUP_WORDS[by], keep: true, value: (r) => r.group_label, cell: (r) => (by === "educator" && r.group_key !== "-" ? <EntityLink kind="staff" id={null}>{r.group_label}</EntityLink> : <Named by={by} r={r} />) },
     { key: "tickets", label: "Tickets", keep: true, num: true, width: "5.5rem", value: (r) => r.tickets },
     { key: "open", label: "Open now", keep: true, num: true, width: "6.5rem", value: (r) => r.open_now },
     { key: "late", label: "Late now", keep: true, num: true, width: "6.5rem", value: (r) => r.late_now, cell: (r) => (r.late_now > 0 ? <span data-late-now={r.late_now}><StatusChip state="overdue" words={String(r.late_now)} compact /></span> : "0") },
-    { key: "first", label: "Median first reply", keep: true, num: true, width: "10rem", value: (r) => duration(r.median_first_reply_minutes), cell: (r) => nowrap(duration(r.median_first_reply_minutes)) },
-    { key: "resolve", label: "Median time to resolve", keep: true, num: true, width: "12rem", value: (r) => duration(r.median_resolve_minutes), cell: (r) => nowrap(duration(r.median_resolve_minutes)) },
+    { key: "first", label: "First reply", keep: true, num: true, width: "8rem", value: (r) => duration(r.median_first_reply_minutes), cell: (r) => nowrap(duration(r.median_first_reply_minutes)) },
+    { key: "resolve", label: "Time to close", keep: true, phone: false, num: true, width: "9rem", value: (r) => duration(r.median_resolve_minutes), cell: (r) => nowrap(duration(r.median_resolve_minutes)) },
     {
       key: "missed",
-      label: "Deadlines missed %",
+      label: "Missed",
       keep: true,
       num: true,
-      width: "11rem",
+      width: "7rem",
       value: (r) => (r.missed_pct == null ? "—" : `${Math.round(r.missed_pct)}%`),
       cell: (r) => (r.missed_pct == null ? "—" : <span className={`whitespace-nowrap ${r.missed_pct >= MISSED_RED ? "font-semibold text-[var(--state-late)]" : ""}`} data-missed={r.missed_pct >= MISSED_RED ? "high" : "ok"}>{Math.round(r.missed_pct)}%</span>),
     },
-    { key: "reopened", label: "Reopened", keep: true, num: true, width: "6.5rem", value: (r) => r.reopened },
-    { key: "trend", label: "Trend (weekly)", keep: true, width: "7rem", phone: false, value: (r) => r.weekly.join(" "), cell: (r) => <Spark values={r.weekly} label={`${r.group_label}: tickets a week for the last 8 weeks, ${r.weekly.join(", ")}`} /> },
+    { key: "reopened", label: "Reopened", keep: true, phone: false, num: true, width: "6.5rem", value: (r) => r.reopened },
+    { key: "trend", label: "8 weeks", keep: true, width: "7rem", phone: false, value: (r) => r.weekly.join(" "), cell: (r) => <Spark values={r.weekly} label={`${r.group_label}: tickets a week for the last 8 weeks, ${r.weekly.join(", ")}`} /> },
   ];
 
-  const why = `Rows are the chosen grouping. Red marks only what needs someone: late now above zero, deadlines missed at ${MISSED_RED}% or more. ${period === "term" ? "Term is the last 90 days. " : ""}Open and late now count every open ticket, whatever the period.${desk.every ? "" : " You see only the classes you teach."}`;
   return (
-    <Screen stage="Parents" title="Parent tickets: how we're doing" purpose="Which parent messages take longest, where deadlines are missed, and whether it is getting better. Pick a period and how to group." next={null}>
+    <Screen stage="Parents" title="Parent tickets: how we're doing" purpose="" next={null}>
       <TicketsTabs />
       <StatTiles label="Parent tickets" stats={stats} />
-      <Section title={`By ${GROUP_WORDS[by].toLowerCase()}`} count={shown.length} why={why} label="Parent ticket numbers">
+      <Section title={`By ${GROUP_WORDS[by].toLowerCase()}`} count={shown.length} label="Parent ticket numbers">
         <FilterBar action={HERE} filters={[]} segments={segments} inline />
+        {desk.every ? null : <Fact icon="class">You see only the classes you teach.</Fact>}
         {shown.length ? (
           <DataTable label={`Parent tickets by ${GROUP_WORDS[by].toLowerCase()}`} columns={cols} rows={shown} rowKey={(r) => r.group_key} limit={shown.length} wide />
         ) : (

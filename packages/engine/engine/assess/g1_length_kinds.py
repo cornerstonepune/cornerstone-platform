@@ -33,15 +33,29 @@ def g1_compare(rng: random.Random, rung: str, level: str) -> Item:
     )  # fmt: skip
 
 
-THINGS_CM = ["a pencil", "an eraser", "a book", "a spoon", "a leaf", "a crayon", "your hand"]
-THINGS_M = ["a classroom", "a tree", "a bus", "a playground", "a door", "a swimming pool"]
+THINGS_CM = [
+    "a pencil", "an eraser", "a book", "a spoon", "a leaf", "a crayon", "your hand", "a toothbrush", "a shoe",
+    "a paintbrush",
+]  # fmt: skip
+THINGS_M = [
+    "a classroom",
+    "a tree",
+    "a bus",
+    "a playground",
+    "a door",
+    "a swimming pool",
+    "a train",
+    "a wall",
+]
 
 
 def g1_measure(rng: random.Random, rung: str, level: str) -> Item:
     if level == "Easy":
         n = rng.randint(2, 12)
         return make(
-            "G1.LEN.MEASURE", rung, "How long is the line?", [{"draw": "ruler", "cm": n}],
+            "G1.LEN.MEASURE", rung,
+            rng.choice(["How long is the line?", "Use the ruler. How many centimetres long is the line?"]),
+            [{"draw": "ruler", "cm": n}],
             [num("ans", n, {"M_LEN_COUNT_MARKS": n + 1}, "cm")], n=n,
         )  # fmt: skip
     if level == "Medium":
@@ -49,7 +63,14 @@ def g1_measure(rng: random.Random, rung: str, level: str) -> Item:
         thing = rng.choice(THINGS_M if big else THINGS_CM)
         unit, other = ("metres", "centimetres") if big else ("centimetres", "metres")
         return make(
-            "G1.LEN.UNIT", rung, f"Would you measure {thing} in centimetres or metres?", [],
+            "G1.LEN.UNIT", rung,
+            rng.choice(
+                [
+                    f"Would you measure {thing} in centimetres or metres?",
+                    f"Which unit would you use to measure the length of {thing}: centimetres or metres?",
+                ]
+            ),
+            [],
             [tick("ans", unit, {"M_LEN_UNIT": other}, [], rng)], thing=thing,
         )  # fmt: skip
     if level == "Hard":

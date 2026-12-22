@@ -6,14 +6,15 @@ import { school, today } from "@/lib/queries-coordinator";
 
 export type Next = { id: string; label: string };
 export type Exception = { id: string; sourceRow: number | null; first: string; last: string; familyId: string | null; familyName: string | null; reason: string; programmeText: string };
-export type Kid = { id: string; first: string | null; ng: string | null; ngc: string | null; nc: string | null; xg: string | null; xgc: string | null; xc: string | null; xs: string | null; dayOnly?: boolean };
+export type Kid = { id: string; first: string | null; ng: string | null; ngc: string | null; nc: string | null; xg: string | null; xgc: string | null; xc: string | null; xs: string | null; nd?: boolean; xd?: boolean; dayOnly?: boolean };
 export type Who = { relation: string | null; first: string | null; last: string | null; phone: string | null; email?: string | null };
 /** A fee year of one family: what is billed, paid and left, and the date of the oldest step already past its date and unpaid (ISO), or null. */
 /** One family's fee year: `late` is what is unpaid on steps already due (a part of `balance`; the rest falls due later). */
 export type Money = { owed: number; paid: number; balance: number; late: number; lateSince: string | null };
 export type Plan = { id: string; label: string };
 export type FamilyLine = {
-  id: string; parents: Who[]; kids: Kid[]; only: string[]; money: Record<string, Money>; daycare: { first: string; hours: number }[]; clubs: string[]; tickets: Record<string, number>;
+  /** the family's name, the one rule (ADR 0271, `pii.family_name`): the children's surname, else the first parent's */
+  id: string; name: string | null; parents: Who[]; kids: Kid[]; only: string[]; money: Record<string, Money>; daycare: { first: string; hours: number }[]; clubs: string[]; tickets: Record<string, number>;
 };
 export type Ticket = { family: string; kind: string; n: number };
 export type Stats = { families: number; children: number; siblings: number; daycare: number; tickets: number; plans: (Plan & { owed: number; paid: number; balance: number })[] };
@@ -63,8 +64,9 @@ export async function oneFamily(id: string, next: Next | null, actor: string): P
     from parent p join pii.parent pp on pp.parent_id = p.id
     where p.family_id = ${id} and p.tenant_id = ${school()}
     order by p.created_at, p.id`;
-  const last = parents[0]?.last || children[0]?.last || "";
-  return { heading: `${last} family`, children, parents };
+  // the one rule for a family's name (ADR 0271): the children's surname, else the first parent's
+  const [{ name }] = await sql<{ name: string | null }[]>`select nullif(pii.family_name(${id}::uuid), '') as name`;
+  return { heading: `${name || parents[0]?.last || children[0]?.last || ""} family`, children, parents };
 }
 
 /** What the correction form offers: the grades some programme word of the school gives (in grade order) and the campuses. */
@@ -80,7 +82,7 @@ export async function openExceptions(): Promise<Exception[]> {
   return sql<Exception[]>`
     select e.id::text, e.source_row as "sourceRow", e.first_name as first, e.last_name as last, e.family_id::text as "familyId", e.reason,
            e.programme_text as "programmeText",
-           (select pp.last_name from parent p join pii.parent pp on pp.parent_id = p.id where p.family_id = e.family_id order by p.created_at, p.id limit 1) as "familyName"
+           pii.family_name(e.family_id) as "familyName"
     from pii.family_exception e
     where e.tenant_id = ${school()} and e.resolved_at is null
     order by e.source_row nulls last, e.created_at`;
@@ -123,7 +125,7 @@ export async function familyStats(plans: Plan[], tickets: Ticket[]): Promise<Sta
 }
 
 /** Every family, sorted by the first parent's name: one query for each concern, joined here by family. A search matches a parent's name, a phone number (only when the query is one) or a child. A daycare-only child is read whether or not its exception is resolved. */
-export async function familyList(q: string, next: Next | null, plans: Plan[], tickets: Ticket[], actor: string): Promise<FamilyLine[]> {
+export async function familyList(q: string, next: Next | null, plans: Plan[], tickets: Ticket[], actor: string, one?: string): Promise<FamilyLine[]> {
   const want = q.trim();
   // phone digits are matched only when the query is itself a phone number (digits, spaces, + ( ) -), never the digits inside a word
   const digits = /^[\d\s+()-]+$/.test(want) ? want.replace(/\D/g, "") : "";
@@ -134,6 +136,8 @@ export async function familyList(q: string, next: Next | null, plans: Plan[], ti
     left join parent p on p.family_id = f.id
     left join pii.parent pp on pp.parent_id = p.id
     where f.tenant_id = ${school()}
+      -- one family only: the family page's tabs read the same lines as its row on Families
+      and (${one ?? null}::uuid is null or f.id = ${one ?? null}::uuid)
       and (${want} = ''
         or exists (select 1 from parent p2 join pii.parent q2 on q2.parent_id = p2.id
                    where p2.family_id = f.id and (strpos(lower(q2.first_name || ' ' || q2.last_name), lower(${want})) > 0
@@ -143,9 +147,11 @@ export async function familyList(q: string, next: Next | null, plans: Plan[], ti
   const ids = [...new Set(parents.map((p) => p.family))];
   if (!ids.length) return [];
   const planIds = plans.map((p) => p.id);
-  const [kids, only, money, daycare, clubs] = await Promise.all([
+  const [names, kids, only, money, daycare, clubs] = await Promise.all([
+    sql<{ family: string; name: string | null }[]>`select id::text as family, nullif(pii.family_name(id), '') as name from family where id in ${sql(ids)}`,
     sql<(Kid & { family: string })[]>`
-      select fc.family_id::text as family, fc.child_id::text as id, n.first_name as first, ag.name as ng, ag.code as ngc, ac.name as nc, bg.name as xg, bg.code as xgc, bc.name as xc, b.set_by as xs
+      select fc.family_id::text as family, fc.child_id::text as id, n.first_name as first, ag.name as ng, ag.code as ngc, ac.name as nc, bg.name as xg, bg.code as xgc, bc.name as xc, b.set_by as xs,
+             coalesce(a.daycare, false) as nd, coalesce(b.daycare, false) as xd
       from family_child fc cross join lateral pii.read_child(fc.child_id, ${actor}) n
       left join year_programme a on a.child_id = fc.child_id and a.academic_year_id = (select id from academic_year where tenant_id = ${school()} and starts_on <= ${today()} order by starts_on desc limit 1)
       left join grade ag on ag.tenant_id = a.tenant_id and ag.code = a.grade_code
@@ -185,15 +191,17 @@ export async function familyList(q: string, next: Next | null, plans: Plan[], ti
   ]);
   const by = <T extends { family: string }>(rows: T[]) => Map.groupBy(rows, (r) => r.family);
   const [K, O, D, C, T, P] = [by(kids), by(only), by(daycare), by(clubs), by(tickets), by(parents)];
+  const N = new Map(names.map((n) => [n.family, n.name]));
   return ids
     .map((id): FamilyLine => ({
       id,
+      name: N.get(id) ?? null,
       parents: (P.get(id) ?? []).filter((p) => p.first || p.last),
       // a daycare-only child the office has since added to the record is that child, not a second one: its line is the record's,
       // marked daycare only; a name the record still lacks stays a line of its own
       ...(() => {
         const day = new Set((O.get(id) ?? []).map((o) => o.first.trim().toLowerCase()));
-        const kids = (K.get(id) ?? []).map((k) => ({ ...k, dayOnly: !k.ngc && day.has((k.first ?? "").trim().toLowerCase()) }));
+        const kids = (K.get(id) ?? []).map((k) => ({ ...k, dayOnly: !k.ngc && (!!k.nd || day.has((k.first ?? "").trim().toLowerCase())) }));
         const held = new Set(kids.map((k) => (k.first ?? "").trim().toLowerCase()));
         return { kids, only: (O.get(id) ?? []).map((o) => o.first).filter((n) => !held.has(n.trim().toLowerCase())) };
       })(),
@@ -202,5 +210,5 @@ export async function familyList(q: string, next: Next | null, plans: Plan[], ti
       clubs: (C.get(id) ?? []).map((c) => c.name),
       tickets: Object.fromEntries((T.get(id) ?? []).map((t) => [t.kind, t.n])),
     }))
-    .sort((a, b) => (a.parents[0]?.last ?? "\uffff").toLowerCase().localeCompare((b.parents[0]?.last ?? "\uffff").toLowerCase()) || (a.parents[0]?.first ?? "").toLowerCase().localeCompare((b.parents[0]?.first ?? "").toLowerCase()) || a.id.localeCompare(b.id));
+    .sort((a, b) => (a.name ?? a.parents[0]?.last ?? "\uffff").toLowerCase().localeCompare((b.name ?? b.parents[0]?.last ?? "\uffff").toLowerCase()) || (a.parents[0]?.first ?? "").toLowerCase().localeCompare((b.parents[0]?.first ?? "").toLowerCase()) || a.id.localeCompare(b.id));
 }

@@ -2,6 +2,7 @@
 // One section per message: where it is sent from, who gets it, and its words beside what a parent sees. A founder edits; everyone with
 // the right `notices` reads. The senders fill the same rows (engine/core/templates.py, lib/templates.ts), so an edit is the next send.
 import { Screen } from "@/components/app-frame";
+import { CueRow, Fact } from "@/components/cue";
 import { NotYours } from "@/components/not-yours";
 import { Section } from "@/components/section";
 import { requireStaff } from "@/lib/auth";
@@ -12,22 +13,28 @@ import { isOwner } from "../../messages/data";
 import { NoticesTabs } from "../notices-tabs";
 import { TemplateEditor } from "./editor";
 
-const WAY = { email: "Email", whatsapp: "WhatsApp" } as const;
+const WAY = { email: "Email", whatsapp: "WhatsApp", push: "Phone alert" } as const;
 
 export default async function Templates() {
   const me = await requireStaff();
   if (!(await requireRight("notices"))) return <NotYours what="Message templates" right />;
   const [all, owner] = await Promise.all([templates(), me.id ? isOwner(me.id) : Promise.resolve(false)]);
   return (
-    <Screen stage="Parents" title="Message templates" purpose="The words of every message the system sends to families and staff. Change them here; the next message uses them." next={null}>
+    <Screen stage="Parents" title="Message templates" purpose="" next={null}>
       <NoticesTabs />
       {all.map((t) => (
-        <Section
-          key={t.key}
-          title={`${t.label} · ${WAY[t.channel]}`}
-          label={`${t.label} by ${WAY[t.channel]}`}
-          why={`To ${t.to.toLowerCase()}. Sent from ${t.sent_from}.${t.changed_at ? ` Changed by ${t.changed_by} on ${dateWords(t.changed_at.slice(0, 10))}.` : ""}`}
-        >
+        <Section key={t.key} title={t.label} label={`${t.label} by ${WAY[t.channel]}`}>
+          <div className="mb-[var(--space-2)]">
+          <CueRow cue={t.channel} title={WAY[t.channel]}>
+            <Fact icon="parent">{t.to}</Fact>
+            <Fact icon="send">{t.sent_from}</Fact>
+            {t.changed_at ? (
+              <Fact icon="correct">
+                {t.changed_by}, {dateWords(t.changed_at.slice(0, 10))}
+              </Fact>
+            ) : null}
+          </CueRow>
+          </div>
           <TemplateEditor t={t} owner={owner} />
         </Section>
       ))}

@@ -37,10 +37,20 @@ def test_a_new_subjects_seeded_sheet_is_live_after_the_load(seeded, purpose):
     assert prompt_sheet.sheet(conn, t, purpose, SUBJECT)["version"] == 1
 
 
-@pytest.mark.xfail(
-    strict=True, reason="gap 2, open: activating steps 3/4's prompts is the owner's call (rule 7)"
+# Gap 2 closed for step 3 on 17 Dec (skill.learning-objective v5 switched on, its SKILL.md `active: true`); step 4's
+# statement_match stays the owner's call (rule 7).
+@pytest.mark.parametrize(
+    "purpose",
+    [
+        "skill.learning-objective",
+        pytest.param(
+            "statement_match",
+            marks=pytest.mark.xfail(
+                strict=True, reason="gap 2, open: activating step 4's prompt is the owner's call (rule 7)"
+            ),
+        ),
+    ],
 )
-@pytest.mark.parametrize("purpose", ["skill.learning-objective", "statement_match"])
 def test_steps_3_and_4_have_an_active_prompt_on_the_seeded_rows(seeded, purpose):
     """Gap 2 (every subject, maths too): supabase/seed/skills/learning-objective/SKILL.md:8 `active: false` and
     supabase/seed/prompts.json:3874,3925 (statement_match v1, v2 `active: false`). The Studio asks with the active

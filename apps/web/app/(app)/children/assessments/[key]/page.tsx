@@ -15,7 +15,7 @@ import { requireStaff } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { deadline } from "@/lib/deadline";
 import { levels } from "@/lib/levels";
-import { grades, RULE_WORDS } from "@/lib/queries";
+import { assessmentSkillPage, grades, RULE_WORDS } from "@/lib/queries";
 import { assessmentList, paperList } from "@/lib/queries-papers";
 import { chosenNames, fileLinks } from "@/lib/queries-assessment-extras";
 import { topicNamesOf } from "@/lib/queries-by-topic";
@@ -75,11 +75,12 @@ export default async function AssessmentPage({ params, searchParams }: Props) {
   // (a home assessment has no plan of its own: its papers come from each child's own proposal, so it has no list of children without one)
   // asked beside the assessment's own reads, not after them: each step waited in turn made the page (and every Approve, which redraws it) seconds slower
   const planning = section && week && (kind === "practice" || kind === "assessment" || kind === "evaluation") ? Promise.all([weekPlan(section, week, kind, me.email), unplanned(section, week, kind, me.email), spareSheets(section, week, kind)]) : null;
-  const [{ rows: found }, copiesAll, g, order, topicNames, chosen, card, planned] = await deadline(
+  const [{ rows: found }, copiesAll, g, order, topicNames, chosen, card, planned, skillHref] = await deadline(
     Promise.all([
       assessmentList(filter, me), paperList(filter, me.email, me, "roll"), grades(), levels(), topicNamesOf(), chosenNames([key]),
       assessmentCard({ class: section, week, kind, set: set || undefined }, me.email, me),
       planning,
+      assessmentSkillPage(set),
     ]),
   );
   // the educator's word on the card: the day it was given, and the children who were away (held for later, not missing)
@@ -208,7 +209,7 @@ export default async function AssessmentPage({ params, searchParams }: Props) {
         <Link href="/children/assessments">All assessments</Link>
         {printHref ? <a href={printHref} target="_blank" rel="noreferrer">The printed pack</a> : null}
         {settled ? <Link href={`${assessmentHref(key)}/report`}>The class report</Link> : null}
-        {a.set ? <Link href={`/setup/skills/${encodeURIComponent(a.set)}`}>The skills</Link> : null}
+        {skillHref ? <Link href={skillHref}>The skills</Link> : null}
         {classId ? <Link href={`/children/${classId}`}>The class picture</Link> : null}
         {firstPaper ? <Link href={paperHref(key, firstPaper.p.roll_no!)}>A child&rsquo;s paper</Link> : null}
       </nav>

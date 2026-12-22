@@ -12,7 +12,13 @@ export function classWords(label: string | null): string {
   return label
     .replace(/^class-/, "")
     .split("-")
-    // the last word is the section ("a", "u236a"): all capitals, as the school writes it
-    .map((w, i, all) => (i === all.length - 1 || /^\d+$/.test(w) || w.length <= 2 ? w.toUpperCase() : w[0].toUpperCase() + w.slice(1)))
+    // a section ("a", "u236a") and a grade ("g2") are all capitals; a campus is a name ("Gurukul")
+    .map((w) => (/\d/.test(w) || w.length <= 2 ? w.toUpperCase() : w[0].toUpperCase() + w.slice(1)))
     .join(" ");
+}
+
+/** The grade a class label names, as the grade chips know it: "G2" from "class-g2-gurukul" or "class-grade-2-a", "K2" from "class-k2-f". */
+export function gradeOfLabel(label: string): string {
+  const [a = "", b = ""] = label.replace(/^class-/, "").split("-");
+  return a === "grade" ? `G${b}` : a.toUpperCase();
 }

@@ -1,3 +1,5 @@
+import { RollLine } from "@/components/roll-line";
+import { feeRoll, schoolRoll } from "@/lib/roll";
 import { requireRight } from "@/lib/rights";
 import { Screen } from "@/components/app-frame";
 import { DataTable } from "@/components/data-table";
@@ -85,7 +87,7 @@ export default async function FeesPage({ searchParams }: Props) {
     age: AGES.find((a) => a === q.age),
     joining: q.joining === "new" ? "new" : undefined,
   };
-  const [all, found] = await Promise.all([feeSummary(plan, cut), feeLines(plan, q.q ?? "", me.email, cut)]);
+  const [all, found, roll, feesRoll] = await Promise.all([feeSummary(plan, cut), feeLines(plan, q.q ?? "", me.email, cut), schoolRoll(), feeRoll(plan.id)]);
   const rcpt = opened ? await opened : null;
   // Email on a receipt shows the email as it would go before anything is queued (Nimish 18 Dec): who, subject, words, PDF
   const check = rcpt && q.preview === "email"
@@ -152,7 +154,7 @@ export default async function FeesPage({ searchParams }: Props) {
     },
     // a child's own line (one fact per column); the names link from the Details window, so a screen of rows stays under 40 links (P6)
     { key: "kids", width: "6.5rem", label: "Children", keep: true, value: (f) => f.kids.map((k) => k.name).join(", "),
-      cell: (f) => <div>{f.kids.map((k) => <div key={k.id} className="md:whitespace-nowrap" title={k.name}><EntityLink kind="child" id={k.id} inside>{k.name.split(" ")[0]}</EntityLink></div>)}</div> },
+      cell: (f) => <div>{f.kids.map((k) => <div key={k.id} className="break-words" title={k.name}><EntityLink kind="child" id={k.id} inside>{k.name.split(" ")[0]}</EntityLink></div>)}</div> },
     { key: "grade", width: "6rem", label: "Grade", keep: true, status: true, value: (f) => f.kids.map((k) => k.grade).join(", "),
       cell: (f) => <div className="grid justify-items-center gap-[var(--space-1)]">{f.kids.map((k) => (k.code ? <GradeChip key={k.id} grade={k.code} label={k.grade ?? k.code} /> : <span key={k.id}>–</span>))}</div> },
     {
@@ -247,6 +249,8 @@ export default async function FeesPage({ searchParams }: Props) {
     >
       {q.said && !receipt ? <Notice tone="neem">{q.said.slice(0, 300)}</Notice> : null}
       {drawer ? <FeeDrawer receipt={receipt} id={drawer} early={early} plan={plan} families={fams} years={years} actor={me.email} keep={keep} closeHref={href(keep)} here={open(drawer)} day={day} refused={q.refused} said={q.done} done={done} tab={q.tab} /> : null}
+      {/* the year's families and children against the school's roll, so 120 here and 132 on Families read as one whole (ADR 0271) */}
+      <RollLine roll={roll} fees={feesRoll} />
       <StatTiles
         label="Fees summary"
         stats={[

@@ -18,6 +18,8 @@ const TABS: readonly SectionTab[] = [
   // what a class has not been taught yet, where a teacher says it is (Nimish, 17 Dec 2026, for Achal sir: "mark as taught" had no door
   // after the 13 Dec cut); My day's "Mark a topic taught" cards open here too
   { href: "/setup/curriculum/skills?status=notTaught", label: "Not taught yet", also: ["/setup/curriculum/skills"] },
+  // what educators said after teaching each plan (ADR 0274; Nimish, 21 Dec 2026): the curriculum team's feedback loop
+  { href: "/setup/curriculum/feedback", label: "How lessons went" },
   { href: "/setup/curriculum/studio", label: "Studio", also: ["/setup/curriculum/upload"] },
   // Every question lives in the curriculum (Nimish, 17 Dec 2026: "every question should go into curriculum ... within the curriculum
   // topics"; ADR 0249): the bank's questions, reached here and from each topic's counts on the Map (/library?set=...)

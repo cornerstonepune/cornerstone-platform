@@ -202,7 +202,13 @@ test("the counts are filter tags, not boxes: each stage tag's number is its rows
     where r.status in ('unreadable', 'needs_teacher') and coalesce(si.section, ch.section) is not null
       and k.created_at < now() - make_interval(hours => (select value::numeric from config where key = 'across.check_overdue_hours')::int)`;
   expect(overdue).toBeGreaterThan(0); // Bea's, read two days ago
-  await expect(page.locator("[data-overdue]")).toHaveAttribute("data-overdue", String(overdue));
+  // the number is kept a minute per person (lib/queries-across.ts `overdueKept`): a page of this person's opened in the minute before
+  // this spec's rows were made shows the old number until the minute is up (22 Dec 2026, a spec just before this one in its shard)
+  test.setTimeout(150_000);
+  await expect(async () => {
+    await page.reload();
+    await expect(page.locator("[data-overdue]")).toHaveAttribute("data-overdue", String(overdue), { timeout: 3_000 });
+  }).toPass({ timeout: 90_000, intervals: [5_000] });
   await expect(page.locator("[data-overdue] a")).toHaveAttribute("href", "/across");
 });
 

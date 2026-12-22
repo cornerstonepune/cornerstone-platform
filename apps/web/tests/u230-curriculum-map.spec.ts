@@ -140,7 +140,7 @@ test("2. a gap filter keeps exactly the units with that gap, and the columns fol
   await expect(page.getByRole("region", { name: "Objectives" }).locator("[data-objective]")).toHaveCount(3);
   await page.locator('[data-objective="U230-LO-3"]').click();
   await expect(page).toHaveURL(/lo=U230-LO-3/);
-  const detail = page.getByRole("region", { name: "Objective" });
+  const detail = page.getByRole("region", { name: "Objective", exact: true });
   await expect(detail).toContainText("Placeholder objective 3");
   await expect(detail.locator('[data-part="lesson"]')).toContainText("No lesson yet");
   await expect(detail.locator('[data-part="questions"]')).toContainText("No question tests this objective yet");
@@ -160,8 +160,9 @@ test("3. the tabs: Map, Sign-off, Not taught yet, Studio, Question bank; To revi
   const { c, page } = await as(browser, COORD.email);
   await page.goto(MAP);
   const tabs = page.getByRole("navigation", { name: "Curriculum" });
-  // Not taught yet (17 Dec 2026: marking a topic taught had no door) and the Question bank (ADR 0249) joined the three
-  await expect(tabs.locator(".b-tab")).toHaveText([/^Map/, /^Sign-off/, /^Not taught yet/, /^Studio/, /^Question bank/]);
+  // Not taught yet (17 Dec 2026: marking a topic taught had no door), How lessons went (ADR 0274) and the Question bank (ADR 0249)
+  // joined the three
+  await expect(tabs.locator(".b-tab")).toHaveText([/^Map/, /^Sign-off/, /^Not taught yet/, /^How lessons went/, /^Studio/, /^Question bank/]);
   await expect(tabs.locator('[data-action="upload"]')).toHaveText("Upload");
   await page.goto("/setup/curriculum?view=review");
   await expect(tabs.locator('[aria-current="page"]')).toHaveText(/^Sign-off/);

@@ -77,7 +77,7 @@ export default async function Notes({ searchParams }: { searchParams: Promise<Q>
   const chosen = !coord && opened?.kind === "note" ? await noteOf(me, opened.id) : null;
   const oldest = all.find((n) => n.state === "to_confirm" || n.state === "fix_this");
   const title = (n: Row) => noteTitle(n, names);
-  const when = (n: Row) => new Date(n.received_at).toLocaleString("en-IN", { timeZone: zone, day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false });
+  const when = (n: Row) => new Date(n.received_at).toLocaleString("en-IN", { timeZone: zone, day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false }).replace("Sept", "Sep");
   const paged = pageOf(all, Number(q.page) || 1);
   const kid = (id: string) => kids[id];
   const count = (k: string) => all.filter((n) => group(n) === k).length;
@@ -88,9 +88,11 @@ export default async function Notes({ searchParams }: { searchParams: Promise<Q>
         title="My day"
         purpose="Your notes, late first. Open one to confirm its marks, or correct a confirmed one."
         action={
+          // a coordinator reads here from My day's own tab row: a "Back to My day" button beside that row said the same thing twice (ADR 0270);
+          // their job on this page is chasing the notes left unconfirmed, so that is the one action (u51: every page leads with one)
           coord ? (
-            <Link href="/my-day" className="btn secondary">
-              Back to My day
+            <Link href={href({ state: "unconfirmed" })} className="btn secondary">
+              Show the late notes
             </Link>
           ) : oldest ? (
             <ActionLink kind="sign" primary href={openHref(oldest.note_id)} scroll={false}>

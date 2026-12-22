@@ -62,14 +62,14 @@ async function asEducator(browser: Browser): Promise<Page> {
 const curriculum = (page: Page) => page.getByRole("table", { name: "The curriculum, grade by grade" });
 const number = (s: string) => Number(s.replace(/[^\d]/g, "") || 0);
 
-/** The questions an educator's class can be given of its own grade: generated, active, of a skill taught in the class,
- *  at a level whose row's grade is the class's. */
+/** The questions of the educator's own grade: generated, active, at a level whose row's grade is the class's, of every skill (taught is a
+ *  log, never a gate in the bank: Nimish, 17 Dec 2026). */
 async function gradeQuestions(): Promise<number> {
   const [{ n }] = await sql<{ n: number }[]>`
     select count(*)::int as n from item i
     join skill_level l on l.tenant_id = i.tenant_id and l.skill_code = i.skill_set_code and l.difficulty = i.difficulty
-    where i.source = 'generated' and i.status = 'active' and l.grade = ${grade.code}
-      and skill_taught_in(i.tenant_id, i.skill_set_code, ${MINE})`;
+    join difficulty d on d.code = i.difficulty
+    where i.source = 'generated' and i.status = 'active' and l.grade = ${grade.code}`;
   return n;
 }
 
@@ -109,10 +109,14 @@ test("the question bank opens on the educator's grade, every grade one tap away"
   const questions = page.getByRole("region", { name: "Questions" });
   const n = await gradeQuestions();
   expect(n).toBeGreaterThan(0);
-  await expect(questions.locator(".fact").first()).toContainText(`of ${n.toLocaleString("en-IN")}`);
+  await expect(questions.locator(".fact").first()).toHaveText(`${n.toLocaleString("en-IN")} questions`);
   await expect(questions.getByRole("heading", { level: 2 })).toContainText(grade.name);
-  // every question listed is at a level of the class's grade
-  const keys = await questions.locator("table tbody tr td:first-child a").evaluateAll((as) => as.map((a) => a.getAttribute("href")!.replace("/setup/question-bank/", "")));
+  // a skill opens its questions, every one at a level of the class's grade (17 Dec 2026: the table is the skills until one is chosen)
+  await questions.getByRole("table", { name: "Questions by skill and level" }).locator("tbody tr td:nth-child(4) a").first().click();
+  await expect(page).toHaveURL(/[?&]set=/);
+  const listed = questions.getByRole("table", { name: "The questions" });
+  await expect(listed.locator("tbody tr").first()).toBeVisible(); // the list streams in after the click
+  const keys = await listed.locator("tbody tr td:first-child a").evaluateAll((as) => as.map((a) => a.getAttribute("href")!.replace("/setup/question-bank/", "")));
   expect(keys.length).toBeGreaterThan(0);
   const off = await sql<{ item_key: string }[]>`
     select i.item_key from item i
@@ -125,24 +129,22 @@ test("the question bank opens on the educator's grade, every grade one tap away"
   await page.context().close();
 });
 
-test("the bank's stock columns are every member of staff's, beside the educator's own grade's count", async ({ browser, page }) => {
+test("the bank's skills table is the educator's grade, beside every grade's for the coordinator", async ({ browser, page }) => {
   const { order } = { order: (await sql<{ code: string }[]>`select code from difficulty order by ord`).map((d) => d.code) };
   const educator = await asEducator(browser);
-  // the bank by skill is its own view (one list a view, P6): the educator's grade's one count per skill first
-  await educator.goto("/library?view=skills");
-  const mine = educator.getByRole("table", { name: `${grade.name}: questions by skill` });
-  await expect(mine.locator("thead th")).toHaveText(["Skill", "Kinds", "Questions"]);
-  // one count per skill, the class's grade's; they add up to the list's
-  const counts = await mine.locator("tbody tr td:last-child").allInnerTexts();
+  // until a skill is chosen the bank is its skills, each level counted, of the educator's own grade (Nimish, 17 Dec 2026)
+  await educator.goto("/library");
+  const mine = educator.getByRole("table", { name: "Questions by skill and level" });
+  await expect(mine.locator("thead th")).toHaveText(["Grade", "Subject", "Topic", "Skill", ...order]);
+  expect(new Set(await mine.locator("tbody tr td:first-child").allInnerTexts())).toEqual(new Set([grade.name]));
+  // its counts add up to the grade's questions
+  const counts = await mine.locator("tbody tr").evaluateAll((trs) => trs.flatMap((tr) => [...tr.querySelectorAll("td.num")].map((td) => td.textContent ?? "")));
   expect(counts.reduce((a, c) => a + number(c), 0)).toBe(await gradeQuestions());
-  // one role for now (goals/ux9c-one-role.yaml): the stock is theirs too, every grade one tap away
-  await expect(educator.getByRole("table", { name: "Questions by skill set and level" })).toHaveCount(0);
-  await educator.getByRole("link", { name: "Every grade", exact: true }).click();
-  await expect(educator.getByRole("table", { name: "Questions by skill set and level" })).toHaveCount(1);
   await educator.context().close();
-  // the coordinator keeps the stock: every grade, each level, the removed
-  await page.goto("/library?view=skills");
-  const stock = page.getByRole("table", { name: "Questions by skill set and level" });
-  await expect(stock.locator("thead th")).toHaveText(["Skill set", "Grade", "Kinds", ...order, "All"]);
-  await expect(page.getByText(/\d removed/).first()).toBeVisible();
+  // the coordinator sees every grade, each level, and the bank by skill and level one link away
+  await page.goto("/library?grade=all");
+  const every = page.getByRole("table", { name: "Questions by skill and level" });
+  await expect(every.locator("thead th")).toHaveText(["Grade", "Subject", "Topic", "Skill", ...order]);
+  expect(new Set(await every.locator("tbody tr td:first-child").allInnerTexts()).size).toBeGreaterThan(1);
+  await expect(page.getByRole("link", { name: "The bank by skill and level" })).toHaveAttribute("href", "/setup/question-bank");
 });

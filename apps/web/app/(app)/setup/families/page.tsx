@@ -1,3 +1,5 @@
+import { RollLine } from "@/components/roll-line";
+import { feeRollNow, schoolRoll } from "@/lib/roll";
 import { myRights, requireRight } from "@/lib/rights";
 import { Screen } from "@/components/app-frame";
 import { DataTable } from "@/components/data-table";
@@ -13,7 +15,7 @@ import { GradeChip } from "@/components/grade-chip";
 import { ServiceChip, TicketChip, type TicketKind } from "@/components/service-chip";
 import { StatusChip } from "@/components/status-chip";
 import { rs } from "@/app/(app)/fees/data";
-import { ActionButton, ActionLink } from "@/components/ui/action";
+import { ActionButton } from "@/components/ui/action";
 import { PrintChosen } from "@/components/print-chosen";
 import { Tip } from "@/components/tip";
 import { ContactPeek } from "@/components/contact-peek";
@@ -24,6 +26,7 @@ import type { Column } from "@/lib/ux-rules";
 import "./families.css";
 import { markDealtWith } from "./actions";
 import { JoiningCell } from "./joining-cell";
+import { Reminders } from "./reminders";
 import { FamilyView, readFamily } from "./[id]/family-view";
 import { familyList, familyStats, feePlans, nextYear, openExceptions, openTickets, type Exception, type FamilyLine, type Money, type Plan } from "./data";
 
@@ -136,7 +139,7 @@ export default async function FamiliesPage({ searchParams }: Props) {
   // whole bill and the late date sit in the bar's label and the line's title, so two years fit beside each other at 1440)
   const feeCells = (p: Plan): Column<FamilyLine>[] => [
     {
-      key: `fees-${p.id}`, label: `${p.label} fees`, keep: true, num: true, width: "8.5rem",
+      key: `fees-${p.id}`, label: `${p.label} fees`, keep: true, num: true, width: "10rem",
       tone: (f) => { const m: Money | undefined = f.money[p.id]; return !m ? undefined : m.balance > 0 && m.late > 0 ? "act" : undefined; },
       value: (f) => (f.money[p.id] ? f.money[p.id].balance : null),
       cell: (f) => {
@@ -146,7 +149,10 @@ export default async function FamiliesPage({ searchParams }: Props) {
         return (
           <div className="fam-money">
             <ShareBar band share={m.owed > 0 ? (m.paid / m.owed) * 100 : 0} rest={m.balance > 0 && m.late > 0 ? "act" : "quiet"} label={`${rs(m.paid)} of ${rs(m.owed)} paid`}>
-              <span className="fam-paid" title={`${rs(m.paid)} of ${rs(m.owed)} paid (${m.owed > 0 ? Math.round((m.paid / m.owed) * 100) : 0}%)`}><strong className="num">{rs(m.paid)}</strong> <span className={MUTED}>paid</span></span>
+              {/* Nimish 21 Dec: "₹44,500 paid" over a short bar did not say of what; the line now says paid OF the year's bill */}
+              <span className="fam-paid" title={`${rs(m.paid)} of ${rs(m.owed)} paid (${m.owed > 0 ? Math.round((m.paid / m.owed) * 100) : 0}%)`}>
+                <strong className="num">{rs(m.paid)}</strong>{m.balance > 0 ? <span className={MUTED}> of {rs(m.owed)}</span> : <span className={MUTED}> paid</span>}
+              </span>
             </ShareBar>
             {m.balance <= 0 ? (
               <div className="fam-ln fam-ok">paid up</div>
@@ -169,7 +175,7 @@ export default async function FamiliesPage({ searchParams }: Props) {
       },
     },
   ];
-  const familyName = (f: FamilyLine) => f.parents[0]?.last || f.parents[0]?.first || "Family";
+  const familyName = (f: FamilyLine) => f.name || f.parents[0]?.last || f.parents[0]?.first || "Family";
   const familyColumns: Column<FamilyLine>[] = [
     {
       key: "family", label: "Family", keep: true, width: "6rem",
@@ -186,10 +192,10 @@ export default async function FamiliesPage({ searchParams }: Props) {
       key: "parents", label: "Parents", keep: true, width: "10rem",
       value: (f) => f.parents.map((p) => `${person(p.first, p.last)} ${p.phone ?? ""}`).join(" "),
       cell: (f) => (
-        <div className="fam-lines">
+        <div className="fam-lines fam-par">
           {f.parents.map((p, i) => (
             <div key={i} className="fam-ln">
-              <ContactPeek name={(p.last && p.last !== f.parents[0]?.last ? person(p.first, p.last) : p.first) || "Parent"} relation={p.relation} phone={p.phone} email={p.email} />
+              <ContactPeek name={(p.last && p.last !== familyName(f) ? person(p.first, p.last) : p.first) || "Parent"} relation={p.relation} phone={p.phone} email={p.email} />
             </div>
           ))}
         </div>
@@ -207,7 +213,7 @@ export default async function FamiliesPage({ searchParams }: Props) {
       ),
     },
     {
-      key: "now", label: "Class now", keep: true, width: "7rem",
+      key: "now", label: "Class now", keep: true, width: "8.5rem",
       value: (f) => f.kids.map((k) => words(k.ng, k.nc)).join(" "),
       cell: (f) => (
         <div className="fam-lines">
@@ -229,22 +235,25 @@ export default async function FamiliesPage({ searchParams }: Props) {
                   <Class code={k.xgc} grade={k.xg} campus={k.xc} same={k.xc === k.nc} />
                   {k.xs === "office" ? <span className="fam-faint" title="Set by the office">· office</span> : null}
                 </>
+              ) : k.xd ? (
+                <ServiceChip service="daycare" label="Daycare" />
               ) : k.dayOnly ? (
                 <span className="fam-faint">—</span>
               ) : (
+                // Nimish 21 Dec: a warning chip saying "set" read as "it is set"; it says what is true, and the link says what to do
                 <PlaceLink href={keepQ({ open: `family:${f.id}` })} data-open-key={`family:${f.id}`} aria-label={`Set next year for ${k.first ?? "this child"}`}>
-                  <StatusChip state="toCheck" words="set" compact />
+                  <StatusChip state="toCheck" words="not set" compact />
                 </PlaceLink>
               )}
             </div>
           ))}
-          {f.only.map((_, i) => <div key={`o${i}`} className="fam-ln"><span className="fam-faint">not in the record</span></div>)}
+          {f.only.map((_, i) => <div key={`o${i}`} className="fam-ln"><span className="fam-faint">not in record</span></div>)}
         </div>
       ),
     },
     {
       // the joining form (ADR 0234): per child, signed, how far, or not asked yet; the office opens the parent's WhatsApp with the link
-      key: "joining", label: "Onboarding", width: "7rem",
+      key: "joining", label: "Onboarding form", width: "8.5rem",
       // never an empty column: a family with no form asked yet still has its Send (sorting reads the signed count first)
       value: (f) => `${f.kids.filter((k) => JOINING.get(k.id)?.signed_at).length} of ${f.kids.length}`,
       cell: (f) => <JoiningCell f={f} joining={JOINING} here={HERE} dayMon={dayMon} />,
@@ -284,6 +293,7 @@ export default async function FamiliesPage({ searchParams }: Props) {
   const shownRows = q.all || q.q ? rows : rows.slice(0, FIRST);
   // the older year's balance rides on its tag (the stat strip is gone: summaries are the tags' counts)
   const older = stats.plans.length > 1 ? stats.plans[0] : undefined;
+  const [roll, feesNow] = await Promise.all([schoolRoll(), feeRollNow()]);
 
   return (
     <Screen
@@ -302,19 +312,20 @@ export default async function FamiliesPage({ searchParams }: Props) {
             heading: <EntityLink kind="family" id={opened.id}>{shown.family.heading}</EntityLink>,
             full: `${HERE}/${opened.id}`,
             closeHref: keepQ({}),
-            lead: <FamilyView id={opened.id} family={shown.family} next={shown.next} />,
+            lead: <FamilyView id={opened.id} family={shown.family} next={shown.next} tab={one(raw.tab)} me={me.email} />,
             tabs: [],
           }}
         />
       ) : null}
       {q.refused === "note" ? <Notice tone="terracotta" alert>A line is marked dealt with only with the office&rsquo;s note.</Notice> : null}
+      <RollLine roll={roll} fees={feesNow ?? undefined} families={false} />
       <FilterBar
         action={HERE}
         filters={[]}
         keep={{}}
         segments={[{
           name: "show", label: "Show", value: show,
-          all: { value: "", label: `All · ${stats.children} children`, count: all.length },
+          all: { value: "", label: `All · ${roll.children} children`, count: all.length },
           options: [
             { value: "due", label: older ? `Balance due · ${short(older.balance)}` : "Balance due", count: count("due"), state: older && older.balance > 0 ? "act" : undefined },
             { value: "care", label: "Daycare or clubs", count: count("care") },
@@ -333,6 +344,7 @@ export default async function FamiliesPage({ searchParams }: Props) {
       {/* "Child not in record" shows the file's lines themselves (below), not the same children a second time as family rows */}
       {show === "record" && open.length ? null : <section aria-label="All families" className="grid gap-[var(--space-2)]">
         <h2 className="text-[length:var(--text-title-section)] font-semibold">All families <span className="text-[var(--ink-muted)]">{rows.length}</span></h2>
+        <p className={MUTED}>Fees: paid of the year&rsquo;s bill. The bar fills as it is paid (green from 75%, amber from 50%, red under 50%); the line under it is what is late, or still to come.</p>
         {rows.length ? (
           <DataTable label="All families" columns={familyColumns} rows={shownRows} rowKey={(f) => f.id} selected={(f) => opened?.id === f.id} limit={Math.max(1, shownRows.length)} more={{ page: 1, href: () => HERE }} wide tableClass="words fam-table"
             select={{
@@ -362,31 +374,5 @@ export default async function FamiliesPage({ searchParams }: Props) {
         </section>
       ) : null}
     </Screen>
-  );
-}
-
-/** The fee-reminder list for the ticked families: one WhatsApp chat each, opened by the office and sent by hand (nothing is sent
- *  from here; /fees/<family>/whatsapp asks the engine for the reminder and opens the parent's chat). A family with nothing due says so. */
-function Reminders({ families, plans, close, name }: { families: FamilyLine[]; plans: Plan[]; close: string; name: (f: FamilyLine) => string }) {
-  const due = (f: FamilyLine) => plans.reduce((t, p) => t + Math.max(0, f.money[p.id]?.balance ?? 0), 0);
-  const cols: Column<FamilyLine>[] = [
-    { key: "family", label: "Family", value: (f) => name(f), cell: (f) => <EntityLink kind="family" id={f.id}>{name(f)}</EntityLink> },
-    { key: "parent", label: "Goes to", value: (f) => person(f.parents[0]?.first ?? null, f.parents[0]?.last ?? null) },
-    { key: "due", label: "Due now", num: true, lead: true, width: "9rem", value: (f) => due(f), cell: (f) => (due(f) > 0 ? rs(due(f)) : <span className="fam-ok">paid up</span>) },
-    {
-      key: "open", label: "WhatsApp", keep: true, width: "13rem", value: (f) => f.id,
-      cell: (f) => (due(f) > 0 ? <ActionLink kind="send" small href={`/fees/${f.id}/whatsapp`} target="_blank" rel="noopener">Open the chat</ActionLink> : <span className="fam-faint">nothing to send</span>),
-    },
-  ];
-  return (
-    <section aria-label="Fee reminders to send" className="grid gap-[var(--space-2)]">
-      <h2 className="text-[length:var(--text-title-section)] font-semibold">
-        Fee reminders to send <span className="text-[var(--ink-muted)]">{families.filter((f) => due(f) > 0).length}</span>
-      </h2>
-      <p className={MUTED}>
-        Each opens the parent&rsquo;s WhatsApp chat with the reminder written in; you press send there. Nothing is sent from this page. <Link href={close}>Close the list</Link>
-      </p>
-      <DataTable label="Fee reminders to send" columns={cols} rows={families} rowKey={(f) => f.id} limit={Math.max(1, families.length)} more={{ page: 1, href: () => HERE }} />
-    </section>
   );
 }

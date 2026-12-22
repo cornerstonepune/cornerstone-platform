@@ -7,6 +7,7 @@ import { EntityLink } from "@/components/entity-link";
 import { Body, Notice, PageHeader } from "@/components/parts";
 import { ActionButton } from "@/components/ui/action";
 import { ChildTabs } from "../tabs";
+import { childBar } from "../child-bar";
 import { requireStaff } from "@/lib/auth";
 import { NotYours } from "@/components/not-yours";
 import { childSection, isMine } from "@/lib/scope";
@@ -89,6 +90,7 @@ export default async function ParentReport({ params, searchParams }: Props) {
     ? await deadline(subjectOf([...f.can_do, ...f.nearly, ...f.improving, ...(f.next ? [f.next] : [])].map((s) => s.id)))
     : "";
 
+  const bar = await childBar(id, name, me);
   return (
     <>
       <div className="print:hidden">
@@ -101,8 +103,9 @@ export default async function ParentReport({ params, searchParams }: Props) {
       </div>
       <Body>
         <div className="mb-4 print:hidden">
-          <ChildTabs id={id} current="parent" />
+          <ChildTabs id={id} current="parent" />{/* the report's state is said on this page itself, once */}
         </div>
+        {bar.banner ? <div className="mb-4">{bar.banner}</div> : null}
         <div className="mb-4 flex flex-wrap items-center gap-2 print:hidden">
           {typeof got !== "string" && got.ready ? (
             <form action={writeParentReport}>
@@ -128,6 +131,7 @@ export default async function ParentReport({ params, searchParams }: Props) {
           ) : null}
           {/* an out-of-date report is written again before anyone prints it for a parent */}
           {note && !note.stale ? <PrintButton /> : null}
+          {bar.note}
         </div>
         <div className="print:hidden">
           {typeof got === "string" ? (

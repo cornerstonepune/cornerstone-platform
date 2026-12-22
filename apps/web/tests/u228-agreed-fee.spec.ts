@@ -13,6 +13,7 @@ import { expect, test, type Browser } from "@playwright/test";
 import postgres from "postgres";
 import { aDesk, forgetDesk, parentSignedIn, type DeskRows } from "./parent-desk-rows";
 import { aPerson } from "./rows";
+import { OWNER_NAME } from "./owner";
 
 test.describe.configure({ mode: "serial" });
 const sql = postgres(process.env.DATABASE_URL!, { max: 1 });
@@ -32,7 +33,7 @@ const drawer = () => `/fees?year=2027-28&q=${encodeURIComponent(`Arjun${TAG}`)}&
 
 test.beforeAll(async () => {
   d = await aDesk(sql, TAG);
-  const { id } = await aPerson(sql, { email: OWNER, name: `Owner ${TAG}`, role: "owner" });
+  const { id } = await aPerson(sql, { email: OWNER, name: OWNER_NAME, role: "owner" });
   // the whole-school reach comes from an open grant, as global-setup gives its coordinator one
   await sql`
     insert into staff_role_grant (tenant_id, staff_id, role_code, valid_from, granted_by)

@@ -5,6 +5,7 @@ import { named, type Questions } from "@/lib/joining-form";
 import { school } from "@/lib/queries-coordinator";
 import { requireRight } from "@/lib/rights";
 import { siteUrl } from "@/lib/site-url";
+import { onSite } from "@/lib/site-url";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -17,7 +18,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ child: s
   const me = await requireStaff();
   const { child } = await params;
   if (!UUID.test(child)) return new NextResponse(null, { status: 404 });
-  const back = NextResponse.redirect(new URL("/setup/families", req.url), 307);
+  const back = NextResponse.redirect(onSite("/setup/families", req), 307);
   const site = siteUrl();
   const [who] = await sql<{ parent: string | null; phone: string | null; kid: string | null; words: Questions | null }[]>`
     select pp.first_name as parent, pp.phone, n.first_name as kid,

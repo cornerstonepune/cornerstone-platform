@@ -1,13 +1,21 @@
 import { cache } from "react";
+import { kept as keptRead } from "./kept";
 import { sql } from "./db";
 import { isoWeek } from "./week";
 
 // The school's clock (config `school.time_zone`), as the engine reads it: never the server's zone, never a name written
 // in the code (CP-24, audit F5). Once per request, for every page that asks.
+// kept 5 minutes across requests (19 Dec 2026: every page asked the database for this one seeded row; on live each statement is a
+// round trip and a pooled connection, and the database is short of memory)
+const zoneKept = keptRead(
+  async (): Promise<string | null> => (await sql<{ z: string | null }[]>`select value #>> '{}' as z from config where key = 'school.time_zone'`)[0]?.z ?? null,
+  ["school-zone"],
+  { revalidate: 300 },
+);
 export const schoolZone = cache(async (): Promise<string> => {
-  const [row] = await sql<{ z: string | null }[]>`select value #>> '{}' as z from config where key = 'school.time_zone'`;
-  if (!row?.z) throw new Error("the school.time_zone setting is missing: run the migrations and `engine load`");
-  return row.z;
+  const z = await zoneKept();
+  if (!z) throw new Error("the school.time_zone setting is missing: run the migrations and `engine load`");
+  return z;
 });
 
 /** The day a moment falls on in a zone ("2026-10-22"), pure so a test can try 01:00 on a Monday. */

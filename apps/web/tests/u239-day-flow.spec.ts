@@ -63,14 +63,15 @@ test.afterAll(async () => {
   await sql.end();
 });
 
-test("1. today's tab shows the day's steps in order, the lesson in the timeline with its plan and record", async ({ browser }) => {
+test("1. Today shows check in, the lesson in the timeline with its plan and record, and the register to take (ADR 0263: no step strip)", async ({ browser }) => {
   const page = await as(browser, ON_DATA.email, "198.51.100.7");
   await page.goto("/my-day");
-  await expect(page.locator("[data-day-flow] a")).toHaveText(["Check in", "Lessons", "Attendance", "Parents", "Assess"]);
+  await expect(page.locator("[data-day-flow]")).toHaveCount(0);
+  await expect(page.locator("[data-today-due] [data-checkin-press]")).toBeVisible();
   const lesson = page.locator("[data-my-lessons] [data-lesson]");
   await expect(lesson.first()).toBeVisible();
   await expect(lesson.first().locator("[data-lesson-page]")).toHaveAttribute("href", /^\/period\//);
-  await expect(page.locator("[data-step-part=register] [data-take-register]")).toBeVisible();
+  await expect(page.locator("[data-today-due] [data-take-register]")).toBeVisible();
 });
 
 test("2. on the school's Wi-Fi the page asks at once, and one tap checks in as wifi", async ({ browser }) => {
@@ -92,4 +93,20 @@ test("3. off the school's Wi-Fi nothing pops up; the button checks in as button"
   await page.locator("[data-checkin-press]").click();
   await expect(page.locator("[data-checked-in]")).toBeVisible();
   expect((await checkin(ON_DATA.email)).map((r) => r.how)).toEqual(["button"]);
+});
+
+test("4. on a day the school is closed nobody is asked to check in (ADR 0271: not on a Sunday or a holiday)", async ({ browser }) => {
+  await sql`delete from staff_checkin where staff_id in (select staff_id from pii.staff where email = ${ON_WIFI.email})`;
+  const [{ tenant }] = await sql<{ tenant: string }[]>`select id as tenant from tenant limit 1`;
+  const close = (kind: string) => sql`update school_day set kind = ${kind} where tenant_id = ${tenant} and on_date = internal.school_day(${tenant}, now())`;
+  await close("holiday");
+  try {
+    const page = await as(browser, ON_WIFI.email, SCHOOL_IP);
+    await page.goto("/my-day");
+    await expect(page.locator("[data-today-due]").or(page.locator("main")).first()).toBeVisible();
+    await expect(page.getByRole("dialog", { name: /You're at school\?/ })).toHaveCount(0);
+    await expect(page.locator("[data-checkin-press]")).toHaveCount(0);
+  } finally {
+    await close("teaching");
+  }
 });

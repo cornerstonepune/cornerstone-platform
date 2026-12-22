@@ -1,6 +1,7 @@
 // Work (ADR 0260): events, tasks, playbooks and staff chat. The one place the website reads them, always through the database's doors
 // (supabase/migrations/20270510090000_work.sql); it never writes a Work table directly. Pages check the right `work` (lib/page-rights.ts:
 // the menu line's key), which counts only while the pilot switch `work.on` opens Work to the person (lib/rights.ts).
+import { classWords } from "@/lib/ticket-words";
 import { sql } from "./db";
 
 export type TaskState = "todo" | "doing" | "waiting" | "done";
@@ -55,6 +56,36 @@ export type EventLine = {
   next_due: string | null;
 };
 
+/** A row of On me (ADR 0267), from the school's records: its kind says which record it is, `bucket` when. */
+export type OnMeKind = "task" | "lesson" | "cover" | "duty" | "upload" | "notes" | "ticket";
+export type OnMeBucket = "late" | "today" | "tomorrow" | "later";
+export type OnMeRow = {
+  kind: OnMeKind;
+  ref: string;
+  title: string | null;
+  detail: string | null;
+  on_date: string | null;
+  at_time: string | null;
+  urgent: boolean;
+  n: number | null;
+  bucket: OnMeBucket;
+  extra: Record<string, unknown> | null;
+};
+
+export type DutyLine = {
+  id: string;
+  title: string;
+  place: string | null;
+  weekdays: number[];
+  starts_at: string;
+  ends_at: string | null;
+  staff_id: string;
+  person: string | null;
+  valid_from: string;
+  valid_to: string | null;
+  may_edit: boolean;
+};
+
 export type PlaybookLine = {
   id: string;
   name: string;
@@ -107,6 +138,8 @@ export type ChatLine = {
   school_class_id: string | null;
   event_id: string | null;
   task_id: string | null;
+  muted_until: Date | null;
+  changed_at: Date | null;
 };
 export type ChatMessage = {
   id: string;
@@ -114,14 +147,25 @@ export type ChatMessage = {
   author: string | null;
   kind: "text" | "system";
   body: string;
-  files: { file_id: string; name: string; mime: string; size: number }[];
+  files: { file_id: string; name: string; mime: string; size: number; secs?: number }[];
   mentions: string[];
   task_id: string | null;
   task_title: string | null;
   task_state: TaskState | null;
   created_at: Date;
   withdrawn: boolean;
+  reply_to: string | null;
+  reply_author: string | null;
+  reply_body: string | null;
+  reply_gone: boolean;
+  edited_at: Date | null;
+  edit_until: Date | null;
+  heard: string | null;
+  seen_n: number | null;
+  seen_of: number | null;
+  may_remove: boolean;
 };
+export type ChatHit = { message_id: string; thread_id: string; chat: string; author: string | null; created_at: Date; snippet: string; behind: number };
 
 const DATE = (d: unknown) => (d instanceof Date ? d.toISOString().slice(0, 10) : (d as string | null));
 const dated = <T extends Record<string, unknown>>(rows: T[], keys: (keyof T)[]): T[] =>
@@ -141,6 +185,18 @@ export async function workOpen(): Promise<boolean> {
 export async function tasks(scope: "mine" | "asked" | "event" | "all", event: string | null = null): Promise<TaskLine[]> {
   const rows = await sql<TaskLine[]>`select * from public.tasks_list(${scope}, ${event}::uuid)`;
   return dated(rows, ["due_on"]);
+}
+
+/** Everything on the person: one door, one round trip (ADR 0267). */
+export async function onMe(): Promise<OnMeRow[]> {
+  const rows = await sql<OnMeRow[]>`select * from public.on_me()`;
+  // a ticket's detail starts with its class label as the desk keeps it ("class-g2-gurukul"): said as people say it
+  return dated(rows, ["on_date"]).map((r) => ({ ...r, detail: r.detail?.replace(/^class-[a-z0-9-]+/, classWords) ?? null }));
+}
+
+/** The duty rota: every duty still running, by its first weekday and start. */
+export async function duties(): Promise<DutyLine[]> {
+  return dated(await sql<DutyLine[]>`select * from public.duties_list()`, ["valid_from", "valid_to"]);
 }
 
 export async function task(id: string): Promise<Task | null> {
@@ -167,12 +223,18 @@ export async function preview(from: { playbook?: string | null; event?: string |
 }
 
 export async function chats(): Promise<ChatLine[]> {
-  return sql<ChatLine[]>`select * from public.chats_list()`;
+  const rows = await sql<ChatLine[]>`select * from public.chats_list()`;
+  return rows.map((c) => (c.kind === "class" ? { ...c, title: classWords(c.title) } : c));
 }
 
 /** A thread's messages, newest last; `before` pages back. */
 export async function messages(thread: string, before: Date | null = null, limit = 60): Promise<ChatMessage[]> {
   return sql<ChatMessage[]>`select * from public.chat_messages(${thread}::uuid, ${before}, ${limit})`;
+}
+
+/** Words and heard words matched across every chat the person reads (the database keeps to who may read each), newest first, at most 50. */
+export async function searchChats(q: string): Promise<ChatHit[]> {
+  return sql<ChatHit[]>`select * from public.chat_search(${q})`;
 }
 
 export async function chatPeople(thread: string): Promise<{ staff_id: string; name: string; is_admin: boolean }[]> {

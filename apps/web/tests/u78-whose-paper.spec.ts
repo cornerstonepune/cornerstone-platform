@@ -51,7 +51,9 @@ test.beforeAll(async () => {
     (made[qr] = await aReadPaper(sql, { qr, child, template: t.template, items: t.items, reads, file: scan(path.join(SCANS, "scan-1", `copy0${k}-p1-${qr}.pdf`), text) }));
   await copy(1, "CSB00001", "CSB00001", kids.Mahishmati, w, [unsure("7", 1), unsure("7", 2), { status: "correct", read: "9" }]);
   await copy(2, "CSB00002", "CSB00001", kids.Bina, w, [unsure("7", 1), { status: "correct", read: "7" }, { status: "correct", read: "9" }]); // copy 1's photograph
-  await copy(3, "CSB00003", "CSB00003", kids.Chitra, w, [{ status: "correct", read: "7" }, { status: "correct", read: "7" }, { status: "correct", read: "9" }]);
+  // Chitra's older paper is settled, by a person: left to the reader, whether its right answers still wait for a spot-check depends on how
+  // often the reader has matched people on that kind of question across the whole run (22 Dec 2026: 2 waited in one shard)
+  await copy(3, "CSB00003", "CSB00003", kids.Chitra, w, ["7", "7", "9"].map((read) => ({ status: "correct", read, checkedBy: "rows.ts" })));
   await copy(4, "CSB00005", "CSB00005", kids.Esha, w, [unsure("7", 1), { status: "correct", read: "7" }, { status: "correct", read: "9" }]);
   // Chitra sat a second paper a week later: her papers are two, each on its own paper screen
   const w3 = await aWorksheet(sql, { code: "U78-C", title: "U78 later", date: "2026-10-28", band: "G1", week: "U78-NEXT", items: sums.map((expr, i) => ({ n: i + 1, page: 1, expr, question: expr })) });

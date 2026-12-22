@@ -12,7 +12,7 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
 import postgres from "postgres";
 import { createHmac } from "node:crypto";
 import { aClass, aPerson, teaches } from "./rows";
-import { GROUPS, menu, MINE, SECTIONS, sectionNames, you } from "./menu";
+import { BAR, GROUPS, menu, MINE, SECTIONS, sectionNames, you } from "./menu";
 import { SECTIONS as LINES } from "../lib/menu";
 
 const WIDE = { width: 1440, height: 900 };
@@ -94,7 +94,7 @@ test("2. an educator who teaches sees Teaching, and no Office; their Leave and C
 
 test("3. the line you are on is marked at 1440 and at 1000 (a strip, each icon named under it, never opening on hover)", { tag: "@core" }, async ({ page }) => {
   for (const vp of [WIDE, NARROW])
-    for (const [at, label] of [["/fees", "Fees"], ["/fees/care", "Fees"], ["/children", "Children"], ["/children/parents", "Parents"], ["/attendance", "Attendance"], ["/children/register", "Attendance"], ["/fees/receipts", "Fees"], ["/notices", "Parents"], ["/setup/curriculum", "Curriculum"], ["/setup/families", "Parents"]] as const) {
+    for (const [at, label] of [["/fees", "Fees"], ["/fees/care", "Fees"], ["/children", "Children"], ["/children/parents", "Messages"], ["/attendance", "Attendance"], ["/children/register", "Attendance"], ["/fees/receipts", "Fees"], ["/notices", "Messages"], ["/setup/curriculum", "Curriculum"], ["/setup/families", "Families"]] as const) {
       await page.setViewportSize(vp);
       await page.goto(at);
       const on = rail(page).locator("a[aria-current=page]");
@@ -134,13 +134,13 @@ test("4. at 400 px the tab bar has at most five items, four lines and More, and 
   await page.goto("/my-day");
   const bar = await menu(page);
   const names = await sectionNames(bar);
-  expect(names.slice(0, 4)).toEqual(SECTIONS.coordinator.slice(0, 4));
+  expect(names.slice(0, 4)).toEqual(BAR.coordinator.slice(0, 4));
   await bar.getByRole("button", { name: "More" }).click();
   const sheet = page.locator("[data-tabbar-sheet]");
   await expect(sheet).toBeVisible();
   const rest = await sheet.locator("[data-section-label]").allTextContents();
-  expect([...names.slice(0, 4), ...rest]).toEqual([...SECTIONS.coordinator]);
-  expect(await sheet.locator("[data-rail-heading]").allTextContents()).toEqual(["Teaching", "Office"]);
+  expect([...names.slice(0, 4), ...rest]).toEqual([...BAR.coordinator]);
+  expect(await sheet.locator("[data-rail-heading]").allTextContents()).toEqual(["Today", "Classes", "Lessons", "Office"]);
   await page.keyboard.press("Escape");
   await expect(sheet).toBeHidden();
   await bar.getByRole("button", { name: "More" }).click();

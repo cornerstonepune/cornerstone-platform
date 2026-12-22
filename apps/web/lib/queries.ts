@@ -5,6 +5,7 @@ import { seesSheet, type Who } from "./reach";
 import { skillTaughtFor, skillTaughtIn } from "./taught";
 import { paperName } from "./queries-papers";
 import { ownBox } from "./own-box";
+import { assessmentSkillHref } from "./skill-set-href";
 
 /** A level's name, a row of `difficulty` (lib/levels.ts). */
 export type Difficulty = string;
@@ -158,11 +159,25 @@ export async function setSkills(): Promise<Skill[]> {
     order by k.code`;
 }
 
+/** The page of the skill set an assessment is on, or null: an old paper can carry the code of a skill set since retired, which has none. */
+export async function assessmentSkillPage(set: string): Promise<string | null> {
+  const href = assessmentSkillHref(set);
+  if (!href) return null;
+  const [there] = await sql`select 1 from skill where code = ${set} limit 1`;
+  return there ? href : null;
+}
+
 // Every mistake's name for each operation, for each operation's skill, and for neither, by the database's one rule
 // (`mistakeName` reads it). With `child`, only the mistakes that child's answers carry: a child's page names its own, and
 // every mistake of the school named on each of its loads took most of that page's time (goals/res_results_by_topic.yaml).
-export async function misconceptionNames(child?: string): Promise<Record<string, string>> {
-  const theirs = child
+//
+// With `codes`, only those mistakes: a paper's page names the ones its answers carry and offers (every mistake of the school,
+// named on each load, was ~0.4 s of the paper's page locally and several seconds on CI, 21 Dec 2026).
+export async function misconceptionNames(child?: string, codes?: readonly string[]): Promise<Record<string, string>> {
+  if (codes && !codes.length) return {};
+  const theirs = codes
+    ? sql`where code = any(${[...codes]}::text[])`
+    : child
     ? sql`where code in (select unnest(misconception_codes) from evidence_event e where child_id = ${child}::uuid
                            and not exists (select 1 from answer_left_out x where x.item_result_id = e.item_result_id)
                          union

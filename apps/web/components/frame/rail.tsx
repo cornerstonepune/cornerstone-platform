@@ -5,7 +5,7 @@ import { Suspense, use, useEffect, useId, useRef, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Icon } from "@/lib/icons";
 import { guideFor } from "@/lib/guide-path";
-import { RAIL_COOKIE, RAIL_GROUPS, locate } from "@/lib/menu";
+import { RAIL_COOKIE, RAIL_GROUPS, barOrder, locate } from "@/lib/menu";
 import { BrandMark } from "../brand-mark";
 import { useWalk, type FrameSection } from "./walk";
 
@@ -96,6 +96,45 @@ function TicketWords() {
   return w.n ? <>{`${w.n.toLocaleString("en-IN")} parents waiting${w.late ? `, ${w.late} late` : ""}`}</> : null;
 }
 
+/** What waits on the person in Work (ADR 0262), on the Work line: unread chats, mentions, and tasks late or due today, as one number; its words in an element
+ *  the link names as its description. Nothing while nothing waits. */
+const holdsWork = (s: FrameSection) => s.key === "work";
+
+function WorkCount({ id, dot }: { id: string; dot?: boolean }) {
+  return (
+    <>
+      <Suspense fallback={null}>
+        <WorkBadge dot={dot} />
+      </Suspense>
+      <span id={id} className="sr-only">
+        <Suspense fallback={null}>
+          <WorkWords />
+        </Suspense>
+      </span>
+    </>
+  );
+}
+
+function WorkBadge({ dot }: { dot?: boolean }) {
+  const w = use(useWalk().work);
+  if (!w.total) return null;
+  return (
+    <span
+      data-testid="work-waiting"
+      data-count="Work"
+      aria-hidden="true"
+      className={`${dot ? "absolute -top-[var(--space-1)] -right-[var(--space-2)]" : "rail-count ml-auto"} rounded-[var(--radius-pill)] bg-[var(--action-soft)] px-[var(--space-1)] text-[length:var(--text-label)] font-semibold text-[var(--action-soft-ink)] tabular-nums`}
+    >
+      {w.total.toLocaleString("en-IN")}
+    </span>
+  );
+}
+
+function WorkWords() {
+  const w = use(useWalk().work);
+  return w.total ? <>{`${w.total.toLocaleString("en-IN")} waiting in Work: ${w.chats} unread chats, ${w.mentions} mentions, ${w.tasks} tasks late or due today`}</> : null;
+}
+
 function Words() {
   const n = use(useWalk().waiting);
   return n ? <>{n.toLocaleString("en-IN")} waiting</> : null;
@@ -103,9 +142,9 @@ function Words() {
 
 const isOn = (s: FrameSection, lit?: string, here?: string) => s.key === lit || s.pages.some((p) => p.href === here);
 
-/** The lines of each of the rail's groups (lib/menu.ts RAIL_GROUPS, ADR 0216: Teaching holds Today's lines), the empty groups left out. */
+/** The lines under each of the rail's headings (lib/menu.ts RAIL_GROUPS, ADR 0266: by place, Today to Office), the empty headings left out. */
 function grouped(sections: readonly FrameSection[]): { key: string; label: string; lines: FrameSection[] }[] {
-  return RAIL_GROUPS.map((g) => ({ key: g.key, label: g.label, lines: sections.filter((s) => g.holds.includes(s.group)) })).filter((g) => g.lines.length);
+  return RAIL_GROUPS.map((g) => ({ key: g.key, label: g.label, lines: sections.filter((s) => s.place === g.key) })).filter((g) => g.lines.length);
 }
 
 const LINE = "flex min-h-[var(--tap)] items-center gap-[var(--space-2)] whitespace-nowrap rounded-[var(--radius-control)] px-[var(--space-2)] text-[length:var(--text-body)] no-underline focus-visible:outline-2";
@@ -145,9 +184,10 @@ export function MenuRail({ setup, expanded: kept = false }: { setup: boolean; ex
             <BrandMark size="rail" />
           </NextLink>
         </div>
+        {/* each group is a plain div, not a labelled region: its heading names it, and a page's own "Classes" region stays the only one */}
         <div className="rail-body">
           {grouped(sections).map((g, gi) => (
-            <section key={g.key} data-rail-group={g.key} aria-labelledby={`${uid}-${g.key}`} className="rail-group">
+            <div key={g.key} data-rail-group={g.key} className="rail-group">
               <h2 id={`${uid}-${g.key}`} data-rail-heading className="rail-heading">
                 {g.label}
               </h2>
@@ -164,13 +204,14 @@ export function MenuRail({ setup, expanded: kept = false }: { setup: boolean; ex
                         data-menu-section={s.key}
                         aria-label={s.label}
                         aria-current={on ? "page" : undefined}
-                        aria-describedby={[p.counted ? id : "", holdsTickets(s) ? `${uid}-tickets` : ""].filter(Boolean).join(" ") || undefined}
+                        aria-describedby={[p.counted ? id : "", holdsTickets(s) ? `${uid}-tickets` : "", holdsWork(s) ? `${uid}-work` : ""].filter(Boolean).join(" ") || undefined}
                         className={`${LINE} ${on ? ON : OFF}`}
                       >
                         {/* the tickets badge sits on the drawing, so the folded strip shows it too (ADR 0236) */}
                         <span className="relative flex">
                           <Icon name={s.icon} size={20} />
                           {holdsTickets(s) ? <TicketCount id={`${uid}-tickets`} dot /> : null}
+                          {holdsWork(s) ? <WorkCount id={`${uid}-work`} dot /> : null}
                         </span>
                         {/* in the strip the name sits small under the drawing (ADR 0213 P7); on the full rail, the label beside it */}
                         <span className="rail-name" aria-hidden="true">
@@ -185,7 +226,7 @@ export function MenuRail({ setup, expanded: kept = false }: { setup: boolean; ex
                   );
                 })}
               </ul>
-            </section>
+            </div>
           ))}
         </div>
         <div data-rail-foot className="rail-foot">
@@ -255,8 +296,9 @@ export function TabBar() {
     };
   }, [open]);
   const more = sections.length > 5;
-  const tabs = more ? sections.slice(0, 4) : sections;
-  const rest = more ? sections.slice(4) : [];
+  const bar = barOrder(sections);
+  const tabs = more ? bar.slice(0, 4) : sections;
+  const rest = more ? bar.slice(4) : [];
   const tab = "flex min-h-14 w-full flex-col items-center justify-center gap-[var(--space-0)] px-[var(--space-0)] text-[length:var(--text-label)] no-underline [-webkit-tap-highlight-color:transparent]";
   return (
     <nav
@@ -269,7 +311,7 @@ export function TabBar() {
       {open ? (
         <div id={`${uid}-sheet`} data-tabbar-sheet className="tabbar-sheet absolute inset-x-0 bottom-full overflow-y-auto border-t border-[var(--line)] bg-[var(--panel)] p-[var(--space-2)] shadow-[var(--shadow-pop)]">
           {grouped(rest).map((g) => (
-            <section key={g.key} data-rail-group={g.key} aria-labelledby={`${uid}-${g.key}`} className="pb-[var(--space-1)]">
+            <div key={g.key} data-rail-group={g.key} className="pb-[var(--space-1)]">
               <h2 id={`${uid}-${g.key}`} data-rail-heading className="px-[var(--space-2)] py-[var(--space-1)] text-[length:var(--text-eyebrow)] font-semibold tracking-wide text-[var(--ink-muted)] uppercase">
                 {g.label}
               </h2>
@@ -286,7 +328,7 @@ export function TabBar() {
                   );
                 })}
               </ul>
-            </section>
+            </div>
           ))}
         </div>
       ) : null}
@@ -304,12 +346,13 @@ export function TabBar() {
                 data-menu-section={s.key}
                 aria-label={s.label}
                 aria-current={on ? "page" : undefined}
-                aria-describedby={[p.counted ? id : "", holdsTickets(s) ? `${uid}-tab-tickets` : ""].filter(Boolean).join(" ") || undefined}
+                aria-describedby={[p.counted ? id : "", holdsTickets(s) ? `${uid}-tab-tickets` : "", holdsWork(s) ? `${uid}-tab-work` : ""].filter(Boolean).join(" ") || undefined}
                 className={`${tab} ${on ? "font-semibold text-[var(--action)]" : "text-[var(--ink-muted)]"}`}
               >
                 <span className="relative">
                   <Icon name={s.icon} size={22} />
                   {holdsTickets(s) ? <TicketCount id={`${uid}-tab-tickets`} dot /> : null}
+                  {holdsWork(s) ? <WorkCount id={`${uid}-tab-work`} dot /> : null}
                 </span>
                 <span data-section-label className="max-w-full truncate">
                   {s.label}

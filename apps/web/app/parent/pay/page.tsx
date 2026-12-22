@@ -1,6 +1,6 @@
 import { ParentFrame, ParentHead } from "@/components/parent-frame";
 import { Notice } from "@/components/parts";
-import { rupees } from "@/lib/money-format";
+import { rs } from "@/lib/money-format";
 import { parentPage } from "@/lib/parent-session";
 import { parentAccount, parentFeeTerms, parentPay, parentYears } from "../data";
 import { PayCards, upcomingLines } from "./pay-cards";
@@ -10,7 +10,7 @@ import { schoolToday } from "@/lib/school-clock";
 // The Fees tab, /parent/pay (SO-care frame 6, ticket #1136, ADR 0159 item 6, ADR 0169; one kit, ADR 0213 B4): the family's year in one
 // box (fees for the year, paid, still to pay, the next payment), then what is due now with where to pay and "After you pay" (the claim
 // with its screenshot; a claim moves no balance), then the family's whole statement: every charge and payment with the running balance (ADR 0215).
-const whole = (n: number | string) => rupees(n).replace(/\.00$/, "");
+const whole = (n: number | string) => rs(n);
 
 export default async function ParentPayPage() {
   const me = await parentPage();

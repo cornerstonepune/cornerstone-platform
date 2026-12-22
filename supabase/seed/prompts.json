@@ -4354,6 +4354,91 @@
           }
         }
       }
+    },
+    {
+      "purpose": "work_ask",
+      "version": 1,
+      "model": "claude-sonnet-5-5",
+      "effort": "low",
+      "active": true,
+      "text_file": "prompts/work_ask.v1.txt",
+      "json_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "answer",
+          "used"
+        ],
+        "properties": {
+          "answer": {
+            "type": "string"
+          },
+          "used": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "purpose": "one_to_one_draft",
+      "version": 1,
+      "model": "claude-sonnet-5-5",
+      "effort": "low",
+      "active": true,
+      "text_file": "prompts/one_to_one_draft.v1.txt",
+      "json_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "summary",
+          "actions",
+          "unclear"
+        ],
+        "properties": {
+          "summary": {
+            "type": "string"
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "title",
+                "who",
+                "due_in_days"
+              ],
+              "properties": {
+                "title": {
+                  "type": "string"
+                },
+                "who": {
+                  "type": "string",
+                  "enum": [
+                    "educator",
+                    "coordinator"
+                  ]
+                },
+                "due_in_days": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                }
+              }
+            }
+          },
+          "unclear": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
     }
   ]
 }

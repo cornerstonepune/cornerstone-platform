@@ -22,7 +22,7 @@ import { needRight } from "@/lib/rights";
 // reviewer), where it sits as tags (18 Dec, no longer folded), and two lists side by side: the skills it builds and the activities that build
 // toward it, each row a link. The system reads a child's state on the skills; it never scores the objective itself, so no number, percentage or state is drawn
 // for the objective (tests/u73-teaching-pages.spec.ts, a scan of the page's own words).
-const day = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+const day = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).replace("Sept", "Sep");
 const SHOWN = 5;
 
 export default async function ObjectiveScreen({ params, searchParams }: { params: Promise<{ code: string }>; searchParams: Promise<{ edit?: string; all?: string }> }) {
