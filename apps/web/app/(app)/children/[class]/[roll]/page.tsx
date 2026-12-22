@@ -71,7 +71,7 @@ export default async function TheChild({ params, searchParams }: { params: Promi
     <>
       <ChildGraph initials={initialsOf(c.name)} skills={graph} label={label} table={false} />
       <div className="mb-[var(--space-2)] flex flex-wrap items-center gap-[var(--space-2)]" data-child-facts>
-        {(["secure", "practising", "emerging"] as const).map((k) => (by[k] ? <StatusChip key={k} state={k} words={`${by[k]} ${STATES[k].words}`} /> : null))}
+        {(Object.keys(by) as (keyof typeof by)[]).map((k) => (by[k] ? <StatusChip key={k} state={k} words={`${by[k]} ${STATES[k].words}`} /> : null))}
         {summary.notes ? <Fact icon="note">{summary.notes} {summary.notes === 1 ? "note" : "notes"}</Fact> : null}
         {summary.papers ? <Fact icon="assessment">{summary.papers} {summary.papers === 1 ? "paper" : "papers"} read</Fact> : null}
         {summary.newest ? <Fact icon="week">{dateWords(summary.newest)}</Fact> : null}
