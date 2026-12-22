@@ -23,8 +23,8 @@ This replaces ADR 0173 item 4 and ADR 0174 item 4 (no reply carried last month's
 A club joined by a parent still runs month to month until the parent stops it (ADR 0170).
 
 ## The message and the way to report a problem (Nimish, 22 Dec 2026)
-"well formatted; proper bullet points; and who do they reach out in case they face any issues". `care.invite` is now three short lists in
-WhatsApp's own formatting: what to do, good to know, need help. The daycare and clubs pages end with "Report a problem", which opens the
+"well formatted; proper bullet points; and who do they reach out in case they face any issues". `care.invite` is now three sections with
+bold headings in WhatsApp's own formatting: numbered steps, please note, need help. The daycare and clubs pages end with "Report a problem", which opens the
 Ask the school form with type `daycare` picked (its label is now "Daycare and clubs"): owner and seen by the `ops` role (ADR 0263). The
 Parent Desk's WhatsApp number is not in the message while replies from it are off (DESK_SEND); a link that does not open is
 answered by replying to the message itself.

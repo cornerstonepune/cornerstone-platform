@@ -58,8 +58,11 @@ test("1. until the parent answers, the office sees it waits and nothing is owed"
   await expect(row).toContainText(`Club${TAG}, not booked yet`);
   const res = await page.request.get((await row.getByRole("link", { name: `WhatsApp Priya${TAG}` }).getAttribute("href"))!, { maxRedirects: 0 });
   const text = new URL(res.headers()["location"]).searchParams.get("text")!;
-  expect(text).toMatch(new RegExp(`already shows what (Arjun${TAG} and Riya${TAG}|Riya${TAG} and Arjun${TAG}) had in ${monthName(d.thisMonth)}`));
-  expect(text).toContain("Nothing is booked and nothing is charged until you confirm it.");
+  expect(text).toMatch(new RegExp(`already shows what \\*(Arjun${TAG} and Riya${TAG}|Riya${TAG} and Arjun${TAG})\\* had in ${monthName(d.thisMonth)}`));
+  expect(text).toContain("*Nothing is booked or charged until you confirm.*");
+  // the sections and the numbered steps arrive on their own lines, as WhatsApp draws them
+  expect(text).toMatch(/\n\n\*HOW TO BOOK\*\n\n1\. .+\n\S+\n\n2\. .+\n\n3\. .+\n\n4\. .+\n\n/);
+  expect(text).toMatch(/\n\n\*NEED HELP\?\*\n\n• .+\n• .+\n\nCornerstone School$/);
   expect(text).not.toMatch(/[{}]/);
 });
 

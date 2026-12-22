@@ -104,9 +104,9 @@ test("4. Tell parents: one press opens the parent's chat with the message and a 
   const text = to.searchParams.get("text")!;
   expect(text).toContain(`Hello Priya${TAG},`);
   // booked already, so the message is the plain one, never "please confirm" (ADR 0284)
-  expect(text).toContain(`booking is open till`);
+  expect(text).toContain(`Booking is open till`);
   expect(text).not.toContain("Nothing is booked");
-  expect(text).toContain(`From ${monthName(d.nextMonth)}, daycare and all clubs will be only at our Neev campus\n`);
+  expect(text).toContain(`From ${monthName(d.nextMonth)}, daycare and all clubs will be *only at our Neev campus*.`);
   expect(text).not.toMatch(/[{}]/);
   expect(await links()).toBe(1);
 
