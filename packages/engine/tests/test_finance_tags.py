@@ -1,4 +1,4 @@
-"""What each charge, claim and payment says of itself (supabase/migrations/20270531090000_finance_tags.sql, ADR 0282): the database
+"""What each charge, claim and payment says of itself (supabase/migrations/20270603090000_finance_tags.sql, ADR 0282): the database
 tags a charge with its business and campus as it is made, whoever makes it; a payment's split is kept, always adds up to the payment,
 and in a family never says more is paid than fee_due_steps does; a later charge, a benefit and a reversal move money only by adding
 rows; only an owner reads or moves a tag. A school and people of its own, rolled back."""

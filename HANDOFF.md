@@ -7,7 +7,7 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
   entities (two seeded), the entity and GST answer of each business, and PF, ESI, PT, LWF, TDS, GST on or off per entity from a month.
 - Migration 20270530090000: pii.legal_entity, pii.finance_business, pii.finance_switch (rows only added). Every switch is off and nothing reads
   one yet. The edit-then-confirm window moved from Setup › Tickets to components/edit-window.tsx.
-- Step 2 (ADR 0282), migration 20270531090000: pii.finance_tag (business, campus, entity of each charge and claim, written by the database as the
+- Step 2 (ADR 0282), migration 20270603090000: pii.finance_tag (business, campus, entity of each charge and claim, written by the database as the
   line is made) and pii.finance_split (what each payment paid for; `internal.finance_settle` is the one rule, by triggers on fee_charge and
   fee_payment). Page Money by business (/setup/finance/books). fee_due_steps and every parent page are untouched.
 - Next: vendor bills and P&L, salaries and the pay run
