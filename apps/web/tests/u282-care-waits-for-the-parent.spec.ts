@@ -58,8 +58,11 @@ test("1. until the parent answers, the office sees it waits and nothing is owed"
   await expect(row).toContainText(`Club${TAG}, not booked yet`);
   const res = await page.request.get((await row.getByRole("link", { name: `WhatsApp Priya${TAG}` }).getAttribute("href"))!, { maxRedirects: 0 });
   const text = new URL(res.headers()["location"]).searchParams.get("text")!;
-  expect(text).toMatch(new RegExp(`already shows what (Arjun${TAG} and Riya${TAG}|Riya${TAG} and Arjun${TAG}) had in ${monthName(d.thisMonth)}`));
-  expect(text).toContain("Nothing is booked and nothing is charged until you confirm it.");
+  expect(text).toMatch(new RegExp(`already shows what \\*(Arjun${TAG} and Riya${TAG}|Riya${TAG} and Arjun${TAG})\\* had in ${monthName(d.thisMonth)}`));
+  expect(text).toContain("*Nothing is booked or charged until you confirm.*");
+  // the sections and the numbered steps arrive on their own lines, as WhatsApp draws them
+  expect(text).toMatch(/\n\n\*HOW TO BOOK\*\n\n1\. .+\n\S+\n\n2\. .+\n\n3\. .+\n\n4\. .+\n\n/);
+  expect(text).toMatch(/\n\n\*NEED HELP\?\*\n\n• .+\n• .+\n\nCornerstone School$/);
   expect(text).not.toMatch(/[{}]/);
 });
 
@@ -100,9 +103,18 @@ test("4. the office books for a parent who said yes to it", async ({ page }) => 
   const waiting = page.getByRole("table", { name: "Waiting for the parent" });
   await expect(waiting.getByRole("row").filter({ hasText: `Riya${TAG}` })).toHaveCount(0);
   // the parent's first answer is not a changed booking
-  const booked = page.getByRole("row").filter({ hasText: `Riya${TAG}` });
+  const bookings = page.getByRole("region", { name: "Bookings" });
+  const booked = bookings.getByRole("row").filter({ hasText: `Riya${TAG}` });
+  await expect(bookings.getByRole("row").nth(1)).toBeVisible();
+  for (let n = 0; n < 20 && !(await booked.count()); n++) {
+    const at = page.url();
+    await bookings.getByRole("link", { name: /Later/ }).click();
+    await expect(page).not.toHaveURL(at);
+    await expect(bookings.getByRole("row").nth(1)).toBeVisible();
+  }
   await expect(booked).toContainText("by parent");
   await expect(booked).not.toContainText("changed");
+  await page.goto(`/fees/care?show=bookings&month=${ym(d.nextMonth)}`);
   await waiting.getByRole("row").filter({ hasText: `Arjun${TAG}` }).getByRole("link", { name: /^Book for/ }).click();
   await page.getByRole("button", { name: /^Book for/ }).click();
   await expect(page.getByText("Booking changed.")).toBeVisible();
