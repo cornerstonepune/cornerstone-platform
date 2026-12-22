@@ -21,6 +21,10 @@ const out = path.resolve(arg("--out", "layout-out"));
 const widths = arg("--widths", "1440,390").split(",").map(Number);
 // live: the school's own database (Supabase, disk IO budget): nothing but page reads, spaced out (button-sweep note, 11 Dec)
 const live = process.argv.includes("--live");
+// --patient: the small staging box only (layout.yml). Its 2 GB server stalls for about two minutes in each sweep, on whichever page
+// is open then (22 Dec 2026). A page that could not load is opened again, three times at most, 45 s apart: one that then loads
+// is said in the log as slow and is not a break; one that still fails is. The pull request walk and live never pass it.
+const patient = process.argv.includes("--patient");
 const check = readFileSync(path.join(here, "layout-check.js"), "utf8");
 mkdirSync(out, { recursive: true });
 
@@ -85,7 +89,12 @@ async function measure(route, url) {
     await page.setViewportSize({ width, height: width < 600 ? 844 : 900 });
     let r;
     try {
-      const status = await settle(url);
+      let status = await settle(url);
+      for (let again = 1; patient && again <= 3 && (status >= 500 || /^This page could not load/.test(await page.locator("h1").first().innerText({ timeout: 5000 }).catch(() => ""))); again++) {
+        console.log(`${String(width).padStart(4)}     ${url}  slow server: did not load, opened again (${again} of 3)`);
+        await page.waitForTimeout(45000);
+        status = await settle(url);
+      }
       await page.addScriptTag({ content: check });
       r = await page.evaluate(() => window.__layoutCheck(window));
       r.status = status;
