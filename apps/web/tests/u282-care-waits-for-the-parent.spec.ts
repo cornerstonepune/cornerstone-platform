@@ -98,6 +98,10 @@ test("4. the office books for a parent who said yes to it", async ({ page }) => 
   await page.goto(`/fees/care?show=bookings&month=${ym(d.nextMonth)}`);
   const waiting = page.getByRole("table", { name: "Waiting for the parent" });
   await expect(waiting.getByRole("row").filter({ hasText: `Riya${TAG}` })).toHaveCount(0);
+  // the parent's first answer is not a changed booking
+  const booked = page.getByRole("row").filter({ hasText: `Riya${TAG}` });
+  await expect(booked).toContainText("by parent");
+  await expect(booked).not.toContainText("changed");
   await waiting.getByRole("row").filter({ hasText: `Arjun${TAG}` }).getByRole("link", { name: /^Book for/ }).click();
   await page.getByRole("button", { name: /^Book for/ }).click();
   await expect(page.getByText("Booking changed.")).toBeVisible();
