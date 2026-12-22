@@ -20,14 +20,19 @@ comment on column club_place.to_month is
 drop function if exists care_carry(uuid, date, text);
 
 do $$
-declare b record; made uuid; p record; whose text := 'migration 20270531090000: waits for the parent';
+declare b record; made uuid; p record; whose text := 'migration 20270531090000: waits for the parent'; schools uuid[];
 begin
+  -- once for a school: a booking or a place the office makes later, on the parent's word, stands
+  schools := array(select t.id from tenant t
+    where not exists (select 1 from care_booking q where q.tenant_id = t.id and q.recorded_by = whose)
+      and not exists (select 1 from club_place o where o.tenant_id = t.id and o.stopped_by = whose));
   for b in
     select k.* from care_booking k
     where k.month = date '2027-01-01' and k.status = 'booked' and k.by_office
       and not exists (select 1 from care_booking n where n.supersedes = k.id)
-      -- once for a school: a booking the office makes later, on the parent's word, stands
-      and not exists (select 1 from care_booking q where q.tenant_id = k.tenant_id and q.recorded_by = whose)
+      and k.tenant_id = any(schools)
+      -- a parent's own booking stands, also when the move to Neev has since written it again as the office
+      and not exists (select 1 from care_booking q where q.child_id = k.child_id and q.month = k.month and not q.by_office)
     order by k.id
   loop
     insert into care_booking (tenant_id, child_id, campus_id, month, version, supersedes, status, by_office, recorded_by)
@@ -46,7 +51,7 @@ begin
   for p in
     select * from club_place q
     where q.from_month = date '2027-01-01' and q.to_month is null and q.joined_by not like 'parent %'
-      and not exists (select 1 from club_place o where o.tenant_id = q.tenant_id and o.stopped_by = whose)
+      and q.tenant_id = any(schools)
     order by q.id
   loop
     insert into fee_charge (tenant_id, plan_id, family_id, child_id, kind, label, amount, due_on, reverses, note, recorded_by,
@@ -136,6 +141,13 @@ revoke all on function pii.parent_clubs(uuid) from public;
 do $$ begin
   if exists (select from pg_roles where rolname = 'app_web') then
     grant execute on function pii.parent_clubs(uuid) to app_web;
+  end if;
+end $$;
+
+-- the office joins a club for a parent who said yes to it, as it books daycare
+do $$ begin
+  if exists (select from pg_roles where rolname = 'app_web') then
+    grant execute on function club_place_set(uuid, uuid, uuid, date, boolean, text, boolean) to app_web;
   end if;
 end $$;
 

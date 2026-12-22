@@ -96,6 +96,18 @@ def test_what_the_office_loaded_waits_and_owes_nothing_until_someone_books(schoo
     assert owed(c, s["kid"]) == 6000 + 1800
 
 
+def test_a_parents_own_january_stands_even_after_the_move_to_neev(school):
+    c, s = school
+    c.execute(
+        "insert into care_booking (tenant_id, child_id, campus_id, month, version, status, by_office, recorded_by)"
+        " values (%s, %s, %s, %s, 1, 'cancelled', false, 'parent x')",
+        (s["tenant"], s["own"], s["neev"], JAN),
+    )
+    book(c, s, s["own"])  # written again as the office, as the move does
+    c.execute(MIGRATION.read_text())
+    assert standing(c, s["own"])["status"] == "booked" and owed(c, s["own"]) > 0
+
+
 def test_a_waiting_week_can_be_declined_and_never_holds_a_fee(school):
     c, s = school
     book(c, s, s["kid"])

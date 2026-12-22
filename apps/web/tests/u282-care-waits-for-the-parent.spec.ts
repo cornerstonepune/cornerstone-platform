@@ -3,7 +3,7 @@
  *   1 before the parent answers: the office sees who it waits for, the message says to confirm, and the family owes nothing for it
  *   2 the parent opens a week already filled in, presses Book, and only then is there a booking and a fee
  *   3 last month's club is marked; pressing Join joins it and charges it
- *   4 the office books for a parent who said yes on the phone, and the child leaves the waiting list
+ *   4 the office books, and joins the club, for a parent who said yes on the phone; the child leaves the waiting list
  * Made-up rows only (tests/care-rows.ts).
  */
 import { expect, test } from "@playwright/test";
@@ -35,9 +35,9 @@ test.beforeAll(async () => {
   }
   [{ id: club }] = await sql<{ id: string }[]>`
     insert into club (tenant_id, campus_id, name, monthly_fee, min_age_months) values (${d.tenant}, ${d.neev}, ${`Club${TAG}`}, 1500, 36) returning id`;
-  await sql`
+  for (const child of [d.riya, d.arjun]) await sql`
     insert into club_place (tenant_id, club_id, child_id, from_month, to_month, joined_by, stopped_by)
-    values (${d.tenant}, ${club}, ${d.riya}, ${d.nextMonth}, (${d.nextMonth}::date - interval '1 month')::date, 'a browser test', 'a browser test')`;
+    values (${d.tenant}, ${club}, ${child}, ${d.nextMonth}, (${d.nextMonth}::date - interval '1 month')::date, 'a browser test', 'a browser test')`;
 });
 test.afterAll(async () => {
   await sql`update club set active = false where id = ${club}`;
@@ -84,11 +84,11 @@ test("3. last month's club is marked, and Join is what joins it", async ({ brows
   const context = await parentSignedIn(browser, d.mother, d.phone);
   const page = await context.newPage();
   await page.goto("/parent/care/clubs");
-  const row = page.getByRole("row").filter({ hasText: `Club${TAG}` }).filter({ hasText: `Had it in ${monthName(d.thisMonth)}` });
+  const row = page.getByRole("row").filter({ hasText: `Club${TAG}` }).filter({ hasText: `Riya${TAG}` }).filter({ hasText: `Had it in ${monthName(d.thisMonth)}` });
   await expect(row).toHaveCount(1);
   await row.getByRole("button", { name: `Join from ${next()}` }).click();
   await expect(page.getByRole("row").filter({ hasText: `Club${TAG}` }).filter({ hasText: "In it" })).toHaveCount(1);
-  await expect(page.getByText(`Had it in ${monthName(d.thisMonth)}`)).toHaveCount(0);
+  await expect(page.getByText(`Had it in ${monthName(d.thisMonth)}`)).toHaveCount(1); // Arjun's still waits
   expect((await lines()).map((l) => l.amount).sort()).toEqual(["1500.00", "4000.00"]);
   await context.close();
 });
@@ -102,4 +102,8 @@ test("4. the office books for a parent who said yes to it", async ({ page }) => 
   await expect(page.getByText("Booking changed.")).toBeVisible();
   expect(await liveBooking(sql, d.arjun, d.nextMonth)).toMatchObject({ status: "booked", fee: "4000.00", by_office: true });
   await expect(waiting.getByRole("row").filter({ hasText: `Arjun${TAG}` })).toHaveCount(0);
+  await page.goto(`/fees/care?show=clubs&month=${ym(d.nextMonth)}`);
+  await page.getByRole("button", { name: new RegExp(`^Join Club${TAG} for Arjun${TAG}`) }).click();
+  await expect(page.getByText("Joined the club.")).toBeVisible();
+  expect((await lines()).map((l) => l.amount).sort()).toEqual(["1500.00", "1500.00", "4000.00", "4000.00"]);
 });
