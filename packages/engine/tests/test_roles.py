@@ -255,6 +255,12 @@ WEB_CALLS = {
     "one_to_one_sign",
     "one_to_one_action_done",
     "lesson_feedback_may",
+    # the founders' finance setup (ADR 0281): who may, the read, an entity, a business, a switch
+    "finance_may",
+    "finance_setup_get",
+    "finance_entity_save",
+    "finance_business_save",
+    "finance_switch_set",
     "tasks_list",
     "task_get",
     "task_add",

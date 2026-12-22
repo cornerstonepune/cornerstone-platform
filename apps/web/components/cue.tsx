@@ -59,6 +59,17 @@ export const CUES = {
   fees: { area: "run", icon: "money", words: "Fees" },
   daycare: { area: "run", icon: "service-daycare", words: "Daycare" },
   admissions: { area: "run", icon: "admissions", words: "Admissions" },
+  // the school's money: its businesses, its legal entities and what the law asks of each (ADR 0281)
+  school: { area: "teach", icon: "service-school", words: "School" },
+  clubs: { area: "events", icon: "service-club", words: "Clubs" },
+  shared: { area: "papers", icon: "materials", words: "Shared" },
+  entity: { area: "papers", icon: "act-sign", words: "Legal entity" },
+  pf: { area: "care", icon: "frozen", words: "Provident fund" },
+  esi: { area: "care", icon: "health", words: "State insurance" },
+  pt: { area: "run", icon: "receipts", words: "Professional tax" },
+  lwf: { area: "care", icon: "class", words: "Labour welfare fund" },
+  tds: { area: "run", icon: "claims", words: "Tax deducted" },
+  gst: { area: "run", icon: "money", words: "GST" },
 } as const satisfies Record<string, Cue>;
 export type CueName = keyof typeof CUES;
 /** A parent's ticket type by its code, or the plain parent cue when the school has added a type of its own. */
