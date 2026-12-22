@@ -126,6 +126,25 @@ def test_a_payment_says_what_it_paid_for_and_keeps_saying_it(c, s):
     assert all(r["n"] == 0 for r in left)
 
 
+def test_a_corrected_payment_leaves_its_own_month_and_a_reversed_one_the_day_it_goes(c, s):
+    family = fee_rows.a_family(c, s)
+    child = fee_rows.a_child(c, s, family, "G1")
+    charge(c, s, family, child, 9000)
+    for note, months in (("Corrected: wrong number", {"2027-06"}), ("bounced", {"2027-06", "2027-08"})):
+        p = fee_rows.a_payment(c, s, family, 5000, date(2027, 6, 2))
+        c.execute(
+            "insert into fee_payment (tenant_id, family_id, amount, paid_on, route, reference, reverses, note, recorded_by)"
+            " select tenant_id, family_id, -amount, '2027-08-09', route, reference, id, %s, 'a test' from fee_payment where id = %s",
+            (note, p),
+        )
+        got = c.execute(
+            "select distinct to_char(s.on_date, 'YYYY-MM') as m from pii.finance_split s join fee_payment f on f.id = s.payment_id"
+            " where %s in (f.id, f.reverses) and s.charge_id is not null",
+            (p,),
+        ).fetchall()
+        assert {r["m"] for r in got} == months
+
+
 @pytest.mark.parametrize("seed", range(12))
 def test_whatever_happens_each_payment_adds_up_and_the_family_is_paid_as_its_page_says(c, s, seed):
     r = random.Random(seed)

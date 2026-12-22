@@ -129,7 +129,7 @@ language plpgsql security definer set search_path = public, pg_temp as $$
 declare p record; c record; v_left numeric; v_take numeric; v_day date; v_today date; v_fresh uuid[];
 begin
   perform pg_advisory_xact_lock(hashtextextended('finance_settle:' || p_family, 0));
-  select internal.school_day(f.tenant_id, now()) into v_today from family f where f.id = p_family;
+  select coalesce(internal.school_day(f.tenant_id, now()), current_date) into v_today from family f where f.id = p_family;
   -- every payment starts with its whole amount on no charge
   with made as (
     insert into pii.finance_split (tenant_id, payment_id, amount, on_date)
@@ -137,12 +137,14 @@ begin
     where x.family_id = p_family and x.reverses is null and not exists (select from pii.finance_split s where s.payment_id = x.id)
     returning payment_id
   ) select coalesce(array_agg(payment_id), '{}') into v_fresh from made;
-  -- a reversal is the exact opposite of what its payment had paid for
+  -- a reversal is the exact opposite of what its payment had paid for: on its own day (the money went back), but for a correction of the entry
+  -- (`Corrected: `, fees/[family]/actions.ts) on the days of the rows it undoes, since the fixed payment keeps the old one's day
   insert into pii.finance_split (tenant_id, payment_id, charge_id, amount, on_date)
-  select r.tenant_id, r.id, s.charge_id, -sum(s.amount), r.paid_on
+  select r.tenant_id, r.id, s.charge_id, -sum(s.amount), d.day
   from fee_payment r join pii.finance_split s on s.payment_id = r.reverses
+  cross join lateral (select case when r.note like 'Corrected: %' then s.on_date else r.paid_on end as day) d
   where r.family_id = p_family and r.reverses is not null and not exists (select from pii.finance_split x where x.payment_id = r.id)
-  group by r.tenant_id, r.id, s.charge_id, r.paid_on having sum(s.amount) <> 0;
+  group by r.tenant_id, r.id, s.charge_id, d.day having sum(s.amount) <> 0;
   -- a charge owing less than was put on it gives the rest back
   for c in select o.charge_id, sum(s.amount) - o.owed as over from internal.finance_owed(p_family) o join pii.finance_split s on s.charge_id = o.charge_id
            group by o.charge_id, o.owed having sum(s.amount) > o.owed loop
@@ -188,6 +190,17 @@ begin
   perform internal.finance_settle(f.family_id) from (select distinct family_id from made order by family_id) f;
   return null;
 end $$;
+-- A payment takes its family's lock before its receipt's (the name sorts before fee_payment_receipt): a correction reverses and records in one
+-- transaction, and two orders of the same two locks would let it and another payment of the family wait for each other for ever.
+create or replace function internal.finance_family_first() returns trigger
+language plpgsql security definer set search_path = public, pg_temp as $$
+begin
+  perform pg_advisory_xact_lock(hashtextextended('finance_settle:' || new.family_id, 0));
+  return new;
+end $$;
+drop trigger if exists fee_payment_lock on fee_payment;
+create trigger fee_payment_lock before insert on fee_payment
+  for each row execute function internal.finance_family_first();
 drop trigger if exists fee_charge_finance on fee_charge;
 create trigger fee_charge_finance after insert on fee_charge referencing new table as made
   for each statement execute function internal.finance_line_made();
@@ -313,7 +326,7 @@ end $$;
 -- ------------------------------------------------------------------ grants and access
 
 revoke all on function internal.finance_kept(), internal.finance_tag_charges(uuid[]), internal.finance_tag_expenses(uuid[]), internal.finance_owed(uuid),
-  internal.finance_settle(uuid, boolean), internal.finance_line_made(), internal.finance_business_first(), public.finance_books_get(date),
+  internal.finance_settle(uuid, boolean), internal.finance_line_made(), internal.finance_family_first(), internal.finance_business_first(), public.finance_books_get(date),
   public.finance_lines_get(date, text), public.finance_tag_set(text, uuid, text, uuid, uuid, text) from public;
 revoke all on pii.finance_tag, pii.finance_split from public;
 do $$ declare r text; begin

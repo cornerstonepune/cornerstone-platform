@@ -50,7 +50,7 @@ export default async function BooksPage({ searchParams }: Props) {
     { key: "entity", label: "Legal entity", width: "15rem", keep: true, line: true, value: (l) => l.entity ?? "", cell: (l) => l.entity ?? unsaid },
     { key: "amount", label: "Amount", width: "8rem", keep: true, num: true, value: (l) => rs(l.amount) },
     { key: "paid", label: "Paid", width: "8rem", keep: true, num: true, value: (l) => rs(l.paid) },
-    { key: "move", label: "", width: "7rem", keep: true, value: () => "", cell: (l) => <MoveLine line={l} campuses={places} entities={setup.entities} /> },
+    { key: "move", label: "", width: "7rem", keep: true, value: () => "", cell: (l) => <MoveLine line={l} campuses={places} entities={setup.entities} businesses={setup.businesses} /> },
   ];
 
   return (
