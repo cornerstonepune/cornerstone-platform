@@ -1343,7 +1343,7 @@ table.grid td[data-zero] {
   table.grid.list.b-cuelist tbody tr:not(.under) > td.state {
     grid-column: 1;
     grid-row: 2;
-    padding-left: calc(36px + var(--space-2));
+    padding-left: calc(var(--cue) + var(--space-2));
     text-align: left;
   }
   table.grid.list.b-cuelist tbody tr:not(.under) > td.act {
@@ -1381,7 +1381,7 @@ h1 a { color: inherit; }
 @media (max-width: 767px) {
   /* the whole first cell opens the row, so its name needs no tall box of its own */
   table.grid.list.b-cuelist tbody tr:not(.under) .b-cuerow-n a { display: inline; min-height: 0; }
-  table.grid.list.b-cuelist tbody tr:not(.under):has(> td.pick) > td.state { padding-left: calc(22px + var(--space-2)); }
-  .b-cuebar { flex-wrap: nowrap; overflow-x: auto; padding: 2px; }
+  table.grid.list.b-cuelist tbody tr:not(.under):has(> td.pick) > td.state { padding-left: calc(var(--cue-mark) + var(--space-2)); }
+  .b-cuebar { flex-wrap: nowrap; overflow-x: auto; padding: calc(var(--space-0) / 2); }
   .b-cuebar > a { flex: none; }
 }
