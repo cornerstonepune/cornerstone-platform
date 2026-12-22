@@ -101,8 +101,8 @@ export function AskBox({ quiet }: { quiet?: boolean }) {
           if (text.trim()) send(text.trim());
         }}
       >
-        <label htmlFor="ask-q" className="grid min-w-0 flex-1 gap-[var(--space-0)] text-[length:var(--text-label)]">
-          Ask about your day, a lesson, a child, your tasks or an event
+        <label htmlFor="ask-q" className="grid min-w-0 flex-[1_1_16rem] gap-[var(--space-0)] text-[length:var(--text-label)]">
+          <span className="sr-only">Ask about your day, a lesson, a child, your tasks or an event</span>
           <input id="ask-q" name="question" className="input" autoComplete="off" maxLength={500} value={text} onChange={(e) => setText(e.target.value)} placeholder="What do I teach tomorrow?" />
         </label>
         <Button type="submit" variant={quiet ? "outline" : undefined} disabled={busy || on || !text.trim()} data-ask-send>Ask</Button>
@@ -114,10 +114,9 @@ export function AskBox({ quiet }: { quiet?: boolean }) {
       {why ? <p role="status" className="b-caption">{why}</p> : null}
       {busy ? <p role="status" className="b-caption">Looking…</p> : null}
       {!got && !busy ? (
-        <p className="b-caption">
-          Try:{" "}
+        <p className="m-0 flex flex-wrap gap-[var(--space-1)]">
           {EXAMPLES.map((x) => (
-            <button key={x} type="button" className="b-btn b-btn-text" onClick={() => { setText(x); send(x); }}>{x}</button>
+            <button key={x} type="button" className="chip" onClick={() => { setText(x); send(x); }}>{x}</button>
           ))}
         </p>
       ) : null}

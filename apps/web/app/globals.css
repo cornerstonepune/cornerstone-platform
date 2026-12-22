@@ -1385,3 +1385,6 @@ h1 a { color: inherit; }
   .b-cuebar { flex-wrap: nowrap; overflow-x: auto; padding: calc(var(--space-0) / 2); }
   .b-cuebar > a { flex: none; }
 }
+/* a chat's lines: mine on the highlight, a face beside everyone else's, and a ⋯ that stays quiet */
+[data-chat-lines] > li[data-mine] { background: var(--highlight); border-color: transparent; box-shadow: none; }
+[data-chat-lines] summary { border-color: transparent; background: transparent; box-shadow: none; color: var(--ink-muted); }

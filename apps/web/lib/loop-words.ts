@@ -2,10 +2,10 @@ import type { IconName } from "@/lib/icons";
 
 // The words of the two feedback loops (ADR 0274), shared by the pages that write them and the pages that read them.
 export type Went = "well" | "mixed" | "not";
-export const WENT: Record<Went, { words: string; icon: IconName; on: string; state: "fine" | "doSoon" | "doNow" }> = {
-  well: { words: "Went well", icon: "above", on: "border-[var(--state-ok)] bg-[var(--state-ok-bg)]", state: "fine" },
-  mixed: { words: "Mixed", icon: "as-expected", on: "border-[var(--state-wait)] bg-[var(--state-wait-bg)]", state: "doSoon" },
-  not: { words: "Didn't work", icon: "below", on: "border-[var(--state-late)] bg-[var(--state-late-bg)]", state: "doNow" },
+export const WENT: Record<Went, { words: string; icon: IconName; on: string; state: "fine" | "doSoon" | "doNow"; tone: "ok" | "wait" | "late" }> = {
+  well: { words: "Went well", icon: "worked", on: "border-[var(--state-ok)] bg-[var(--state-ok-bg)]", state: "fine", tone: "ok" },
+  mixed: { words: "Mixed", icon: "as-expected", on: "border-[var(--state-wait)] bg-[var(--state-wait-bg)]", state: "doSoon", tone: "wait" },
+  not: { words: "Didn't work", icon: "not-worked", on: "border-[var(--state-late)] bg-[var(--state-late-bg)]", state: "doNow", tone: "late" },
 };
 
 export type LearningKind = "worked" | "broke" | "change";

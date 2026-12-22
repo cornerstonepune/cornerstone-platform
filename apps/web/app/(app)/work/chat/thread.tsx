@@ -5,8 +5,10 @@
 // made when its writing starts and kept until it is sent).
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { Avatar } from "@/components/avatar";
 import { Card } from "@/components/cards";
 import Link from "@/components/link";
+import { Icon } from "@/lib/icons";
 import { Button } from "@/components/ui/button";
 import { ActionButton } from "@/components/ui/action";
 import { Menu } from "@/components/ui/menu";
@@ -176,8 +178,9 @@ export function Thread({ thread, lines, people, staff, mayPost, label, focus, ea
               onPointerCancel={() => hold.current && (clearTimeout(hold.current), (hold.current = null))}
               onContextMenu={(e: React.MouseEvent) => touched.current && e.preventDefault()}
             >
-              <p className="m-0 flex items-center gap-[var(--space-2)] text-[length:var(--text-caption)] text-[var(--ink-muted)]">
-                <span>{m.mine ? "You" : m.author}</span>
+              <div className="m-0 flex items-center gap-[var(--space-2)] text-[length:var(--text-caption)] text-[var(--ink-muted)]">
+                {m.mine ? null : <Avatar name={m.author} />}
+                <b className="font-semibold text-[var(--ink)]">{m.mine ? "You" : m.author}</b>
                 <span>{m.when}</span>
                 {m.edited && !m.withdrawn ? <span data-edited>edited</span> : null}
                 {!m.withdrawn ? (
@@ -196,7 +199,7 @@ export function Thread({ thread, lines, people, staff, mayPost, label, focus, ea
                     </Menu>
                   </span>
                 ) : null}
-              </p>
+              </div>
               {m.replyTo ? (
                 <button type="button" data-quote={m.replyTo} onClick={() => toOriginal(m.replyTo as string)} className="block min-h-[var(--tap)] w-full min-w-0 rounded-[var(--radius-control)] border border-[var(--line-control)] bg-[var(--surface)] px-[var(--space-2)] text-left text-[length:var(--text-secondary)]">
                   <strong className="block truncate">{m.replyAuthor || "Someone"}</strong>
@@ -311,8 +314,8 @@ export function Thread({ thread, lines, people, staff, mayPost, label, focus, ea
           <div className="flex items-end gap-[var(--space-2)]">
             <input ref={pick} type="file" multiple accept={ACCEPT} aria-label="Files to attach" data-attach className="sr-only" tabIndex={-1} onChange={(e) => void attach(e.target.files)} />
             {!recording ? (
-              <Button type="button" variant="outline" aria-label="Attach a photo or file" disabled={busy} onClick={() => pick.current?.click()}>
-                Attach
+              <Button type="button" variant="outline" aria-label="Attach a photo or file" title="Attach a photo or file" disabled={busy} onClick={() => pick.current?.click()}>
+                <Icon name="attached" size={18} />
               </Button>
             ) : null}
             <textarea
@@ -322,7 +325,7 @@ export function Thread({ thread, lines, people, staff, mayPost, label, focus, ea
               rows={1}
               maxLength={4000}
               value={text}
-              placeholder="Write a message. @ brings in a name."
+              placeholder="Message"
               enterKeyHint="send"
               onChange={(e) => (setText(e.target.value), setCaret(e.target.selectionStart))}
               onSelect={(e) => setCaret(e.currentTarget.selectionStart)}

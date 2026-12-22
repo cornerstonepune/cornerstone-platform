@@ -42,15 +42,16 @@ test.afterAll(async () => {
 test("1. On me is one list grouped Late, Today and Tomorrow, with the duty on both days (1440 px)", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/my-day?show=onme");
-  const table = page.getByRole("table", { name: "On me" });
+  // one table a group, named after it (ADR 0279)
+  const table = (group: string) => page.getByRole("table", { name: group, exact: true });
   await expect(page.locator("[data-group=late]")).toContainText("Late");
   await expect(page.locator("[data-group=today]")).toContainText("Today");
   await expect(page.locator("[data-group=tomorrow]")).toContainText("Tomorrow");
-  await expect(table.getByRole("row", { name: new RegExp(`${TAG} Collect trip forms`) })).toContainText("late 2 days");
-  await expect(table.getByRole("row", { name: new RegExp(`${TAG} Print rubric`) })).toBeVisible();
+  await expect(table("Late").getByRole("row", { name: new RegExp(`${TAG} Collect trip forms`) })).toContainText("2 days late");
+  await expect(table("Today").getByRole("row", { name: new RegExp(`${TAG} Print rubric`) })).toBeVisible();
   // the duty is on today and on the next school day, and opens the rota
-  await expect(table.getByRole("link", { name: `${TAG} Gate duty` })).toHaveCount(2);
-  await expect(table.getByRole("link", { name: `${TAG} Gate duty` }).first()).toHaveAttribute("href", "/work/duties");
+  await expect(table("Tomorrow").getByRole("link", { name: `${TAG} Gate duty` })).toHaveCount(1);
+  await expect(table("Today").getByRole("link", { name: `${TAG} Gate duty` })).toHaveAttribute("href", "/work/duties");
   // the tags keep one group each
   await page.goto("/my-day?show=onme&tag=late");
   await expect(page.getByText(`${TAG} Collect trip forms`)).toBeVisible();
