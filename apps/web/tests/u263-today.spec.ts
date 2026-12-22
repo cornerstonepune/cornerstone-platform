@@ -120,7 +120,11 @@ test("4. a coordinator sees the school figures that ask for something, each with
   const figures = page.locator("[data-school-figures] [data-stat]");
   // only a figure that asks for something shows (ADR 0279): never a nought, never a dash
   await expect(page.locator("[data-today]")).toBeVisible();
-  for (const said of await figures.allInnerTexts()) expect(said).toMatch(/^(?!0\b)\d[\d,]*\s*(of \d+\s*)?(children in today|parent questions? late|notes? left unconfirmed|lessons? not done last week)|(children in today)/);
+  for (const said of await figures.allInnerTexts()) {
+    expect(said).toMatch(/children in today|parent questions? late|notes? left unconfirmed|lessons? not done last week/);
+    expect(said).toMatch(/[1-9]/);
+    expect(said).not.toContain("—");
+  }
   const job = page.locator("[data-today-jobs] [data-job]").filter({ hasText: `${TAG} Send the class list` });
   await expect(job).toContainText("Today");
   await expect(job.locator("a").first()).toHaveAttribute("href", /^\/work\/tasks\/[0-9a-f-]{36}$/);
