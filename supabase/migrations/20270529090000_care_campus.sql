@@ -38,10 +38,10 @@ insert into config (tenant_id, key, value, description)
 select t.id, 'care.invite', v.value, v.description
 from tenant t cross join (values (
   jsonb_build_object(
-    'booked', E'Hello {parent},\n\nDaycare and club bookings for {month} are open till {closes}.\n\nWe have kept {month} places for {booked}, on the same days as {last}. Please check them, and change or cancel if you need to.\n{campus}\nYour family''s page: {link}\n\nThe page shows the fee as you pick the days. Payment for {month} is due by {due}.\n\nThe link is for you only. It opens once and lasts 48 hours. If it stops working, reply here and we will send a new one.\n\nCornerstone School',
+    'waiting', E'Hello {parent},\n\nDaycare and club bookings for {month} are open till {closes}.\n\nThe page below already shows what {waiting} had in {last}. Please check it, change anything you need, and press Book for daycare or Join for a club. Until you do, nothing is booked and nothing is charged.\n{campus}\nYour family''s page: {link}\n\nThe page shows the fee as you pick the days. Payment for {month} is due by {due}.\n\nThe link is for you only. It opens once and lasts 48 hours. If it stops working, reply here and we will send a new one.\n\nCornerstone School',
     'new', E'Hello {parent},\n\nDaycare and club bookings for {month} are open till {closes}. If {kids} will need daycare or a club, please book on your family''s page. If not, you don''t need to do anything.\n{campus}\nYour family''s page: {link}\n\nThe page shows the fee as you pick the days. Payment for {month} is due by {due}.\n\nThe link is for you only. It opens once and lasts 48 hours. If it stops working, reply here and we will send a new one.\n\nCornerstone School',
     'campus', E'\nFrom {from}, daycare and all clubs will be only at our {name} campus.\n'),
-  'The WhatsApp message with a family''s sign-in link (ADR 0280): `booked` for a family with places kept for the month, `new` for the rest, `campus` the line said while care.campus is set.')
+  'The WhatsApp message with a family''s sign-in link (ADR 0280): `waiting` for a family whose child had daycare or a club last month and has not booked yet, `new` for the rest, `campus` the line said while care.campus is set.')
 ) v (value, description)
 on conflict (tenant_id, key) do nothing;
 

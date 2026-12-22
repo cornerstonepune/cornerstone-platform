@@ -27,7 +27,7 @@ const NOTE = () => `From ${monthName(d.nextMonth)}, daycare and clubs will run o
 test.beforeAll(async () => {
   d = await aCare(sql, TAG);
   [{ phone }] = await sql<{ phone: string }[]>`select phone from pii.parent where parent_id = ${d.mother}`;
-  // last month's week at the other campus, so "Same as" has one to bring
+  // last month's week at the other campus, which the page fills in
   await officeBooks(sql, d, d.riya, d.gurukul, d.thisMonth, [1, 2, 3, 4, 5].map((weekday) => ({ weekday, starts_at: "13:30", ends_at: "17:30" })));
   // an older school fee that is due, more than the family has paid
   await sql`
@@ -53,7 +53,7 @@ test("1. the daycare page offers only the one campus, and a booking there leads 
   await page.goto(`/parent/care/${ym(d.nextMonth)}/${d.riya}`);
   await expect(page.getByText(NOTE())).toBeVisible();
   await expect(page.getByRole("radio")).toHaveCount(0);
-  await page.getByRole("button", { name: `Same as ${monthName(d.thisMonth)}` }).click();
+  // last month's week is already filled in, and nothing is booked by it (ADR 0282)
   await expect(page.getByText("₹8,000 = 4 × ₹2,000")).toBeVisible();
   await page.getByRole("button", { name: `Book ${monthName(d.nextMonth)}` }).click();
   await expect(page.getByText(/^Booked\./)).toBeVisible();
@@ -103,7 +103,9 @@ test("4. Tell parents: one press opens the parent's chat with the message and a 
   expect(to.origin + to.pathname).toBe(`https://wa.me/91${phone.replace(/\D/g, "").slice(-10)}`);
   const text = to.searchParams.get("text")!;
   expect(text).toContain(`Hello Priya${TAG},`);
-  expect(text).toContain(`We have kept ${monthName(d.nextMonth)} places for Riya${TAG}, on the same days as ${monthName(d.thisMonth)}.`);
+  // booked already, so the message is the plain one, never "please confirm" (ADR 0282)
+  expect(text).toContain(`are open till`);
+  expect(text).not.toContain("nothing is booked");
   expect(text).toContain(`From ${monthName(d.nextMonth)}, daycare and all clubs will be only at our Neev campus.`);
   expect(text).not.toMatch(/[{}]/);
   expect(await links()).toBe(1);

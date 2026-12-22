@@ -191,7 +191,7 @@ export async function familyList(q: string, next: Next | null, plans: Plan[], ti
         and b.version = (select max(version) from care_booking x where x.child_id = b.child_id and x.month = b.month)`,
     sql<{ family: string; name: string }[]>`
       select fc.family_id::text as family, c.name from club_place cp join club c on c.id = cp.club_id join family_child fc on fc.child_id = cp.child_id
-      where fc.family_id in ${sql(ids)} and cp.from_month <= (date_trunc('month', ${today()}) + interval '1 month')::date and (cp.to_month is null or cp.to_month >= date_trunc('month', ${today()})::date)`,
+      where fc.family_id in ${sql(ids)} and cp.from_month <= (date_trunc('month', ${today()}) + interval '1 month')::date and (cp.to_month is null or cp.to_month >= greatest(cp.from_month, date_trunc('month', ${today()})::date))`,
   ]);
   const by = <T extends { family: string }>(rows: T[]) => Map.groupBy(rows, (r) => r.family);
   const [K, O, D, C, T, P] = [by(kids), by(only), by(daycare), by(clubs), by(tickets), by(parents)];

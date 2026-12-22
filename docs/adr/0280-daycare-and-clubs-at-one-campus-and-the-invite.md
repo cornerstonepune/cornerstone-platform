@@ -16,7 +16,7 @@ hid what was coming up whenever anything was due, so none of them could see thei
 2. The parent's daycare and clubs pages say it, and the campus is no longer a question. The daycare page leads on to the total to pay.
 3. The migration moves the clubs and gives each standing January booking a new version at Neev: same days, fee and due date.
 4. Fees: what falls due by the end of next month shows under "Coming up" with its total, also when something is due now.
-5. The desk (/fees/care) gains **Tell parents**: every family with a child, those with places kept for the month first, the message as
+5. The desk (/fees/care) gains **Tell parents**: every family with a child, those with last month's or this month's places first, the message as
    the parent reads it, and one WhatsApp button a parent. The press makes that parent's sign-in link (`pii.office_wa_link`: once, 48
    hours) and opens WhatsApp with the message written in (config `care.invite`). Nothing is sent from the console: the office presses send.
    It needs the rights `care` and `families`.

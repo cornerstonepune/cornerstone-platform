@@ -112,11 +112,15 @@ test("4. the office sees who booked, and every club place of the month", async (
   await page.goto(`/fees/care?show=bookings&month=${ym(d.nextMonth)}`);
   const bookings = page.getByRole("region", { name: "Bookings" });
   const riya = bookings.getByRole("row").filter({ hasText: `Riya${y.tag}` });
+  await expect(bookings.getByRole("row").nth(1)).toBeVisible(); // drawn, before its pages are walked
   // the table pages at 10 rows: walk the pages until the row shows
   for (let n = 0; n < 20 && !(await riya.count()); n++) {
     const later = bookings.getByRole("link", { name: /Later/ });
     if (!(await later.count())) break;
+    const at = page.url();
     await later.click();
+    await expect(page).not.toHaveURL(at);
+    await expect(bookings.getByRole("row").nth(1)).toBeVisible();
   }
   await expect(riya).toContainText("by parent");
 
