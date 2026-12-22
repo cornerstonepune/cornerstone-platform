@@ -14,7 +14,6 @@ import { StatusChip } from "@/components/status-chip";
 import { Button } from "@/components/ui/button";
 import { requireStaff } from "@/lib/auth";
 import { EngineDown, ENGINE_RESTARTING } from "@/lib/engine";
-import { Icon } from "@/lib/icons";
 import { dayWords } from "@/lib/money-claims";
 import { namesMayShow } from "@/lib/queries-coordinator";
 import type { Column } from "@/lib/ux-rules";
@@ -248,10 +247,12 @@ export default async function CarePage({ searchParams }: Props) {
               rowKey={(r) => r.childId}
               more={{ page, href: (n: number) => keep({ show: "bookings", month, page: String(n) }) }}
               selected={(r) => r.childId === openRow?.childId}
+              actionsWidth="8rem"
+              tableClass="words"
               actions={(r) => (
-                <Button asChild variant="ghost" size="icon">
+                <Button asChild variant="outline">
                   <Link href={bookingAt(r.childId)} scroll={false} aria-label={`Change booking of ${r.name}`}>
-                    <Icon name="time" size={16} />
+                    Change
                   </Link>
                 </Button>
               )}

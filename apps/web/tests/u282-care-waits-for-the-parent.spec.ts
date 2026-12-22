@@ -99,9 +99,18 @@ test("4. the office books for a parent who said yes to it", async ({ page }) => 
   const waiting = page.getByRole("table", { name: "Waiting for the parent" });
   await expect(waiting.getByRole("row").filter({ hasText: `Riya${TAG}` })).toHaveCount(0);
   // the parent's first answer is not a changed booking
-  const booked = page.getByRole("row").filter({ hasText: `Riya${TAG}` });
+  const bookings = page.getByRole("region", { name: "Bookings" });
+  const booked = bookings.getByRole("row").filter({ hasText: `Riya${TAG}` });
+  await expect(bookings.getByRole("row").nth(1)).toBeVisible();
+  for (let n = 0; n < 20 && !(await booked.count()); n++) {
+    const at = page.url();
+    await bookings.getByRole("link", { name: /Later/ }).click();
+    await expect(page).not.toHaveURL(at);
+    await expect(bookings.getByRole("row").nth(1)).toBeVisible();
+  }
   await expect(booked).toContainText("by parent");
   await expect(booked).not.toContainText("changed");
+  await page.goto(`/fees/care?show=bookings&month=${ym(d.nextMonth)}`);
   await waiting.getByRole("row").filter({ hasText: `Arjun${TAG}` }).getByRole("link", { name: /^Book for/ }).click();
   await page.getByRole("button", { name: /^Book for/ }).click();
   await expect(page.getByText("Booking changed.")).toBeVisible();

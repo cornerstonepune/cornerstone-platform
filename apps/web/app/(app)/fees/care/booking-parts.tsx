@@ -5,7 +5,6 @@ import Link from "@/components/link";
 import { StatusChip } from "@/components/status-chip";
 import { Button } from "@/components/ui/button";
 import { WeekStrip } from "@/components/week-strip";
-import { Icon } from "@/lib/icons";
 import { dayWords } from "@/lib/money-claims";
 import type { Column } from "@/lib/ux-rules";
 import { rs } from "../data";
@@ -41,7 +40,7 @@ export const bookingColumns = (month: string): Column<Booking>[] => [
     ),
   },
   { key: "week", width: "15rem", label: "Week", keep: true, value: (r) => r.week, cell: (r) => <WeekStrip days={[...new Set(r.slots.map((x) => x.weekday))]} words={r.week} /> },
-  { key: "hours", width: "5rem", label: "Hours a day", keep: true, num: true, value: (r) => hours(r.hoursADay) },
+  { key: "hours", width: "7rem", label: "Hours a day", keep: true, num: true, value: (r) => hours(r.hoursADay) },
   { key: "fee", width: "6rem", label: "Daycare", keep: true, num: true, lead: true, value: (r) => r.fee, cell: (r) => rs(r.fee) },
   {
     key: "payment",
@@ -123,7 +122,7 @@ export function WaitingTable({ rows, href, selected, back }: { rows: Waiting[]; 
   return (
     <div className="mt-[var(--space-4)]">
       <h2 className="mb-[var(--space-2)] text-body font-semibold">Waiting for the parent</h2>
-      <p className="mb-[var(--space-2)]">Last month&apos;s hours, shown to the parent to check. Nothing is booked or charged until the parent presses Book.</p>
+      <p className="mb-[var(--space-2)]">Last month&apos;s hours, shown to the parent to check. Nothing is booked or charged until the parent presses Book. Press Book here only when the parent has said yes to you.</p>
       <DataTable
         label="Waiting for the parent"
         columns={WAITING}
@@ -133,10 +132,12 @@ export function WaitingTable({ rows, href, selected, back }: { rows: Waiting[]; 
         limit={rows.length}
         more={{ page: 1, href: () => back }}
         selected={(r) => r.childId === selected}
+        actionsWidth="7rem"
+        tableClass="words"
         actions={(r) => (
-          <Button asChild variant="ghost" size="icon">
+          <Button asChild variant="outline">
             <Link href={href(r.childId)} scroll={false} aria-label={`Book for ${r.name}`}>
-              <Icon name="time" size={16} />
+              Book
             </Link>
           </Button>
         )}
