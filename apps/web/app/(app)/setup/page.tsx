@@ -43,6 +43,7 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
     { title: "Tickets", icon: "tickets", area: "parents", holds: "How fast each kind is answered, and who is told", now: "", href: "/setup/tickets", show: rights.includes("setup") },
     { title: "Timetable rules", icon: "week", area: "teach", holds: "What the timetable keeps to", now: "", href: "/timetable/rules", show: rights.includes("timetable") },
     { title: "Money rules", icon: "claims", area: "run", holds: "Limits, approvals and categories", now: "", href: "/money/rules", show: money },
+    { title: "Finance setup", icon: "receipts", area: "run", holds: "Legal entities, and PF, tax and GST for each", now: "", href: "/setup/finance", show: rights.includes("finance") },
     { title: "Documents", icon: "form", area: "papers", holds: "Fee structures, policies and forms", now: "", href: "/setup/documents", show: true },
     { title: "Catalogue", icon: "materials", area: "run", holds: "Every material, and its category", now: "", href: "/setup/catalogue", show: true },
     { title: "How it works", icon: "help", area: "run", holds: "What the site does, and what it leaves to you", now: "", href: "/setup/how-it-works", show: true },

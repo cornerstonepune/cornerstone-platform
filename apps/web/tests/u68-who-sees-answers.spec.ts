@@ -105,8 +105,9 @@ async function figures(page: Page) {
   await open(page, "/my-day");
   const menu = (await theMenu(page)).getByRole("link", { name: /^My day/ }).getByTestId("waiting");
   // Today's notes tile (page charter B1, B1b: notes to confirm, or notes unconfirmed past their time) is the menu's one figure; the page
-  // streams, so it is let finish before its tiles are read (with no note to confirm there is no notes tile, ADR 0279)
-  await page.waitForLoadState("networkidle");
+  // streams, so the summary is waited for before its tiles are read. A tile with nothing in it is left out (ADR 0279), as is the tile of a person
+  // whose notes cannot be read: no notes tile is no notes to confirm
+  await page.locator("[data-panel=summary]").first().waitFor({ state: "attached" });
   const tile = page.locator("[data-stat=notes] .b-stat-n");
   const todo = (await tile.count()) ? number(await tile.first().innerText()) : 0;
   // the badge streams in after the page: wait for it to arrive (when anything waits) before it is read
