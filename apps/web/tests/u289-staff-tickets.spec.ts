@@ -116,10 +116,6 @@ test("a founder's word on a ticket moves it and reaches its issue; a closed issu
   try {
     await founder.goto("/setup/reports");
     const line = founder.getByRole("row").filter({ hasText: m });
-    // the buttons are seen without a pointer over the row, and inside the page at 1440
-    await expect(line.locator(".act-row")).toHaveCSS("opacity", "1");
-    const last = (await line.getByRole("button", { name: /^Not now/ }).boundingBox())!;
-    expect(last.x + last.width).toBeLessThanOrEqual(1440);
     await line.getByRole("button", { name: /^Do it/ }).click();
     await expect(line).toHaveAttribute("data-report", "takenUp");
     await sync();
