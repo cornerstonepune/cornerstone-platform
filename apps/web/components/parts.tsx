@@ -32,7 +32,7 @@ export function PageHeader({ stage, stageName, title, heading, sub, lead, icon, 
             </span>
           ) : null}
           {eyebrowSays(stage, title) || chip ? (
-            <div className="flex items-center gap-[var(--space-1)] truncate text-[length:var(--text-eyebrow)] text-[var(--ink-muted)] md:whitespace-normal" data-testid="stage">
+            <div className="flex flex-wrap items-center gap-[var(--space-1)] text-[length:var(--text-eyebrow)] text-[var(--ink-muted)]" data-testid="stage">
               {eyebrowSays(stage, title) ? (
                 <span>
                   {stage}
