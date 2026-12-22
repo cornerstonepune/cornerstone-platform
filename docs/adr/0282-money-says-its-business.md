@@ -23,6 +23,7 @@ Goal: none — proved by packages/engine/tests/test_finance_tags.py, apps/web/te
 6. **Months.** A fee sits in the month it falls due; a payment in the month it came; a later match in the month it was made, so a closed month
    does not move. A reversed or bounced payment leaves in the month it is reversed; a corrected one leaves the month it was in, because the fixed
    entry keeps its day. An opening balance (`brought_forward`) is never money that came in: its date is a placeholder.
+   A claim sent back does not count, unless it was paid: it is filed again as a new claim.
 7. **Where.** School setup › Finance setup › Money by business, founders only, as ADR 0281.
 
 ## Rejected

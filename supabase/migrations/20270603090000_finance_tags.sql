@@ -234,6 +234,14 @@ select internal.finance_tag_expenses(array(select id from expense));
 select internal.finance_settle(f.family_id, true)
 from (select distinct p.family_id from fee_payment p where not exists (select from pii.finance_split s where s.payment_id = p.id)) f;
 
+-- Whether a claim is a cost: not withdrawn or voided, and not sent back (it is filed again as a new claim) unless it was paid all the same.
+create or replace function internal.finance_claim_stands(e expense) returns boolean
+language sql stable security definer set search_path = public, pg_temp as $$
+  select e.status not in ('withdrawn', 'voided') and (e.paid_on is not null or coalesce((
+    select a.decision from approval a where a.tenant_id = e.tenant_id and a.kind = 'expense' and a.target = e.id::text
+      and a.decision in ('approved', 'sent_back') order by a.seq desc limit 1), '') <> 'sent_back')
+$$;
+
 -- ------------------------------------------------------------------ the founders' doors
 
 -- A month by business, campus and entity: what fell due, what came in for it, and what staff claimed. Money that came in for no charge yet is a row
@@ -258,7 +266,7 @@ begin
       union all
       select t.business, t.campus_id, t.entity_id, 0, 0, e.amount
       from expense e join tag t on t.expense_id = e.id
-      where e.tenant_id = v_tenant and e.status not in ('withdrawn', 'voided') and e.spent_on >= v_from and e.spent_on < v_to
+      where e.tenant_id = v_tenant and internal.finance_claim_stands(e) and e.spent_on >= v_from and e.spent_on < v_to
     ), total as (
       select business, campus_id, entity_id, sum(due) as due, sum(received) as received, sum(claimed) as claimed
       from line group by business, campus_id, entity_id
@@ -286,7 +294,7 @@ begin
         and c.reverses is null and not exists (select from fee_charge r where r.reverses = c.id)
       union all
       select e.id, 'claim', e.spent_on, e.vendor || ' · ' || e.category, e.amount, null, case when e.paid_on is not null then e.amount else 0 end
-      from expense e where e.tenant_id = v_tenant and e.spent_on >= v_from and e.spent_on < v_to and e.status not in ('withdrawn', 'voided')
+      from expense e where e.tenant_id = v_tenant and e.spent_on >= v_from and e.spent_on < v_to and internal.finance_claim_stands(e)
     ) w
     join lateral (select x.* from pii.finance_tag x
                   where (w.source = 'charge' and x.charge_id = w.id) or (w.source = 'claim' and x.expense_id = w.id) order by x.seq desc limit 1) t on true
@@ -326,7 +334,7 @@ end $$;
 -- ------------------------------------------------------------------ grants and access
 
 revoke all on function internal.finance_kept(), internal.finance_tag_charges(uuid[]), internal.finance_tag_expenses(uuid[]), internal.finance_owed(uuid),
-  internal.finance_settle(uuid, boolean), internal.finance_line_made(), internal.finance_family_first(), internal.finance_business_first(), public.finance_books_get(date),
+  internal.finance_settle(uuid, boolean), internal.finance_line_made(), internal.finance_family_first(), internal.finance_business_first(), internal.finance_claim_stands(expense), public.finance_books_get(date),
   public.finance_lines_get(date, text), public.finance_tag_set(text, uuid, text, uuid, uuid, text) from public;
 revoke all on pii.finance_tag, pii.finance_split from public;
 do $$ declare r text; begin
