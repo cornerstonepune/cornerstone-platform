@@ -110,10 +110,10 @@ export function ClaimForm({ due, today, token }: { due: number; today: string; t
           {said.kept ? "" : " The screenshot did not reach the office; they will check by the reference."}
         </Notice>
       ) : null}
-      <form onSubmit={submit} noValidate className="b-form" data-claim-form>
-        <div className="b-field">
+      <form onSubmit={submit} noValidate className="b-form grid-cols-1" data-claim-form>
+        <div className="b-field min-w-0">
           <label htmlFor="pay-shot">Screenshot</label>
-          <input key={round} id="pay-shot" name="screenshot" type="file" accept="image/*,application/pdf" onChange={(e) => void pick(e.target.files?.[0] ?? null)} />
+          <input key={round} id="pay-shot" className="w-full min-w-0" name="screenshot" type="file" accept="image/*,application/pdf" onChange={(e) => void pick(e.target.files?.[0] ?? null)} />
           <p className="b-muted b-label">a screenshot or photo; a PDF under 2.5 MB</p>
           {reading ? (
             <p className="b-muted b-label" role="status">
@@ -131,9 +131,9 @@ export function ClaimForm({ due, today, token }: { due: number; today: string; t
             <input id="pay-date" className="w-full min-w-0" name="paid_on" type="date" value={paidOn} max={today} onChange={(e) => ((typed.current.paid_on = true), (filledBy.current.paid_on = false), setPaidOn(e.target.value))} />
           </div>
         </div>
-        <div className="b-field">
+        <div className="b-field min-w-0">
           <label htmlFor="pay-ref">UTR / transaction number</label>
-          <input id="pay-ref" name="reference" value={reference} maxLength={40} autoComplete="off" onChange={(e) => ((typed.current.reference = true), (filledBy.current.reference = false), setReference(e.target.value))} />
+          <input id="pay-ref" className="w-full min-w-0" name="reference" value={reference} maxLength={40} autoComplete="off" onChange={(e) => ((typed.current.reference = true), (filledBy.current.reference = false), setReference(e.target.value))} />
         </div>
         {filled ? <p className="b-muted b-label">Filled in from your screenshot. Check it.</p> : null}
         <div>

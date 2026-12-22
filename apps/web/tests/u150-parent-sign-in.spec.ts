@@ -19,7 +19,7 @@ import { aDesk, aWaLink, forgetDesk, hashOf, identity, namedBy, parentSignedIn, 
 test.describe.configure({ mode: "serial" });
 const sql = postgres(process.env.DATABASE_URL!, { max: 1 });
 const TAG = `U150${Math.random().toString(36).slice(2, 5).toUpperCase()}`;
-const RUN_OUT = "This link has run out. Send 'hi' to the school's WhatsApp for a new one.";
+const RUN_OUT = "This link has run out. Message the school on WhatsApp for a new one.";
 const OPEN = "Open my family's page";
 let d: DeskRows;
 
@@ -90,7 +90,7 @@ test("4. without a parent's sign-in /parent asks for a link", async ({ page }) =
   await page.goto("/parent");
   await expect(page).toHaveURL(/\/login\/parent$/);
   await expect(page.getByRole("heading", { name: "Your family's page" })).toBeVisible();
-  await expect(page.getByText("Send 'hi' to the school's WhatsApp")).toBeVisible();
+  await expect(page.getByText("Message the school on WhatsApp and ask")).toBeVisible();
 });
 
 test("5. the press page names the number the link is for, and warns another family's browser (#1171)", async ({ browser }) => {

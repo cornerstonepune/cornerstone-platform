@@ -48,15 +48,19 @@ export function upcomingLines(rows: readonly { id: string; on: string; entry: "c
 }
 
 /** `token`: set on the pay link, so a claim sent from here is that link's parent's. `upcoming`: charges not due yet that may be
- *  paid ahead; shown, with how to pay, only when nothing is due now. */
+ *  paid ahead: always listed with their total (ADR 0280). How to pay is for what is due now, else for what is coming up; when both stand,
+ *  the coming-up total has its own UPI link. */
 export async function PayCards({ pay, account, today, token, terms = [], upcoming = [], years = [] }: { pay: ParentPay | null; account: ParentAccount | null; today: string; token?: string; terms?: FeeTerms[]; upcoming?: Upcoming[]; years?: ParentYear[] }) {
   const lines = pay?.lines ?? [];
-  const ahead = lines.length === 0 ? upcoming : [];
+  const ahead = upcoming;
+  const total = (rows: readonly { amount: number }[]) => Math.round(rows.reduce((sum, l) => sum + Math.round(l.amount * 100), 0)) / 100;
   const payable = lines.length > 0 || ahead.length > 0;
   const to = pay?.pay_to ?? null;
   const ref = pay?.family_ref ?? "";
   const bank = to?.account_name && to.account_number && to.ifsc ? to : null; // config may hold only UPI, or only the bank
-  const due = Math.round((lines.length ? lines : ahead).reduce((sum, l) => sum + Math.round(l.amount * 100), 0)) / 100;
+  const due = total(lines.length ? lines : ahead);
+  const later = total(ahead);
+  const care = lines.filter((l) => l.service === "daycare" || l.service === "after_school"); // once it falls due, still its own figure
   const owed = Number(account?.owed ?? 0);
   const balance = Number(account?.balance ?? 0);
   // paid is green; what remains is red while a line is not paid, amber when every line waits on the office's check, grey when nothing is due
@@ -64,6 +68,7 @@ export async function PayCards({ pay, account, today, token, terms = [], upcomin
   const on = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
   // above the daily UPI limit a filled-in UPI payment would fail: bank transfer only (the UPI id stays, with Copy)
   const link = to?.upi && due > 0 && due <= UPI_DAY_LIMIT ? upiPayLink(to, due, upiNote(ref)) : null;
+  const laterLink = lines.length && to?.upi && later > 0 && later <= UPI_DAY_LIMIT ? upiPayLink(to, later, upiNote(ref)) : null;
   const qr = link ? await upiQr(link) : null;
 
   return (
@@ -194,27 +199,8 @@ export async function PayCards({ pay, account, today, token, terms = [], upcomin
         </div>
         <div className="grid gap-[var(--space-3)]">
           <ParentCard title="What is due" cue="fees" aside={lines.length ? <strong className="num">{`Due now ${whole(due)}`}</strong> : ahead.length ? <strong className="num">{`Coming up ${whole(due)}`}</strong> : null}>
-            {lines.length === 0 && ahead.length ? (
-              <>
-                <p>Nothing is due now. Coming up, which you can pay now:</p>
-                <ul aria-label="Coming up" className="grid">
-                  {ahead.map((l) => (
-                    <li key={l.id} className="grid grid-cols-[auto_1fr_auto] items-center gap-x-[var(--space-3)] gap-y-[var(--space-1)] border-t border-[var(--line)] py-[var(--space-2)] first:border-t-0">
-                      <DayTile date={l.on} />
-                      <span className="grid">
-                        <span className="font-semibold">
-                          {l.label}
-                          {l.child ? ` · ${l.child}` : ""}
-                        </span>
-                        <span className={KEY}>Due by {on(l.on)}</span>
-                      </span>
-                      <span className="num text-right font-semibold">{whole(l.amount)}</span>
-                    </li>
-                  ))}
-                </ul>
-              </>
-            ) : lines.length === 0 ? (
-              <p>Nothing is due now. Thank you.</p>
+            {lines.length === 0 ? (
+              <p>{ahead.length ? "Nothing is due now. Coming up, which you can pay now:" : "Nothing is due now. Thank you."}</p>
             ) : (
               <ul className="grid">
                 {lines.map((l) => (
@@ -230,6 +216,41 @@ export async function PayCards({ pay, account, today, token, terms = [], upcomin
                 ))}
               </ul>
             )}
+            {care.length && care.length < lines.length ? (
+              <p className="border-t border-[var(--line)] pt-[var(--space-2)]">
+                Of this, daycare and clubs <span className="num font-semibold">{whole(total(care))}</span>
+              </p>
+            ) : null}
+            {ahead.length ? (
+              <>
+                {lines.length ? (
+                  <p className={`${VALUE} border-t border-[var(--line)] pt-[var(--space-2)] font-semibold`}>
+                    <span>Coming up, which you can pay now</span>
+                    <span className="num">{whole(later)}</span>
+                  </p>
+                ) : null}
+                <ul aria-label="Coming up" className="grid">
+                  {ahead.map((l) => (
+                    <li key={l.id} className="grid grid-cols-[auto_1fr_auto] items-center gap-x-[var(--space-3)] gap-y-[var(--space-1)] border-t border-[var(--line)] py-[var(--space-2)] first:border-t-0">
+                      <DayTile date={l.on} />
+                      <span className="grid">
+                        <span className="font-semibold">
+                          {l.label}
+                          {l.child ? ` · ${l.child}` : ""}
+                        </span>
+                        <span className={KEY}>Due by {on(l.on)}</span>
+                      </span>
+                      <span className="num text-right font-semibold">{whole(l.amount)}</span>
+                    </li>
+                  ))}
+                </ul>
+                {laterLink ? (
+                  <ActionAnchor kind="pay" href={laterLink} className="justify-self-start md:hidden">
+                    {`Pay ${whole(later)} by UPI`}
+                  </ActionAnchor>
+                ) : null}
+              </>
+            ) : null}
             {years.length && !ahead.length && account?.next_due && balance > 0 ? (
               <p className="border-t border-[var(--line)] pt-[var(--space-2)] text-[var(--ink-muted)]">
                 Next payment <span className="num font-semibold text-[var(--ink)]">{whole(account.next_amount ?? 0)}</span> on {on(account.next_due)}

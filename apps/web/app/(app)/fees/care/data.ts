@@ -83,6 +83,7 @@ export const REFUSED: Record<string, string> = {
   rate: "The rate must be a number above 0. Nothing was changed.",
   later: "A new rate starts from a month after this one. Nothing was changed.",
   late: "A late fee is for the booking that stands, a whole month's. Nothing was changed.",
+  nolink: "That parent has no number of their own to send a link to. Nothing was made.",
   other: "The database refused that change. Nothing was changed.",
 };
 

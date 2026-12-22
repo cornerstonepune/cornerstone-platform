@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import Link from "@/components/link";
 import { ParentFrame, ParentHead } from "@/components/parent-frame";
 import { Avatar } from "@/components/avatar";
 import { CueRow } from "@/components/cue";
@@ -8,6 +9,8 @@ import { WeekStrip } from "@/components/week-strip";
 import { sql } from "@/lib/db";
 import { rs } from "@/lib/money-format";
 import { parentPage } from "@/lib/parent-session";
+import { schoolToday } from "@/lib/school-clock";
+import { careCampus, careCampusWords } from "../../data";
 import { setClub } from "./actions";
 import { ClubButton } from "./club-button";
 
@@ -123,21 +126,29 @@ function ClubLine({ r }: { r: ClubRow }) {
 export default async function ParentClubsPage({ searchParams }: Props) {
   const q = await searchParams;
   const me = await parentPage();
-  const [children, rows] = await Promise.all([
+  const [children, rows, at, today] = await Promise.all([
     sql<{ child_id: string; first_name: string; last_name: string }[]>`select child_id, first_name, last_name from pii.parent_children(${me.id})`,
     sql<ClubRow[]>`select child_id, club_id, club, min_age_months, monthly_fee::text, sessions, join_month::text, old_enough, no_birthday, is_full, place_id, to_month::text, stop_month::text from pii.parent_clubs(${me.id})`,
+    careCampus(),
+    schoolToday(),
   ]);
   const refused = refusal(q);
 
   return (
     <ParentFrame me={me} trail={[["Fees", "/parent/pay"], ["Clubs"]]}>
       <ParentHead title="After-school clubs" cue="club" />
+      {at ? <Notice tone="bamboo">{careCampusWords(at, today)}</Notice> : null}
       {refused ? (
         <Notice tone="terracotta" alert>
           {refused}
         </Notice>
       ) : null}
       {rows.length === 0 ? <p className="text-[var(--ink-muted)]">No clubs are open yet.</p> : null}
+      {rows.some((r) => r.place_id) ? (
+        <p>
+          <Link href="/parent/pay" className="b-go">See your total and how to pay</Link>
+        </p>
+      ) : null}
       <div className="grid max-w-180 gap-[var(--space-3)]">
         {children.map((c) => {
           const theirs = rows.filter((r) => r.child_id === c.child_id);

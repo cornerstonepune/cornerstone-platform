@@ -23,13 +23,15 @@ import { rs } from "../data";
 import { ClubsTab } from "./clubs-tab";
 import { changeBooking, chargeLateFee, decideClaim, saveRates } from "./actions";
 import { bookings, claim, claimsToCheck, clubPlaces, nextMonth, rates, REFUSED, type Booking, type Claim, type Rate } from "./data";
+import { inviteCard, tellFamilies } from "./tell";
+import { TellTab } from "./tell-tab";
 import { schoolToday } from "@/lib/school-clock";
 
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
 const HERE = "/fees/care";
 const MUTED = "text-[length:var(--text-label)] text-[var(--ink-muted)]";
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
-const TABS = [["claims", "Payments to check"], ["bookings", "Bookings"], ["clubs", "Clubs"], ["rates", "Rates"]] as const;
+const TABS = [["claims", "Payments to check"], ["bookings", "Bookings"], ["clubs", "Clubs"], ["tell", "Tell parents"], ["rates", "Rates"]] as const;
 const NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const monthWords = (m: string) => `${NAMES[Number(m.slice(5)) - 1]} ${m.slice(0, 4)}`;
 const shift = (m: string, by: number) => {
@@ -61,6 +63,10 @@ export default async function CarePage({ searchParams }: Props) {
     }
   }
   const places = show === "clubs" ? await clubPlaces(month, me.email) : null;
+  // Tell parents makes sign-in links, so it needs the families right as the family page's own button does
+  const mayTell = show === "tell" && Boolean(await requireRight("families"));
+  const invite = mayTell ? await inviteCard(month) : null;
+  const tell = invite ? await tellFamilies(month, invite.opens, me.email) : null;
   const said = q.said === "late" ? `Late fee ${rs(String(Number(q.charged) || 0))} charged.` : q.said ? SAID[q.said] : undefined;
   const refused = q.refused ? REFUSED[q.refused] : undefined;
   const page = Math.max(1, Number(q.page) || 1);
@@ -204,7 +210,7 @@ export default async function CarePage({ searchParams }: Props) {
   const openRow = show === "bookings" && chosen?.kind === "child" ? rows.find((r) => r.childId === chosen.id) : undefined;
   const bookingAt = (id: string) => keep({ show: "bookings", month, page: page > 1 ? String(page) : undefined, open: `child:${id}` });
   const tab = (k: string, label: string) => (
-    <Link key={k} href={keep({ show: k === "claims" ? undefined : k, month: k === "bookings" || k === "clubs" ? month : undefined })} className="b-tab" aria-current={k === show ? "page" : undefined}>
+    <Link key={k} href={keep({ show: k === "claims" ? undefined : k, month: k === "bookings" || k === "clubs" || k === "tell" ? month : undefined })} className="b-tab" aria-current={k === show ? "page" : undefined}>
       {label}
     </Link>
   );
@@ -269,7 +275,9 @@ export default async function CarePage({ searchParams }: Props) {
               {open ? (
                 <>
                   <h2 className="mb-[var(--space-2)] text-body"><EntityLink kind="family" id={open.familyId}>{open.parent}</EntityLink> · {rs(open.amount)}</h2>
-                  <p className={MUTED}>[screenshot: opened from the private store once #1136 is merged]</p>
+                  <p>
+                    <a href={`/fees/care/shot/${open.id}`} target="_blank" rel="noopener" className="underline">Open the parent&apos;s screenshot</a>
+                  </p>
                   <p>Reference {open.reference} · {open.usedBefore ? "used before" : "not seen before"}</p>
                   <p>Paid on {dayWords(open.paidOn)} by the parent{open.relation ? ` (${open.relation})` : ""}</p>
                   <p>Owed now {rs(open.owedNow)}</p>
@@ -345,6 +353,11 @@ export default async function CarePage({ searchParams }: Props) {
 
       {show === "clubs" && places ? (
         <ClubsTab places={places} month={month} page={page} href={(extra) => keep({ show: "clubs", ...extra })} />
+      ) : null}
+
+      {show === "tell" && !mayTell ? <EmptyState>Sending links needs the Families right. Ask an owner to switch it on for you in Roles and access.</EmptyState> : null}
+      {show === "tell" && tell && invite ? (
+        <TellTab families={tell} card={invite} month={month} today={today} page={page} told={q.told === "yes" || q.told === "all" ? q.told : "no"} places={q.places === "yes" || q.places === "no" ? q.places : ""} search={(q.q ?? "").trim().slice(0, 60)} href={(extra) => keep({ show: "tell", ...extra })} />
       ) : null}
 
       {show === "rates" && card ? (
