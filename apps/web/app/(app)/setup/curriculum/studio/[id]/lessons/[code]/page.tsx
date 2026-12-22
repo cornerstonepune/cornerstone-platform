@@ -66,7 +66,7 @@ export default async function StudioLessonPage({ params }: { params: Promise<{ i
   ];
   return (
     <Screen
-      stage="Curriculum"
+      stage=""
       title={l.title}
       trail={
         <Crumbs

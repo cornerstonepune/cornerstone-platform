@@ -14,10 +14,10 @@ export default async function ToApprove({ searchParams }: { searchParams: Promis
   await needRight("money");
   const me = await requireStaff();
   const [access, queue, q] = await Promise.all([moneyAccess(me), moneyQueue(me), searchParams]);
-  if (access.ok && !access.value.can.approve) return <NotForYou stage="Money" title="To approve" who="operations leads and the founders" back={{ href: "/money", label: "Back to My claims" }} />;
+  if (access.ok && !access.value.can.approve) return <NotForYou stage="" title="To approve" who="operations leads and the founders" back={{ href: "/money", label: "Back to My claims" }} />;
   if (!access.ok || !queue.ok)
     return (
-      <Screen stage="Money" title="To approve" purpose="Claims waiting for your decision." next={{ href: "/money", label: "My claims" }}>
+      <Screen stage="" title="To approve" purpose="Claims waiting for your decision." next={{ href: "/money", label: "My claims" }}>
         <EmptyState>{access.ok ? (queue.ok ? "" : queue.words) : access.words}</EmptyState>
       </Screen>
     );

@@ -84,7 +84,7 @@ export default async function OneToOnes({ searchParams }: { searchParams: Promis
   ];
 
   return (
-    <Screen stage="Staff" title="1:1s" purpose={holds ? "Seen only by the person, who held it, coordinators, heads and founders." : "Only you, who held it, coordinators, heads and founders see these."} next={null}>
+    <Screen stage="" title="1:1s" purpose={holds ? "Seen only by the person, who held it, coordinators, heads and founders." : "Only you, who held it, coordinators, heads and founders see these."} next={null}>
       {holds && !only ? (
         <SectionTabs
           part="one-to-one"

@@ -36,7 +36,7 @@ const DOMAIN_SLOTS = ["numeracy", "language", "arts"] as const;
 export default async function TheChild({ params, searchParams }: { params: Promise<{ class: string; roll: string }>; searchParams: Promise<{ skill?: string; before?: string; answers?: string; tab?: string }> }) {
   await needRight("children");
   const me = await requireStaff();
-  if (!(await screensOn())) return <SwitchedOff title="Where this child is" stage="Children" />;
+  if (!(await screensOn())) return <SwitchedOff title="Where this child is" stage="" />;
   const { class: classId, roll } = await params;
   const sp = await searchParams;
   const c = await childPanelOf({ ...me, email: me.email }, classId, roll);

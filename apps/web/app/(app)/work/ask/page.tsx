@@ -12,10 +12,10 @@ import { AskBox } from "./ask-box";
 export default async function AskPage() {
   const me = await requireStaff();
   await needRight("work");
-  if (!(await askOpen())) return <Screen stage="Work" title="Ask" purpose="Ask about your day, a lesson, a child, your tasks or an event."><EmptyState>The assistant is not open to you yet. It is being tried with a few people first.</EmptyState></Screen>;
+  if (!(await askOpen())) return <Screen stage="" title="Ask" purpose="Ask about your day, a lesson, a child, your tasks or an event."><EmptyState>The assistant is not open to you yet. It is being tried with a few people first.</EmptyState></Screen>;
   const [past, leader] = await Promise.all([history(me.email), requireRight("events")]);
   return (
-    <Screen stage="Work" title="Ask" purpose="" action={leader ? <Link href="/work/ask/log" className="b-btn" data-ask-log-link>{"Everyone's questions"}</Link> : undefined}>
+    <Screen stage="" title="Ask" purpose="" action={leader ? <Link href="/work/ask/log" className="b-btn" data-ask-log-link>{"Everyone's questions"}</Link> : undefined}>
       <AskBox />
       <Section title="Your questions" count={past.length} label="Your questions">
         {past.length ? (

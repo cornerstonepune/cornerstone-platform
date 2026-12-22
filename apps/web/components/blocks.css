@@ -974,9 +974,9 @@
   .b-fact a { color: inherit; text-decoration: none; }
 
   /* in a table a person's name leads with their initials, and a class wears its stage (the link carries both, entity-link.tsx) */
-  table.grid td > [data-entity][data-i] { display: inline-flex; align-items: center; gap: var(--space-2); }
-  table.grid td > [data-entity][data-i]::before { content: attr(data-i); content: attr(data-i) / ""; display: inline-grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: var(--radius-pill); background: var(--kind-child-bg); color: var(--kind-child); font-size: var(--text-caption); font-weight: 600; }
-  table.grid td > [data-entity="staff"][data-i]::before { background: var(--kind-period-bg); color: var(--kind-period); }
+  table.grid td > [data-entity][data-i], table.grid td > a > [data-entity][data-i] { display: inline-flex; align-items: center; gap: var(--space-2); }
+  table.grid td > [data-entity][data-i]::before, table.grid td > a > [data-entity][data-i]::before { content: attr(data-i); content: attr(data-i) / ""; display: inline-grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: var(--radius-pill); background: var(--kind-child-bg); color: var(--kind-child); font-size: var(--text-caption); font-weight: 600; }
+  table.grid td > [data-entity="staff"][data-i]::before, table.grid td > a > [data-entity="staff"][data-i]::before { background: var(--kind-period-bg); color: var(--kind-period); }
   table.grid td [data-entity="class"][data-stage] { display: inline-flex; align-items: center; min-height: 24px; padding: 0 var(--space-2); border-radius: var(--radius-pill); font-size: var(--text-label); font-weight: 600; text-decoration: none; white-space: nowrap; }
   table.grid td [data-entity="class"][data-stage="early"] { background: var(--stage-early-bg); color: var(--stage-early); }
   table.grid td [data-entity="class"][data-stage="kg"] { background: var(--stage-kg-bg); color: var(--stage-kg); }
@@ -985,6 +985,15 @@
   /* a share: its figure over a thin bar */
   .b-part { display: inline-grid; gap: calc(var(--space-0) / 2); min-width: 4.5rem; }
   .b-part > i { height: var(--space-0); border-radius: var(--radius-pill); background: linear-gradient(to right, var(--state-ok) var(--p), var(--line) var(--p)); }
+
+  /* the ways into a part of the school: a tile, its name, and where it stands now */
+  .b-doors { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: var(--space-2); }
+  .b-door { display: flex; align-items: center; gap: var(--space-3); min-width: 0; min-height: var(--space-7); padding: var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--card); color: var(--ink); text-decoration: none; }
+  .b-door:hover { background: var(--surface); }
+  .b-door:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .b-door-t { display: grid; gap: calc(var(--space-0) / 2); min-width: 0; }
+  .b-door-t b { font-weight: 600; }
+  .b-door-t span { font-size: var(--text-label); line-height: var(--lh-label); color: var(--ink-muted); }
 
   /* a paper's way: four marks, one a stage */
   .b-way { display: grid; gap: var(--space-0); min-width: 0; }
@@ -1003,7 +1012,8 @@
   }
 
   /* a page of one thing names it in its title: the panel under it does not say it again */
-  [data-titled] .b-dpanel-head { display: none; }
+  /* the page already says the name: the panel's own head stays for a screen reader (and takes the focus when it opens) */
+  [data-titled] .b-dpanel-head { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
   /* the register's choice: what is chosen wears its colour and its mark */
   .b-regmark { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1); min-height: var(--tap); min-width: var(--tap); padding: 0 var(--space-2); border-radius: var(--radius-control); font-size: var(--text-secondary); color: var(--ink-muted); cursor: pointer; }

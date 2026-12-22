@@ -29,7 +29,7 @@ export default async function UploadPage() {
   // the staff reach refuses first, in its own words (its tests name them); then the line's right (ADR 0198)
   await needRight("fees");
   return (
-    <Screen stage="Fees" title="Upload payments" purpose="Upload a CSV of payments, see every row checked, then save the ones you choose." trail={<Crumbs parts={[{ label: "Fees", href: "/fees" }]} here="Upload payments" />}>
+    <Screen stage="" title="Upload payments" purpose="Upload a CSV of payments, see every row checked, then save the ones you choose." trail={<Crumbs parts={[{ label: "Fees", href: "/fees" }]} here="Upload payments" />}>
       <UploadForm
         help={
           <section aria-label="Step 1: the template" className="b-filestep-help">

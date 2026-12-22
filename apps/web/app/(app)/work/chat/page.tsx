@@ -105,7 +105,7 @@ export default async function ChatPage({ searchParams }: { searchParams: Promise
 
   return (
     <Screen
-      stage="Work"
+      stage=""
       title="Chat"
       purpose=""
       action={<NewChat people={staff.filter((s) => s.id !== me.id)} rooms={leader} show={show} />}

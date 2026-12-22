@@ -61,26 +61,6 @@ export const feeRoll = cache(async (planId: string): Promise<FeeRoll> => {
   return r;
 });
 
-const n = (k: number, one: string, many: string) => `${k} ${k === 1 ? one : many}`;
-
-/** The roll in one line, the same words on every page: "144 children in 132 families: 133 in a class, 1 joining next year,
- *  10 in daycare only." Parts that are nought are left out. */
-export function rollWords(r: Roll): string {
-  const parts = [
-    `${r.inClass} in a class`,
-    r.joining ? `${r.joining} joining next year` : "",
-    r.daycare ? `${r.daycare} in daycare only` : "",
-    r.noClass ? `${r.noClass} with no class yet` : "",
-  ].filter(Boolean);
-  return `${n(r.children, "child", "children")} in ${n(r.families, "family", "families")}: ${parts.join(", ")}.`;
-}
-
-/** A fee year against the roll: "Fees 2026-27 charge 132 children in 120 families; 1 child in a class has no fee line." */
-export function feeRollWords(f: FeeRoll): string {
-  const none = f.noFee ? `; ${n(f.noFee, "child", "children")} in a class ${f.noFee === 1 ? "has" : "have"} no fee line` : "";
-  return `Fees ${f.year} charge ${n(f.children, "child", "children")} in ${n(f.families, "family", "families")}${none}.`;
-}
-
 /** The fee year running today (the newest plan that has started), against the roll; null before any plan starts. */
 export const feeRollNow = cache(async (): Promise<FeeRoll | null> => {
   const [p] = await sql<{ id: string }[]>`

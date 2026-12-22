@@ -19,10 +19,10 @@ export default async function ToPay({ searchParams }: { searchParams: Promise<Q>
   await needRight("money");
   const me = await requireStaff();
   const [access, queue, q, today] = await Promise.all([moneyAccess(me), moneyQueue(me), searchParams, schoolToday()]);
-  if (access.ok && !access.value.can.pay) return <NotForYou stage="Money" title="To pay" who="the founders" back={{ href: "/money", label: "Back to My claims" }} />;
+  if (access.ok && !access.value.can.pay) return <NotForYou stage="" title="To pay" who="the founders" back={{ href: "/money", label: "Back to My claims" }} />;
   if (!access.ok || !queue.ok)
     return (
-      <Screen stage="Money" title="To pay" purpose="Approved claims waiting for payment." next={{ href: "/money", label: "My claims" }}>
+      <Screen stage="" title="To pay" purpose="Approved claims waiting for payment." next={{ href: "/money", label: "My claims" }}>
         <EmptyState>{access.ok ? (queue.ok ? "" : queue.words) : access.words}</EmptyState>
       </Screen>
     );
