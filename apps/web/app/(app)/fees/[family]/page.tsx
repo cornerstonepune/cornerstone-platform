@@ -119,7 +119,7 @@ export default async function FamilyFeesPage({ params, searchParams }: Props) {
 
   return (
     <Screen
-      stage="Fees"
+      stage=""
       title={`${a.last} family · fees ${a.year}`}
       heading={<><EntityLink kind="family" id={family}>{a.last} family</EntityLink> · fees {a.year}</>}
       purpose="What the family owes, what it has paid, and the balance."

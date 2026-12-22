@@ -97,7 +97,7 @@ export default async function TimetablePage({ searchParams }: Props) {
 
   if (!fn) {
     return (
-      <Screen stage="Timetable" title="Timetable" purpose="No teaching fortnight is set up for the dates ahead." rail={<TimetableRail here="grid" coordinator={coordinator} />}>
+      <Screen stage="" title="Timetable" purpose="No teaching fortnight is set up for the dates ahead." rail={<TimetableRail here="grid" coordinator={coordinator} />}>
         <EmptyState next={coordinator ? { href: "/timetable/rules", label: "Timetable rules" } : undefined}>No timetable live for this class yet.</EmptyState>
       </Screen>
     );
@@ -123,14 +123,14 @@ export default async function TimetablePage({ searchParams }: Props) {
   // Live or Planning, said beside the eyebrow (the coordinator's; an educator sees only what is live)
   const chip = coordinator ? (
     <span data-fortnight-state={fn.state}>
-      <StatusChip state={live.has(fn.id) ? "done" : "waiting"} words={said} compact round />
+      <StatusChip state={live.has(fn.id) ? "done" : "waiting"} words={said} compact wrap />
     </span>
   ) : null;
   if (!weeks) {
     // an educator the engine does not answer (switched off, or no class of hers has lessons then): a plain page, never "not found"
     if (!coordinator) {
       return (
-        <Screen stage="Timetable" title="Timetable" purpose="Your class's fortnight, once the coordinator makes it live." rail={<TimetableRail here="grid" fn={fn.number} coordinator={false} />}>
+        <Screen stage="" title="Timetable" purpose="Your class's fortnight, once the coordinator makes it live." rail={<TimetableRail here="grid" fn={fn.number} coordinator={false} />}>
           <EmptyState>
             <span data-not-live>{on ? "No timetable is live for your class yet." : "No timetable is live yet."} The coordinator makes one live from Setup, Fortnight.</span>
           </EmptyState>

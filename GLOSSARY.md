@@ -20,10 +20,10 @@ _Domain terms, one line each. Agents use these words exactly in code, tickets an
 | legal entity | a company or trust the school runs through (`pii.legal_entity`); it signs the contract, is named on the bill or owns the bank account (ADR 0281) | a campus; a business |
 | business | one of the five heads of the school's profit and loss: school, daycare, clubs, transport, shared (`pii.finance_business`); each belongs to one legal entity (ADR 0281) | a legal entity |
 | split (of a payment) | what a payment paid for, charge by charge, kept when it is recorded (`pii.finance_split`); money no charge takes yet waits (ADR 0282) | the due steps (what a family owes) |
-| bill (of a vendor) | what the school owes a vendor or landlord, borne by one business and legal entity (`pii.finance_bill`, ADR 0283) | the claim (a member of staff's own spending) |
-| earned (income) | the part of a fee that belongs to a month: a year's tuition evenly over the school year's months, whatever day an instalment falls due (ADR 0283) | received (money in) |
-| payslip | one person's pay for one month: salary, extra, what is kept back and the claims paid with it (`pii.payslip`, ADR 0284) | the salary (what is agreed a month, `pii.salary`) |
-| kept back | what the law takes from pay before it reaches the bank: PF, ESI, PT, LWF, TDS (ADR 0284) | the school's share (its own cost on top) |
+| bill (of a vendor) | what the school owes a vendor or landlord, borne by one business and legal entity (`pii.finance_bill`, ADR 0285) | the claim (a member of staff's own spending) |
+| earned (income) | the part of a fee that belongs to a month: a year's tuition evenly over the school year's months, whatever day an instalment falls due (ADR 0285) | received (money in) |
+| payslip | one person's pay for one month: salary, extra, what is kept back and the claims paid with it (`pii.payslip`, ADR 0286) | the salary (what is agreed a month, `pii.salary`) |
+| kept back | what the law takes from pay before it reaches the bank: PF, ESI, PT, LWF, TDS (ADR 0286) | the school's share (its own cost on top) |
 | finance switch | PF, ESI, professional tax, labour welfare fund, TDS or GST, on or off for one legal entity from a month; set by a founder, never changed once written (ADR 0281) | a config setting |
 | fee plan | one school year's fees as the fee sheets give them: fee bands, heads, the three payments and their dates, one-time fees, benefits and their cap; seeded rows | a payment plan of one family |
 | agreed fee | a child's fee for a year as the school agreed it at admission, with its own instalments; replaces the plan's instalments and sibling line for that child; the parent sees school's fee, concession and agreed fee, never the reason (ADR 0228) | a correction of one line (ADR 0185) |

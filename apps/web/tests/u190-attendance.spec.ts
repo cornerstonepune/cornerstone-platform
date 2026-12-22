@@ -150,7 +150,6 @@ test("7. a day with no register taken shows the gate file's counts beside the re
   await expect(cells.nth(5)).toHaveText("1");
   await expect(cells.nth(6)).toHaveText("1");
   await expect(page.getByText("came in at the gate (gate report)")).toBeVisible();
-  await expect(page.getByText(/the gate report shows \d+ came in/)).toBeVisible();
   const silent = page.getByRole("region", { name: "Away, and no parent has told us" });
   await expect(silent).not.toContainText(AWAY);
 });

@@ -56,7 +56,7 @@ export default async function PlaybooksPage({ searchParams }: { searchParams: Pr
 
   return (
     <Screen
-      stage="Work"
+      stage=""
       title="Playbooks"
       purpose=""
       action={make}

@@ -1,3 +1,4 @@
+import { StatusChip } from "@/components/status-chip";
 import { staffList } from "@/lib/queries";
 import { packFacts } from "@/lib/queries-assessment-extras";
 import { dateWords } from "@/lib/week";
@@ -41,14 +42,11 @@ export function ApprovalLedger({ packs }: { packs: Pack[] }) {
   if (!packs.length) return null;
   return (
     <section aria-label="The approval ledger" data-rail-part="ledger">
-      <h2 className="mb-[var(--space-1)] text-[length:var(--text-eyebrow)] text-[var(--ink-muted)]">The approval ledger</h2>
-      <ul className="grid gap-[var(--space-2)] text-[length:var(--text-label)]">
+      <ul className="flex flex-wrap items-center gap-[var(--space-2)] text-[length:var(--text-label)]">
         {packs.map((p) => (
           <li key={p.name} data-pack="">
-            <b>{p.name}</b>
-            <br />
-            <span className="b-muted">{p.words}</span>
-            {p.who ? <><br /><span className="b-muted">By {p.who}</span></> : null}
+            <StatusChip state={p.who || p.words.startsWith("approved") ? "done" : "waiting"} words={`${p.name} ${p.words}`} />
+            {p.who ? <span className="b-muted"> By {p.who}</span> : null}
           </li>
         ))}
       </ul>

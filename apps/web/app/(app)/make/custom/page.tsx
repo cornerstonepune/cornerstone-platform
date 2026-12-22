@@ -65,7 +65,7 @@ export default async function CustomPaper({ searchParams }: Props) {
   return (
     <>
       <PageHeader
-        stage="Assessments · make"
+        stage=""
         title={`A home assessment for ${child.first_name}`}
         sub="Choose as many skills as you like, a level for each, and how many questions. You see every question before it prints; the child has seen none of them."
       />

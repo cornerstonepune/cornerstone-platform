@@ -152,7 +152,7 @@ def test_the_pay_pages_door_gives_the_familys_reference_and_only_its_own_family(
     text = str(pay)
     assert "Arjun" in text and "Zoya" not in text and "61000" not in text
     assert "9876511101" not in text and "screenshot" not in text  # no phone, no file id
-    assert set(pay) == {"pay_to", "family_ref", "lines", "claims"}
+    assert set(pay) == {"pay_to", "family_ref", "lines", "coming", "claims"}  # coming: ADR 0283
 
 
 def test_neither_door_is_open_to_everyone_and_nobody_writes_the_table(school):

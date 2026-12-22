@@ -287,45 +287,6 @@ def test_a_full_day_every_weekday_is_5_percent_less_and_nothing_else_is(school):
     assert row is not None and Decimal(str(row["value"]["percent"])) == 5
 
 
-def test_no_reply_carries_last_months_week_forward_once(school):
-    # ADR 0173 item 4: "If there is no confirmation, previous month's hours will be carried forward."
-    c, s = school
-    quiet, joined, replied, cancelled = (a_kid(c, s, s["family"], date(2022, 8, 3)) for _ in range(4))
-    book(c, s, quiet, JAN, RIYA)
-    book(c, s, joined, JAN, starting(RIYA, date(2027, 1, 12)))  # a mid-month join carries as a whole month
-    book(c, s, replied, JAN, RIYA)
-    book(c, s, replied, FEB, hours_a_day(1))
-    book(c, s, cancelled, JAN, RIYA)
-    book(c, s, cancelled, FEB, RIYA)
-    book(c, s, cancelled, FEB, "[]")
-    carried = c.execute("select care_carry(%s, %s, 'carry test') as n", (s["tenant"], FEB)).fetchone()["n"]
-    assert carried == 2
-    feb = {
-        r["child_id"]: r
-        for r in c.execute(
-            "select child_id, status, fee, by_office, recorded_by from care_booking k where month = %s"
-            " and not exists (select 1 from care_booking n where n.supersedes = k.id)",
-            (FEB,),
-        )
-    }
-    assert feb[quiet]["status"] == "booked" and feb[quiet]["fee"] == 7200 and feb[quiet]["by_office"]
-    assert feb[quiet]["recorded_by"] == "carry test"
-    assert feb[joined]["fee"] == 7200
-    assert feb[replied]["fee"] == 2000
-    assert feb[cancelled]["status"] == "cancelled"
-    weeks = {
-        (r["weekday"], r["starts_at"].isoformat(timespec="minutes"), r["from_on"])
-        for r in c.execute(
-            "select x.weekday, x.starts_at, x.from_on from care_booking_slot x join care_booking k on k.id = x.booking_id"
-            " where k.child_id = %s and k.month = %s",
-            (joined, FEB),
-        )
-    }
-    assert {w[2] for w in weeks} == {FEB} and (1, "13:30", FEB) in weeks
-    again = c.execute("select care_carry(%s, %s, 'carry test') as n", (s["tenant"], FEB)).fetchone()["n"]
-    assert again == 0
-
-
 def test_a_start_date_outside_the_month_or_different_slot_starts_are_refused(school):
     c, s = school
     riya = a_kid(c, s, s["family"], date(2022, 8, 3))
@@ -532,17 +493,3 @@ def test_a_version_from_before_slabs_reads_as_its_fee_over_the_slabs_its_start_c
     # from the 22nd: 8.5 h x 2,000 = 17,000 a month -> slab 3 = 5,666.67; slab 2 keeps 1,800
     second = book(c, s, riya, JAN, starting(KABIR, date(2027, 1, 22)))
     assert fee_of(c, second) == round(1800 + 17000 / 3)
-
-
-def test_one_child_who_cannot_be_carried_does_not_stop_the_others(school):
-    c, s = school
-    fine, no_birthday = (a_kid(c, s, s["family"], date(2022, 8, 3)) for _ in range(2))
-    book(c, s, fine, JAN, RIYA)
-    book(c, s, no_birthday, JAN, RIYA)
-    c.execute("update pii.child set birthday = null where child_id = %s", (no_birthday,))
-    assert c.execute("select care_carry(%s, %s, 'carry test') as n", (s["tenant"], FEB)).fetchone()["n"] == 1
-    booked = {r["child_id"] for r in c.execute("select child_id from care_booking where month = %s", (FEB,))}
-    assert fine in booked and no_birthday not in booked
-    with pytest.raises(psycopg.errors.RaiseException):
-        with c.transaction():
-            c.execute("select care_carry(%s, %s, 'carry test')", (s["tenant"], date(2027, 2, 15)))

@@ -1,4 +1,4 @@
--- Vendor bills and rent, and the profit and loss of each business and legal entity (ADR 0283; Nimish, 22 Dec 2026: "reshaping everything on
+-- Vendor bills and rent, and the profit and loss of each business and legal entity (ADR 0285; Nimish, 22 Dec 2026: "reshaping everything on
 -- finance from an accounting point of view"; "help us map income, expenses etc. to the right entities").
 --
 --   * `pii.finance_bill`: a bill the school owes a vendor or a landlord: whose, what for, the month it is a cost of, and which business, campus and

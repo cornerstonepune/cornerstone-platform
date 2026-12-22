@@ -1,3 +1,5 @@
+import { LevelTag } from "@/components/level-tag";
+import { initialsOf } from "@/lib/initials";
 import Link from "@/components/link";
 import { StatusChip } from "@/components/status-chip";
 import { ActionButton, ActionLink } from "@/components/ui/action";
@@ -29,8 +31,8 @@ export const copyColumns = (grp: Group, c: CopyContext): Column<PaperListRow>[] 
     value: (p) => (p.child_id && c.names?.get(p.child_id)) || p.roll_no,
     cell: (p) => {
       const name = p.child_id ? c.names?.get(p.child_id) : undefined;
-      const words = name ? <>{name} <span className="b-muted">· Roll {p.roll_no}</span></> : <>Roll {p.roll_no}</>;
-      return p.roll_no ? <Link href={paperHref(c.key, p.roll_no)} data-child-name="">{words}</Link> : null;
+      const words = name ? <span>{name} <span className="b-muted whitespace-nowrap">· Roll {p.roll_no}</span></span> : <>Roll {p.roll_no}</>;
+      return p.roll_no ? <Link href={paperHref(c.key, p.roll_no)} data-child-name="" data-entity={name ? "child" : undefined} data-i={name ? initialsOf(name) : undefined}>{words}</Link> : null;
     },
   },
   { key: "score", label: "Score", num: true, width: "8rem", value: (p) => (p.scored ? `${p.right} of ${p.scored}` : null), cell: (p) => <Score p={p} /> },
@@ -41,9 +43,8 @@ export const copyColumns = (grp: Group, c: CopyContext): Column<PaperListRow>[] 
     value: (p) => p.level,
     cell: (p) => (
       <>
-        {grp === "made" && p.level ? <LevelSelect assessment={c.key} sheet={p.id} roll={p.roll_no ?? ""} level={p.level} order={[...c.order]} /> : <span>{p.level}</span>}
-        <br />
-        <span className="b-muted">{c.reasons.get(p.id) ?? ""}</span>
+        {grp === "made" && p.level ? <LevelSelect assessment={c.key} sheet={p.id} roll={p.roll_no ?? ""} level={p.level} order={[...c.order]} /> : p.level ? <LevelTag level={p.level} /> : null}
+        {c.reasons.get(p.id) ? <span className="b-muted block">{c.reasons.get(p.id)}</span> : null}
       </>
     ),
   },

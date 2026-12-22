@@ -92,7 +92,7 @@ export default async function TicketDashboard({ searchParams }: Props) {
   ];
 
   return (
-    <Screen stage="Parents" title="Parent tickets: how we're doing" purpose="" next={null}>
+    <Screen stage="" title="Parent tickets: how we're doing" purpose="" next={null}>
       <TicketsTabs />
       <StatTiles label="Parent tickets" stats={stats} />
       <Section title={`By ${GROUP_WORDS[by].toLowerCase()}`} count={shown.length} label="Parent ticket numbers">

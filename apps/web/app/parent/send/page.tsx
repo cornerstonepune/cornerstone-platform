@@ -1,4 +1,4 @@
-import { ParentCard, ParentFrame, ParentHead } from "@/components/parent-frame";
+import { ParentFrame, ParentHead } from "@/components/parent-frame";
 import { Notice } from "@/components/parts";
 import { sql } from "@/lib/db";
 import { parentPage } from "@/lib/parent-session";
@@ -61,15 +61,15 @@ export default async function ParentSendPage({ searchParams }: Props) {
 
   return (
     <ParentFrame me={me} trail={[["Messages", "/parent/messages"], ["Tell the school"]]}>
-      <ParentHead title="Tell the school" line="Pick what it is about, and it goes straight to the person who handles it. Type, or send a voice note or a photo." />
+      <ParentHead title="Tell the school" cue="ticket" />
       {refused ? (
         <Notice tone="terracotta" alert>
           {refused}
         </Notice>
       ) : null}
-      <ParentCard title="Your message" className="max-w-180">
+      <section aria-label="Your message" className="card max-w-180">
         <TellForm groups={groups} kids={kids} startType={start.type ?? null} startGroup={start.group ?? null} viewer={!!me.viewer} />
-      </ParentCard>
+      </section>
     </ParentFrame>
   );
 }

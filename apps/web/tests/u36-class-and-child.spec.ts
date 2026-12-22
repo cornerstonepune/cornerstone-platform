@@ -196,9 +196,9 @@ test("a child with no answers gets one sentence and one action", async ({ page }
   await expect(main.getByRole("region").filter({ hasNot: page.locator("#grade-class") })).toHaveCount(0);
   await expect(main.getByRole("link", { name: "Edit grade and class" })).toHaveAttribute("href", `/growth/${kids.Chetan}?tab=class`);
   await expect(main.getByRole("button", { name: "Add a note" })).toBeVisible();
-  // the trail's back and forward are the frame's, not the child's (ADR 0213 rule 9)
+  // the trail's back and forward are the frame's, not the child's (ADR 0213 rule 9); the ⓘ only says what the page is for (ADR 0279)
   const actions = main.locator(
-    "a:not(nav a):not(#grade-class a):not([data-edit-class]):not([data-attendance-chip]), button:not(nav button):not(#grade-class button):not([data-block=HistoryNav] button):not([data-add-note])",
+    "a:not(nav a):not(#grade-class a):not([data-edit-class]):not([data-attendance-chip]), button:not(nav button):not(#grade-class button):not([data-block=HistoryNav] button):not([data-add-note]):not([data-tip])",
   );
   await expect(actions).toHaveCount(1);
   const first = main.getByRole("link", { name: "Make Chetan’s first check →" });

@@ -26,7 +26,6 @@ export function MyBoard({ lanes, q, day, period, f, classes, subjects }: { lanes
       count={waiting}
       why={
         <>
-          Most urgent first. A row opens its work on the right; the button does the next step.{" "}
           <Tip term="sign off, home assessment, class paper">
             Sign off: you confirm a paper&rsquo;s marked answers, and only then do its results count. A home assessment is each child&rsquo;s own paper for the week; a class paper is one paper the whole class sits. Neither prints until you approve it.
           </Tip>

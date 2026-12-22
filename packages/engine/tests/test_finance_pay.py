@@ -1,4 +1,4 @@
-"""Salaries and the monthly pay run (supabase/migrations/20270605090000_finance_pay.sql, ADR 0284): a raise is a new row and moves only open payslips;
+"""Salaries and the monthly pay run (supabase/migrations/20270608090000_finance_pay.sql, ADR 0286): a raise is a new row and moves only open payslips;
 closing pays each person's approved claims once and freezes the payslip; what the law keeps back is accepted only while its switch is on; a closed
 month is a cost once; only an owner opens any of it, and no pay reaches change_log. Rows are made up and rolled back."""
 

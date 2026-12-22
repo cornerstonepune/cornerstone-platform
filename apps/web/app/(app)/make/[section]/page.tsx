@@ -73,7 +73,7 @@ export default async function ClassHomePapers({ params, searchParams }: Props) {
 
   return (
     <Screen
-      stage="Assessments · make"
+      stage=""
       title={`${section} · home assessments`}
       purpose={`${weekWords(week)}. Each child's home assessment works on one skill from their own map.`}
       action={
@@ -118,7 +118,7 @@ export default async function ClassHomePapers({ params, searchParams }: Props) {
           </>
         }
         count={shown.length}
-        why={`${proposed.length} waiting for you${each ? `, ${each} questions each` : ""}.`}
+        why={<>{`${proposed.length} waiting for you${each ? `, ${each} questions each` : ""}`}</>}
         aside={scope.classes?.length === 1 ? undefined : <Link href="/make">Every class</Link>}
         label="Home assessments"
         id="home-assessments"

@@ -22,7 +22,7 @@ type Props = { searchParams: Promise<Record<string, string | undefined>> };
 
 const LEFT = <StatusChip state="waiting" words="no longer active" compact />;
 
-// School setup › Finance › Salaries and pay (SO-finance-pay, ADR 0284): each month's payslips by the entity that employs, salary with approved claims, and
+// School setup › Finance › Salaries and pay (SO-finance-pay, ADR 0286): each month's payslips by the entity that employs, salary with approved claims, and
 // what everyone is paid. It moves no money and tells no member of staff anything.
 export default async function PayPage({ searchParams }: Props) {
   await requireStaff();

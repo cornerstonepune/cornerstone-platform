@@ -7,7 +7,8 @@ import { STATES, StatusChip, type Tone } from "./status-chip";
 
 // Work in stages as one real grid (ADR 0213, P3): the lanes a board drew side by side are groups of rows in one table, each under a row
 // that names the stage, its icon and how many it holds. A row is one piece of work: what (a link that opens it on the right), where, how
-// many, and its one next step as a typed action. A stage with nothing in it says so in its own row. Same `Lane`/`KCard` data as the
+// many, and its one next step as a typed action. A stage with nothing in it is left out while another holds something
+// (ADR 0279); with nothing anywhere each says so in its own row. Same `Lane`/`KCard` data as the
 // board, so a page changes one import; the hooks a page's tests read stay (`[data-lane]` round the rows, `[data-kcard]` on the link).
 const LOOK: Record<Tone, string> = { ok: "ok", wait: "wait", act: "late", quiet: "quiet" };
 
@@ -33,7 +34,7 @@ export function LaneTable({ label, lanes, where = "Class", many = "How many", qu
                 <th scope="col" className="a-left">Next</th>
               </tr>
             </thead>
-            {lanes.map((l) => {
+            {(lanes.some((l) => l.cards.length) ? lanes.filter((l) => l.cards.length) : lanes).map((l) => {
               const s = STATES[l.state];
               return [
                 <tbody key={`${l.key}-h`} data-lane-head={l.key}>

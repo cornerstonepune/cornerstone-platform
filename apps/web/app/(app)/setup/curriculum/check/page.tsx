@@ -5,6 +5,8 @@ import { DataTable } from "@/components/data-table";
 import { EmptyState } from "@/components/empty-state";
 import { FilterBar } from "@/components/filter-bar";
 import { MachineMark } from "@/components/origin";
+import { SubjectTag } from "@/components/subject-tag";
+import { subjectLook, subjectLooks } from "@/lib/subject-looks";
 import { requireStaff } from "@/lib/auth";
 import { toCheck, type Check } from "@/lib/curriculum-objectives";
 import { isCoordinator } from "@/lib/timetable-ui";
@@ -21,7 +23,7 @@ export default async function CheckPage({ searchParams }: { searchParams: Promis
   await needRight("curriculum");
   await requireStaff();
   const q = await searchParams;
-  const [all, coordinator] = await Promise.all([toCheck(), isCoordinator()]);
+  const [all, coordinator, looks] = await Promise.all([toCheck(), isCoordinator(), subjectLooks()]);
   // Grade tags with counts over the one table (Nimish, 10 Dec 2026: summaries are filter tags). A long list opens on its first grade,
   // so the page stays about two screens; a short one shows every row at once.
   const grades = [...new Set(all.map((r) => r.grade))];
@@ -32,7 +34,7 @@ export default async function CheckPage({ searchParams }: { searchParams: Promis
   const some = (f: (r: Check) => number) => rows.some((r) => f(r) > 0);
   const columns: Column<Check>[] = [
     { key: "grade", label: "Grade", width: "5rem", value: (r) => r.grade },
-    { key: "subject", label: "Subject", width: "11rem", value: (r) => r.subject },
+    { key: "subject", label: "Subject", width: "11rem", value: (r) => r.subject, cell: (r) => (r.subjectCode ? <SubjectTag look={subjectLook(looks, r.subjectCode)} words={r.subject} /> : <span className="b-muted">{r.subject}</span>) },
     ...(some((r) => r.links) ? [{ key: "links", label: "Activity links", width: "8rem", num: true, value: (r: Check) => r.links }] : []),
     ...(some((r) => r.skills) ? [{ key: "skills", label: "Skill links", width: "7rem", num: true, value: (r: Check) => r.skills }] : []),
     ...(some((r) => r.statements) ? [{ key: "statements", label: "Framework links", width: "9rem", num: true, value: (r: Check) => r.statements }] : []),

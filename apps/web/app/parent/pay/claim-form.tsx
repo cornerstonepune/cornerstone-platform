@@ -11,10 +11,13 @@ import { claimPayment, readScreenshot, type ClaimSaid } from "./actions";
 const MOST = 5 * 2 ** 20; // a photo the browser makes smaller may start this large; a PDF must be under 2.5 MB (ADR 0169 item 4)
 
 /** "After you pay" (SO-care frame 6): the amount, the day, the reference and one screenshot, sent to the office. The claim
- *  moves no balance; the lines read "Checking" once it is sent. */
-export function ClaimForm({ due, today, token }: { due: number; today: string; token?: string }) {
+ *  moves no balance. `mixed`: school fees and daycare or clubs are both owed, so the parent says which this payment is for
+ *  (ADR 0283; `care`: what daycare and clubs come to). The lines read "Checking" once it is sent. */
+export function ClaimForm({ due, care, mixed, today, token }: { due: number; care: number; mixed: boolean; today: string; token?: string }) {
   const router = useRouter();
   const [amount, setAmount] = useState(String(due));
+  const [covers, setCovers] = useState<"care" | "all" | null>(null);
+  const asked = covers === "care" ? care : due; // the amount shown until the parent or the screenshot says another
   const [paidOn, setPaidOn] = useState(today);
   const [reference, setReference] = useState("");
   const [file, setFile] = useState<File | null>(null);
@@ -33,7 +36,7 @@ export function ClaimForm({ due, today, token }: { due: number; today: string; t
     setFile(next);
     bill.current = null;
     // clear what the last reading filled in (not what the parent typed), and hide the note
-    if (filledBy.current.amount) setAmount(String(due));
+    if (filledBy.current.amount) setAmount(String(asked));
     if (filledBy.current.paid_on) setPaidOn(today);
     if (filledBy.current.reference) setReference("");
     filledBy.current = { amount: false, paid_on: false, reference: false };
@@ -73,13 +76,14 @@ export function ClaimForm({ due, today, token }: { due: number; today: string; t
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (mixed && !covers) return setSaid({ error: "Not sent. Choose what this payment is for." });
     if (!file) return setSaid({ error: "Not sent. Choose the screenshot of your payment." });
     if (file.size > MOST) return setSaid({ error: "Not sent. The screenshot must be under 5 MB." });
     send(async () => {
       try {
         const got = bill.current ?? (await readBill(file, "Take a screenshot of the payment instead."));
         if ("error" in got) return setSaid({ error: `Not sent. ${got.error}` });
-        const result = await claimPayment({ amount, paid_on: paidOn, reference, screenshot: { b64: got.b64, ext: got.ext } }, token);
+        const result = await claimPayment({ covers, amount, paid_on: paidOn, reference, screenshot: { b64: got.b64, ext: got.ext } }, token);
         setSaid(result);
         if ("sent" in result) {
           setFile(null);
@@ -110,10 +114,30 @@ export function ClaimForm({ due, today, token }: { due: number; today: string; t
           {said.kept ? "" : " The screenshot did not reach the office; they will check by the reference."}
         </Notice>
       ) : null}
-      <form onSubmit={submit} noValidate className="b-form" data-claim-form>
-        <div className="b-field">
+      <form onSubmit={submit} noValidate className="b-form grid-cols-1" data-claim-form>
+        {mixed ? (
+          <fieldset className="grid gap-[var(--space-1)]">
+            <legend>What is this payment for?</legend>
+            {([["care", `Daycare and clubs, ${rs(care)}`], ["all", "School fees, or both"]] as const).map(([k, words]) => (
+              <label key={k} className="flex min-h-11 items-center gap-[var(--space-2)]">
+                <input
+                  type="radio"
+                  name="covers"
+                  value={k}
+                  checked={covers === k}
+                  onChange={() => {
+                    setCovers(k);
+                    if (!typed.current.amount && !filledBy.current.amount) setAmount(String(k === "care" ? care : due));
+                  }}
+                />
+                {words}
+              </label>
+            ))}
+          </fieldset>
+        ) : null}
+        <div className="b-field min-w-0">
           <label htmlFor="pay-shot">Screenshot</label>
-          <input key={round} id="pay-shot" name="screenshot" type="file" accept="image/*,application/pdf" onChange={(e) => void pick(e.target.files?.[0] ?? null)} />
+          <input key={round} id="pay-shot" className="w-full min-w-0" name="screenshot" type="file" accept="image/*,application/pdf" onChange={(e) => void pick(e.target.files?.[0] ?? null)} />
           <p className="b-muted b-label">a screenshot or photo; a PDF under 2.5 MB</p>
           {reading ? (
             <p className="b-muted b-label" role="status">
@@ -131,9 +155,9 @@ export function ClaimForm({ due, today, token }: { due: number; today: string; t
             <input id="pay-date" className="w-full min-w-0" name="paid_on" type="date" value={paidOn} max={today} onChange={(e) => ((typed.current.paid_on = true), (filledBy.current.paid_on = false), setPaidOn(e.target.value))} />
           </div>
         </div>
-        <div className="b-field">
+        <div className="b-field min-w-0">
           <label htmlFor="pay-ref">UTR / transaction number</label>
-          <input id="pay-ref" name="reference" value={reference} maxLength={40} autoComplete="off" onChange={(e) => ((typed.current.reference = true), (filledBy.current.reference = false), setReference(e.target.value))} />
+          <input id="pay-ref" className="w-full min-w-0" name="reference" value={reference} maxLength={40} autoComplete="off" onChange={(e) => ((typed.current.reference = true), (filledBy.current.reference = false), setReference(e.target.value))} />
         </div>
         {filled ? <p className="b-muted b-label">Filled in from your screenshot. Check it.</p> : null}
         <div>

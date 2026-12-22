@@ -1,6 +1,6 @@
 import { rupees } from "@/lib/money-format";
 
-// One month's payslip (SO-finance-pay, ADR 0284), in the receipt's letter (receipt.tsx): the employer, who and which month, what was earned, what was
+// One month's payslip (SO-finance-pay, ADR 0286), in the receipt's letter (receipt.tsx): the employer, who and which month, what was earned, what was
 // kept back, the claims paid with it as a part of their own, and what reached the bank. Black on white reads the same printed.
 export type PayslipRows = {
   employer: string; name: string; role: string | null; month: string; closed: boolean; paid: string | null; reference: string | null;

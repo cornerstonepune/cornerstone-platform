@@ -141,7 +141,7 @@ export default async function Notices({ searchParams }: { searchParams: Promise<
   };
   const waiting = count("waiting");
   return (
-    <Screen stage="Parents" title="Notices" purpose="" next={null}>
+    <Screen stage="" title="Notices" purpose="" next={null}>
       <NoticesTabs />
       {q.refused ? (
         <Notice tone="terracotta" alert>
