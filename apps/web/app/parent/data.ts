@@ -1,5 +1,6 @@
 import { cache } from "react";
 import { sql } from "@/lib/db";
+import { school } from "@/lib/queries-coordinator";
 import { engineGet, EngineDown } from "@/lib/engine";
 
 // What SO-parent-home reads (ADR 0145 item 3, ADR 0147): only through the `pii` doors that take the signed-in parent's
@@ -137,6 +138,23 @@ export async function parentCare(parent: string, month: string): Promise<CareMon
            booking_id, status, campus_id, hours_a_day::text, fee::text, slots, paid
     from pii.parent_care(${parent}, ${month}::date)`;
   return [...rows];
+}
+
+/** The one campus daycare and clubs run at (config `care.campus`, ADR 0280) and the month it starts from ("YYYY-MM-01"); null for a
+ *  school that runs them at any campus. */
+export type CareCampus = { id: string; name: string; from: string };
+export async function careCampus(): Promise<CareCampus | null> {
+  const [row] = await sql<CareCampus[]>`
+    select c.id::text, c.name, g.value ->> 'from' as "from" from config g join campus c on c.id = (g.value ->> 'campus_id')::uuid
+    where g.tenant_id = ${school()} and g.key = 'care.campus'`;
+  return row ?? null;
+}
+
+/** What the parent's daycare and clubs pages say about it: from a month still to come, or as it is now. */
+export function careCampusWords(at: CareCampus, today: string): string {
+  if (today >= at.from) return `Daycare and clubs run only at our ${at.name} campus.`;
+  const month = new Date(`${at.from}T00:00:00Z`).toLocaleDateString("en-GB", { month: "long", timeZone: "UTC" });
+  return `From ${month}, daycare and clubs will run only at our ${at.name} campus.`;
 }
 
 /** One row of `pii.parent_care_status(parent, month)` (supabase/migrations/20270306110000_parent_care_status.sql), one per

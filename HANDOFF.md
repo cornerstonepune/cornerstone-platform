@@ -2,6 +2,13 @@
 **Updated:** 2026-12-22 · **By:** demo story thread, 1:1 log thread, staging walk thread, feedback loops thread, tell-the-school thread, re-upload papers thread, transport and charges thread, paper variety thread, counts and parent Home thread, and earlier: menu-by-role thread, parent notes thread, assessment cleanup thread, layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
+## 22 Dec: daycare and clubs at Neev, and Tell parents (thread "Get daycare booking ready for launch", ADR 0280)
+- Config `care.campus` (Neev from Jan 2027 on live): one trigger writes every daycare version there; the migration moves the clubs and the standing
+  January bookings. A school without the row picks any campus (tests, fresh databases).
+- /fees/care › Tell parents: a WhatsApp button a parent, which makes their 48 h link and opens the chat with the words (config `care.invite`).
+  The console sends nothing. A claim's screenshot now opens (`POST /fees/claims/screenshot/get`).
+- /parent/pay shows "Coming up" with its total beside what is due. Next, Nimish's yes of 22 Dec: a daycare payment counts to daycare first.
+
 ## 22 Dec: why Staff was slow, on live too (thread "Fix breaks the nightly staging sweep found")
 - Not a random stall: opening the Question bank asks the engine for ten pictures, each in a browser of its own, all at once (2.1 GB measured),
   each holding a pool connection; Staff then waited up to 30 s for the engine's counts (24 s on live, sweep of 01:57 UTC).

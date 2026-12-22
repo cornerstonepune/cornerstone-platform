@@ -202,6 +202,17 @@ def payments(conn: db.Conn, t) -> None:
     print(f"payments: {n} of {len(fams)} families")
 
 
+def one_campus(conn: db.Conn, t) -> None:
+    """Daycare and clubs at Neev from January 2027, as the school's own (ADR 0280)."""
+    conn.execute(
+        "insert into config (tenant_id, key, value, description)"
+        " select %s, 'care.campus', jsonb_build_object('campus_id', id, 'from', '2027-01-01'),"
+        " 'The one campus daycare and clubs run at (ADR 0280)'"
+        " from campus where tenant_id = %s and name = 'Neev' on conflict (tenant_id, key) do nothing",
+        (t, t),
+    )
+
+
 def daycare(conn: db.Conn, t) -> None:
     """This month's and next month's daycare for six children of K1 to G2, through `care_book` as the office books it."""
     this = date.today().replace(day=1)
@@ -230,13 +241,12 @@ CLUBS = [
 
 
 def clubs(conn: db.Conn, t) -> None:
-    """Three after-school clubs at the campus most children are in, so a parent has something to join (a parent sees
-    every club of the school, so one campus, not one set each)."""
+    """Three after-school clubs at Neev, where the school runs them (ADR 0280), so a parent has something to join."""
     campus = db.one(
         conn,
-        "select k.campus_id from child_now c join school_class k on k.id = c.class_id where c.active"
-        " group by k.campus_id order by count(*) desc limit 1",
-    )["campus_id"]
+        "select id from campus where tenant_id = %s and name = 'Neev'",
+        (t,),
+    )["id"]
     for name, age, fee, cap, sessions in CLUBS:
         club = db.one(
             conn,
@@ -302,6 +312,7 @@ def main() -> None:
             " ('educator.timetable_enabled', 'voice.screens_enabled', 'voice.recording_enabled')"
         )
         payments(conn, t)
+        one_campus(conn, t)
         daycare(conn, t)
         clubs(conn, t)
         attendance(conn, t)

@@ -2752,6 +2752,12 @@
       "value": {"opens_on_day": 1, "closes_on_day": 25, "opens_at": "09:00", "closes_at": "18:00", "step_minutes": 15}
     },
     {
+      "key": "care.invite",
+      "seed_once": true,
+      "description": "The WhatsApp message with a family's sign-in link (ADR 0280): `booked` for a family with places kept for the month, `new` for the rest, `campus` the line said while care.campus is set. The migration 20270529090000 writes the same for every school.",
+      "value": {"booked": "Hello {parent},\n\nDaycare and club bookings for {month} are open till {closes}.\n\nWe have kept {month} places for {booked}, on the same days as {last}. Please check them, and change or cancel if you need to.\n{campus}\nYour family's page: {link}\n\nThe page shows the fee as you pick the days. Payment for {month} is due by {due}.\n\nThe link is for you only. It opens once and lasts 48 hours. If it stops working, reply here and we will send a new one.\n\nCornerstone School", "new": "Hello {parent},\n\nDaycare and club bookings for {month} are open till {closes}. If {kids} will need daycare or a club, please book on your family's page. If not, you don't need to do anything.\n{campus}\nYour family's page: {link}\n\nThe page shows the fee as you pick the days. Payment for {month} is due by {due}.\n\nThe link is for you only. It opens once and lasts 48 hours. If it stops working, reply here and we will send a new one.\n\nCornerstone School", "campus": "\nFrom {from}, daycare and all clubs will be only at our {name} campus.\n"}
+    },
+    {
       "key": "care.late_fee_per_day",
       "seed_once": true,
       "description": "Daycare: rupees a day from the 4th to the 10th while the month's line is unpaid (ADR 0174); charged by the office's press.",

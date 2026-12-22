@@ -39,7 +39,9 @@ const say2 = (n: number) => String(Math.round(n * 100) / 100);
 
 /** The week of SO-care frame 4: campus, Monday to Friday, the hours and the fee as typed, Book / Cancel. */
 export function CareWeek(p: Props) {
-  const [campus, setCampus] = useState(p.campusId ?? (p.campuses.length === 1 ? p.campuses[0].id : ""));
+  // a campus daycare no longer runs at (ADR 0280) is never the choice, from the booking or from "Same as"
+  const offered = (id: string | null) => (p.campuses.length === 1 ? p.campuses[0].id : p.campuses.some((c) => c.id === id) ? id! : "");
+  const [campus, setCampus] = useState(offered(p.campusId));
   const [week, setWeek] = useState(() => weekOf(p.slots));
   const set = (d: number, n: number, key: keyof Range, value: string) =>
     setWeek(week.map((day, i) => (i === d ? day.map((r, j) => (j === n ? { ...r, [key]: value } : r)) : day)));
@@ -56,7 +58,12 @@ export function CareWeek(p: Props) {
       <input type="hidden" name="child" value={p.child} />
       <fieldset className="b-chips">
         <legend>Campus</legend>
-        {p.campuses.map((c) => (
+        {p.campuses.length === 1 ? (
+          <p>
+            <input type="hidden" name="campus" value={campus} />
+            {p.campuses[0].name}
+          </p>
+        ) : p.campuses.map((c) => (
           <label key={c.id} className="b-chip-radio">
             <input type="radio" name="campus" value={c.id} required checked={campus === c.id} onChange={() => setCampus(c.id)} /> {c.name}
           </label>
@@ -69,7 +76,7 @@ export function CareWeek(p: Props) {
             className="b-btn"
             onClick={() => {
               setWeek(weekOf(p.last!.slots));
-              setCampus(p.last!.campusId ?? "");
+              setCampus(offered(p.last!.campusId));
             }}
           >
             Same as {p.last.name}

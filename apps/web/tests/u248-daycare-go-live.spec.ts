@@ -92,9 +92,9 @@ test("3. a daycare month not due yet shows under Coming up, with how to pay", as
   await page.goto("/parent/pay");
   const main = page.getByRole("main");
   if (due > 0) {
-    // the last day of a month: next month's daycare is due today, so it is the due-now card's; Coming up is not shown
+    // the last day of a month: next month's daycare is due today, so it is the due-now card's; the month after it still shows as coming up (ADR 0280)
     await expect(main.getByText(/Due now\s*₹8,000/)).toBeVisible();
-    await expect(main.getByRole("list", { name: "Coming up" })).toHaveCount(0);
+    await expect(main.getByRole("list", { name: "Coming up" }).getByRole("listitem")).toHaveCount(1);
   } else {
     const coming = main.getByRole("list", { name: "Coming up" });
     await expect(coming.getByRole("listitem")).toHaveCount(2);

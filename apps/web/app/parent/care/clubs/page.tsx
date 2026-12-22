@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import Link from "@/components/link";
 import { ParentFrame, ParentHead } from "@/components/parent-frame";
 import { DataTable } from "@/components/data-table";
 import { Notice } from "@/components/parts";
@@ -8,7 +9,9 @@ import { WeekStrip } from "@/components/week-strip";
 import { sql } from "@/lib/db";
 import { rs } from "@/lib/money-format";
 import { parentPage } from "@/lib/parent-session";
+import { schoolToday } from "@/lib/school-clock";
 import type { Column } from "@/lib/ux-rules";
+import { careCampus, careCampusWords } from "../../data";
 import { setClub } from "./actions";
 import { ClubButton } from "./club-button";
 
@@ -129,21 +132,29 @@ function childColumn(children: { child_id: string; first_name: string }[]): Colu
 export default async function ParentClubsPage({ searchParams }: Props) {
   const q = await searchParams;
   const me = await parentPage();
-  const [children, rows] = await Promise.all([
+  const [children, rows, at, today] = await Promise.all([
     sql<{ child_id: string; first_name: string; last_name: string }[]>`select child_id, first_name, last_name from pii.parent_children(${me.id})`,
     sql<ClubRow[]>`select child_id, club_id, club, min_age_months, monthly_fee::text, sessions, join_month::text, old_enough, no_birthday, is_full, place_id, to_month::text, stop_month::text from pii.parent_clubs(${me.id})`,
+    careCampus(),
+    schoolToday(),
   ]);
   const refused = refusal(q);
 
   return (
     <ParentFrame me={me} trail={[["Fees", "/parent/pay"], ["Clubs"]]}>
       <ParentHead title="After-school clubs" line="Each club's days and monthly fee, for each of your children." />
+      {at ? <Notice tone="bamboo">{careCampusWords(at, today)}</Notice> : null}
       {refused ? (
         <Notice tone="terracotta" alert>
           {refused}
         </Notice>
       ) : null}
       {rows.length === 0 ? <p className="text-[var(--ink-muted)]">No clubs are open yet. When the school opens them, each child&apos;s clubs show here to join.</p> : null}
+      {rows.some((r) => r.place_id) ? (
+        <p className="mb-[var(--space-3)]">
+          <Link href="/parent/pay" className="underline">See your total and how to pay</Link>
+        </p>
+      ) : null}
       {rows.length === 0 ? null : (
         // one list for the family (ADR 0213, one list per view): each row names its child when there is more than one
         <DataTable

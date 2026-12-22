@@ -5,10 +5,11 @@ writes itself, which the database holds to its rules."""
 
 import base64
 import binascii
+import mimetypes
 import os
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel
 
 from engine.adapters import ocr
@@ -175,6 +176,21 @@ def claim_screenshot(body: ClaimScreenshot, conn=Depends(get_conn, scope="functi
         claim_files.keep(conn, body.claim_id, data, body.ext)
     except claim_files.Refused as no:
         raise HTTPException(status_code=no.status, detail=str(no)) from no
+
+
+class ClaimRef(BaseModel):
+    claim_id: UUID
+
+
+@keyed.post("/claims/screenshot/get")
+def claim_screenshot_get(body: ClaimRef, conn=Depends(get_conn, scope="function")) -> Response:
+    """A claim's screenshot, for the office's desk (ADR 0280; the site has checked the person's `care` right). 404: no such
+    claim, or its file never arrived."""
+    try:
+        ext, data = claim_files.get(conn, body.claim_id)
+    except claim_files.Refused as no:
+        raise HTTPException(status_code=no.status, detail=str(no)) from no
+    return Response(content=data, media_type=mimetypes.guess_type(f"x{ext}")[0] or "application/octet-stream")
 
 
 class ReceiptTest(BaseModel):
