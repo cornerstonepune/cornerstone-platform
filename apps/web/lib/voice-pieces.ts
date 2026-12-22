@@ -1,7 +1,7 @@
 "use client";
 
 // Speech to text takes at most 30 seconds of sound a call (Sarvam's REST endpoint: "Audio duration exceeds the maximum limit of 30 seconds";
-// ADR 0275). So the browser cuts any recording into pieces of 20 to 28 seconds, each cut at the quietest moment in that span so no word
+// ADR 0277). So the browser cuts any recording into pieces of 20 to 28 seconds, each cut at the quietest moment in that span so no word
 // is split, and each piece goes to speech to text on its own: a few seconds of a long talk, or a whole voice note. The pieces are WAV,
 // 16 kHz mono (32 KB a second, under 1 MB a piece). Nothing here is stored: the pieces live in memory until their words come back.
 //

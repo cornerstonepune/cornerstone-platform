@@ -1,4 +1,4 @@
-"""The 1:1 log in the database (supabase/migrations/20270527090000_one_to_one.sql, ADR 0275): a coordinator signs a 1:1 and each
+"""The 1:1 log in the database (supabase/migrations/20270528090000_one_to_one.sql, ADR 0277): a coordinator signs a 1:1 and each
 action becomes a task on its owner; the next 1:1 opens with what is still open; only the person, who held it and the school's leaders
 see it; an educator cannot hold one; a signed 1:1 is never changed; the website reads the table only through the doors. Rows are made
 up and rolled back."""

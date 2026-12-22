@@ -205,7 +205,7 @@ export async function hearVoice(message: string): Promise<Said> {
   }
 }
 
-/** The words of one piece (under 30 seconds) of one's own voice note (ADR 0275): nothing of it is kept here. */
+/** The words of one piece (under 30 seconds) of one's own voice note (ADR 0277): nothing of it is kept here. */
 export async function hearPiece(f: FormData): Promise<Heard> {
   if (!(await currentStaff())) return { ok: false, words: "" };
   await mustHold("work");

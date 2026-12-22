@@ -12,7 +12,7 @@ import { piecesOf, wordsOf } from "@/lib/voice-pieces";
 import { clock } from "./files";
 
 /** A sent voice note's words. Speech to text hears 30 seconds a call, so the browser cuts the recording at the quiet into pieces
- * (lib/voice-pieces.ts, ADR 0275) and keeps the words. Without the recording at hand, the engine hears it whole. */
+ * (lib/voice-pieces.ts, ADR 0277) and keeps the words. Without the recording at hand, the engine hears it whole. */
 export async function wordsOfVoice(message: string, blob?: Blob) {
   if (!blob) return void hearVoice(message);
   try {

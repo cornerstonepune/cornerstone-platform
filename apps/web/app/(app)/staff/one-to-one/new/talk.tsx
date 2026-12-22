@@ -1,6 +1,6 @@
 "use client";
 
-// A new 1:1, on the phone (ADR 0275, drawing /mnt/project-files/one-to-one/mock-390x3.png): first what was agreed last time, ticked as it is
+// A new 1:1, on the phone (ADR 0277, drawing /mnt/project-files/one-to-one/mock-390x3.png): first what was agreed last time, ticked as it is
 // talked through; then the talk's words, recorded on the phone, from an uploaded recording, or pasted; then the AI's summary and actions, which
 // the coordinator changes and signs. Speech to text hears 30 seconds a call, so the sound goes in pieces cut at the quiet
 // (lib/voice-pieces.ts) and only the words come back: no recording is kept anywhere. The words are kept on the phone until signed, so a

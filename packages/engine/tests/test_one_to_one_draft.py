@@ -1,4 +1,4 @@
-"""Draft a 1:1's summary and actions (engine/work/one_to_one.py, ADR 0275): names taken out before the model reads the talk, the code's
+"""Draft a 1:1's summary and actions (engine/work/one_to_one.py, ADR 0277): names taken out before the model reads the talk, the code's
 checks on a draft, and the seed row, cases and bar the prompt needs. No model is called here; the eval does that
 (`engine eval one_to_one_draft`)."""
 

@@ -1,4 +1,4 @@
-"""Draft a 1:1's summary and actions from its words (ADR 0275; Nimish, 21 Dec 2026: "log 1v1s in the system, either through a
+"""Draft a 1:1's summary and actions from its words (ADR 0277; Nimish, 21 Dec 2026: "log 1v1s in the system, either through a
 transcript or through a voice note or as a recording, and the system is able to generate like the action items"). The coordinator
 reads, changes and signs the draft on the page; the database keeps only what was signed (`one_to_one_sign`).
 

@@ -52,7 +52,9 @@ if (email) {
   await Promise.all([page.waitForURL((u) => !u.pathname.startsWith("/login"), { timeout: 30000, waitUntil: "commit" }), page.locator("form").getByRole("button", { name: "Sign in", exact: true }).click()]);
 }
 
-const seen = new Set();
+const seen = new Map(); // a link's address -> the first page it was seen on
+// the h1 of app/error.tsx and app/not-found.tsx; "Reload this page" is the error page's own heading
+const FAILED = /^(This page could not load|This page could not be found|Reload this page)/;
 /** Open a page and wait until it stops changing (a streamed page fills in after its title). */
 // Live crawl rule (17 Dec 2026, live down 18:15-18:30 UTC under a sweep plus a crawl): one page at a time, 2 s apart, and a
 // page that could not load means wait 30 s; three in a row and the sweep stops, so a crawl never keeps a sick site down.
@@ -89,7 +91,13 @@ async function measure(route, url) {
       r.status = status;
       r.at = new URL(page.url()).pathname; // where it landed (a refusal or a sign-in sends it elsewhere)
       r.h1 = await page.locator("h1").first().innerText().catch(() => "");
-      for (const h of await page.$$eval('a[href^="/"]', (as) => as.map((a) => a.getAttribute("href").split(/[?#]/)[0]))) seen.add(h);
+      // the role walk (ADR 0275): a page that failed is a break too — a server error, the error page (app/error.tsx), or a
+      // page that is not there (a link on another page that leads nowhere). A refusal (/refused) is the role's answer, not a break.
+      // "could not be found" counts only where a page links to it (decided after the sweep: `seen`); a route opened from the
+      // file list that is not this person's (an educator with no voice notes on /notes) is a refusal, not a break
+      if ((status ?? 0) >= 500 || FAILED.test(r.h1)) r.breaks.push({ kind: /could not be found/.test(r.h1) ? "not-found" : "page-failed", where: url, text: `${status} ${r.h1}`.trim() });
+      // a page's link to itself (the not-found page's own frame) is not a page linking to it
+      for (const h of await page.$$eval('a[href^="/"]', (as) => as.map((a) => a.getAttribute("href").split(/[?#]/)[0]))) if (h !== url && !seen.has(h)) seen.set(h, url);
       if (r.breaks.length) {
         await page.addStyleTag({ content: "[data-layout-break]{outline:3px solid #d00 !important;outline-offset:-1px}" });
         const name = `${url.replace(/^\//, "").replace(/[^\w-]+/g, "_") || "home"}-${width}.png`;
@@ -110,7 +118,7 @@ async function sweep(routes) {
   for (const r of routes.filter((r) => !r.includes("["))) await measure(r, r);
   for (const r of routes.filter((r) => r.includes("["))) {
     const re = new RegExp("^" + r.replace(/\[[^\]]+\]/g, "[^/]+") + "$");
-    const url = [...seen].find((h) => re.test(h));
+    const url = [...seen.keys()].find((h) => re.test(h));
     if (url) await measure(r, url);
     else results[r] = { url: null, note: "no link to it found on the other pages" };
   }
@@ -119,11 +127,11 @@ async function sweep(routes) {
 await sweep(staffRoutes);
 
 // the parent pages, as one family sees them (Families › family › See as parent: read-only, ends with Stop viewing)
-if (parentRoutes.length && !live) {
+if (parentRoutes.length && !live && !process.argv.includes("--staff-only")) {
   // a family's own page (Families names each family by its open key, family:<id>)
   await settle("/setup/families");
   const key = await page.locator('[data-open-key^="family:"]').first().getAttribute("data-open-key").catch(() => null);
-  const family = key ? `/setup/families/${key.slice("family:".length)}` : [...seen].find((h) => /^\/setup\/families\/[0-9a-f-]{36}$/.test(h));
+  const family = key ? `/setup/families/${key.slice("family:".length)}` : [...seen.keys()].find((h) => /^\/setup\/families\/[0-9a-f-]{36}$/.test(h));
   if (family) {
     await page.setViewportSize({ width: 1440, height: 900 });
     await settle(family);
@@ -135,6 +143,17 @@ if (parentRoutes.length && !live) {
   } else results["/parent"] = { note: "no family page found to See as parent from" };
 }
 await b.close();
+
+// a "not found" no page links to is no one's broken link: dropped (the walk's role walk, ADR 0275)
+for (const r of Object.values(results)) for (const w of widths) {
+  const m = r[w];
+  if (!m?.breaks?.length) continue;
+  const kept = m.breaks.filter((x) => x.kind !== "not-found" || seen.has(r.url));
+  for (const x of kept) if (x.kind === "not-found") x.text += ` (linked from ${seen.get(r.url)})`;
+  breaks -= m.breaks.length - kept.length;
+  if (kept.length < m.breaks.length) console.log(`${String(w).padStart(4)} not found, linked from no page (not a break): ${r.url}`);
+  m.breaks = kept;
+}
 
 writeFileSync(path.join(out, "layout.json"), JSON.stringify({ base, at: new Date().toISOString(), breaks, results }, null, 1));
 const pages = Object.values(results).filter((r) => widths.some((w) => r[w]?.breaks?.length)).length;

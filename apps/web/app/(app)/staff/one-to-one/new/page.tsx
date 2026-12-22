@@ -9,7 +9,7 @@ import { schoolToday } from "@/lib/school-clock";
 import { mayHold, people, stillOpen } from "../data";
 import { NewTalk } from "./talk";
 
-// A new 1:1 with one member of staff (ADR 0275): opens with the actions still open from earlier 1:1s with them, then the talk itself.
+// A new 1:1 with one member of staff (ADR 0277): opens with the actions still open from earlier 1:1s with them, then the talk itself.
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export default async function NewOneToOne({ searchParams }: { searchParams: Promise<{ with?: string }> }) {

@@ -93,14 +93,10 @@ export async function learningsBefore(event: string): Promise<Before[]> {
     .slice(0, 3);
 }
 
-/** Whether this person taught the lesson's class that day (its class teacher or subject educator, or led it), as the database's door asks. */
-export async function taughtIt(staff: string | undefined, session: string): Promise<boolean> {
-  if (!staff) return false;
-  const [r] = await sql<{ ok: boolean }[]>`
-    select exists (
-      select from session x join school_day d on d.id = x.school_day_id
-      where x.id = ${session}::uuid and (x.led_by_staff_id = ${staff}::uuid or exists (
-        select from staff_role_grant g where g.staff_id = ${staff}::uuid and g.school_class_id = x.school_class_id
-        and g.valid_from <= d.on_date and (g.valid_to is null or g.valid_to > d.on_date)))) as ok`;
+/** Whether this person is asked how the lesson went: the database's own rule (public.lesson_feedback_may, the one lesson_feedback_save
+ *  holds: who taught the class that day, or a coordinator, head, founder or owner). Not read here from staff rows: their row rules hide
+ *  a coordinator's own row from the website. */
+export async function mayTellHow(session: string): Promise<boolean> {
+  const [r] = await sql<{ ok: boolean }[]>`select public.lesson_feedback_may(${session}::uuid) as ok`;
   return !!r?.ok;
 }

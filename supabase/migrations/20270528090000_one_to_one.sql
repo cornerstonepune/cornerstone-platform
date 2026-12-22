@@ -1,4 +1,4 @@
--- The 1:1 log (ADR 0275; Nimish, 21 Dec 2026: "There needs to be a mechanism where we are able to log 1v1s in the system, either
+-- The 1:1 log (ADR 0277; Nimish, 21 Dec 2026: "There needs to be a mechanism where we are able to log 1v1s in the system, either
 -- through a transcript or through a voice note or as a recording, and the system is able to generate like the action items ... So even
 -- like this system itself becomes a complete repository of all 1v1 conversation ... what feedbacks we have given, what has been acted on").
 --

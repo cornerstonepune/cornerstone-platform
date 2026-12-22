@@ -3,7 +3,7 @@
 // Say it instead of typing it (ADR 0274): tap the microphone, speak, tap Stop, and the words land in the box beside it, to read and
 // change before saving. The recording goes to the page's own `hear` action (speech to text, as a chat voice note's words, ADR 0261) and
 // is not kept anywhere: only the words the person then saves. Two minutes at most, sent as pieces of under 30 seconds (lib/voice-pieces.ts,
-// ADR 0275). Nothing is recorded before the tap, and the microphone is let go the moment it stops (or the page is left).
+// ADR 0277). Nothing is recorded before the tap, and the microphone is let go the moment it stops (or the page is left).
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/lib/icons";
@@ -11,7 +11,7 @@ import { piecesOf, wordsOf } from "@/lib/voice-pieces";
 
 export type Heard = { ok: boolean; words: string; said?: string };
 
-// Sarvam's speech to text takes at most 30 seconds of audio in one call, so the recording is cut into pieces before it goes (ADR 0275).
+// Sarvam's speech to text takes at most 30 seconds of audio in one call, so the recording is cut into pieces before it goes (ADR 0277).
 const MOST_SECS = 120;
 const TYPES = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"];
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
@@ -68,7 +68,7 @@ export function SpeakWords({ hear, onWords, onSaid, label = "Say it instead of t
         return setPhase("idle");
       }
       setPhase("hearing");
-      // speech to text hears 30 seconds a call: the recording goes as pieces cut at the quiet (lib/voice-pieces.ts, ADR 0275)
+      // speech to text hears 30 seconds a call: the recording goes as pieces cut at the quiet (lib/voice-pieces.ts, ADR 0277)
       void piecesOf(blob)
         .then((pieces) => wordsOf(pieces, hear))
         .then((got) => {

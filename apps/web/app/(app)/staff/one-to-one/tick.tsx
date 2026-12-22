@@ -1,6 +1,6 @@
 "use client";
 
-// Tick a 1:1 action done, or open it again (ADR 0275): its owner, who held the 1:1, or a coordinator, head or founder.
+// Tick a 1:1 action done, or open it again (ADR 0277): its owner, who held the 1:1, or a coordinator, head or founder.
 import { useState, useTransition } from "react";
 import { tickAction } from "./actions";
 

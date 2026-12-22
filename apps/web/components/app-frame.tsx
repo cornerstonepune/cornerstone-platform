@@ -54,7 +54,7 @@ export async function AppFrame({ me, waiting, tickets, work, children }: { me: S
   const job: Job = { rights, keepsStore: !!kept?.length, teaches: coordinator || !!me.classes?.length || office, office };
   const sections = sectionsOf(job);
   const mine: { key: string; label: string; icon: Icon_; href: string }[] = mineFor(job).map((s) => ({ key: s.key, label: s.label, icon: s.icon, href: s.pages[0].href }));
-  // the person's 1:1s (ADR 0275): theirs to read, and a coordinator's to hold; opened by the same right as Leave (every member of staff)
+  // the person's 1:1s (ADR 0277): theirs to read, and a coordinator's to hold; opened by the same right as Leave (every member of staff)
   if (rights.includes("leave")) mine.push({ key: "one-to-one", label: "1:1s", icon: "coordinator", href: "/staff/one-to-one" });
   return (
     <WalkProvider sections={sections} waiting={waiting} tickets={tickets} work={work}>

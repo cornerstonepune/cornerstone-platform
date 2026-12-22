@@ -1,6 +1,6 @@
 import { sql } from "@/lib/db";
 
-// The 1:1 log's reads (ADR 0275). Every one goes through a database door that decides who sees what: the person it is about, who held it,
+// The 1:1 log's reads (ADR 0277). Every one goes through a database door that decides who sees what: the person it is about, who held it,
 // and the school's coordinators, heads and founders. The table itself is in `pii`, out of the website's reach.
 
 export type Person = { staff_id: string; name: string | null; role_code: string; last_on: string | null; talks: number; open: number; late: number };

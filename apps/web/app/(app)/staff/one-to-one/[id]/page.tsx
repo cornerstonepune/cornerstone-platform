@@ -12,7 +12,7 @@ import { schoolToday } from "@/lib/school-clock";
 import { DAY, mayHold, talk } from "../data";
 import { Tick } from "../tick";
 
-// One 1:1 as it was signed (ADR 0275): the summary, the actions as they stand now (ticked here by who does them or who held it), and the words
+// One 1:1 as it was signed (ADR 0277): the summary, the actions as they stand now (ticked here by who does them or who held it), and the words
 // of the talk, folded. Seen only by the person, who held it, coordinators, heads and founders: anyone else gets "not found".
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 

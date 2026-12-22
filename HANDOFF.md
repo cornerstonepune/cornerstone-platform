@@ -1,14 +1,37 @@
 # HANDOFF
-**Updated:** 2026-12-21 · **By:** 1:1 log thread, feedback loops thread, tell-the-school thread, re-upload papers thread, transport and charges thread, paper variety thread, counts and parent Home thread, and earlier: menu-by-role thread, parent notes thread, assessment cleanup thread, layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
+**Updated:** 2026-12-21 · **By:** 1:1 log thread, staging walk thread, feedback loops thread, tell-the-school thread, re-upload papers thread, transport and charges thread, paper variety thread, counts and parent Home thread, and earlier: menu-by-role thread, parent notes thread, assessment cleanup thread, layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
-## 21 Dec: the 1:1 log (thread "Build the 1:1 log with action items", ADR 0275)
-- Migration 20270527090000: pii.one_to_one (signed once, never changed), task.one_to_one_id + source '1:1'; doors one_to_one_* (who: the
+## 21 Dec: the 1:1 log (thread "Build the 1:1 log with action items", ADR 0277)
+- Migration 20270528090000: pii.one_to_one (signed once, never changed), task.one_to_one_id + source '1:1'; doors one_to_one_* (who: the
   person, who held it, coordinators/heads/founders/owners).
 - Engine: work/one_to_one.py + prompt one_to_one_draft v1 (seeded OFF; switch on after `engine eval one_to_one_draft` meets its bar), route POST /work/one-to-one/draft; names out before the model.
 - Web: /staff/one-to-one (list, new?with=, [id]), person menu "1:1s". lib/voice-pieces.ts cuts any recording into <=28 s WAV pieces at the
   quiet (Sarvam REST = 30 s max); speak-words back to 2 min and chat voice notes heard in pieces too.
-- Tests: u275 (3), test_one_to_one (6), test_one_to_one_draft (13). Mock /mnt/project-files/one-to-one/mock-390x3.png.
+- Tests: u277 (3), test_one_to_one (6), test_one_to_one_draft (13). Mock /mnt/project-files/one-to-one/mock-390x3.png.
+
+## 21 Dec: staging + PR walks on a masked copy of live (ADR 0276, Nimish's card)
+- .github/workflows/mask-live.yml (weekly Sun 02:00 IST + by hand): live dump -> deploy/staging/mask_live.py (masks, then fails if any
+  real name word is left) -> ~/staging/masked on the staging box -> staging reseeded. ci-walk fetches it; made-up school is the fallback.
+- mask_live.py v2 after an independent privacy review: scrambles every text/array/jsonb in every schema unless content, FK, CHECK-listed
+  or a short code column; check searches names/emails/phones in every column; errors print type + SQLSTATE only; copy steps run via `rowless`.
+- deploy/staging/walk_logins.py: walk.founder/coordinator added, educator = biggest class's class teacher; demo.founder gets a throwaway
+  password in the dump, and staging.yml sends only the hash of STAGING_PASSWORD, set by deploy.sh after the restore.
+
+## 21 Dec: every PR walked on its own staging before merge (thread "Gate every change on a staging walk", ADR 0275)
+- ci.yml `walk as founder|coordinator|educator` (bin/ci-walk) + aggregate `staging walk`: staging's school on the runner, every page at
+  1440/390 via docs/ux/layout-sweep.mjs, which now also fails a page that errors or is not found. Password made per run, no secret.
+- seed_demo.py: 144 children (live size), long-named families first (LONG_FAMILIES) + 2 long staff names. Staging reseed changes the school
+  (the Rao family walkthrough note is stale). Branch protection must list `staging walk` once it is green (Nimish's click, see PR).
+## 21 Dec: lesson card asks the database (feedback loops thread, ADR 0274 follow-up)
+- PR 1773's role read from staff rows still hid the card on staging: staff row rules hide a coordinator's own row from app_web.
+  Migration 20270527090000 public.lesson_feedback_may(session) = lesson_feedback_save's who-may rule; lib/loops.ts mayTellHow calls it.
+- u274 test 5 cannot make a coordinator without staff reach (the fixture grants it); the proof is the staging walk after deploy.
+
+## 21 Dec: lesson card for coordinators (feedback loops thread, ADR 0274 follow-up)
+- Staging walk found the "How did it go?" card hidden from the demo coordinator and founder: the page asked `isCoordinator()` (staff reach
+  'all'), stricter than lesson_feedback_save (roles coordinator/head/founder/owner). lib/loops.ts mayTellHow now asks the same roles. u274 test 5.
+- lib/hear.ts: an engine/speech failure now says "could not be heard just now", not "No words were heard" (staging has no SARVAM_API_KEY).
 
 ## 21 Dec: staging seed has lessons (feedback loops thread)
 - deploy/staging/seed_demo.py `lessons()`: a 09:00 lesson per class for today and the last 5 school days (early years name a grade activity), so lesson pages and How did it go? (ADR 0274) can be walked on staging. Needs a reseed run.
@@ -27,6 +50,14 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
   pii.ticket_form / ticket_form_file / ticket_form_answer (gated by internal.ticket_seen). Parent questions › a form's ticket now shows the
   words, plays the voice, shows photos and answers (before: "answer it from Requests", a page that never existed).
 - "See as parent" was why the old dropdown "did not work": the view is read-only; the form now says so. Tests: test_tell_the_school.py, u151.
+- Walk after merge (390 px, real Chromium, fake mic): all 18 parent types filed and ticketed by type; a 3 s recorded voice note + photo
+  played and shown to staff, answered, ticket resolved, parent sees the answer. It found the form spilling 46 px sideways once a voice
+  note was added (grid tracks sized to the audio row's min-content): fieldsets and the file list are now grid-cols-1 + min-w-0.
+  Walk script kept at /mnt/project-files/tell-school/walk/walk.spec.ts.txt (not a repo test: layout is not tested, check_pr rule 7).
+- Staging walk (Rao parent via Copy sign-in link, Farah = Nursery educator) found two more: with no WhatsApp desk (staging; or live
+  if Chatwoot is down) Parent questions showed only "not set up" and hid every form; and a reader with no class who sees a form by
+  type (fees → founders) got "You teach no class". Forms need no desk, so both now list the forms (desk trouble is a notice above).
+  Staging gap, not code: demo.coordinator is not a desk reader there (live sets that by config), so classless forms show to nobody.
 
 ## 21 Dec: a scan sent again reads only what was not read (thread "Let teachers re-upload papers that weren't read")
 - Neha's live 33-page file (run a970d679, 10:55 IST): 10 papers read; pages 2, 3, 4, 6 no code and CS0420F9's pages 30-32 unordered, waiting on Upload papers. Sending it again was refused (same bytes, new name, ADR 0184).

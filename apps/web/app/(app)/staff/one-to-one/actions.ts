@@ -1,6 +1,6 @@
 "use server";
 
-// The 1:1 log's writes (ADR 0275). The right is checked first (Leave's, which every member of staff holds: lib/page-rights.ts); the
+// The 1:1 log's writes (ADR 0277). The right is checked first (Leave's, which every member of staff holds: lib/page-rights.ts); the
 // database's doors check again who may hold, sign or tick, and their refusal is shown in their own words.
 import { revalidatePath } from "next/cache";
 import type { Heard } from "@/components/speak-words";

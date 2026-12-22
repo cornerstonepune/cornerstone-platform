@@ -12,7 +12,7 @@ import { requireRight } from "@/lib/rights";
 import type { Column } from "@/lib/ux-rules";
 import { DAY, mayHold, people, talks, type Person, type Talk } from "./data";
 
-// 1:1s (ADR 0275; Nimish, 21 Dec 2026: "log 1v1s in the system ... the system itself becomes a complete repository of all 1v1 conversation ...
+// 1:1s (ADR 0277; Nimish, 21 Dec 2026: "log 1v1s in the system ... the system itself becomes a complete repository of all 1v1 conversation ...
 // what feedbacks we have given, what has been acted on"). A coordinator, head or founder sees each member of staff with their last 1:1 and
 // the actions still open or late, and starts a new one; everyone sees the 1:1s they had, with what was agreed. Phone first.
 

@@ -65,7 +65,7 @@ class OneToOneAsk(BaseModel):
 
 @keyed.post("/one-to-one/draft")
 def one_to_one_draft_ask(body: OneToOneAsk, conn=Depends(get_conn, scope="function")) -> dict:
-    """Draft a 1:1's summary and actions from its words (ADR 0275) → {"summary", "actions", "unclear"}; each action
+    """Draft a 1:1's summary and actions from its words (ADR 0277) → {"summary", "actions", "unclear"}; each action
     {"title", "who": "educator" | "coordinator", "due_in_days"}. Nothing is saved here but the model call's flow_run row: the
     coordinator signs on the website (`one_to_one_sign`), which checks who may first. 503: the prompt is not switched on; 422: the
     words or the model's draft could not be used; 424: the model did not answer."""

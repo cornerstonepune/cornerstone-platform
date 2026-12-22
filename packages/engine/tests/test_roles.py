@@ -246,7 +246,7 @@ WEB_CALLS = {
     "event_learning_add",
     "event_learning_remove",
     "event_before",
-    # the 1:1 log (ADR 0275): who holds one, the people, the list, one in full, what is still open, signing, ticking an action
+    # the 1:1 log (ADR 0277): who holds one, the people, the list, one in full, what is still open, signing, ticking an action
     "one_to_one_may_hold",
     "one_to_one_people",
     "one_to_one_list",
@@ -254,6 +254,7 @@ WEB_CALLS = {
     "one_to_one_open_actions",
     "one_to_one_sign",
     "one_to_one_action_done",
+    "lesson_feedback_may",
     "tasks_list",
     "task_get",
     "task_add",

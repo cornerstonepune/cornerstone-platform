@@ -1,5 +1,5 @@
 {
-  "about": "Fixed cases for `engine eval one_to_one_draft` (engine/work/one_to_one.py, ADR 0275): the machine-made words of a 1:1 between a coordinator and an educator (made-up talk, made-up names only), with the made-up children and staff whose names a draft must never carry. A case passes when the draft passes every check by code, has at least `min_actions` actions, gives the educator and the coordinator an action whose title holds each word in `educator_does` / `coordinator_does`, and its summary holds every word in `must` (case aside).",
+  "about": "Fixed cases for `engine eval one_to_one_draft` (engine/work/one_to_one.py, ADR 0277): the machine-made words of a 1:1 between a coordinator and an educator (made-up talk, made-up names only), with the made-up children and staff whose names a draft must never carry. A case passes when the draft passes every check by code, has at least `min_actions` actions, gives the educator and the coordinator an action whose title holds each word in `educator_does` / `coordinator_does`, and its summary holds every word in `must` (case aside).",
   "children": ["Aarav Mehta", "Diya Rao", "Kabir Shah", "Anaya Iyer"],
   "staff": ["Ritu Kale", "Sameer Joshi", "Neha Pawar", "Farhan Sheikh", "Gauri Deshmukh"],
   "cases": [

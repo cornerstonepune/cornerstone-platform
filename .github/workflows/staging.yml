@@ -90,10 +90,24 @@ jobs:
           S="ssh -i $HOME/.ssh/server -o ConnectTimeout=15 ubuntu@$HOST"
           has=$($S 'cd ~/staging 2>/dev/null && [ -f migrations.applied ] && echo yes || echo no')
           if [ "$RESEED" = true ] || [ "$has" = no ]; then echo "go=yes" >> "$GITHUB_OUTPUT"; else echo "go=no" >> "$GITHUB_OUTPUT"; fi
+          # the masked copy of live (mask-live.yml, ADR 0276) is the school when the server has one; the made-up school otherwise
+          masked=$($S '[ -s ~/staging/masked/db.dump ] && echo yes || echo no')
+          echo "masked=$masked" >> "$GITHUB_OUTPUT"
       - uses: astral-sh/setup-uv@v6
-        if: steps.seed.outputs.go == 'yes'
+        if: steps.seed.outputs.go == 'yes' && steps.seed.outputs.masked != 'yes'
+      - name: the masked copy of live, as the school
+        if: steps.seed.outputs.go == 'yes' && steps.seed.outputs.masked == 'yes'
+        env: { HOST: "${{ secrets.STAGING_HOST }}", STAGING_PASSWORD: "${{ secrets.STAGING_PASSWORD }}" }
+        # Nimish's sign-in (demo.founder@example.test) is hashed here and only the hash goes to the server: deploy.sh sets
+        # it after the restore. The masked dump itself carries a throwaway password for it (mask-live.yml).
+        run: |
+          [ -n "$STAGING_PASSWORD" ] || { echo "::error::add the repository secret STAGING_PASSWORD (10+ characters)"; exit 1; }
+          hash=$(python3 -c 'import hashlib, os; p = os.environ["STAGING_PASSWORD"]; s = os.urandom(16).hex(); n = 16384
+          print(f"scrypt${n}${s}${hashlib.scrypt(p.encode(), salt=s.encode(), n=n, r=8, p=1, dklen=64, maxmem=1152 * n).hex()}")')
+          ssh -i ~/.ssh/server -o ConnectTimeout=15 "ubuntu@$HOST" "cp ~/staging/masked/db.dump ~/staging/masked/roles.sql ~/staging/seed/
+            umask 077; echo '$hash' > ~/staging/seed/demo_founder.hash"
       - name: the demo school, built from this commit (every migration, the seed, then made-up people)
-        if: steps.seed.outputs.go == 'yes'
+        if: steps.seed.outputs.go == 'yes' && steps.seed.outputs.masked != 'yes'
         env:
           STAGING_PASSWORD: "${{ secrets.STAGING_PASSWORD }}"
           DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres

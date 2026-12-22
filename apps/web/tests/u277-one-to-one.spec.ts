@@ -1,5 +1,5 @@
 /**
- * U275 — the 1:1 log (ADR 0275; Nimish, 21 Dec 2026: "log 1v1s in the system ... generate like the action items ... what feedbacks we have given,
+ * U277 — the 1:1 log (ADR 0277; Nimish, 21 Dec 2026: "log 1v1s in the system ... generate like the action items ... what feedbacks we have given,
  * what has been acted on"). Checks, never layout:
  *   1 the coordinator, on a phone, opens 1:1s, starts one with an educator, pastes the words, writes the summary and two actions (the AI's
  *     draft is off in the test: the page says so and leaves the editor open), and signs: the 1:1 is kept and each action is a task on its owner
@@ -16,8 +16,8 @@ import { TEST_STAFF } from "./global-setup";
 
 test.describe.configure({ mode: "serial" });
 const sql = postgres(process.env.DATABASE_URL!, { max: 2 });
-const EDUCATOR = { email: "u275-educator@cornerstone.test", name: FAKE_STAFF[5], role: "educator", classes: [], subjects: [] };
-const OTHER = { email: "u275-other@cornerstone.test", name: FAKE_STAFF[6], role: "educator", classes: [], subjects: [] };
+const EDUCATOR = { email: "u277-educator@cornerstone.test", name: FAKE_STAFF[5], role: "educator", classes: [], subjects: [] };
+const OTHER = { email: "u277-other@cornerstone.test", name: FAKE_STAFF[6], role: "educator", classes: [], subjects: [] };
 const WORDS = "We talked about the November papers. They are not uploaded yet because the scanner is slow. She will upload them by Friday and I will ask ops about the scanner.";
 let educator = "";
 let talk = "";
