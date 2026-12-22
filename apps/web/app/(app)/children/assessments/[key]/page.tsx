@@ -21,6 +21,7 @@ import { chosenNames, fileLinks } from "@/lib/queries-assessment-extras";
 import { topicNamesOf } from "@/lib/queries-by-topic";
 import { STEP_WORDS, stepCells, type Counts } from "@/lib/assessment-steps";
 import { assessmentHref, openIdOf, paperHref, waitsFor } from "@/lib/assessment-ui";
+import { assessmentSkillHref } from "@/lib/skill-set-href";
 import { dateWords, weekWords } from "@/lib/week";
 import { assessmentCard, standing } from "@/lib/queries-card";
 import { spareSheets, unplanned, weekPlan } from "@/lib/queries-approve";
@@ -69,6 +70,7 @@ export default async function AssessmentPage({ params, searchParams }: Props) {
   // the set can hold a "~" of its own (a paper made from chosen areas), so it is the rest of the key
   const [kind, section, week, ...rest] = key.split("~");
   const set = rest.join("~");
+  const skillHref = assessmentSkillHref(set);
   if (!kind || key.split("~").length < 4) notFound();
   const filter = { kind, class: section || undefined, week: week || undefined, set: set || undefined };
   // a class's week: each child on the plan handed no paper (and why), each child on the roll with no plan, and the spares with no name on them
@@ -208,7 +210,7 @@ export default async function AssessmentPage({ params, searchParams }: Props) {
         <Link href="/children/assessments">All assessments</Link>
         {printHref ? <a href={printHref} target="_blank" rel="noreferrer">The printed pack</a> : null}
         {settled ? <Link href={`${assessmentHref(key)}/report`}>The class report</Link> : null}
-        {a.set ? <Link href={`/setup/skills/${encodeURIComponent(a.set)}`}>The skills</Link> : null}
+        {skillHref ? <Link href={skillHref}>The skills</Link> : null}
         {classId ? <Link href={`/children/${classId}`}>The class picture</Link> : null}
         {firstPaper ? <Link href={paperHref(key, firstPaper.p.roll_no!)}>A child&rsquo;s paper</Link> : null}
       </nav>

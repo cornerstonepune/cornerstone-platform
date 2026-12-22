@@ -22,6 +22,7 @@ import { sql } from "@/lib/db";
 import { childNames } from "@/lib/queries-children";
 import { misconceptionNames, setSkills } from "@/lib/queries";
 import { assessmentHref, openIdOf, paperHref } from "@/lib/assessment-ui";
+import { assessmentSkillHref } from "@/lib/skill-set-href";
 import { assessmentPanel } from "../../assessment-panel";
 import { dateWords, weekWords } from "@/lib/week";
 import { Tag } from "./tag";
@@ -79,6 +80,7 @@ export default async function PaperPage({ params, searchParams }: Props) {
   // the set can hold a "~" of its own (a paper made from chosen areas), so it is the rest of the key
   const [kind, section, week, ...rest] = key.split("~");
   const set = rest.join("~");
+  const skillHref = assessmentSkillHref(set);
   const all = await deadline(paperList({ kind, class: section || undefined, week: week || undefined, set: set || undefined }, me.email, me, "roll"));
   const mine = all.rows.filter((p) => p.roll_no === roll && !p.spare && !p.extra);
   // one child can hold two copies of one assessment (an earlier paper done twice), and both then share this address: the copy that holds the
@@ -229,7 +231,7 @@ export default async function PaperPage({ params, searchParams }: Props) {
             <dt className="b-vh">Assessment</dt>
             <dd className="b-muted basis-full">
               {[sheet.band ? g.name(sheet.band) : null, weekWords(week), KIND_WORDS[kind]].filter(Boolean).join(" · ")}
-              {set ? <> · <Link href={`/setup/skills/${encodeURIComponent(set)}`}>The skill</Link></> : null}
+              {skillHref ? <> · <Link href={skillHref}>The skill</Link></> : null}
               {" · "}<Link href={assessmentHref(key)}>The assessment</Link>
               {sheet.child_id ? <> · <Link href={`/growth/${sheet.child_id}`}>This child</Link></> : null}
             </dd>
