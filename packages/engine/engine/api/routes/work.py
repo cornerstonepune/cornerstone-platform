@@ -13,8 +13,9 @@ from pydantic import BaseModel
 from engine.adapters import llm, speech
 from engine.adapters.push import Push
 from engine.api.deps import get_conn, require_engine_key
-from engine.core import db
-from engine.work import playbook_draft, reach, runner, sending
+from engine.core import db, settings
+from engine.work import one_to_one, playbook_draft, reach, runner, sending
+from engine.work.ask import Names
 
 keyed = APIRouter(prefix="/work", dependencies=[Depends(require_engine_key)])
 
@@ -51,6 +52,47 @@ def playbook_draft_ask(body: PlaybookAsk, conn=Depends(get_conn, scope="function
         conn.commit()  # the flow_run row of a call that was made
         if str(e).startswith("no "):  # no active prompt row yet: it waits for its eval
             raise HTTPException(503, "Drafting is not switched on yet.") from None
+        raise HTTPException(424, f"The AI could not answer just now: {e}") from None
+    conn.commit()
+    return got
+
+
+class OneToOneAsk(BaseModel):
+    words: str
+    with_name: str = ""
+    held_name: str = ""
+
+
+@keyed.post("/one-to-one/draft")
+def one_to_one_draft_ask(body: OneToOneAsk, conn=Depends(get_conn, scope="function")) -> dict:
+    """Draft a 1:1's summary and actions from its words (ADR 0277) → {"summary", "actions", "unclear"}; each action
+    {"title", "who": "educator" | "coordinator", "due_in_days"}. Nothing is saved here but the model call's flow_run row: the
+    coordinator signs on the website (`one_to_one_sign`), which checks who may first. 503: the prompt is not switched on; 422: the
+    words or the model's draft could not be used; 424: the model did not answer."""
+    tenant = db.one(conn, "select id from tenant where slug = %s", (db.tenant_slug(),))["id"]
+    today = settings.school_today(conn)
+
+    def model(vars_: dict, version: int | None) -> dict:
+        return llm.generate(conn, one_to_one.PURPOSE, vars_, version=version, about="one_to_one")
+
+    try:
+        got = one_to_one.draft(
+            model,
+            body.words,
+            body.with_name[:120],
+            body.held_name[:120],
+            today.strftime("%A %-d %B %Y"),
+            Names.read(conn, tenant),
+        )
+    except one_to_one.Refused as no:
+        conn.commit()
+        raise HTTPException(no.status, str(no)) from None
+    except llm.LLMError as e:
+        conn.commit()
+        if str(e).startswith("no "):  # no active prompt row yet: it waits for its eval
+            raise HTTPException(
+                503, "Writing the summary is not switched on yet. Write it yourself for now."
+            ) from None
         raise HTTPException(424, f"The AI could not answer just now: {e}") from None
     conn.commit()
     return got

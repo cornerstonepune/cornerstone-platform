@@ -7,8 +7,21 @@
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/lib/icons";
-import { attachFile } from "./actions";
+import { attachFile, hearPiece, hearVoice, keepWords } from "./actions";
+import { piecesOf, wordsOf } from "@/lib/voice-pieces";
 import { clock } from "./files";
+
+/** A sent voice note's words. Speech to text hears 30 seconds a call, so the browser cuts the recording at the quiet into pieces
+ * (lib/voice-pieces.ts, ADR 0277) and keeps the words. Without the recording at hand, the engine hears it whole. */
+export async function wordsOfVoice(message: string, blob?: Blob) {
+  if (!blob) return void hearVoice(message);
+  try {
+    const got = await wordsOf(await piecesOf(blob), hearPiece);
+    if (got.words) await keepWords(message, got.words);
+  } catch {
+    // quiet, as before: the note was sent
+  }
+}
 
 /** The longest a voice note is: four minutes. The database allows five; a note this long is ~720 KB at the bitrate below. */
 export const VOICE_MOST_SECS = 240;
@@ -21,7 +34,7 @@ const EXT: [RegExp, string][] = [
 ];
 const TYPES = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"];
 
-export type Voice = { id: string; name: string; size: number; secs: number };
+export type Voice = { id: string; name: string; size: number; secs: number; blob?: Blob };
 
 export function VoiceButton({ thread, disabled, onReady, onSaid, onRecording }: { thread: string; disabled: boolean; onReady: (v: Voice) => void; onSaid: (s: string | null) => void; onRecording: (on: boolean) => void }) {
   const [phase, setPhase] = useState<"idle" | "recording" | "saving">("idle");
@@ -88,7 +101,7 @@ export function VoiceButton({ thread, disabled, onReady, onSaid, onRecording }: 
       void attachFile(thread, form)
         .catch(() => ({ ok: false, said: "That voice note could not be attached.", file: undefined }))
         .then((got) => {
-          if (got.ok && got.file) onReady({ id: got.file, name: "Voice note", size: blob.size, secs: length });
+          if (got.ok && got.file) onReady({ id: got.file, name: "Voice note", size: blob.size, secs: length, blob });
           else onSaid(got.said);
           setPhase("idle");
         });

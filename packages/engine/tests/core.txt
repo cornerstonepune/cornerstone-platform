@@ -180,3 +180,5 @@ tests/test_documents.py::test_a_document_kept_to_roles_opens_only_for_them_and_t
 # 16. What adults see a child do (ADR 0240): red words stay with those who mind the class; a stranger can neither write nor read
 tests/test_observations.py::test_red_words_stay_with_those_who_mind_the_class_and_open_a_follow_up
 tests/test_observations.py::test_someone_who_cannot_see_the_child_cannot_write_or_read
+tests/test_one_to_one.py::test_only_the_person_who_held_it_and_leaders_see_it
+tests/test_one_to_one_draft.py::test_no_name_reaches_the_model
