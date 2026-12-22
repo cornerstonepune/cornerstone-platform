@@ -78,6 +78,14 @@ export async function clashesOf(fortnightId: string): Promise<Clash[]> {
   return sql<Clash[]>`select clash_key as key, kind, detail, accepted, places from timetable_clash where fortnight_id = ${fortnightId} order by kind, detail`;
 }
 
+/** The first clash not accepted from `day` on (the one My day's clash card counts first): its fortnight's number and a class it falls in. */
+export async function firstOpenClash(day: string): Promise<{ fn: number; class: string } | null> {
+  const [r] = await sql<{ fn: number; class: string }[]>`select f.number as fn, t.places -> 0 ->> 'class' as class from timetable_clash t
+    join fortnight f on f.id = t.fortnight_id where not t.accepted and f.ends_on >= ${day}::date and jsonb_array_length(t.places) > 0
+    order by f.starts_on, t.kind, t.detail limit 1`;
+  return r ?? null;
+}
+
 /** The engine's own words for a refusal, or ours when it said none. */
 export async function refusal(res: Response, fallback: string): Promise<string> {
   const body = (await res.json().catch(() => ({}))) as { detail?: unknown };
