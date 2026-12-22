@@ -17,6 +17,8 @@ export default async function FinanceLayout({ children }: { children: ReactNode 
           tabs={[
             { href: "/setup/finance", label: "Setup", icon: "setup" },
             { href: "/setup/finance/books", label: "Money by business", icon: "money" },
+            { href: "/setup/finance/bills", label: "Bills and rent", icon: "receipts" },
+            { href: "/setup/finance/profit", label: "Profit and loss", icon: "stock" },
           ]}
         />
       ) : null}

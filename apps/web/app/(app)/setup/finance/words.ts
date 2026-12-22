@@ -26,3 +26,9 @@ export const MONTH = (m: string) => new Date(`${m}-01T00:00:00Z`).toLocaleDateSt
 export const monthsFrom = (m: string, n: number) => Array.from({ length: n }, (_, i) => shiftMonth(m, i));
 /** The month `by` away from `m`, "YYYY-MM". */
 export const shiftMonth = (m: string, by: number) => new Date(Date.UTC(Number(m.slice(0, 4)), Number(m.slice(5)) - 1 + by, 1)).toISOString().slice(0, 7);
+/** A month from the address, "YYYY-MM", or null when it is not one. */
+export const aMonth = (m: string | undefined) => (m && /^20\d{2}-(0[1-9]|1[0-2])$/.test(m) ? m : null);
+/** The first month of the accounting year (April to March) that holds `m`. */
+export const yearOf = (m: string) => `${Number(m.slice(0, 4)) - (Number(m.slice(5)) < 4 ? 1 : 0)}-04`;
+/** "2027-04-05" → "5 Apr 2027". */
+export const DAY = (d: string) => new Date(`${d.slice(0, 10)}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).replace("Sept", "Sep");

@@ -268,6 +268,12 @@ WEB_CALLS = {
     "finance_books_get",
     "finance_lines_get",
     "finance_tag_set",
+    # bills and rent, and the profit and loss (ADR 0285)
+    "finance_bills_get",
+    "finance_bill_add",
+    "finance_bill_pay",
+    "finance_bill_cancel",
+    "finance_pnl_get",
     "tasks_list",
     "task_get",
     "task_add",

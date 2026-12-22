@@ -2776,6 +2776,12 @@
       "value": {"on": false, "days": 14}
     },
     {
+      "key": "finance.bill_kinds",
+      "seed_once": true,
+      "description": "What a vendor's bill can be for, as the founders choose it on Bills and rent (ADR 0285); each is a cost line of the profit and loss.",
+      "value": ["Rent", "Electricity & water", "Internet & software", "Food & catering", "Transport & fuel", "Housekeeping & security", "Repairs & maintenance", "Books & materials", "Marketing", "Professional fees", "Furniture & equipment", "Insurance & taxes", "Other"]
+    },
+    {
       "key": "care.full_day_discount",
       "seed_once": true,
       "description": "Daycare (ADR 0173): percent off a month whose week is one range from opening to closing on every weekday (Daycare Process & Payment Policy). The office edits it; the migration 20270308120000 writes the same for every school.",

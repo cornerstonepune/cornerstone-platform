@@ -1,0 +1,71 @@
+import { Screen } from "@/components/app-frame";
+import { CueRow } from "@/components/cue";
+import { DataTable } from "@/components/data-table";
+import { EmptyState } from "@/components/empty-state";
+import { NotYours } from "@/components/not-yours";
+import { Section } from "@/components/section";
+import { StatTiles } from "@/components/stat-tile";
+import { StatusChip } from "@/components/status-chip";
+import { requireStaff } from "@/lib/auth";
+import { rs } from "@/lib/money-format";
+import { requireRight } from "@/lib/rights";
+import type { Column } from "@/lib/ux-rules";
+import { campuses } from "../books/data";
+import { financeSetup, mayFinance } from "../data";
+import { MonthNav } from "../month-nav";
+import { BUSINESSES, DAY, MONTH, aMonth } from "../words";
+import { billsOf, type Bill } from "./data";
+import { AddBill, CancelBill, PayBill } from "./editors";
+
+type Props = { searchParams: Promise<Record<string, string | undefined>> };
+const STATE = { late: ["overdue", "Overdue"], unpaid: ["waiting", "To pay"], paid: ["done", "Paid"], cancelled: ["stopped", "Cancelled"] } as const;
+
+// School setup › Finance › Bills and rent (SO-finance-bills, ADR 0285): what the school owes vendors and landlords: a month's bills with every unpaid
+// one, each with the business and legal entity that bears it.
+export default async function BillsPage({ searchParams }: Props) {
+  await requireStaff();
+  if (!(await requireRight("finance")) || !(await mayFinance())) return <NotYours what="Bills and rent" right />;
+  const { month, today, kinds, tds, bills } = await billsOf(aMonth((await searchParams).month));
+  const [places, setup] = await Promise.all([campuses(), financeSetup()]);
+  const choices = { month, today, kinds, campuses: places, entities: setup.entities, businesses: setup.businesses };
+  const live = bills.filter((b) => b.state !== "cancelled");
+  const sum = (rows: Bill[]) => rs(rows.reduce((t, b) => t + b.amount, 0));
+  const open = live.filter((b) => b.state !== "paid");
+  const late = open.filter((b) => b.state === "late");
+
+  const cols: Column<Bill>[] = [
+    { key: "vendor", label: "Vendor", keep: true, line: true, value: (b) => b.vendor, cell: (b) => <CueRow cue={BUSINESSES[b.business].cue} title={b.vendor}>{[b.kind, b.bill_no, b.note].filter(Boolean).join(" · ")}</CueRow> },
+    { key: "month", label: "Cost of", width: "7rem", value: (b) => b.for_month, cell: (b) => <span className="whitespace-nowrap">{MONTH(b.for_month)}</span> },
+    { key: "entity", label: "Legal entity", width: "13rem", line: true, value: (b) => b.entity },
+    { key: "due", label: "Pay by", width: "8rem", keep: true, value: (b) => b.due_on, cell: (b) => <span className="whitespace-nowrap">{DAY(b.due_on)}</span> },
+    { key: "amount", label: "Amount", width: "8rem", keep: true, num: true, lead: true, value: (b) => rs(b.amount) },
+    { key: "state", label: "State", width: "8rem", keep: true, value: (b) => b.state, cell: (b) => <StatusChip state={STATE[b.state][0]} words={STATE[b.state][1]} compact /> },
+    {
+      key: "act", label: "", width: "20rem", keep: true, value: () => "",
+      cell: (b) => (
+        <div className="flex flex-wrap gap-[var(--space-2)]" data-bill={b.id}>
+          {b.state === "late" || b.state === "unpaid" ? <PayBill bill={b} today={today} tds={tds.includes(b.entity_id)} /> : null}
+          {b.state === "cancelled" ? b.cancelled_why : <AddBill like={b} {...choices} />}
+          {b.state === "late" || b.state === "unpaid" ? <CancelBill bill={b} /> : null}
+          {b.state === "paid" && b.paid_on ? `${DAY(b.paid_on)} · ${b.paid_ref}` : null}
+        </div>
+      ),
+    },
+  ];
+  return (
+    <Screen stage="School setup" title={`Bills and rent · ${MONTH(month)}`} purpose="Founders only. What the school owes vendors and landlords. Unpaid bills stay here whichever month you open." action={<AddBill {...choices} />}>
+      <MonthNav month={month} href={(m) => `/setup/finance/bills?month=${m}`} />
+      <StatTiles
+        label="Bills"
+        stats={[
+          { id: "month", line: `Cost of ${MONTH(month)}`, value: sum(live.filter((b) => b.for_month === month)), icon: "receipts", tone: "quiet" },
+          { id: "open", line: "To pay", value: sum(open), icon: "money", tone: open.length ? "wait" : "quiet" },
+          { id: "late", line: "Past its day", value: sum(late), icon: "late", tone: late.length ? "act" : "quiet" },
+        ]}
+      />
+      <Section title="Bills" count={bills.length} label="Bills">
+        {bills.length ? <DataTable label="Bills and rent" columns={cols} rows={bills} rowKey={(b) => b.id} limit={bills.length} wide /> : <EmptyState>No bill for {MONTH(month)}, and none unpaid. Add the first one.</EmptyState>}
+      </Section>
+    </Screen>
+  );
+}
