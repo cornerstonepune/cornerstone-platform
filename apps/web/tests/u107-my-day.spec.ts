@@ -186,7 +186,9 @@ test("5. a subject educator sees only her subject's lessons, in every class; a c
 test("6. one card per kind and class, in the column its urgency gives it; Done shows what was finished in the period", async ({ browser }) => {
   const page = await as(browser, TEACHER.email);
   await page.goto(WORK);
-  for (const key of ["now", "week", "ready", "done"] as const) await expect(lane(page, key)).toHaveCount(1);
+  // a stage with nothing in it is left out (3c9088b); the ones her work fills show once, and none shows empty
+  for (const key of ["week", "ready", "done"] as const) await expect(lane(page, key)).toHaveCount(1);
+  await expect(page.locator("[data-my-tasks] [data-lane]:not(:has([data-kcard]))")).toHaveCount(0);
   const waiting = lane(page, "week").locator('[data-kcard][data-card-kind="note"][data-card-class$="U107A"]');
   await expect(waiting, "her waiting notes of one class are one card").toHaveCount(1);
   const seen = await cards(page).evaluateAll((els) => els.map((e) => `${e.getAttribute("data-card-kind")}|${e.getAttribute("data-card-class")}|${e.closest("[data-lane]")?.getAttribute("data-lane")}`));

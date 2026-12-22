@@ -89,11 +89,13 @@ def conn():
 def test_no_database_function_names_a_level(conn):
     """The database's own functions read `difficulty` too. The one that writes the rows for a new school is their seed
     (B0a; tests/test_vocabulary.py keeps it equal to vocabulary.json), so it alone may. A receipt's "Advance" is money
-    paid beyond every charge (ADR 0165), not the level: `internal.receipt_applied` names it as a receipt line's label."""
+    paid beyond every charge (ADR 0165), not the level: `internal.receipt_applied` names it as a receipt line's label, and so
+    does `internal.receipt_applied_left`, its twin for a family that has paid for daycare on its own (ADR 0283)."""
     rows = conn.execute(
         "select n.nspname || '.' || p.proname as f from pg_proc p join pg_namespace n on n.oid = p.pronamespace"
         " where n.nspname in ('public', 'internal') and p.prosrc ~ %s"
-        " and (n.nspname, p.proname) not in (('internal', 'school_vocabulary'), ('internal', 'receipt_applied'))",
+        " and (n.nspname, p.proname) not in (('internal', 'school_vocabulary'), ('internal', 'receipt_applied'),"
+        " ('internal', 'receipt_applied_left'))",
         (r"\m(" + "|".join(LEVELS) + r")\M",),
     ).fetchall()
     assert [r["f"] for r in rows] == []

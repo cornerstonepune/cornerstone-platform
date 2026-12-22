@@ -18,7 +18,8 @@ export const DOORS = {
   timetable: (): Door => ({ screen: "timetable", live: "/timetable" }),
   materials: (): Door => ({ screen: "materials", live: "/timetable/materials" }),
   staff: (): Door => ({ screen: "staff", live: "/setup/staff" }),
-  moves: (): Door => ({ screen: "moves", live: null }),
+  // the clashes are accepted on the timetable's fortnight, in its Conflicts tab (a clash card had no button: u65, 22 Dec 2026)
+  moves: (): Door => ({ screen: "moves", live: "/timetable?view=fortnight&tab=conflicts" }),
   draft: (): Door => ({ screen: "draft", live: null }),
   activity: (code: string): Door => ({ screen: "activity", params: { code }, live: `/setup/activities/${encodeURIComponent(code)}` }),
   fortnight: (n: number): Door => ({ screen: "fortnight", params: { n: String(n) }, live: null }),

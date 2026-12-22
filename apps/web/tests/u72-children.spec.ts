@@ -206,7 +206,10 @@ test("16 · Tab reaches the nodes in the table's order, each 44 px; at 400 the g
   const table = await page.locator('table[aria-label="Where this child is on each skill"] tbody tr td:first-child a').evaluateAll((els) => els.map((e) => e.getAttribute("href")));
   expect(hrefs).toEqual(table); // Tab order is document order: the table's rows, domain then skill
   const reached: string[] = [];
-  // the child's name in the title is a link to the child, so the walk starts at the page itself, not from a press on the name
+  // the child's name in the title is a link to the child, so the walk starts at the page itself, not from a press on the name;
+  // once the page has finished loading its scripts, or a focus set before then is lost and the walk starts at the menu (CI, 22 Dec 2026)
+  await page.waitForLoadState("networkidle");
+  await expect(page.locator("[data-block=ChildGraph] [data-node]").first()).toBeVisible();
   await page.locator("main").evaluate((m) => {
     m.tabIndex = -1;
     m.focus();

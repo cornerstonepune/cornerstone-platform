@@ -129,7 +129,7 @@ language plpgsql security definer set search_path = public, pg_temp as $$
 declare p record; c record; v_left numeric; v_take numeric; v_day date; v_today date; v_fresh uuid[];
 begin
   perform pg_advisory_xact_lock(hashtextextended('finance_settle:' || p_family, 0));
-  select coalesce(internal.school_day(f.tenant_id, now()), current_date) into v_today from family f where f.id = p_family;
+  select internal.school_day(f.tenant_id, now()) into v_today from family f where f.id = p_family;
   -- every payment starts with its whole amount on no charge
   with made as (
     insert into pii.finance_split (tenant_id, payment_id, amount, on_date)
