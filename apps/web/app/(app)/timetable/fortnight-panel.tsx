@@ -15,7 +15,7 @@ import { MoveDialog } from "./move-dialog";
 // The fortnight's right side (page charter C, "Fortnight (plan, freeze, move)"): the page's own panel, never closed. At its top the
 // fortnight's state as the engine names it, as a stepper, with the coordinator's next step (Freeze, Align, Approve) and Go live; below,
 // in tabs, the rules in conflict, the moves by hand, the draft from the rules and the rules the draft reads. Every write is the form post it
-// was on the page before (the engine decides each and says why when it refuses); nothing is checked here.
+// was on the page before (the engine decides each and says why when it refuses); a move asks its reason in a window over the page (move-dialog.tsx).
 const STEP_BUTTON: Record<string, string> = { frozen: "Freeze", aligned: "Align", approved: "Approve" };
 const TAP = "inline-flex min-h-[var(--tap)] items-center";
 
