@@ -29,6 +29,8 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
   quiet (Sarvam REST = 30 s max); speak-words back to 2 min and chat voice notes heard in pieces too.
 - 22 Dec follow-up: engine-eval can score one_to_one_draft (workflow choice + .github/eval/command.py); a failed write shows above the draft.
 - 22 Dec: one_to_one_draft v1 scored 6/6 (engine-eval run 50969344229), switched on in seed/prompts.json.
+- 22 Dec: live 1:1 summary / Ask took 1-15 min: Anthropic credit is 0 (HTTP 400 "credit balance is too low"), so every call fell to
+  free Gemini with 503 retries. llm.generate(within_s=20) on the four page-facing routes: one try per model, no waits; effort low on work_ask + one_to_one_draft.
 - Tests: u277 (3), test_one_to_one (6), test_one_to_one_draft (13). Mock /mnt/project-files/one-to-one/mock-390x3.png.
 
 ## 21 Dec: page breaks the first masked-live walks found (thread "Fix page breaks the staging walk found")

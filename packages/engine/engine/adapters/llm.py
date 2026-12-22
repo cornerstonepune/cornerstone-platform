@@ -40,6 +40,7 @@ MAX_TOKENS = 16000  # a thinking model needs room to think and then still answer
 # how hard a model thinks (Anthropic's output_config.effort), named per prompt row; none is the model's own default
 Effort = Literal["low", "medium", "high", "xhigh", "max"]
 EFFORTS: tuple[Effort, ...] = get_args(Effort)
+PERSON_WAITS_S = 20  # all a person on a page waits for models (`generate(within_s=…)`)
 RATE_LIMIT_WAIT_S = 60  # a 429 without Retry-After: the free tier's limits are per minute
 ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 
@@ -94,13 +95,15 @@ def generate(
     stage=None,
     about=None,
     sheet=None,
+    within_s=None,
 ):
     """Refuses before spending anything once the tenant's spend today reaches the
     `llm.daily_budget_inr` threshold row — no flow_run is written for a refusal, because no call
     was made. `meta`, if a dict is passed, is filled with prompt_id, model and flow_run_id so a
     caller can write provenance without a second lookup (gate 4: every item says what made it). `about`, the
     activity or page asked about, is kept on the row so a stored run can be read back item by item. `subject` asks
-    with that subject's sheet (`active_prompt`), `sheet` with one version of it; the row names the sheet it composed."""
+    with that subject's sheet (`active_prompt`), `sheet` with one version of it; the row names the sheet it composed.
+    `within_s`: a person waits, so all models get that long, one try each (22 Dec 2026: 503 retries took minutes)."""
     camps = llm_budget.campaigns(conn)  # read once: the carve-out below and the campaign's check both use it
     own_money = llm_budget.purposes(
         camps
@@ -153,8 +156,9 @@ def generate(
     skipped: list[dict[str, Any]] = []
     _passed_over.items = skipped
     try:
+        wait = {"until": time.monotonic() + within_s} if within_s else {}
         out, model, tokens, tokens_in, tokens_out = _dispatch(
-            models, text, images, row["json_schema"], row.get("effort"), structured
+            models, text, images, row["json_schema"], row.get("effort"), structured, **wait
         )
         answered = (model, tokens, tokens_in, tokens_out)
         try:
@@ -214,18 +218,23 @@ def _cost_inr(conn, model, tokens_in, tokens_out):
 _passed_over = threading.local()
 
 
-def _dispatch(models, text, images, schema, effort=None, structured=False):
+def _dispatch(models, text, images, schema, effort=None, structured=False, until=None):
     """Walk the model list in order, each vendor by its own transport. A model that cannot serve
     — quota gone, no key, no credit, transient errors exhausted — hands on to the next, and the
     final error names every model's reason, so a malformed request still reads as one. Returns
     (output, model that answered, total tokens, input tokens or None, output tokens or None). The row's `effort` is
-    its own model's: a fallback is another model, and Haiku 4.5 refuses one."""
+    its own model's: a fallback is another model, and Haiku 4.5 refuses one. `until`: a person's deadline (time.monotonic())."""
     errors = []
     # Both vendors see the schema in the prompt: asked only for "JSON", a model may return a bare
     # list where an object was wanted, and the validation after this would refuse the whole page.
     with_schema = f"{text}\n\nThe JSON schema to match exactly:\n{json.dumps(schema)}"
     for model in models:
         began = time.monotonic()
+        left = None if until is None else until - began
+        held = {} if left is None else {"left": left}
+        if left is not None and left < 1:
+            errors.append(f"{model}: not tried, the person's wait was used up")
+            break
         try:
             if model.startswith("claude-"):
                 # Held by the vendor, the schema is not also pasted into the prompt: a model shown it in words copied
@@ -237,6 +246,7 @@ def _dispatch(models, text, images, schema, effort=None, structured=False):
                     schema,
                     effort if model == models[0] else None,
                     structured,
+                    **held,
                 )
                 return out, model, tin + tout, tin, tout
             parts = [{"text": with_schema}]
@@ -250,7 +260,7 @@ def _dispatch(models, text, images, schema, effort=None, structured=False):
                     "generationConfig": {"response_mime_type": "application/json"},
                 }
             ).encode()
-            raw = _call([model], body, db.env("GEMINI_API_KEY"))
+            raw = _call([model], body, db.env("GEMINI_API_KEY"), **held)
             usage = raw.get("usageMetadata", {})
             tokens = usage.get("totalTokenCount")
             out = json.loads(raw["candidates"][0]["content"]["parts"][0]["text"])
@@ -275,14 +285,16 @@ def _output_config(effort: Effort | None, schema: dict, structured: bool) -> Out
     return out
 
 
-def _call_anthropic(model, text, images, schema, effort: Effort | None = None, structured=False):
+def _call_anthropic(
+    model, text, images, schema, effort: Effort | None = None, structured=False, left: float | None = None
+):
     """One Messages call → (output, input tokens, output tokens). The reply is validated by the
     caller; the SDK already retries 429s and 5xx. `structured` has the vendor hold the reply to the schema
     (`output_config.format`, the SDK's own `transform_schema` taking out the keywords the vendor does not accept:
     bounds and lengths; the caller's check still holds those). `effort` bounds how long the model thinks first: at its default,
     claude-sonnet-5 read 21 parent reports for over thirty minutes (2026-09-28)."""
     key = db.env("ANTHROPIC_API_KEY")
-    client = anthropic.Anthropic(api_key=key, max_retries=6, timeout=TIMEOUT_S)
+    client = anthropic.Anthropic(api_key=key, max_retries=6 if left is None else 0, timeout=left or TIMEOUT_S)
     content: list[ImageBlockParam | TextBlockParam] = [
         {
             "type": "image",
@@ -356,18 +368,18 @@ def _fill(text, variables):
     return re.sub(r"\{\{(\w+)\}\}", one, text)
 
 
-def _call(models, body, key):
+def _call(models, body, key, left=None):
     ctx = ssl.create_default_context(cafile=certifi.where())
     errors = {}  # model -> its last error, so the message shows one line per model
     for model in models:
-        for wait in WAITS:
+        for wait in WAITS if left is None else (0,):  # a person waiting: one try, no waits
             req = urllib.request.Request(
                 ENDPOINT.format(model=model),
                 data=body,
                 headers={"Content-Type": "application/json", "x-goog-api-key": key},
             )
             try:
-                with urllib.request.urlopen(req, context=ctx, timeout=TIMEOUT_S) as r:
+                with urllib.request.urlopen(req, context=ctx, timeout=left or TIMEOUT_S) as r:
                     return json.load(r)
             except urllib.error.HTTPError as e:
                 reply = e.read().decode(errors="replace")
@@ -383,5 +395,6 @@ def _call(models, body, key):
                     wait = retry_s or max(wait, RATE_LIMIT_WAIT_S)
             except (TimeoutError, urllib.error.URLError) as e:
                 errors[model] = f"{model} {type(e).__name__}"
-            time.sleep(wait)
+            if left is None:
+                time.sleep(wait)
     raise LLMError(f"all models unavailable: {', '.join(models)}; " + " | ".join(errors.values()))
