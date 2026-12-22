@@ -142,6 +142,20 @@ jobs:
           npx next build
           npm prune --omit=dev --no-audit --no-fund
           rm -rf .next/cache
+      # a report written on the practice site lives in the school about to be built again: it joins the live list first (ADR 0290)
+      - name: the reports written on the practice site, kept before the school is built again
+        if: steps.seed.outputs.go == 'yes'
+        timeout-minutes: 5
+        env:
+          KEEP: "1"
+          LIVE: "${{ secrets.LIVE_DATABASE_URL }}"
+          HOST: "${{ secrets.STAGING_HOST }}"
+        # the site stops first, so nothing is written between this and the rebuild; if a report could not be kept, the site comes back as it was
+        run: |
+          S="ssh -i $HOME/.ssh/server -o ConnectTimeout=15 ubuntu@$HOST"
+          $S 'sudo docker inspect staging-db-1 >/dev/null 2>&1' || { echo "a new server: nothing to keep"; exit 0; }
+          $S 'sudo docker stop staging-web-1 >/dev/null || true'
+          bin/sync-reports || { $S 'sudo docker start staging-web-1 >/dev/null'; exit 1; }
       - name: the code and the built website onto the server, then deploy
         if: steps.host.outputs.go == 'yes'
         env:

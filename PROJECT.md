@@ -114,6 +114,7 @@ Truth order: `docs/sources/assessment-workflow-v1.md` (agreed with the school) >
 | S53-blocks | /setup/blocks | coordinator | Gallery of UI blocks |
 | S54-guide | /guide | staff | Help |
 | S55-feedback | /feedback | staff | Report a problem |
+| SO-staff-reports | /setup/reports | School setup | Every report from staff, by ticket number |
 | S56-refused | /refused | staff | "Nothing was changed" landing |
 
 - **Key user flows:** weekly: S2 → S25 → S23 → S24 → S20 → S21 → S22 → S13/S14 → S16/S18 · bank: S32 → S38/S39 → S28 → S29 → S34 · timetable: S7 + S8 → S6 → S3 → S5 → S9 → S10, S11, S47 · money: S41 → S40 → S42 → S43.

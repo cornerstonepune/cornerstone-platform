@@ -1,0 +1,35 @@
+# Reports from staff become GitHub issues, and what became of each comes back (ADR 0290). GitHub's own token for this repository files them, so
+# there is no personal token to make or to expire, and the author of each issue is github-actions[bot]: only a workflow of this repository can
+# be that, which is how the hourly pickup tells a real report from an issue a stranger opened with the same template.
+name: staff reports
+
+on:
+  schedule: [{ cron: "5,35 * * * *" }]
+  workflow_dispatch:
+
+permissions: { contents: read, issues: write }
+
+concurrency: { group: staff-reports, cancel-in-progress: false }
+
+jobs:
+  sync:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: apps/web/package-lock.json }
+      - run: npm ci --omit=dev --no-audit --no-fund --ignore-scripts
+        working-directory: apps/web
+      - name: bring them in, send them, carry their state back
+        env:
+          LIVE: "${{ secrets.LIVE_DATABASE_URL }}"
+          HOST: "${{ secrets.STAGING_HOST }}"
+          KEY: "${{ secrets.LIGHTSAIL_SSH_KEY }}"
+          GITHUB_FEEDBACK_TOKEN: "${{ github.token }}"
+          SITE: https://console.cornerstoneschool.in
+        run: |
+          install -m 700 -d ~/.ssh
+          (umask 077; printf '%s\n' "$KEY" > ~/.ssh/server)
+          ssh-keyscan -T 15 "$HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
+          bin/sync-reports

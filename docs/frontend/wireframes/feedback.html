@@ -6,7 +6,7 @@
 <title>Wireframe: Report a problem or suggest something (feedback)</title>
 <link rel="stylesheet" href="kit.css">
 </head>
-<!-- Wireframe of screens.json "feedback" (/feedback), drawn as an educator (the same for the coordinator). Reached from the ? menu; no door is lit. Main action Send. The form is narrow, so a second block lists the person's own last reports with their state (staff_note rows), per DESIGN.md §7 rule 1. The screenshot has no home in the target tables: a data-gap.
+<!-- Wireframe of screens.json "feedback" (/feedback), drawn as an educator (the same for the coordinator). Reached from the ? menu; no door is lit. Main action Send. The form is narrow, so a second block lists the person's own last reports with their state (staff_note rows), per DESIGN.md §7 rule 1. The type is three radio buttons on the site (ADR 0290); the screenshot is kept in staff_note_shot (ADR 0242).
      data-el = index in screens.json feedback.elements; data-bar = index in screens.json bar; data-source = target
      table.column; data-gap = what the target tables cannot give. Both frames hold the same markup: the phone layout
      comes from kit.css container queries, as it will on the site. Names are from fake-names.json. -->
@@ -84,18 +84,20 @@
             <div class="head">
               <p class="eyebrow"><i class="ic s" data-icon="send"></i>To the team</p>
               <h1 class="title">Report a problem or suggest something</h1>
-              <p class="purpose">Tell us what is broken, what you would like, or ask a question. It reaches the team, who decide what is built.</p>
+              <p class="purpose">Tell us about a bug, a change or a feature you would like. It becomes a numbered ticket, and you see where it stands.</p>
             </div>
             <form class="form" data-block="Form">
-              <div class="field"><label for="what-1440">What happened, or what you would like</label><textarea id="what-1440" data-el="0" required data-source="staff_note.happened staff_note.doing">The Done chip stays amber after I confirm the last note of the day.</textarea></div>
-              <div class="field"><label for="where-1440">Where (the page you came from)</label><input id="where-1440" data-el="1" value="/today" data-source="staff_note.route"></div>
+              <div class="field"><label for="type-1440">What is it?</label><select id="type-1440" data-el="0" required data-source="staff_note.kind"><option>Bug</option><option>Change</option><option>Feature request</option></select></div>
+              <div class="field"><label for="what-1440">What went wrong?</label><textarea id="what-1440" data-el="1" required data-source="staff_note.happened">The Done chip stays amber after I confirm the last note of the day.</textarea></div>
+              <div class="field"><label for="expected-1440">What did you expect?</label><textarea id="expected-1440" data-el="2" data-source="staff_note.happened">The chip turns green.</textarea></div>
+              <div class="field"><label for="where-1440">Where (the page you came from)</label><input id="where-1440" data-el="3" value="/today" data-source="staff_note.route"></div>
               <div class="card" data-kind="note"><div class="card-h"><i class="ic s" data-icon="not-willing"></i>Please do not type a child's name</div><div class="card-b"><span class="muted">This note becomes a ticket the team reads. Use the Sr. No. if you must point at a child.</span></div></div>
-              <label class="drop" data-block="DropZone" data-gap="where a screenshot is kept: on the private side, linked to the staff_note by id; staff_note has no column for it and capture holds only scanned sheets"><i class="ic l" data-icon="photo"></i><span>Add a screenshot (png or jpg). It stays on the school's private side and is never put on the public ticket.</span><input data-el="2" type="file" accept="image/png,image/jpeg"></label>
-              <div><button class="btn btn-main press" data-el="3" type="submit"><i class="ic" data-icon="send"></i>Send</button></div>
+              <label class="drop" data-block="DropZone" data-gap="the picture itself: kept in staff_note_shot (ADR 0242), which the target tables do not list"><i class="ic l" data-icon="photo"></i><span>Add a screenshot (png or jpg). It stays on the school's private side and is never put on the public ticket.</span><input data-el="4" type="file" accept="image/png,image/jpeg"></label>
+              <div><button class="btn btn-main press" data-el="5" type="submit"><i class="ic" data-icon="send"></i>Send</button></div>
             </form>
             <div class="card">
               <div class="card-h"><i class="ic s" data-icon="done"></i>After Send</div>
-              <div class="card-b"><div class="keyrow"><span class="chip" data-state="ok"><i class="ic s" data-icon="done"></i>It reached the team</span></div><span class="muted">Ticket number <span class="num" data-source="staff_note.issue_number">612</span>. The page you came from is one tap away.</span></div>
+              <div class="card-b"><div class="keyrow"><span class="chip" data-state="ok"><i class="ic s" data-icon="done"></i>It reached the team</span></div><span class="muted">Ticket number <span class="num" data-source="staff_note.number">12</span>. The page you came from is one tap away.</span></div>
             </div>
               <h2 class="title-section">Your last reports</h2>
               <div class="table-box" data-block="DataTable">
@@ -193,18 +195,20 @@
             <div class="head">
               <p class="eyebrow"><i class="ic s" data-icon="send"></i>To the team</p>
               <h1 class="title">Report a problem or suggest something</h1>
-              <p class="purpose">Tell us what is broken, what you would like, or ask a question. It reaches the team, who decide what is built.</p>
+              <p class="purpose">Tell us about a bug, a change or a feature you would like. It becomes a numbered ticket, and you see where it stands.</p>
             </div>
             <form class="form" data-block="Form">
-              <div class="field"><label for="what-400">What happened, or what you would like</label><textarea id="what-400" data-el="0" required data-source="staff_note.happened staff_note.doing">The Done chip stays amber after I confirm the last note of the day.</textarea></div>
-              <div class="field"><label for="where-400">Where (the page you came from)</label><input id="where-400" data-el="1" value="/today" data-source="staff_note.route"></div>
+              <div class="field"><label for="type-400">What is it?</label><select id="type-400" data-el="0" required data-source="staff_note.kind"><option>Bug</option><option>Change</option><option>Feature request</option></select></div>
+              <div class="field"><label for="what-400">What went wrong?</label><textarea id="what-400" data-el="1" required data-source="staff_note.happened">The Done chip stays amber after I confirm the last note of the day.</textarea></div>
+              <div class="field"><label for="expected-400">What did you expect?</label><textarea id="expected-400" data-el="2" data-source="staff_note.happened">The chip turns green.</textarea></div>
+              <div class="field"><label for="where-400">Where (the page you came from)</label><input id="where-400" data-el="3" value="/today" data-source="staff_note.route"></div>
               <div class="card" data-kind="note"><div class="card-h"><i class="ic s" data-icon="not-willing"></i>Please do not type a child's name</div><div class="card-b"><span class="muted">This note becomes a ticket the team reads. Use the Sr. No. if you must point at a child.</span></div></div>
-              <label class="drop" data-block="DropZone" data-gap="where a screenshot is kept: on the private side, linked to the staff_note by id; staff_note has no column for it and capture holds only scanned sheets"><i class="ic l" data-icon="photo"></i><span>Add a screenshot (png or jpg). It stays on the school's private side and is never put on the public ticket.</span><input data-el="2" type="file" accept="image/png,image/jpeg"></label>
-              <div><button class="btn btn-main press" data-el="3" type="submit"><i class="ic" data-icon="send"></i>Send</button></div>
+              <label class="drop" data-block="DropZone" data-gap="the picture itself: kept in staff_note_shot (ADR 0242), which the target tables do not list"><i class="ic l" data-icon="photo"></i><span>Add a screenshot (png or jpg). It stays on the school's private side and is never put on the public ticket.</span><input data-el="4" type="file" accept="image/png,image/jpeg"></label>
+              <div><button class="btn btn-main press" data-el="5" type="submit"><i class="ic" data-icon="send"></i>Send</button></div>
             </form>
             <div class="card">
               <div class="card-h"><i class="ic s" data-icon="done"></i>After Send</div>
-              <div class="card-b"><div class="keyrow"><span class="chip" data-state="ok"><i class="ic s" data-icon="done"></i>It reached the team</span></div><span class="muted">Ticket number <span class="num" data-source="staff_note.issue_number">612</span>. The page you came from is one tap away.</span></div>
+              <div class="card-b"><div class="keyrow"><span class="chip" data-state="ok"><i class="ic s" data-icon="done"></i>It reached the team</span></div><span class="muted">Ticket number <span class="num" data-source="staff_note.number">12</span>. The page you came from is one tap away.</span></div>
             </div>
               <h2 class="title-section">Your last reports</h2>
               <div class="table-box" data-block="DataTable">

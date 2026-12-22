@@ -7,8 +7,9 @@
       "id": "report",
       "title": "Report a problem or suggest something",
       "paras": [
-        "A form to report a problem or suggest something on the site is being built. It is not on the site yet.",
-        "Until it is, tell the coordinator what you were doing, which page you were on, and what you saw."
+        "Press Report a problem at the top of any page. Choose what it is: a bug (something is broken), a change (it works but should be different) or a feature request (something new).",
+        "Say it in your own words, say what you expected, and add a screenshot: choose one, paste one, or capture the page. Do not type a child's name, a parent's name or a phone number.",
+        "Each report becomes a ticket with a number. Your reports shows where each one stands: received, taken up, done, or not now."
       ]
     }
   ]

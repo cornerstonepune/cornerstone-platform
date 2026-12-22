@@ -26,7 +26,8 @@ test.afterAll(async () => {
 const mark = () => `marker${randomBytes(4).toString("hex")}`;
 
 async function write(page: Page, happened: string) {
-  await page.getByLabel("What happened, or what you would like").fill(happened);
+  await page.getByRole("radio", { name: "Bug" }).check();
+  await page.getByLabel("What went wrong?").fill(happened);
   await page.getByRole("button", { name: "Send" }).click();
 }
 
@@ -62,9 +63,10 @@ test("a note sent from the dialog is saved with the page it was written on, and 
   await page.goto("/children/assessments");
   await page.locator("[data-frame]").getByRole("link", { name: "Report a problem or suggest something" }).click();
   const dialog = page.getByRole("dialog", { name: "Report a problem or suggest something" });
-  await dialog.getByLabel("What happened, or what you would like").fill(`The list was slow ${m}`);
+  await dialog.getByRole("radio", { name: "Bug" }).check();
+  await dialog.getByLabel("What went wrong?").fill(`The list was slow ${m}`);
   await dialog.getByRole("button", { name: "Send" }).click();
-  await expect(dialog.getByRole("status")).toHaveText("Thanks, it reached the team.");
+  await expect(dialog.getByRole("status")).toHaveText(/^Thanks, it reached the team\. It is ticket \d+\.$/);
   await expect(page).toHaveURL(/\/children\/assessments$/);
   await expect.poll(async () => (await noteOf(m))?.route).toBe("/children/assessments");
   await page.keyboard.press("Escape");
@@ -77,18 +79,18 @@ test("a phone number is refused, then the note is saved, the person is thanked, 
   await write(page, `Nothing came out ${m}. Call me on 98765 43210`);
   await expect(page.getByRole("status")).toHaveText("That looks like a name or a phone number; please take it out");
   // the words stay, so the person only takes the number out
-  await expect(page.getByLabel("What happened, or what you would like")).toHaveValue(/98765 43210/);
+  await expect(page.getByLabel("What went wrong?")).toHaveValue(/98765 43210/);
   expect(await noteOf(m)).toBeUndefined();
-  await page.getByLabel("What happened, or what you would like").fill(`Nothing came out ${m}.`);
+  await page.getByLabel("What went wrong?").fill(`Nothing came out ${m}.`);
   await page.getByRole("button", { name: "Send" }).click();
-  await expect(page.getByRole("status")).toHaveText("Thanks, it reached the team.");
+  await expect(page.getByRole("status")).toHaveText(/^Thanks, it reached the team\. It is ticket \d+\.$/);
 
   const saved = await noteOf(m);
   expect(saved.route).toBe("/growth/[id]");
   expect(saved.role).toBe("coordinator");
   await expect.poll(() => issuesWith(m).length).toBe(1);
   const [issue] = issuesWith(m);
-  expect(issue.labels.sort()).toEqual(["from-the-tool", "question"]);
+  expect(issue.labels.sort()).toEqual(["bug", "from-the-tool"]);
   expect(issue.title).toBe(`Nothing came out ${m}.`);
   expect(issue.body).toContain("a coordinator");
   expect(issue.body).not.toMatch(/e2e@cornerstone\.test|End-to-end test|[^\s@]+@[^\s@]+\.[a-z]{2,}/);
@@ -101,7 +103,7 @@ test("a note GitHub refused is kept, the person is thanked, and it is sent on th
   githubDown();
   await page.goto("/feedback?from=%2Fpapers");
   await write(page, `The approve button did nothing ${m}`);
-  await expect(page.getByRole("status")).toHaveText("Thanks, it reached the team.");
+  await expect(page.getByRole("status")).toHaveText(/^Thanks, it reached the team\. It is ticket \d+\.$/);
   await expect.poll(async () => (await noteOf(m))?.status).toBe("failed");
   expect(issuesWith(m)).toHaveLength(0);
   githubUp();
@@ -110,7 +112,7 @@ test("a note GitHub refused is kept, the person is thanked, and it is sent on th
   await page.goto("/feedback");
   await expect.poll(async () => (await noteOf(m)).status).toBe("sent");
   expect(issuesWith(m)).toHaveLength(1);
-  expect(issuesWith(m)[0].labels.sort()).toEqual(["from-the-tool", "question"]);
+  expect(issuesWith(m)[0].labels.sort()).toEqual(["bug", "from-the-tool"]);
 });
 
 test("your reports say received, taken up and done from the issue", async ({ page }) => {
@@ -122,7 +124,7 @@ test("your reports say received, taken up and done from the issue", async ({ pag
   const row = () => page.getByRole("row").filter({ hasText: m });
   await page.goto("/feedback");
   await expect(row()).toHaveAttribute("data-report", "received");
-  changeIssue(number, { labels: ["from-the-tool", "question", "scope-locked"] });
+  changeIssue(number, { labels: ["bug", "from-the-tool", "scope-locked"] });
   await page.goto("/feedback");
   await expect(row()).toHaveAttribute("data-report", "takenUp");
   await expect(row().getByText("taken up")).toBeVisible();
@@ -135,7 +137,7 @@ test("past the hourly limit a note is refused in words", async ({ page }) => {
   const m = mark();
   await page.goto("/feedback");
   await write(page, `The first one ${m}`);
-  await expect(page.getByRole("status")).toHaveText("Thanks, it reached the team.");
+  await expect(page.getByRole("status")).toHaveText(/^Thanks, it reached the team\. It is ticket \d+\.$/);
   // one note an hour, and this person has just sent one, so the next is one too many
   const lifted = await aSetting(sql, LIMIT, 1);
   try {

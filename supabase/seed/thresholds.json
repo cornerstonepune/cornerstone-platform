@@ -652,7 +652,7 @@
   },
   {
    "key": "feedback.max_per_hour",
-   "value": 5,
+   "value": 30,
    "unit": "notes",
    "description": "This many notes from one member of staff inside an hour and the \"Report a problem\" form asks them to wait (goals/feed_report_from_the_tool.yaml)"
   },

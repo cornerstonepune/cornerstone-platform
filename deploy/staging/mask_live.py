@@ -60,6 +60,7 @@ EMPTIED = (
     "password_ask",
     "sign_in_failure",
     "staff_push",
+    "staff_note",  # and its screenshots: read on live, brought back by bin/sync-reports (ADR 0290)
     "parent_link",
 )
 LETTERS = r"[^\W\d_]"

@@ -1,6 +1,13 @@
 # HANDOFF
-**Updated:** 2026-12-22 · **By:** finance setup thread, demo story thread, 1:1 log thread, staging walk thread, feedback loops thread, tell-the-school thread, re-upload papers thread, transport and charges thread, paper variety thread, counts and parent Home thread, and earlier: menu-by-role thread, parent notes thread, assessment cleanup thread, layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
+**Updated:** 2026-12-22 · **By:** staff tickets thread, finance setup thread, demo story thread, 1:1 log thread, staging walk thread, feedback loops thread, tell-the-school thread, re-upload papers thread, transport and charges thread, paper variety thread, counts and parent Home thread, and earlier: menu-by-role thread, parent notes thread, assessment cleanup thread, layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
+
+## 22 Dec: reports from staff are numbered tickets (thread "Let staff report bugs and request changes", ADR 0290)
+- Report a problem asks Bug, Change or Feature request first. Each report is a ticket with a number; /setup/reports lists them all in order
+  (School setup reads, a founder decides). Migration 20270613090000: staff_note.site, number, state; 30 reports an hour, not 5.
+- `bin/sync-reports` (staff-reports.yml, every half hour; staging.yml before a reseed) brings the practice site's reports to live, files the
+  issues with GitHub's own token (author github-actions[bot]) and carries states back. GITHUB_FEEDBACK_TOKEN in Vercel is not needed.
+- After merge: check the first scheduled run, and send one test report from the practice site.
 
 ## 22 Dec: three trial seats on the demo site (ADR 0289, thread "Set up demo site for coordinators to try")
 - deploy/staging/seed_classes.py (Grades 1 to 3 filled) and seed_trial.py (seats, the "Try the console" jobs, sample papers to upload).

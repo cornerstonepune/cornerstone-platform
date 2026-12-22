@@ -60,7 +60,7 @@ export function ReportLink() {
         <span className="max-md:sr-only">Report a problem</span>
       </Link>
       <Dialog open={open} onClose={() => setOpen(false)} title="Report a problem or suggest something">
-        <p className="b-muted">Tell us what is broken, what you expected, or what you would like; add a screenshot if it helps. It reaches the team, who fix it or decide what is built.</p>
+        <p className="b-muted">Choose what it is, say it in your own words and add a screenshot if it helps. It becomes a numbered ticket.</p>
         {open ? <ReportForm from={from} /> : null}
         <p className="b-muted">
           <Link href={href} className="text-[var(--link)] underline" onClick={() => setOpen(false)}>

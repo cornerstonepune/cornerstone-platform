@@ -30,7 +30,7 @@ def conn():
         c.rollback()
 
 
-def _note(conn, status="saved", minutes_ago=60):
+def _note(conn, status="saved", minutes_ago=180):
     """A note of a test's own, rolled back with the fixture."""
     tenant = db.one(conn, "select id from tenant where slug = %s", (db.tenant_slug(),))["id"]
     return db.one(
@@ -53,6 +53,7 @@ def test_a_note_keeps_role_and_class_and_never_a_name_or_email(conn):
     assert columns == {
         "id", "tenant_id", "kind", "doing", "happened", "how_often", "route", "role", "classes", "browser",
         "reporter", "status", "issue_number", "tried_at", "created_at", "updated_at",
+        "site", "number", "state", "decided_at",  # ADR 0290: where it was written, its ticket number, where it stands
     }, columns  # fmt: skip
     assert not {c for c in columns if "name" in c or "email" in c}
     statuses = db.one(
@@ -71,7 +72,7 @@ def test_the_website_may_add_a_note_and_mark_it_sent_but_never_change_its_words(
             " and table_schema = 'public' and has_column_privilege('app_web', 'public.staff_note', column_name, 'UPDATE')"
         )
     }
-    assert may == {"status", "issue_number", "tried_at"}, may
+    assert may == {"status", "issue_number", "tried_at", "state", "decided_at"}, may
 
     def can(w):
         return db.one(conn, "select has_table_privilege('app_web', 'public.staff_note', %s) as ok", (w,))[

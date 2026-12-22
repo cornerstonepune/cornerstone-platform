@@ -1788,10 +1788,16 @@
       "eyebrow": "To the team",
       "group": "Outside the bar",
       "route": "/feedback",
-      "purpose": "Tell us what is broken, what you would like, or ask a question. It reaches the team, who decide what is built.",
+      "purpose": "Tell us about a bug, a change or a feature you would like. It becomes a numbered ticket, and you see where it stands.",
       "does": [
         {
+          "label": "type"
+        },
+        {
           "label": "what"
+        },
+        {
+          "label": "what you expected"
         },
         {
           "label": "where"
