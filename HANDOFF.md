@@ -6,10 +6,11 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 - "The skill" on every assessment opened /setup/skills/<skill set code> = not found (0 of 178 set codes are registry skills on live). Now
   `assessmentSkillHref` (lib/skill-set-href.ts) -> /setup/skill-sets/<code>, none for a worksheet or chosen areas. Not timeouts: a slow page shows "could not load".
 - Class report: heat-map columns fit "Q12"; the Every child chip says "Got it" (the column already says "On this paper").
-- layout.yml: waits for a running staging deploy, and sweeps again if one started mid-sweep (22 Dec: school swapped mid-sweep = false not-founds).
-- Staff's 500s: the 2 GB staging box stalls ~2 min, ~5 min into every sweep (Question bank to Ticket levels slow, then normal). Its log shows no
-  statement over 7 s and no crash; the same pages take 0.3 s locally and pass on live. layout.yml passes --patient (reopen up to 3 times; a page
-  that still fails is a break). Cause of the stall not proven (box CPU or memory).
+- Focus paper and /growth not-founds: the school on staging was swapped mid-sweep (reseed 02:37-02:47 UTC), not a bug.
+- Staff's 500s: the 2 GB staging box stalls ~2 min, ~5 min into every sweep. Its database log: no crash, one statement cancelled at the time
+  limit; the same pages take 0.3 s locally and pass on live. Cause not proven (box CPU or memory).
+- NOT in this PR (loop-guard: only a plan/ branch may change a workflow): layout.yml waiting out a staging deploy and reopening a stalled page.
+
 ## 22 Dec: the demo site tells a story (thread "Show the console's full power in the demo", ADR 0278)
 - deploy/staging/seed_story.py after seed_demo.py: Sports Day, chats into tasks, tickets, papers, notes, 1:1s, all dated from the seed's day.
   staging.yml input `school` (demo default, masked); mask-live.yml no longer reseeds the site. 1:1s are seeded too.

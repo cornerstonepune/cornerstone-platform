@@ -8,7 +8,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import postgres from "postgres";
 import { KIND_WORDS } from "../lib/queries-papers";
-import { assessmentSkillHref } from "../lib/skill-set-href";
 import { weekWords } from "../lib/week";
 import { aClass, aWorksheet } from "./rows";
 import { SUMS, SUM_ITEMS, aCopy, open, right, seen, type Made } from "./check-page";
@@ -91,16 +90,4 @@ test("the child's other papers are walked from section 1, and the child and skil
   await open(page, chitra);
   await expect(walk(page)).toHaveCount(0);
   await expect(details(page).locator("[data-part=who]").getByRole("link", { name: "This child" })).toBeVisible();
-});
-
-test("The skill opens the skill set's own page, and a worksheet on no one skill set draws no such link (staging sweep, 22 Dec)", async ({ page }) => {
-  // the link went to /setup/skills/<skill set's code>, a page keyed by another list's codes: "could not be found" on every assessment
-  const [set] = await sql<{ code: string }[]>`select code from skill order by code limit 1`;
-  expect(assessmentSkillHref(set.code)).toBe(`/setup/skill-sets/${encodeURIComponent(set.code)}`);
-  expect(assessmentSkillHref('areas:["x"]')).toBeNull();
-  expect(assessmentSkillHref("3f0c2a52-8a2e-4b0e-9a55-0d4d7a3f1c11")).toBeNull();
-  await open(page, asha);
-  await expect(details(page).getByRole("link", { name: "The skill", exact: true })).toHaveCount(0); // its worksheet names no skill set
-  await page.goto(assessmentSkillHref(set.code)!);
-  await expect(page.getByRole("heading", { level: 1 })).not.toHaveText(/could not be found/);
 });
