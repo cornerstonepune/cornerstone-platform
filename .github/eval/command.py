@@ -20,6 +20,7 @@ PURPOSES = (
     "english_generate",
     "objective_suggest",
     "work_ask",
+    "one_to_one_draft",
 )
 # the purpose that takes each extra option, and the prompt whose version it names (None: any whole number)
 EXTRA = {
