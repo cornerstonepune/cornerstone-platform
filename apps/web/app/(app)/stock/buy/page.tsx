@@ -57,7 +57,7 @@ export default async function BuyListPage({ searchParams }: { searchParams: Prom
   const checklist = got.ok ? got.value.checklist_url : null;
   return (
     <Screen
-      stage="Stock"
+      stage=""
       title="Buy list"
       purpose={PURPOSE}
       action={

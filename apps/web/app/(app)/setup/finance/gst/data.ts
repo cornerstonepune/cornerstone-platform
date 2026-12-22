@@ -1,7 +1,7 @@
 import { sql } from "@/lib/db";
 import type { Business } from "../words";
 
-// GST invoices (ADR 0285), through the owners' doors: what each entity and business puts on an invoice, what waits for one, and what a month issued.
+// GST invoices (ADR 0287), through the owners' doors: what each entity and business puts on an invoice, what waits for one, and what a month issued.
 export type GstEntity = { id: string; name: string; gstin: string | null; address: string | null; prefix: string | null };
 export type GstBusiness = { code: Business; taxable: boolean; sac: string | null; rate: number | null };
 export type Problem = "rate" | "entity" | "discount" | "address" | "early";

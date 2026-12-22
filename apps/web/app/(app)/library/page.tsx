@@ -13,6 +13,9 @@ import { requireStaff } from "@/lib/auth";
 import { gradesOf, ownClasses, scopeOf } from "@/lib/scope";
 import { gradeOf, grades } from "@/lib/queries";
 import { needRight } from "@/lib/rights";
+import { GradeChip } from "@/components/grade-chip";
+import { SubjectTag } from "@/components/subject-tag";
+import { subjectLook, subjectLooks } from "@/lib/subject-looks";
 import { subjectLabels } from "@/lib/timetable-grid";
 
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
@@ -34,8 +37,8 @@ export default async function LibraryPage({ searchParams }: Props) {
   const proposalsRead = openProposals();
   const find = q.find?.trim().slice(0, 80) || undefined;
   const scope = scopeOf(me);
-  const [mine, g, grid, { order }, { words }, labels] = await deadline(
-    Promise.all([gradesOf(ownClasses(me)), grades(), bankGridKept(), levels(), questionKinds(), subjectLabels()]),
+  const [mine, g, grid, { order }, { words }, labels, looks] = await deadline(
+    Promise.all([gradesOf(ownClasses(me)), grades(), bankGridKept(), levels(), questionKinds(), subjectLabels(), subjectLooks()]),
   );
   type D = (typeof order)[number];
 
@@ -79,7 +82,7 @@ export default async function LibraryPage({ searchParams }: Props) {
     <>
       <CurriculumTabs counts={false} />
       <Screen
-        stage="Curriculum · question bank"
+        stage=""
         title="Question bank"
         purpose="Every question ready to print, by grade, subject, topic, skill and level. Open one to see it as it prints."
         details={{ href: "/setup/question-bank", label: "The bank by skill and level" }}
@@ -141,8 +144,8 @@ export default async function LibraryPage({ searchParams }: Props) {
                   <tbody>
                     {ofSkill.map((r) => (
                       <tr key={r.code}>
-                        <td className="whitespace-nowrap" data-label="Grade">{g.name(r.band)}</td>
-                        <td data-label="Subject">{subjectName(r.subject)}</td>
+                        <td className="whitespace-nowrap" data-label="Grade"><GradeChip grade={r.band} label={g.name(r.band)} /></td>
+                        <td data-label="Subject"><SubjectTag look={subjectLook(looks, r.subject)} words={subjectName(r.subject)} /></td>
                         <td data-label="Topic">{r.topic_name ?? ""}</td>
                         <td className="min-w-44" data-label="Skill">
                           <Link href={link({ set: r.code, topic: r.topic_code ?? undefined })}>{r.name}</Link>
@@ -174,8 +177,7 @@ export default async function LibraryPage({ searchParams }: Props) {
             <>
               {total > rows.length ? (
                 <p className="text-[length:var(--text-label)] text-[var(--ink-muted)]">
-                  The newest {n(rows.length)} of {n(total)}. Each skill&rsquo;s level is made from one rule, so its questions look alike; choose a level, or type
-                  words or numbers, to narrow it.
+                  The newest {n(rows.length)} of {n(total)}. Choose a level, or type words or numbers, to narrow it.
                 </p>
               ) : null}
               <div className="data-table" tabIndex={0}>

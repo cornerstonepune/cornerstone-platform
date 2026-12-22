@@ -87,7 +87,7 @@ export default async function PromptPageView({ params }: { params: Promise<{ id:
   ];
   return (
     <Screen
-      stage="Curriculum"
+      stage=""
       title={`${p.step.name} prompt for ${subject}`}
       trail={
         <Crumbs

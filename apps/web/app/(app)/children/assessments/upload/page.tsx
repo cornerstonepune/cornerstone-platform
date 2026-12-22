@@ -1,3 +1,5 @@
+import { Fact } from "@/components/cue";
+import { StatusChip } from "@/components/status-chip";
 import { redirect } from "next/navigation";
 import Link from "@/components/link";
 import { Screen } from "@/components/app-frame";
@@ -49,26 +51,26 @@ export default async function UploadPapersPage({ searchParams }: Props) {
 
   return (
     <Screen
-      stage="Assessments · papers"
+      stage=""
       title="Upload papers"
       purpose="Put in scanned answer sheets of any class. Each page finds its child by its printed code; if it can't, you name the child below."
       // the files read lately live with uploading (ADR 0249: Assessments' own head keeps only Make and Upload)
       details={{ href: "/children/assessments?view=reading", label: "Files read lately" }}
     >
-      <p>
-        {u.files === 0
-          ? "No papers put in this week yet."
-          : `This week: ${u.files} ${u.files === 1 ? "file" : "files"}, ${u.pages} pages. ${u.placedPages} found their child${need ? `, ${need} ${need === 1 ? "needs" : "need"} you to name the child` : ""}${u.unreadPages ? `, ${u.unreadPages} left unread (each says why below)` : ""}.`}
-        {u.toCheck ? (
-          <>
-            {" "}
-            <Link href="/children/assessments">{u.toCheck} answers wait for you to check</Link>.
-          </>
-        ) : null}
-      </p>
+      {u.files ? (
+        <div className="mb-[var(--space-2)] flex flex-wrap items-center gap-[var(--space-2)]" data-week-in="">
+          <span className="b-label b-muted">This week</span>
+          <Fact icon="upload">{u.files} {u.files === 1 ? "file" : "files"}</Fact>
+          <Fact icon="form">{u.pages} pages</Fact>
+          {u.placedPages ? <StatusChip state="done" words={`${u.placedPages} found their child`} /> : null}
+          {u.toCheck ? (
+            <Link href="/children/assessments" className="inline-flex min-h-[var(--tap)] items-center no-underline"><StatusChip state="toCheck" words={`${u.toCheck} ${u.toCheck === 1 ? "answer" : "answers"} to check`} /></Link>
+          ) : null}
+        </div>
+      ) : null}
       <section id="read-scan" aria-label="Put in papers" className="min-w-0">
         {q.place && q.read === "refused" ? null : <ReadSaid read={q.read} why={q.why} pages={q.pages} />}
-        <UploadScans reading={u.reading} hint="Any assessments, classes and weeks together: PDFs, or photos (JPG, PNG, HEIC), one page per photo. Each page finds its child by the code printed on it." />
+        <UploadScans reading={u.reading} hint="PDFs or photos, any classes together" />
       </section>
       {/* one list a view (P6): the pages that need you, or where every page went; it opens on the first while any page waits */}
       <div role="group" aria-label="Show" data-segments="show" className="b-seg w-fit max-w-full min-w-0 overflow-x-auto">

@@ -1,4 +1,4 @@
-"""Vendor bills and the profit and loss (supabase/migrations/20270604090000_finance_bills.sql, ADR 0283): a bill is never changed, is paid once or
+"""Vendor bills and the profit and loss (supabase/migrations/20270607090000_finance_bills.sql, ADR 0285): a bill is never changed, is paid once or
 cancelled once, and keeps tax back only while its entity's TDS is on; a year's tuition is earned evenly over the plan's months and adds up to the
 charge to the paisa; a reversal undoes its charge; only an owner opens any of it. Rows are made up and rolled back."""
 

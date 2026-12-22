@@ -20,7 +20,7 @@ export default async function Templates() {
   if (!(await requireRight("notices"))) return <NotYours what="Message templates" right />;
   const [all, owner] = await Promise.all([templates(), me.id ? isOwner(me.id) : Promise.resolve(false)]);
   return (
-    <Screen stage="Parents" title="Message templates" purpose="" next={null}>
+    <Screen stage="" title="Message templates" purpose="" next={null}>
       <NoticesTabs />
       {all.map((t) => (
         <Section key={t.key} title={t.label} label={`${t.label} by ${WAY[t.channel]}`}>

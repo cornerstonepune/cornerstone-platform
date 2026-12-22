@@ -67,7 +67,7 @@ export default async function DocumentsPage({ searchParams }: { searchParams: Pr
 
   return (
     <Screen
-      stage="School setup"
+      stage=""
       title="Documents"
       purpose="The school's documents in one place: fee structures, policies, forms. Open one to read it; Details keeps its earlier versions."
       action={keeper ? <AddDocument roles={roles} categories={categories} /> : undefined}

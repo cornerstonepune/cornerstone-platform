@@ -20,7 +20,7 @@ import { BusinessRate, EntityInvoice, IssueInvoices, UndoInvoice } from "./edito
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
 const PROBLEM: Record<Problem, string> = { rate: "No rate yet", entity: "No address yet", discount: "Discount: ask CA", address: "Over ₹50,000: ask CA", early: "GST not started" };
 
-// School setup › Finance › GST invoices (SO-finance-gst, ADR 0285): what waits for a tax invoice, what a month issued, and what an invoice says. While
+// School setup › Finance › GST invoices (SO-finance-gst, ADR 0287): what waits for a tax invoice, what a month issued, and what an invoice says. While
 // GST is off for every entity nothing waits. Nothing is sent to a parent from here.
 export default async function GstPage({ searchParams }: Props) {
   await requireStaff();

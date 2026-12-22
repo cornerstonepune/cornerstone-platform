@@ -144,7 +144,7 @@ export default async function FamiliesPage({ searchParams }: Props) {
       value: (f) => (f.money[p.id] ? f.money[p.id].balance : null),
       cell: (f) => {
         const m: Money | undefined = f.money[p.id];
-        if (!m) return <div className={`${MUTED} fam-ln`}>no fees</div>;
+        if (!m) return null;
         // what is paid with its bar right under it (the percent is in its title: one line less a row), then what is left (late in red, else what is still to come)
         return (
           <div className="fam-money">
@@ -297,7 +297,7 @@ export default async function FamiliesPage({ searchParams }: Props) {
 
   return (
     <Screen
-      stage="Families"
+      stage=""
       title="Families"
       purpose="Every family on one page: children, both years' fees, daycare, tickets and phones."
     >
@@ -343,8 +343,7 @@ export default async function FamiliesPage({ searchParams }: Props) {
       {mayRemind && remind.size ? <Reminders families={all.filter((f) => remind.has(f.id))} plans={plans} close={keepQ({})} name={familyName} /> : null}
       {/* "Child not in record" shows the file's lines themselves (below), not the same children a second time as family rows */}
       {show === "record" && open.length ? null : <section aria-label="All families" className="grid gap-[var(--space-2)]">
-        <h2 className="text-[length:var(--text-title-section)] font-semibold">All families <span className="text-[var(--ink-muted)]">{rows.length}</span></h2>
-        <p className={MUTED}>Fees: paid of the year&rsquo;s bill. The bar fills as it is paid (green from 75%, amber from 50%, red under 50%); the line under it is what is late, or still to come.</p>
+        <h2 className="text-[length:var(--text-title-section)] font-semibold">All families <span className="text-[var(--ink-muted)]">{rows.length}</span> <Tip term="The fee bar">It fills as the year&rsquo;s bill is paid: green from 75%, amber from 50%, red under 50%. The line under it is what is late, or still to come.</Tip></h2>
         {rows.length ? (
           <DataTable label="All families" columns={familyColumns} rows={shownRows} rowKey={(f) => f.id} selected={(f) => opened?.id === f.id} limit={Math.max(1, shownRows.length)} more={{ page: 1, href: () => HERE }} wide tableClass="words fam-table"
             select={{

@@ -1,7 +1,7 @@
 import { sql } from "@/lib/db";
 import type { Business } from "../words";
 
-// Salaries and pay (ADR 0284), through the owners' doors: a month's payslips, everyone's salary that month, and what each entity keeps back.
+// Salaries and pay (ADR 0286), through the owners' doors: a month's payslips, everyone's salary that month, and what each entity keeps back.
 export type Kept = "pf" | "esi" | "pt" | "lwf" | "tds";
 export type Slip = {
   id: string; staff_id: string; name: string; active: boolean; role: string | null; entity_id: string; entity: string; business: Business; campus: string | null;

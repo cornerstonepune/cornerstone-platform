@@ -1,5 +1,5 @@
 /**
- * U285 — GST invoices (ADR 0285; Nimish, 22 Dec 2026: "a fully compliant stuff with all these things as switch on/off - incl. gst").
+ * U285 — GST invoices (ADR 0287; Nimish, 22 Dec 2026: "a fully compliant stuff with all these things as switch on/off - incl. gst").
  * Checks, never layout:
  *   1 an owner says a business's rate and an entity's address, issues the one fee waiting, opens the invoice, and undoes it with a credit note
  *   2 the coordinator is told the page is not theirs, and no invoice is shown

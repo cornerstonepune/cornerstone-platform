@@ -53,7 +53,7 @@ export default async function RemindPage({ searchParams }: Props) {
   ];
   return (
     <Screen
-      stage="Fees"
+      stage=""
       title="Remind on WhatsApp"
       purpose="Open each chat, check the message, press send in WhatsApp. Nothing is sent from here."
       trail={<Crumbs parts={[{ label: "Fees", href: "/fees" }]} here="Remind" />}

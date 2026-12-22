@@ -2,6 +2,10 @@ import { Fragment } from "react";
 import Link from "@/components/link";
 import { NoticeLine } from "@/components/notice-line";
 import { ParentCard, ParentFrame, ParentHead } from "@/components/parent-frame";
+import { Avatar } from "@/components/avatar";
+import { CueRow, CueTile, ticketCue } from "@/components/cue";
+import { Icon } from "@/lib/icons";
+import { ParentGo, ParentGos } from "@/components/parent-go";
 import { Notice } from "@/components/parts";
 import { ActionLink } from "@/components/ui/action";
 import { ParentLessons } from "@/components/parent-lessons";
@@ -107,6 +111,7 @@ export default async function ParentHomePage({ searchParams }: Props) {
       {q.sent === "1" ? <Notice tone="neem">Sent. The school will answer you on WhatsApp.</Notice> : null}
       {forms.map(({ c, f }) => (
         <section key={c.child_id} aria-label={`${c.first_name}'s onboarding form`} data-joining-form className="card mt-[var(--space-3)] flex flex-wrap items-center gap-[var(--space-3)]">
+          <CueTile cue="document" big quiet />
           <div className="grid min-w-0 flex-1 gap-[var(--space-1)]">
             <h2 className="text-[length:var(--text-title-section)] font-semibold">{c.first_name}&apos;s joining form</h2>
             <p className="text-[var(--ink-muted)]">
@@ -125,7 +130,7 @@ export default async function ParentHomePage({ searchParams }: Props) {
       <div className="mt-[var(--space-3)] grid items-start gap-[var(--space-3)] md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
         <div className="grid content-start gap-[var(--space-3)]">
           {account ? (
-            <ParentCard title="Fees">
+            <ParentCard title="Fees" cue="fees">
               <p className="text-[length:var(--text-figure)] font-semibold">
               {dueNow > 0 ? (
                 <>
@@ -183,29 +188,33 @@ export default async function ParentHomePage({ searchParams }: Props) {
                     {dueNow > 0 ? "Pay now" : "Pay"}
                   </ActionLink>
                 ) : null}
-                <Link href="/parent/receipts" className="inline-flex min-h-[var(--tap)] items-center underline">
+                <ParentGo cue="receipt" href="/parent/receipts">
                   Receipts
-                </Link>
+                </ParentGo>
               </div>
             </ParentCard>
           ) : null}
 
-          <ParentCard title="Your children">
+          <ParentCard title="Your children" cue="classChat">
             <div className="grid gap-[var(--space-3)]">
               {children.map((c) => {
                 const [t, n] = [thisCare.get(c.child_id), nextCare.get(c.child_id)];
-                const books = live(t) || live(n);
+                // last month's week waits for the parent's yes (ADR 0284)
+                const waits = Boolean(n?.open && (n.status === "proposed" || (n.status === null && live(t))));
+                const books = live(t) || live(n) || waits;
                 const notPaid = [t, n].some((x) => live(x) && x?.paid === "not_paid");
                 const isShown = shown?.child_id === c.child_id;
                 return (
                   <section key={c.child_id} aria-label={`${c.first_name} ${c.last_name}`} className="grid gap-[var(--space-1)] border-t border-[var(--line)] pt-[var(--space-2)] first:border-t-0 first:pt-0">
                     <h3 className="flex flex-wrap items-center gap-[var(--space-2)] font-semibold">
+                      <Avatar name={`${c.first_name} ${c.last_name}`} />
                       {c.first_name} {c.last_name}
                       {gradeOf(c.child_id) ? <ServiceChip service="school" label={gradeOf(c.child_id) as string} /> : null}
                     </h3>
                     {isShown && month.marked ? (
                       <p>
-                        <Link href={`/parent/progress?${new URLSearchParams({ child: c.child_id })}`} className="underline">
+                        <Link href={`/parent/progress?${new URLSearchParams({ child: c.child_id })}`} className="inline-flex min-h-[var(--tap)] items-center gap-[var(--space-1)] font-semibold text-[var(--state-ok)]">
+                          <Icon name="register" size={18} />
                           {month.in} of {month.marked} days in this month
                         </Link>
                       </p>
@@ -218,7 +227,7 @@ export default async function ParentHomePage({ searchParams }: Props) {
                             [nextName, n],
                           ] as const
                         ).map(([name, x]) => {
-                          const [state, words] = live(x) && x?.paid ? PAID[x.paid] : (["notYet", "Not booked"] as const);
+                          const [state, words] = live(x) && x?.paid ? PAID[x.paid] : x === n && waits ? (["waiting", "Not booked yet"] as const) : (["notYet", "Not booked"] as const);
                           return (
                             <li key={name} className="flex flex-wrap items-center gap-x-[var(--space-2)] gap-y-[var(--space-1)]">
                               <ServiceChip service="daycare" />
@@ -233,21 +242,21 @@ export default async function ParentHomePage({ searchParams }: Props) {
                     ) : familyBooks ? (
                       <p className="text-[var(--ink-muted)]">No daycare.</p>
                     ) : null}
-                    <p className="flex flex-wrap gap-x-[var(--space-3)]">
+                    <ParentGos>
                       {notPaid ? (
-                        <Link href="/parent/pay" className="underline">
+                        <ParentGo cue="fees" href="/parent/pay">
                           Pay
-                        </Link>
+                        </ParentGo>
                       ) : null}
                       {n?.open ? (
-                        <Link href={`/parent/care/${nextYm}/${c.child_id}`} className="underline">
-                          {live(n) ? "Change" : "Book"} {nextName}
-                        </Link>
+                        <ParentGo cue="daycare" href={`/parent/care/${nextYm}/${c.child_id}`}>
+                          {`${live(n) ? "Change" : "Book"} ${nextName}`}
+                        </ParentGo>
                       ) : null}
-                      <Link href="/parent/care/clubs" className="underline">
+                      <ParentGo cue="club" href="/parent/care/clubs">
                         Clubs
-                      </Link>
-                    </p>
+                      </ParentGo>
+                    </ParentGos>
                   </section>
                 );
               })}
@@ -264,16 +273,19 @@ export default async function ParentHomePage({ searchParams }: Props) {
               // with two children the card says whose day it is (17 Dec audit: one child's timetable, no name)
               title={`${nextDay === addDays(today, 1) ? "Tomorrow" : weekdayName(nextDay, "long")}${children.length > 1 && shown ? ` for ${shown.first_name}` : ""}`}
               label="Tomorrow"
+              cue="lesson"
             >
               <ParentLessons label="Next school day's lessons" lessons={coming.filter((l) => l.on_date === nextDay)} limit={4} looks={looks} />
-              <Link href={`/parent/timetable?${new URLSearchParams({ ...(shown ? { child: shown.child_id } : {}), day: nextDay })}`} className="underline">
-                Timetable
-              </Link>
+              <ParentGos>
+                <ParentGo cue="lesson" href={`/parent/timetable?${new URLSearchParams({ ...(shown ? { child: shown.child_id } : {}), day: nextDay })}`}>
+                  Timetable
+                </ParentGo>
+              </ParentGos>
             </ParentCard>
           ) : null}
 
           {notices.length ? (
-            <ParentCard title="From the school" aside={<Link href={`/parent/notices?${new URLSearchParams(shown ? { child: shown.child_id } : {})}`} className="inline-flex min-h-[var(--tap)] items-center underline">See all</Link>}>
+            <ParentCard title="From the school" cue="board" aside={<Link href={`/parent/notices?${new URLSearchParams(shown ? { child: shown.child_id } : {})}`} className="inline-flex min-h-[var(--tap)] items-center underline">See all</Link>}>
               <ul className="grid gap-[var(--space-3)]">
                 {notices.slice(0, 3).map((n) => (
                   <NoticeLine key={n.id} n={n} />
@@ -282,19 +294,18 @@ export default async function ParentHomePage({ searchParams }: Props) {
             </ParentCard>
           ) : null}
 
-          <ParentCard title="What you sent" aside={<Link href="/parent/messages" className="inline-flex min-h-[var(--tap)] items-center underline">See all</Link>}>
+          <ParentCard title="What you sent" cue="ticket" aside={<Link href="/parent/messages" className="inline-flex min-h-[var(--tap)] items-center underline">See all</Link>}>
             {sent.length === 0 ? (
-              <p className="text-[var(--ink-muted)]">Nothing yet. Write to the school here or on WhatsApp; the answer comes on WhatsApp.</p>
+              <p className="text-[var(--ink-muted)]">Nothing yet. The answer comes on WhatsApp.</p>
             ) : (
               <ul className="grid">
                 {sent.slice(0, 3).map((r) => (
                   <li key={r.id} className="grid gap-[var(--space-0)] border-t border-[var(--line)] py-[var(--space-2)] first:border-t-0 first:pt-0">
-                    <span className="flex flex-wrap items-baseline justify-between gap-x-[var(--space-2)]">
-                      <strong>{about(r)}</strong>
+                    <CueRow cue={ticketCue(r.type)} title={about(r)}>
+                      <span className="line-clamp-2 whitespace-pre-line text-[var(--ink-muted)]">{r.body}</span>
                       <span className="num text-[length:var(--text-secondary)] text-[var(--ink-muted)]">{day(r.created_at, { day: "numeric", month: "short" }, zone)}</span>
-                    </span>
-                    <span className="line-clamp-2 whitespace-pre-line text-[var(--ink-muted)]">{r.body}</span>
-                    {r.answer ? <span><StatusChip state="answered" words="Answered" compact /></span> : null}
+                      {r.answer ? <StatusChip state="answered" words="Answered" compact /> : null}
+                    </CueRow>
                   </li>
                 ))}
               </ul>
@@ -304,9 +315,9 @@ export default async function ParentHomePage({ searchParams }: Props) {
                 Ask the school
               </ActionLink>
               {SEND.map(([kind, words]) => (
-                <Link key={kind} href={`/parent/send?kind=${kind}`} className="inline-flex min-h-[var(--tap)] items-center underline">
+                <ParentGo key={kind} cue={kind} href={`/parent/send?kind=${kind}`}>
                   {words}
-                </Link>
+                </ParentGo>
               ))}
             </div>
           </ParentCard>

@@ -55,7 +55,7 @@ export async function oneAccount(id: string, actor: string, year?: string): Prom
     sql<(Omit<Pay, "twin"> & { twinLast: string | null; twinAmount: number | null; twinOn: string | null })[]>`
     select p.id::text, p.paid_on::text as "paidOn", p.route, p.reference, p.bank, p.amount::float8 as amount, p.reverses::text, p.note,
            e.event, r.id::text as "reversedBy", r.note as "reversedNote",
-           coalesce(p.receipt_no, (select x.receipt_no from fee_receipt_earlier x where x.payment_id = p.id)) as receipt, y.year_label as "forYear",
+           coalesce(p.receipt_no, (select x.receipt_no from fee_receipt_earlier x where x.payment_id = p.id)) as receipt, case when p.covers = 'care' then 'care' else y.year_label end as "forYear",
            t.last as "twinLast", t.amount as "twinAmount", t.on as "twinOn"
     from fee_payment p
     left join fee_cheque_event e on e.payment_id = p.id

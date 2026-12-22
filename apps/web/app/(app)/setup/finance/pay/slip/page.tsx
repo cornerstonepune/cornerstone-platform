@@ -11,7 +11,7 @@ import { payOf, type Kept } from "../data";
 
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
 
-// One payslip (SO-finance-pay, ADR 0284), alone, as it prints on A5 or saves as a PDF. A founder hands it over; nothing is sent from here.
+// One payslip (SO-finance-pay, ADR 0286), alone, as it prints on A5 or saves as a PDF. A founder hands it over; nothing is sent from here.
 export default async function SlipPage({ searchParams }: Props) {
   await requireStaff();
   if (!(await requireRight("finance")) || !(await mayFinance())) return <NotYours what="A payslip" right />;

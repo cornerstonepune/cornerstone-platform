@@ -101,7 +101,7 @@ export function ClaimQueue({ queue, claims, q, work, arrived }: { queue: Queue; 
   ];
   return (
     <Screen
-      stage="Money"
+      stage=""
       title={copy.title}
       purpose={copy.purpose}
       next={{ href: "/money", label: "My claims" }}

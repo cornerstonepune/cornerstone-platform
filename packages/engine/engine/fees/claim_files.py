@@ -46,6 +46,16 @@ def path_of(screenshot_id: uuid.UUID, ext: str) -> Path:
     return ROOT / f"{screenshot_id}{ext}"
 
 
+def get(conn: db.Conn, claim_id: uuid.UUID) -> tuple[str, bytes]:
+    """One claim's screenshot for the office: its ending (".jpg") and its bytes. Refused (404): no such claim, or its file
+    never arrived."""
+    row = conn.execute("select screenshot_id from pii.payment_claim where id = %s", (claim_id,)).fetchone()
+    found = next(ROOT.glob(f"{row['screenshot_id']}.*"), None) if row else None
+    if found is None or found.suffix not in TYPES:
+        raise Refused("This claim has no screenshot.", 404)
+    return found.suffix, found.read_bytes()
+
+
 def keep(conn: db.Conn, claim_id: uuid.UUID, data: bytes, ext: str) -> None:
     """Keeps one claim's screenshot at `path_of(<the claim's screenshot_id>, ext)`, reading ROOT when called. Refused: no
     such claim (404); the claim already has its file, under any ending (409, never overwritten); over MOST (413); empty,

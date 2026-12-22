@@ -1,4 +1,4 @@
-# 0283 · Bills and rent, and a profit and loss for each business and legal entity
+# 0285 · Bills and rent, and a profit and loss for each business and legal entity
 
 Date: 2026-12-22 · Status: accepted (Nimish, 22 Dec 2026: "consider reshaping everything on finance from an accounting point of view"; "daycare is
 a separate PnL"; "help us map income, expenses etc. to the right entities"; step 3 of the plan he approved the same day, ADR 0281)

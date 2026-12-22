@@ -127,7 +127,7 @@ export default async function ReportsScreen({ searchParams }: Props) {
         </>
       ),
     },
-    { key: "class", label: "Class", width: "7rem", value: (r) => classWords(g, r.band, r.section) },
+    { key: "class", label: "Class", width: "7rem", value: (r) => classWords(g, r.band, r.section), cell: (r) => <GradeChip grade={r.band} label={r.section} /> },
     {
       key: "lines",
       label: "Lines",
@@ -160,7 +160,7 @@ export default async function ReportsScreen({ searchParams }: Props) {
       value: (r) => (r.consent ? CONSENT_WORDS[r.consent] : null),
       cell: (r) => (r.consent ? <StatusChip state={r.consent === "given" ? "done" : "notYet"} words={CONSENT_WORDS[r.consent]} /> : null),
     },
-    { key: "sent", label: "Sent", width: "7rem", value: (r) => (r.sent_at ? r.sent_at.slice(0, 10) : "not sent") },
+    { key: "sent", label: "Sent", width: "7rem", value: (r) => (r.sent_at ? r.sent_at.slice(0, 10) : null) },
   ];
 
   const panel = open ? reportPanel(open, { className: classWords(g, open.band, open.section), staged, facts, me: me.id, coordinator, closeHref: href({ open: undefined }), tab: q.tab }) : null;

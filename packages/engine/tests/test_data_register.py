@@ -63,7 +63,7 @@ def test_every_table_that_holds_a_childs_data_is_in_the_register(conn):
 
 # Tables of staff, not of a family: the register is the parents' (pii.staff.phone_ok_at is when a member of staff
 # said yes to WhatsApp, ADR 0260), so a column there needs no parent's words. Nor of a family: the school's own
-# companies and businesses, whose GST address, code and rate are kept (ADR 0285).
+# companies and businesses, whose GST address, code and rate are kept (ADR 0287).
 STAFF_TABLES = {"pii.staff", "pii.legal_entity", "pii.finance_business"}
 
 # What a parent reads for each column a migration added to a table of names (pii): a column added there with no words

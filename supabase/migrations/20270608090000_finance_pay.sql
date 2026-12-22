@@ -1,4 +1,4 @@
--- Salaries and the monthly pay run (ADR 0284; Nimish, 22 Dec 2026: "a proper salary table ... and then each month there will be a compensation of
+-- Salaries and the monthly pay run (ADR 0286; Nimish, 22 Dec 2026: "a proper salary table ... and then each month there will be a compensation of
 -- salary + reibursement from the expenses module"; "ensure that all of this is super well wired across fees, daycare , expenses etc.").
 --
 --   * `pii.salary`: what a member of staff is paid a month, from a month, by which business, campus and legal entity. A raise is a new row.
@@ -123,7 +123,7 @@ begin
     and (p.entity_id, p.business, p.campus_id, p.monthly) is distinct from (excluded.entity_id, excluded.business, excluded.campus_id, excluded.monthly);
 end $$;
 
--- The approved claims a person is still owed: what the next pay to close carries (ADR 0284 point 4).
+-- The approved claims a person is still owed: what the next pay to close carries (ADR 0286 point 4).
 create or replace function internal.finance_claims_owed(p_staff uuid) returns table (id uuid, amount numeric)
 language sql stable security definer set search_path = public, pg_temp as $$
   select e.id, e.amount from expense e
@@ -279,7 +279,7 @@ begin
   if v_total is distinct from p_total then raise exception 'the total has changed since you opened the page: look at it again before you close it'; end if;
 end $$;
 
--- The profit and loss with salaries in it (as 20270604090000 wrote it, with the closed payslips added): a month's pay counts once it is closed; the
+-- The profit and loss with salaries in it (as 20270607090000 wrote it, with the closed payslips added): a month's pay counts once it is closed; the
 -- claims paid with it are costs already, in the month they were spent.
 create or replace function public.finance_pnl_get(p_from date, p_to date, p_entity uuid) returns jsonb
 language plpgsql stable security definer set search_path = public, pg_temp as $$

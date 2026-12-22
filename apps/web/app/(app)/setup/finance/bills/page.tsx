@@ -20,7 +20,7 @@ import { AddBill, CancelBill, PayBill } from "./editors";
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
 const STATE = { late: ["overdue", "Overdue"], unpaid: ["waiting", "To pay"], paid: ["done", "Paid"], cancelled: ["stopped", "Cancelled"] } as const;
 
-// School setup › Finance › Bills and rent (SO-finance-bills, ADR 0283): what the school owes vendors and landlords: a month's bills with every unpaid
+// School setup › Finance › Bills and rent (SO-finance-bills, ADR 0285): what the school owes vendors and landlords: a month's bills with every unpaid
 // one, each with the business and legal entity that bears it.
 export default async function BillsPage({ searchParams }: Props) {
   await requireStaff();

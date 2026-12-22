@@ -29,7 +29,7 @@ type Q = { skill?: string; open?: string; tab?: string; view?: string; topic?: s
 export default async function Picture({ params, searchParams }: { params: Promise<{ class: string }>; searchParams: Promise<Q> }) {
   await needRight("children");
   const me = await requireStaff();
-  if (!(await screensOn())) return <SwitchedOff title="Class picture" stage="Children" />;
+  if (!(await screensOn())) return <SwitchedOff title="Class picture" stage="" />;
   const { class: classId } = await params;
   const sp = await searchParams;
   const p = await pictureOf({ ...me, email: me.email }, classId);

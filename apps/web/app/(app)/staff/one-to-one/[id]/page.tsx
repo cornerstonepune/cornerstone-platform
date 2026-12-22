@@ -28,7 +28,7 @@ export default async function OneToOne({ params }: { params: Promise<{ id: strin
   const open = t.actions.filter((a) => a.state !== "done").length;
   return (
     <Screen
-      stage="Staff · 1:1s"
+      stage=""
       title={`1:1 · ${t.with_name ?? ""} · ${DAY(t.held_on)}`}
       heading={<EntityLink kind="staff" id={t.with_staff}>{t.with_name ?? ""}</EntityLink>}
       purpose=""

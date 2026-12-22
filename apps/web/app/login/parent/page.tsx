@@ -12,14 +12,14 @@ type Props = { searchParams: Promise<Record<string, string | undefined>> };
 // `?view=open` WITH the PARENT_LINK_COOKIE cookie present (app/login/parent/open/route.ts put it there) — ADR 0164 item 7,
 // someone else's link (login CSRF):
 // - `link = await linkFor(token)` (lib/parent-session.ts; spends nothing). Null → the page shows the `?gone=1`
-//   Notice ("This link has run out. …") and the "Send 'hi'" line, and NO button.
+//   Notice ("This link has run out. …") and how to ask for a new one, and NO button.
 // - Else, above the button, one line: "This link is for the number ending <end>. If that is not your number, do not press
-//   it: send 'hi' to the school's WhatsApp from your own phone." and, only when `currentParent()` is a parent whose id is
+//   it: message the school on WhatsApp from your own phone." and, only when `currentParent()` is a parent whose id is
 //   NOT `link.parent` (compare ids, never digits: two numbers can end alike), a Notice (tone bamboo): "You are signed in
 //   for the number ending <their last four>. Pressing opens the page for the number ending <end> instead." — or, when
 //   their last four equal <end>, "You are signed in for another number that also ends <end>. Pressing opens the page for
 //   this link's number instead." Then the one button, "Open my family's page" — a <form action={openParentPage}>
-//   (./actions.ts) with that one submit button, no fields — in place of the "Send 'hi'" line. Never more than four
+//   (./actions.ts) with that one submit button, no fields — in place of how to ask for a link. Never more than four
 //   digits of any number.
 // Without the cookie `?view=open` shows the page as it is now.
 export default async function ParentSignIn({ searchParams }: Props) {
@@ -39,13 +39,13 @@ export default async function ParentSignIn({ searchParams }: Props) {
       </div>
       {gone ? (
         <div className="mt-[var(--space-4)]">
-          <Notice tone="bamboo">This link has run out. Send &apos;hi&apos; to the school&apos;s WhatsApp for a new one.</Notice>
+          <Notice tone="bamboo">This link has run out. Message the school on WhatsApp for a new one.</Notice>
         </div>
       ) : null}
       {press ? (
         <div className="card mt-[var(--space-4)] grid gap-[var(--space-3)]">
           <p className="text-[var(--ink-muted)]">
-            This link is for the number ending {end}. If that is not your number, do not press it: send &apos;hi&apos; to the school&apos;s WhatsApp from your own phone.
+            This link is for the number ending {end}. If that is not your number, do not press it: message the school on WhatsApp from your own phone.
           </p>
           {me && link && me.id !== link.parent ? (
             <Notice tone="bamboo">
@@ -60,10 +60,8 @@ export default async function ParentSignIn({ searchParams }: Props) {
         <div className="card mt-[var(--space-4)] grid gap-[var(--space-2)]">
           <h2 className="text-[length:var(--text-title-section)] font-semibold">How to open it</h2>
           <ol className="grid list-decimal gap-[var(--space-2)] pl-[var(--space-4)]">
-            <li>
-              Send &apos;hi&apos; to the school&apos;s WhatsApp. You get a link that opens this page; it works once, for 10 minutes.
-            </li>
-            <li>Or ask the school&apos;s office for a new link. A link from the office works once, for 48 hours.</li>
+            <li>Message the school on WhatsApp and ask the school&apos;s office for a new link. It works once, for 48 hours.</li>
+            <li>Open it on the phone you want to use. This page then stays open to you on that phone.</li>
           </ol>
           <p className="text-[length:var(--text-secondary)] text-[var(--ink-muted)]">No password: your WhatsApp number is your key.</p>
         </div>

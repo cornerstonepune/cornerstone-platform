@@ -79,7 +79,8 @@ export default async function ReportCard({ params }: Props) {
         stage={`Children · report card · ${child.section}`}
         title={name}
         heading={who}
-        sub={`Roll ${child.roll_no} · ${g.name(child.band)} · ${subject} · ${when}`}
+        sub="The report card, as it prints."
+        lead={`Roll ${child.roll_no} · ${g.name(child.band)} · ${subject} · ${when}`}
       />
       <Body>
         <div className="mb-4 grid gap-3 print:hidden">

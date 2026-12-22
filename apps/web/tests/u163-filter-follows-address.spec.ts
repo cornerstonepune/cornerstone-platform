@@ -25,11 +25,14 @@ test("1. after a tile moves the page to answered, the Show box says answered too
   await page.goto("/children/parents");
   const show = page.locator('select[name="show"]');
   await expect(show).toHaveValue("waiting");
-  await page.getByRole("link", { name: /answered/ }).first().click();
-  await expect(page).toHaveURL(/[?&]show=answered/);
+  // a tile with nothing in it is left out (ADR 0279), so the answered tile is there only when something is answered: start from its address
+  await page.goto("/children/parents?show=answered");
   await expect(show).toHaveValue("answered");
   await page.getByRole("link", { name: /waiting on us/ }).first().click();
   await expect(page).toHaveURL(/[?&]show=waiting/);
   await expect(show).toHaveValue("waiting");
+  await page.goBack();
+  await expect(page).toHaveURL(/[?&]show=answered/);
+  await expect(show).toHaveValue("answered");
   await context.close();
 });

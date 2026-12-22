@@ -11,7 +11,6 @@ import type { Column } from "@/lib/ux-rules";
 // paper for them, made for this class (a GET to the Assessments page, as checkHref writes it).
 export function PictureTable({ cards, section, href, chosen, shown }: { cards: readonly Card[]; section: string; href: (c: Card) => string; chosen?: string; shown: string }) {
   const columns: Column<Card>[] = [
-    { key: "no", label: "Sr. No.", keep: true, num: true, width: "5rem", value: (c) => c.roll },
     {
       key: "child",
       label: "Child",
@@ -20,6 +19,7 @@ export function PictureTable({ cards, section, href, chosen, shown }: { cards: r
       value: (c) => c.first,
       cell: (c) => <EntityLink kind="child" id={c.id}>{c.first}</EntityLink>,
     },
+    { key: "no", label: "Sr. No.", phone: false, num: true, width: "5rem", value: (c) => c.roll },
     {
       key: "state",
       label: `On ${shown}`,

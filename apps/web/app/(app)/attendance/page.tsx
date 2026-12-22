@@ -40,7 +40,7 @@ export default async function Attendance({ searchParams }: { searchParams: Promi
   const [office, today] = await Promise.all([namesMayShow(), schoolToday()]);
   const purpose = tab === "today" ? (office ? "Who is away today, and whether a parent has told us." : "Take the morning register: Here, Away or Late for each child.") : "How each class and child has been coming this term.";
   const frame = (body: ReactNode) => (
-    <Screen stage="Teaching" title="Attendance" purpose={purpose} next={null} action={office && tab !== "today" ? <LoadReport /> : undefined}>
+    <Screen stage="" title="Attendance" purpose={purpose} next={null} action={office && tab !== "today" ? <LoadReport /> : undefined}>
       {body}
     </Screen>
   );

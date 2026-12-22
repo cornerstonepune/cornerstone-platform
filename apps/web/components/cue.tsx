@@ -58,9 +58,11 @@ export const CUES = {
   uniform: { area: "run", icon: "uniform", words: "Uniform" },
   fees: { area: "run", icon: "money", words: "Fees" },
   daycare: { area: "run", icon: "service-daycare", words: "Daycare" },
+  club: { area: "events", icon: "service-club", words: "Club" },
+  school: { area: "run", icon: "service-school", words: "School" },
+  receipt: { area: "run", icon: "receipts", words: "Receipt" },
   admissions: { area: "run", icon: "admissions", words: "Admissions" },
   // the school's money: its businesses, its legal entities and what the law asks of each (ADR 0281)
-  school: { area: "teach", icon: "service-school", words: "School" },
   clubs: { area: "events", icon: "service-club", words: "Clubs" },
   shared: { area: "papers", icon: "materials", words: "Shared" },
   entity: { area: "papers", icon: "act-sign", words: "Legal entity" },
