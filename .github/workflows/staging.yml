@@ -199,7 +199,7 @@ jobs:
         env: { HOST: "${{ secrets.STAGING_HOST }}" }
         run: |
           S="ssh -i $HOME/.ssh/server -o ConnectTimeout=15 ubuntu@$HOST"
-          sudo apt-get install -y -qq espeak-ng >/dev/null
+          sudo apt-get update -qq && sudo apt-get install -y -qq espeak-ng >/dev/null
           espeak-ng -s 140 -w /tmp/said.wav "The children counted ten sticks and tied one bundle."
           $S 'sudo tee ~/staging/data/check_trial.wav >/dev/null' < /tmp/said.wav
           $S 'sudo tee ~/staging/data/check_trial.py >/dev/null' < deploy/staging/check_trial.py # a file: the reader starts it again
