@@ -10,6 +10,7 @@ import { promisify } from "node:util";
 import postgres from "postgres";
 import { GITHUB_PORT } from "../playwright.config";
 import { changeIssue, issuesMade, TEST_TOKEN } from "./github-server";
+import { anOwner } from "./owner";
 import { aSetting } from "./rows";
 
 const sql = postgres(process.env.DATABASE_URL!, { max: 1 });
@@ -91,7 +92,7 @@ test("the list holds every report in ticket order, with its site, and only a fou
   await expect(mine).toHaveCount(2);
   const numbers = await page.locator("tr[data-ticket]").evaluateAll((all) => all.map((r) => Number((r as HTMLElement).dataset.ticket)).filter(Boolean));
   expect(numbers).toEqual([...numbers].sort((a, b) => a - b));
-  await expect(mine.first()).toContainText("Practice");
+  await expect(mine.first()).toContainText("practice site");
   await expect(mine.first()).toContainText("an educator of G2");
   // the run's coordinator holds School setup and is no founder: they read the list and cannot decide
   await expect(mine.first().getByRole("button")).toHaveCount(0);
@@ -99,7 +100,7 @@ test("the list holds every report in ticket order, with its site, and only a fou
   await expect(mine).toHaveCount(1);
 });
 
-test("a founder's word on a ticket moves it and reaches its issue; a closed issue closes its ticket", async ({ page }) => {
+test("a founder's word on a ticket moves it and reaches its issue; a closed issue closes its ticket", async ({ page, browser }) => {
   const m = mark();
   await page.goto("/feedback");
   await page.getByRole("radio", { name: "Feature request" }).check();
@@ -111,13 +112,14 @@ test("a founder's word on a ticket moves it and reaches its issue; a closed issu
   const { id, issue_number } = await row();
   const issue = () => issuesMade().find((i) => i.number === issue_number)!;
 
-  // for this test the run's person is an owner as well
-  const [grant] = await sql<{ id: string }[]>`
-    insert into staff_role_grant (tenant_id, staff_id, role_code, valid_from, granted_by)
-    select tenant_id, id, 'owner', current_date - 1, 'u289' from staff where id = (select staff_id from pii.staff where email = 'e2e@cornerstone.test') returning id`;
+  const { context, page: founder } = await anOwner(sql, browser, `U289-${m}`);
   try {
-    await page.goto("/setup/reports");
-    const line = page.getByRole("row").filter({ hasText: m });
+    await founder.goto("/setup/reports");
+    const line = founder.getByRole("row").filter({ hasText: m });
+    // the buttons are seen without a pointer over the row, and inside the page at 1440
+    await expect(line.locator(".act-row")).toHaveCSS("opacity", "1");
+    const last = (await line.getByRole("button", { name: /^Not now/ }).boundingBox())!;
+    expect(last.x + last.width).toBeLessThanOrEqual(1440);
     await line.getByRole("button", { name: /^Do it/ }).click();
     await expect(line).toHaveAttribute("data-report", "takenUp");
     await sync();
@@ -126,8 +128,8 @@ test("a founder's word on a ticket moves it and reaches its issue; a closed issu
     await sync();
     expect((await row()).state).toBe("done");
     // opened again by a founder after it was closed: the later word wins
-    await page.goto("/setup/reports?state=done");
-    await page.getByRole("row").filter({ hasText: m }).getByRole("button", { name: /^Reopen/ }).click();
+    await founder.goto("/setup/reports?state=done");
+    await founder.getByRole("row").filter({ hasText: m }).getByRole("button", { name: /^Reopen/ }).click();
     await expect.poll(async () => (await row()).state).toBe("takenUp");
     await sync();
     expect(issue().state).toBe("open");
@@ -141,6 +143,6 @@ test("a founder's word on a ticket moves it and reaches its issue; a closed issu
     expect((await row()).state).toBe("received");
     expect(issue().state).toBe("open");
   } finally {
-    await sql`delete from staff_role_grant where id = ${grant.id}`;
+    await context.close();
   }
 });

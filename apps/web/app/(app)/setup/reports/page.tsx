@@ -41,19 +41,18 @@ export default async function AllReportsPage({ searchParams }: Props) {
   const rows = inState.filter((r) => !kind || r.kind === kind);
 
   const cols: Column<AnyReport>[] = [
-    { key: "number", label: "Ticket", num: true, width: "5rem", keep: true, value: (r) => r.number },
+    { key: "number", label: "Ticket", num: true, width: "4.5rem", keep: true, value: (r) => r.number },
     { key: "kind", label: "Type", width: "10rem", keep: true, value: (r) => kindName(r.kind), cell: (r) => <KindMark kind={r.kind} words={kindName(r.kind)} /> },
     { key: "words", label: "What they wrote", keep: true, line: true, value: (r) => r.words, cell: (r) => <span className="whitespace-pre-line break-words">{r.words}</span> },
     { key: "shot", label: "Screenshot", width: "7rem", value: (r) => (r.shot ? "Open" : ""), cell: (r) => (r.shot ? <a href={`/feedback/shot/${r.id}`} target="_blank" rel="noopener" aria-label={`Open the screenshot of ticket ${r.number ?? ""}`}>Open</a> : null) },
-    { key: "route", label: "Page", width: "11rem", value: (r) => r.route, cell: (r) => <span className="break-all">{r.route}</span> },
-    { key: "by", label: "From", width: "9rem", value: (r) => reportedBy(r.role, r.classes) },
-    { key: "site", label: "Site", width: "6rem", value: (r) => (r.site === "practice" ? "Practice" : "Live") },
-    { key: "on", label: "Sent", width: "7rem", value: (r) => dateWords(r.created_at.toISOString()), cell: (r) => <span className="whitespace-nowrap">{dateWords(r.created_at.toISOString())}</span> },
+    { key: "route", label: "Page", width: "7rem", value: (r) => r.route, cell: (r) => <span className="break-all">{r.route}</span> },
+    { key: "by", label: "From", width: "9rem", value: (r) => `${reportedBy(r.role, r.classes)}${r.site === "practice" ? ", practice site" : ""}` },
+    { key: "on", label: "Sent", width: "8rem", value: (r) => dateWords(r.created_at.toISOString()), cell: (r) => <span className="whitespace-nowrap">{dateWords(r.created_at.toISOString())}</span> },
     { key: "seen", label: "State", status: true, width: "8rem", keep: true, value: (r) => STANDS[r.seen][1], cell: (r) => <Stands seen={r.seen} /> },
   ];
 
   return (
-    <Screen stage="To the team" icon="checklist" title="All reports" purpose="Every bug, change and feature request from staff, in the order they came in. Bugs are looked at by themselves; a change or a feature waits for a founder to say Do it.">
+    <Screen stage="To the team" icon="checklist" title="All reports" purpose="Every report from staff, oldest first. Bugs get looked at straight away; a change or a feature waits for a founder's Do it.">
       <ReportTabs />
       <FilterBar
         action="/setup/reports"
@@ -74,10 +73,11 @@ export default async function AllReportsPage({ searchParams }: Props) {
             wide
             extras={{ attrs: (r) => ({ "data-report": r.seen, "data-ticket": String(r.number ?? "") }) }}
             actionsWidth="11rem"
+            tableClass="words"
             actions={
               decides
                 ? (r) => (
-                    <form action={decide} className="flex flex-wrap gap-[var(--space-1)]">
+                    <form action={decide} className="flex gap-[var(--space-0)]">
                       <input type="hidden" name="id" value={r.id} />
                       {NEXT[r.seen].map(([seen, words], i) => (
                         <button key={seen} type="submit" name="seen" value={seen} className={`btn ${i ? "tertiary" : "secondary"}`} aria-label={`${words}: ticket ${r.number ?? ""}`}>
