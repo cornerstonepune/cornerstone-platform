@@ -4,7 +4,7 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
 ## 22 Dec: reports from staff are numbered tickets (thread "Let staff report bugs and request changes", ADR 0289)
 - Report a problem asks Bug, Change or Feature request first. Each report is a ticket with a number; /setup/reports lists them all in order
-  (School setup reads, a founder decides). Migration 20270611090000: staff_note.site, number, state; 30 reports an hour, not 5.
+  (School setup reads, a founder decides). Migration 20270613090000: staff_note.site, number, state; 30 reports an hour, not 5.
 - `bin/sync-reports` (staff-reports.yml, every half hour; staging.yml before a reseed) brings the practice site's reports to live, files the
   issues with GitHub's own token (author github-actions[bot]) and carries states back. GITHUB_FEEDBACK_TOKEN in Vercel is not needed.
 - After merge: check the first scheduled run, and send one test report from the practice site.
