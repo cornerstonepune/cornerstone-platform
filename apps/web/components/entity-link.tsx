@@ -6,6 +6,7 @@ import { createContext, Fragment, useContext, type ReactNode } from "react";
 import Link from "@/components/link";
 import { stageOf } from "@/components/grade-chip";
 import { homeOf, type EntityKind } from "@/lib/entities";
+import { gradeSaid } from "@/lib/grade-said";
 import { initialsOf } from "@/lib/initials";
 
 // EntityLink (ADR 0186, #1257): a name drawn as a link to its one home (lib/entities.ts) when the viewer's rights open it, plain text when
@@ -37,13 +38,6 @@ export function EntityLink({ kind, id, inside, attrs, children }: { kind: Entity
     <span data-entity={kind} {...marks} {...attrs}>{children}</span>
   );
 }
-
-/** The grade a class's name starts with ("Grade 2 Gurukul", "G2 Gurukul", "Nursery Neev", "K1 A") as its code, or none. */
-const gradeSaid = (name: string): string | undefined => {
-  const m = /^(?:Grade\s+(\d+)|G(\d+)|(K[12])|(PG|Playgroup)|(N|Nursery))\b/i.exec(name.trim());
-  if (!m) return undefined;
-  return m[1] || m[2] ? `G${m[1] ?? m[2]}` : m[3] ? m[3].toUpperCase() : m[4] ? "PG" : "N";
-};
 
 /** A sentence a page wrote that holds one name: each place `name` stands in it is drawn as that entity's EntityLink. */
 export function EntityText({ text, name, kind, id, inside }: { text: string; name: string; kind: EntityKind; id: string | null | undefined; inside?: boolean }) {

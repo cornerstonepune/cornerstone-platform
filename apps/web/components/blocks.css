@@ -982,13 +982,28 @@
   table.grid td [data-entity="class"][data-stage="kg"] { background: var(--stage-kg-bg); color: var(--stage-kg); }
   table.grid td [data-entity="class"][data-stage="primary"] { background: var(--stage-primary-bg); color: var(--stage-primary); }
 
+  /* a share: its figure over a thin bar */
+  .b-part { display: inline-grid; gap: calc(var(--space-0) / 2); min-width: 4.5rem; }
+  .b-part > i { height: var(--space-0); border-radius: var(--radius-pill); background: linear-gradient(to right, var(--state-ok) var(--p), var(--line) var(--p)); }
+
+  /* a paper's way: four marks, one a stage */
+  .b-way { display: grid; gap: var(--space-0); min-width: 0; }
+  .b-way-bar { display: flex; gap: calc(var(--space-0) / 2); max-width: 9rem; }
+  .b-way-bar i { flex: 1; height: var(--space-1); border-radius: var(--radius-pill); background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
+  .b-way-bar i[data-state="ok"] { background: var(--state-ok); box-shadow: none; }
+  .b-way-bar i[data-state="wait"] { background: var(--state-wait-bg); box-shadow: inset 0 0 0 1px var(--state-wait); }
+  .b-way-n { font-size: var(--text-label); color: var(--ink-muted); }
+
+  /* a subject, a fact or a level keeps its drawing and its word on one line in any table */
+  table.grid td :is(.b-subj, .b-fact, .b-lvl) { flex-wrap: nowrap !important; white-space: nowrap !important; overflow-wrap: normal; }
+
   /* on a phone a chip that is a link keeps a thumb's height while it is drawn as a chip */
   @media (max-width: 767px) {
     table.grid.list td a:is([data-entity="class"][data-stage], .b-gchip) { box-sizing: border-box; border-block: calc(var(--space-2) - 2px) solid transparent; background-clip: padding-box; }
   }
 
-  /* a child's own page names the child in its title: the panel under it does not say it again */
-  [data-childpage] .b-dpanel-head { display: none; }
+  /* a page of one thing names it in its title: the panel under it does not say it again */
+  [data-titled] .b-dpanel-head { display: none; }
 
   /* the register's choice: what is chosen wears its colour and its mark */
   .b-regmark { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1); min-height: var(--tap); min-width: var(--tap); padding: 0 var(--space-2); border-radius: var(--radius-control); font-size: var(--text-secondary); color: var(--ink-muted); cursor: pointer; }
@@ -1012,7 +1027,7 @@
   .b-go .b-cue { border-radius: var(--radius-pill); }
 
   /* a lesson in a parent's day: the subject's drawing on its own colour */
-  .b-subj { display: inline-grid; place-items: center; flex: none; width: var(--cue); height: var(--cue); border-radius: var(--radius-control); background: var(--sb); color: var(--si, var(--s)); }
+  .b-lessontile { display: inline-grid; place-items: center; flex: none; width: var(--cue); height: var(--cue); border-radius: var(--radius-control); background: var(--sb); color: var(--si, var(--s)); }
 
   /* a parent's club: what it is, when it meets, what it costs, and the one thing to do */
   .b-club { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-2) var(--space-3); padding-block: var(--space-3); border-top: 1px solid var(--line); }

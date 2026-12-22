@@ -184,5 +184,7 @@ test("Make from the Assessments screen makes the papers at Created, approved by 
   const made = await sql<{ approved_by: string | null; print_status: string }[]>`select approved_by, print_status from sheet_instance where section = ${MAKE}`;
   expect(made).toHaveLength(2);
   for (const m of made) expect(m).toEqual({ approved_by: null, print_status: "new" });
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("Class assessment · Grade 2 · U73-MAKE");
+  // the title is what the paper asks; its type and class are chips under it (ADR 0279)
+  await expect(page.locator("[data-paper-facts]")).toContainText("Class assessment");
+  await expect(page.locator("[data-paper-facts]")).toContainText("U73-MAKE");
 });

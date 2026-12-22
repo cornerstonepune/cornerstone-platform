@@ -92,7 +92,7 @@ export function FilterBar({
   // One slim bar (13 Nov 2026, "the filters look crowded"): each filter a pill chip with its label inside it, the search at the end of the
   // same bar, and the space below it a block's gap, so the list under it never touches it.
   const chip =
-    "inline-flex max-w-full min-w-0 items-center gap-[var(--space-1)] rounded-[var(--radius-pill)] bg-[var(--ground)] pl-[var(--space-3)] pr-[var(--space-1)] text-[length:var(--text-secondary)] text-[var(--ink-muted)] has-[select[data-chosen]]:bg-[var(--action-soft)] has-[select[data-chosen]]:text-[var(--action-soft-ink)] shadow-[inset_0_0_0_1px_var(--line)] transition-shadow duration-[var(--motion-fast)] ease-[var(--motion-ease)] hover:shadow-[inset_0_0_0_1px_var(--line-control)]";
+    "relative inline-flex max-w-full min-w-0 items-center gap-[var(--space-1)] rounded-[var(--radius-pill)] bg-[var(--ground)] pl-[var(--space-3)] pr-[var(--space-1)] text-[length:var(--text-secondary)] text-[var(--ink-muted)] has-[select[data-chosen]]:bg-[var(--action-soft)] has-[select[data-chosen]]:text-[var(--action-soft-ink)] shadow-[inset_0_0_0_1px_var(--line)] transition-shadow duration-[var(--motion-fast)] ease-[var(--motion-ease)] hover:shadow-[inset_0_0_0_1px_var(--line-control)]";
   const bare =
     "min-h-[var(--tap)] min-w-0 max-w-48 text-ellipsis cursor-pointer rounded-[var(--radius-pill)] border-0 bg-transparent pr-[var(--space-1)] text-[length:var(--text-secondary)] font-semibold text-[var(--ink)] outline-offset-2 focus-visible:outline-2 focus-visible:outline-[var(--focus)]";
   const moreOn = filters.slice(shown).filter((f) => f.value && !f.required && !f.starting).length;
@@ -144,7 +144,8 @@ export function FilterBar({
   };
   const drop = (f: Filter) => (
     <label key={f.name} className={chip}>
-      <span className="whitespace-nowrap">{f.label}</span>
+      {/* on a phone the choice says it ("Every class"): its label is for a screen reader */}
+      <span className="whitespace-nowrap max-md:sr-only">{f.label}</span>
       <select key={`${f.name}=${f.value ?? ""}`} data-filter="" data-chosen={f.value ? "" : undefined} name={f.name} defaultValue={f.value ?? ""} onChange={() => form.current?.requestSubmit()} className={bare}>
         {f.required ? null : <option value="">{f.all}</option>}
         {f.groups
@@ -199,7 +200,8 @@ export function FilterBar({
           : segs[0]
             ? seg(segs[0])
             : null}
-        {filters.slice(0, shown).map(drop)}
+        {/* on a phone the choices sit in one row that slides, not a stack of lines */}
+        {wrap ? <div className="contents max-md:flex max-md:max-w-full max-md:min-w-0 max-md:gap-[var(--space-2)] max-md:overflow-x-auto max-md:[&>*]:shrink-0">{filters.slice(0, shown).map(drop)}</div> : filters.slice(0, shown).map(drop)}
         {filters.length > shown ? (
           // closed: one button, as tall as the row's dropdowns (stretched to the line). Open (as it stands while one of its filters is on):
           // a line of its own under the row, its dropdowns beside the button, in the page's flow, so it never lies over the list below

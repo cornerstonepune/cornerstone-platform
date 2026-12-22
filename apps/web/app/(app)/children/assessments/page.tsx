@@ -1,3 +1,5 @@
+import { GradeChip } from "@/components/grade-chip";
+import { PaperType, PaperWay, typeWords } from "@/components/paper-way";
 import { NotYours } from "@/components/not-yours";
 import { requireRight } from "@/lib/rights";
 import Link from "@/components/link";
@@ -165,8 +167,6 @@ export default async function AssessmentsPage({ searchParams }: Props) {
     const areas = areasOf(r);
     return areas.length ? `${r.a.name}: ${areas.map((x) => `${x.name} (${x.level})`).join(", ")}` : r.a.name;
   };
-  // the type, as the paper prints it at its top (ADR 0247, 0249): what the educator chose when making it
-  const TYPE_WORDS: Record<string, string> = { practice: "Class practice", assessment: "Class assessment", evaluation: "Evaluation", focus: "Home assessment", custom: "Chosen paper", earlier: "Earlier paper" };
   // a paper reads as its topic (Nimish, 17 Dec 2026: "what topic is it"): the educator's own name for it, else its topic, else (an earlier paper,
   // made before topics) its own title, without the school's and the grade's names, which every paper here shares
   const topicCell = (r: Row) => {
@@ -198,10 +198,10 @@ export default async function AssessmentsPage({ searchParams }: Props) {
     },
     { key: "skills", label: "Skills", width: "10.5rem", value: (r) => allSkillsOf(r) || null, cell: (r) => <span className="line-clamp-2 text-[var(--ink-muted)]" title={allSkillsOf(r)}>{allSkillsOf(r)}</span> },
     { key: "levels", label: "Levels", width: "15rem", value: (r) => [...new Set(levelsOf(r))].join(", ") || null, cell: (r) => <LevelTags levels={levelsOf(r)} /> },
-    { key: "kind", label: "Type", width: "9.5rem", value: (r) => TYPE_WORDS[r.a.kind] ?? KIND_WORDS[r.a.kind] ?? r.a.kind, cell: (r) => <span className="whitespace-nowrap">{TYPE_WORDS[r.a.kind] ?? KIND_WORDS[r.a.kind] ?? r.a.kind}</span> },
-    ...(oneClass ? [] : [{ key: "class", label: "Class", value: (r: Row) => r.a.section ?? (r.a.band ? g.name(r.a.band) : null), cell: (r: Row) => <span className="whitespace-nowrap">{r.a.section ?? (r.a.band ? g.name(r.a.band) : null)}</span> }]),
+    { key: "kind", label: "Type", width: "9.5rem", value: (r) => typeWords(r.a.kind), cell: (r) => <PaperType kind={r.a.kind} /> },
+    ...(oneClass ? [] : [{ key: "class", label: "Class", value: (r: Row) => r.a.section ?? (r.a.band ? g.name(r.a.band) : null), cell: (r: Row) => (r.a.section || r.a.band ? <GradeChip grade={r.a.band ?? ""} label={r.a.section ?? g.name(r.a.band ?? "")} /> : null) }]),
     { key: "day", label: "Day", width: "7.5rem", value: (r) => (r.a.day ? dateWords(r.a.day) : weekWords(r.a.week)), cell: (r) => <span className="whitespace-nowrap">{r.a.day ? dateWords(r.a.day) : weekWords(r.a.week)}</span> },
-    { key: "progress", label: "Progress", keep: true, value: (r) => progressOf(r), tip: "Back: the answered papers uploaded. Checked: every answer has a mark. Signed off: an educator has put their name to the marks; only then do the results count.", width: "12rem", cell: (r) => <span data-progress="">{progressOf(r)}</span> },
+    { key: "progress", label: "Progress", keep: true, value: (r) => progressOf(r), tip: "Back: the answered papers uploaded. Checked: every answer has a mark. Signed off: an educator has put their name to the marks; only then do the results count.", width: "12rem", cell: (r) => <PaperWay kind={r.w.action.kind} toSign={(notes.get(r.key) ?? 0) > 0}>{progressOf(r)}</PaperWay> },
     {
       key: "next",
       label: "Next",
@@ -223,7 +223,7 @@ export default async function AssessmentsPage({ searchParams }: Props) {
 
   return (
     <Screen
-      stage="Teaching · grades 1 to 4"
+      stage=""
       title="Assessments"
       purpose="Every paper goes Make, Upload, Check, Publish. Each row says its one next step."
       next={{ href: "/children", label: "Children" }}

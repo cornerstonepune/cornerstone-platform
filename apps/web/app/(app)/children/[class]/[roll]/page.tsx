@@ -113,7 +113,7 @@ export default async function TheChild({ params, searchParams }: { params: Promi
       purpose="Each skill by where the child stands, what was seen, their papers and report."
       action={<Link href={`/children/${classId}?${new URLSearchParams({ open: `child:${c.roll}` })}`} className="btn secondary">Back to the class</Link>}
     >
-      <div data-childpage="">
+      <div data-titled="">
         <DetailPanel inline open={opened} summary={{ title: "", stats: [] }} />
       </div>
     </Screen>
