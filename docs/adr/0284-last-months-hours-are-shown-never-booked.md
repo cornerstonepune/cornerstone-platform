@@ -1,5 +1,8 @@
 # 0284. Last month's hours are shown to the parent, never booked for them
 
+Date: 2026-12-22 · Status: accepted (Nimish, 22 Dec 2026, in the daycare launch thread)
+Goal: none — proved by packages/engine/tests/test_care_waits.py, apps/web/tests/u282-care-waits-for-the-parent.spec.ts and a live check
+
 Nimish, 22 Dec 2026: last month's daycare and clubs "shouldnt be considred as default bookings, unless prents confirm from their
 side", and the parents "will see the default selection" "from their last month".
 
