@@ -11,7 +11,7 @@
  * Chats from the run's own Chatwoot (tests/fake-chatwoot.mjs); the tickets are written straight into the copy as the engine's webhook
  * writes them. Every name and word is made up (tests/desk-rows.ts).
  */
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import postgres from "postgres";
 import { CHATS, COORDINATOR, deskRows, EDUCATOR, LABEL_A, MINE, signedIn } from "./desk-rows";
 import { CHATWOOT_PORT } from "../playwright.config";
@@ -80,6 +80,12 @@ test.afterAll(async () => {
   await sql.end();
 });
 
+/** Opens the ticket's "Change the subject or how urgent" (ADR 0279: the answer comes first, the sorting is one press away). */
+async function sorting(page: Page) {
+  const fold = page.locator("[data-sort-ticket]");
+  if (!(await fold.evaluate((d: HTMLDetailsElement) => d.open))) await fold.locator("summary").click();
+}
+
 test("1. the queue shows level, type and due time, the tags filter it, and a chat with no ticket still shows @core", async ({ browser }) => {
   const context = await signedIn(browser, EDUCATOR.email);
   const page = await context.newPage();
@@ -116,10 +122,12 @@ test("2. Level down without a reason is refused; with one it lands in the story,
   const context = await signedIn(browser, EDUCATOR.email);
   const page = await context.newPage();
   await page.goto(`/children/parents?t=${MINE}`);
+  await sorting(page);
   await page.getByRole("button", { name: "Level down" }).click();
   await expect(page.getByText("Say why the level goes down")).toBeVisible();
   const [still] = await sql<{ level: number }[]>`select level from ticket where id = ${tickets.mine}`;
   expect(still.level).toBe(3);
+  await sorting(page);
   await page.getByRole("textbox", { name: "Why the level goes down" }).fill("The receipt was found");
   await page.getByRole("button", { name: "Level down" }).click();
   await expect(page.getByText("The level is changed")).toBeVisible();
@@ -133,6 +141,7 @@ test("3. a ticket opened by its own id changes type, and takes the type's higher
   const context = await signedIn(browser, EDUCATOR.email);
   const page = await context.newPage();
   await page.goto(`/children/parents?t=${tickets.soon}`);
+  await sorting(page);
   await expect(page.getByRole("combobox", { name: "Type" })).toHaveValue("pickup");
   await page.getByRole("combobox", { name: "Type" }).selectOption({ label: "Complaint about the school" });
   await page.getByRole("button", { name: "Set the type" }).click();

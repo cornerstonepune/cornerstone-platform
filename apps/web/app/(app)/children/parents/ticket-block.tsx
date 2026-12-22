@@ -1,10 +1,13 @@
 // A ticket's own part of the parents' desk (ADR 0233), split from page.tsx: the school's ticket types and role words, the open ticket's level,
 // deadline, type and level controls and its story, and the window a parent's form opens in. Built only from the kit.
 import type { ReactNode } from "react";
+import { CueTile, CUES, Fact, ticketCue } from "@/components/cue";
 import { StatusChip } from "@/components/status-chip";
+import { ActionButton } from "@/components/ui/action";
 import { Button } from "@/components/ui/button";
 import { sql } from "@/lib/db";
-import { Icon } from "@/lib/icons";
+import { Icon, type IconName } from "@/lib/icons";
+import { dateWords } from "@/lib/week";
 import { school } from "@/lib/queries-coordinator";
 import { dueWords, levelState, levelWords, storyWords, ticketStory, type Ticket } from "@/lib/tickets";
 import { answerForm, closeLostTicket, setTicketLevel, setTicketType } from "./actions";
@@ -25,10 +28,34 @@ const when = (at: Date, zone: string) => {
   return `${p.day}-${p.month}-${p.year} ${p.hour}:${p.minute}`;
 };
 
+/** The line of chips an open ticket starts with: its subject, how urgent, and when the reply is due. */
+export function ticketFacts(tk: Ticket, zone: string, now: number, klass?: string): ReactNode {
+  const due = dueWords(tk, now);
+  return (
+    <div className="b-tkfacts" data-ticket-facts="">
+      <CueTile cue={ticketCue(tk.type_code)} />
+      <b>{tk.type_label ?? "Not sorted yet"}</b>
+      <StatusChip state={levelState(tk.level)} words={levelWords(tk.level, tk.level_label)} compact />
+      {tk.state !== "open" ? <StatusChip state="answered" words="closed" compact /> : due.late ? <StatusChip state="overdue" words={due.words} compact /> : <Fact icon="late">Reply due {due.words}</Fact>}
+      {klass ? <Fact icon="class">{klass}</Fact> : null}
+      <Fact icon="week">{when(tk.opened_at, zone)}</Fact>
+    </div>
+  );
+}
+
+const STORY_ICON: readonly [RegExp, IconName][] = [
+  [/^Opened|^Reopened|^The parent/, "parent"],
+  [/^Sorted/, "tickets"],
+  [/raised/, "rise"],
+  [/lowered/, "fall"],
+  [/^Answered|^Closed/, "done"],
+  [/^Email/, "email"],
+];
+const storyIcon = (words: string): IconName => STORY_ICON.find(([re]) => re.test(words))?.[1] ?? "details";
+
 /** A ticket's level, deadline, type and level controls and its story, newest first (the part of the open ticket the school's levels give it).
  *  `back`: where the forms return to (`?t=`). Lowering a level asks its reason; the database refuses without one. */
-export function ticketBlock(tk: Ticket, story: Awaited<ReturnType<typeof ticketStory>>, types: TType[], back: string, zone: string, now: number): ReactNode {
-  const due = dueWords(tk, now);
+export function ticketBlock(tk: Ticket, story: Awaited<ReturnType<typeof ticketStory>>, types: TType[], back: string, zone: string): ReactNode {
   const typeNames = new Map(types.map((x) => [x.code, x.label]));
   const lines = storyWords(story, typeNames, tk.source);
   const groups = [...new Set(types.map((x) => x.group_label))];
@@ -36,13 +63,13 @@ export function ticketBlock(tk: Ticket, story: Awaited<ReturnType<typeof ticketS
   const field = "min-h-[var(--tap)] rounded-[var(--radius-control)] border border-[var(--line-control)] bg-[var(--panel)] px-[var(--space-2)] text-[var(--ink)]";
   return (
     <section aria-label="This ticket" data-ticket={tk.id} className="grid gap-[var(--space-2)]">
-      <p className="m-0 flex flex-wrap items-center gap-[var(--space-1)] text-[length:var(--text-label)]">
-        <StatusChip state={levelState(tk.level)} words={levelWords(tk.level, tk.level_label)} compact />
-        <span className={due.late ? "whitespace-nowrap font-semibold text-[var(--state-late)]" : "whitespace-nowrap"}>{open ? `Due: ${due.words}` : "Closed"}</span>
-        <span className="text-[color:var(--ink-muted)]">Opened {when(tk.opened_at, zone)}</span>
-      </p>
       {open ? (
-        <>
+        <details className="b-fold" data-sort-ticket="">
+          <summary>
+            <Icon name="correct" size={18} />
+            Change the subject or how urgent
+          </summary>
+          <div className="grid gap-[var(--space-3)]">
           <form action={setTicketType} className="flex flex-wrap items-end gap-[var(--space-2)]">
             <input type="hidden" name="t" value={back} />
             <input type="hidden" name="ticket" value={tk.id} />
@@ -90,14 +117,16 @@ export function ticketBlock(tk: Ticket, story: Awaited<ReturnType<typeof ticketS
               </Button>
             </form>
           </div>
-        </>
+          </div>
+        </details>
       ) : null}
       <h3 className="m-0 text-[length:var(--text-title-small)] font-semibold">Story</h3>
-      <ol className="m-0 grid list-none gap-[var(--space-1)] p-0" data-story>
+      <ol className="b-story" data-story>
         {lines.map((l, i) => (
-          <li key={i} className="flex flex-wrap gap-x-[var(--space-3)] text-[length:var(--text-label)]">
-            <time className="num whitespace-nowrap text-[color:var(--ink-muted)]">{when(l.at, zone)}</time>
-            <span className={l.off ? "text-[var(--state-late)]" : undefined}>{l.words}</span>
+          <li key={i}>
+            <Icon name={storyIcon(l.words)} size={16} />
+            <span>{l.words}</span>
+            <time className="num">{when(l.at, zone)}</time>
           </li>
         ))}
       </ol>
@@ -132,11 +161,13 @@ export async function formPanel(tk: Ticket, names: Map<string, string>, zone: st
   ]);
   const klass = tk.class_label ? (names.get(tk.class_label) ?? "") : "";
   const file = (f: FormSaid["files"][number], save = false) => `/children/parents/file?t=${tk.id}&f=${f.id}${save ? "&save=1" : ""}`;
-  const about = said ? [said.child_name ? `${said.child_name}${said.grade_code ? ` (${klass || said.grade_code})` : ""}` : "No one child", said.parent_first_name ? `from ${said.parent_first_name}` : null].filter(Boolean).join(" · ") : "";
+  const from = said?.parent_first_name ?? "A parent";
+  const grade = said?.grade_code ? klass || said.grade_code : klass;
   return {
     key: `ticket:${tk.id}`,
     kind: "note" as const,
-    title: `A parent's form${tk.type_label ? ` · ${tk.type_label}` : ""}`,
+    icon: CUES[ticketCue(tk.type_code)].icon,
+    title: [from, said?.child_name].filter(Boolean).join(" · "),
     closeHref,
     tabs: [
       {
@@ -144,12 +175,14 @@ export async function formPanel(tk: Ticket, names: Map<string, string>, zone: st
         label: "Ticket",
         body: (
           <div className="grid gap-[var(--space-3)]">
-            <p className="m-0 text-[length:var(--text-label)] text-[color:var(--ink-muted)]">
-              {about || (klass ? `${klass} · ` : "")}
-              {said?.absent_from ? ` · away ${said.absent_from === said.absent_to ? said.absent_from : `${said.absent_from} to ${said.absent_to}`}` : ""}
-            </p>
+            {ticketFacts(tk, zone, now, grade)}
+            {said?.absent_from ? (
+              <p className="m-0">
+                <StatusChip state="waiting" words={`Away ${said.absent_from === said.absent_to || !said.absent_to ? dateWords(said.absent_from) : `${dateWords(said.absent_from)} to ${dateWords(said.absent_to)}`}`} />
+              </p>
+            ) : null}
             {said ? (
-              <div data-form-said className="grid gap-[var(--space-2)] rounded-[var(--radius-control)] bg-[var(--surface)] p-[var(--space-3)]">
+              <div data-form-said className="b-said-box">
                 {PLACEHOLDER.has(said.body) ? null : <p className="m-0 whitespace-pre-wrap">{said.body}</p>}
                 {said.files.map((f) =>
                   f.kind === "voice" ? (
@@ -169,24 +202,24 @@ export async function formPanel(tk: Ticket, names: Map<string, string>, zone: st
               </div>
             ) : null}
             {said?.answer ? (
-              <p className="m-0">
-                <b>Answered{said.answered_by ? ` by ${said.answered_by}` : ""}:</b> {said.answer}
-              </p>
+              <div className="b-said-box" data-school="">
+                <Fact icon="done">Answered{said.answered_by ? ` by ${said.answered_by}` : ""}</Fact>
+                <p className="m-0 whitespace-pre-wrap">{said.answer}</p>
+              </div>
             ) : said && tk.state === "open" ? (
               <form action={answerForm} className="grid gap-[var(--space-2)]">
                 <input type="hidden" name="t" value={tk.id} />
                 <input type="hidden" name="ticket" value={tk.id} />
                 <div className="b-field">
-                  <label htmlFor="form-answer">Your answer (the parent sees it under Messages)</label>
+                  <label htmlFor="form-answer">Your answer</label>
                   <textarea id="form-answer" name="answer" required maxLength={2000} rows={3} />
                 </div>
-                <Button type="submit" className="w-fit">
-                  <Icon name="send" size={16} />
-                  Answer and close
-                </Button>
+                <ActionButton kind="send" primary className="w-fit">
+                  Answer {said.parent_first_name ?? ""} and close
+                </ActionButton>
               </form>
             ) : null}
-            {ticketBlock(tk, story, types, tk.id, zone, now)}
+            {ticketBlock(tk, story, types, tk.id, zone)}
           </div>
         ),
       },
@@ -202,7 +235,8 @@ export async function lostPanel(tk: Ticket, names: Map<string, string>, zone: st
   return {
     key: `ticket:${tk.id}`,
     kind: "note" as const,
-    title: `A parent's WhatsApp chat${tk.type_label ? ` · ${tk.type_label}` : ""}`,
+    icon: CUES[ticketCue(tk.type_code)].icon,
+    title: "A parent's WhatsApp chat",
     closeHref,
     tabs: [
       {
@@ -210,8 +244,9 @@ export async function lostPanel(tk: Ticket, names: Map<string, string>, zone: st
         label: "Ticket",
         body: (
           <div className="grid gap-[var(--space-3)]">
-            <p className="m-0 text-[length:var(--text-label)] text-[color:var(--ink-muted)]">
-              {klass ? `${klass} · ` : ""}This chat is no longer on the school&apos;s WhatsApp desk: it was deleted or moved in Chatwoot, so it cannot be answered from here. If the parent was answered there, close the ticket and say so.
+            {ticketFacts(tk, zone, now, klass)}
+            <p className="m-0">
+              This chat is no longer on the school&apos;s WhatsApp desk: it was deleted or moved in Chatwoot, so it cannot be answered from here. If the parent was answered there, close the ticket and say so.
             </p>
             <form action={closeLostTicket} className="flex flex-wrap items-end gap-[var(--space-2)]">
               <input type="hidden" name="t" value={tk.id} />
@@ -225,7 +260,7 @@ export async function lostPanel(tk: Ticket, names: Map<string, string>, zone: st
                 Close the ticket
               </Button>
             </form>
-            {ticketBlock(tk, story, types, tk.id, zone, now)}
+            {ticketBlock(tk, story, types, tk.id, zone)}
           </div>
         ),
       },

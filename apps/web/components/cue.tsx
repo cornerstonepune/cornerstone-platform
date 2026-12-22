@@ -32,6 +32,10 @@ export const CUES = {
   classChat: { area: "care", icon: "class", words: "Class" },
   room: { area: "teach", icon: "chat", words: "Room" },
   board: { area: "parents", icon: "notices", words: "Staff notices" },
+  // the ways the school writes to families
+  email: { area: "papers", icon: "email", words: "Email" },
+  whatsapp: { area: "care", icon: "whatsapp", words: "WhatsApp" },
+  push: { area: "run", icon: "alerts", words: "Phone alert" },
   upload: { area: "papers", icon: "scan", words: "Papers" },
   notes: { area: "papers", icon: "act-sign", words: "Parent notes" },
   // what a parent writes about (the school's ticket types, by code); a type this list does not know is `ticket`
@@ -60,13 +64,14 @@ export type CueName = keyof typeof CUES;
 /** A parent's ticket type by its code, or the plain parent cue when the school has added a type of its own. */
 export const ticketCue = (code: string | null | undefined): CueName => (code && Object.hasOwn(CUES, code) ? (code as CueName) : "ticket");
 
-/** The tile that leads a row: the area's colour, the thing's drawing. Its word is said to a screen reader. */
-export function CueTile({ cue, big }: { cue: CueName; big?: boolean }) {
+/** The tile that leads a row: the area's colour, the thing's drawing. Its word is said to a screen reader, unless the words beside it
+ *  already say it (`quiet`). */
+export function CueTile({ cue, big, quiet }: { cue: CueName; big?: boolean; quiet?: boolean }) {
   const c = CUES[cue];
   return (
-    <span data-block="CueTile" data-area={c.area} data-cue={cue} data-big={big ? "" : undefined} className="b-cue" title={c.words}>
+    <span data-block="CueTile" data-area={c.area} data-cue={cue} data-big={big ? "" : undefined} className="b-cue" title={quiet ? undefined : c.words}>
       <Icon name={c.icon} size={big ? 24 : 20} />
-      <span className="sr-only">{c.words}: </span>
+      {quiet ? null : <span className="sr-only">{c.words}: </span>}
     </span>
   );
 }

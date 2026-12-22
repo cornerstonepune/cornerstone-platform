@@ -4,7 +4,7 @@ export type Template = {
   key: string;
   label: string;
   to: string;
-  channel: "email" | "whatsapp";
+  channel: "email" | "whatsapp" | "push";
   sent_from: string;
   subject: string | null;
   body: string;

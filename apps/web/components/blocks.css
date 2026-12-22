@@ -1075,6 +1075,20 @@
   .b-docs > li { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding: var(--space-2); border-radius: var(--radius-control); background: var(--panel); box-shadow: var(--shadow-tile); }
   @media (max-width: 767px) { .b-docs { grid-template-columns: minmax(0, 1fr); } }
 
+  /* a parent's question: their words in one line of the list, the open one's facts, bubbles and story */
+  .b-said { flex: 1 0 100%; color: var(--ink); display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+  @media (max-width: 767px) { .b-said { -webkit-line-clamp: 2; } }
+  .b-tabs[role="tablist"]:has(> .b-tab:only-child) { display: none; } /* one tab is no choice */
+  .b-tkfacts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); }
+  .b-said-box { display: grid; gap: var(--space-2); justify-self: start; max-width: 40rem; padding: var(--space-2) var(--space-3); border-radius: var(--radius-control); background: var(--kind-skill-bg); color: var(--ink); }
+  .b-said-box[data-school] { justify-self: end; background: var(--highlight); }
+  .b-fold > summary { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--tap); cursor: pointer; color: var(--link); font-weight: 600; list-style: none; }
+  .b-fold > summary::-webkit-details-marker { display: none; }
+  .b-story { display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none; font-size: var(--text-label); }
+  .b-story > li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-2); }
+  .b-story > li > svg, .b-story time { color: var(--ink-muted); }
+  .b-story time { white-space: nowrap; }
+
   /* what was learnt, as notes */
   .b-learns { display: grid; grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr)); gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
   .b-learn { display: grid; grid-template-rows: auto 1fr auto; gap: var(--space-1); padding: var(--space-2) var(--space-3); border-radius: var(--radius-control); background: var(--cb); list-style: none; }

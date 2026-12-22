@@ -4,6 +4,7 @@
 // Withdraw. Home page only publishes at once, as before; email and WhatsApp are tested and approved first. Staff without the right
 // `notices` are shown NotYours.
 import { Screen } from "@/components/app-frame";
+import { CueRow, DayTile, Fact } from "@/components/cue";
 import { DataTable } from "@/components/data-table";
 import { EmptyState } from "@/components/empty-state";
 import { FilterBar, type Segments } from "@/components/filter-bar";
@@ -17,7 +18,6 @@ import { ICON_SIZE, Icon, type IconName } from "@/lib/icons";
 import { grades } from "@/lib/queries";
 import { requireRight } from "@/lib/rights";
 import type { Column } from "@/lib/ux-rules";
-import { dateWords } from "@/lib/week";
 import { choices, isOwner } from "../messages/data";
 import { ApproveStep, StopStep, TestStep } from "../messages/row-actions";
 import { Composer } from "./composer";
@@ -28,7 +28,7 @@ import { WithdrawButton } from "./notice-forms";
 const HERE = "/notices";
 const NUMBER = "+91 91563 78364";
 const WAY: Record<string, string> = { home: "Home", email: "Email", whatsapp: "WhatsApp" };
-const WAY_ICON: Record<string, IconName> = { home: "notices", email: "email", whatsapp: "whatsapp" };
+const WAY_ICON: Record<string, IconName> = { home: "parent", email: "email", whatsapp: "whatsapp" };
 const REFUSED: Record<string, string> = {
   title: "Give it a title of up to 80 characters.",
   words: "Give it words, up to 600 characters.",
@@ -81,49 +81,28 @@ export default async function Notices({ searchParams }: { searchParams: Promise<
       value: show,
     },
   ];
-  const nowrap = (s: string) => <span className="whitespace-nowrap">{s}</span>;
   const columns: Column<Row>[] = [
-    { key: "day", label: "Day", keep: true, width: "7rem", value: (r) => r.day, cell: (r) => nowrap(dateWords(r.day)) },
     {
       key: "title",
-      label: "Title",
+      label: "Notice",
       keep: true,
+      line: true,
       value: (r) => r.title,
       cell: (r) => (
-        <span className="font-semibold">
-          {r.title}
-          {r.file ? <span className="ml-[var(--space-1)] font-normal text-[var(--ink-muted)]" title={r.file}>📎</span> : null}
-        </span>
-      ),
-    },
-    {
-      key: "for",
-      label: "For",
-      keep: true,
-      width: "10rem",
-      value: (r) => (r.grades ?? ["Whole school"]).join(" "),
-      cell: (r) => (
-        <span className="inline-flex flex-wrap items-center gap-[var(--space-1)]">
-          {r.grades ? r.grades.map((c) => <GradeChip key={c} grade={c} label={g.name(c)} />) : "Whole school"}
-          {r.narrowed ? <span className="text-[length:var(--text-label)] text-[var(--ink-muted)]">narrowed</span> : null}
-        </span>
-      ),
-    },
-    {
-      key: "how",
-      label: "How",
-      keep: true,
-      width: "9rem",
-      value: (r) => r.ways.map((w) => WAY[w]).join(" "),
-      cell: (r) => (
-        <span className="inline-flex flex-wrap gap-[var(--space-1)]" data-ways={r.ways.join(" ")}>
-          {r.ways.map((w) => (
-            <span key={w} className="b-svc" data-way={w}>
-              <Icon name={WAY_ICON[w]} size={ICON_SIZE.table} />
-              {WAY[w]}
-            </span>
-          ))}
-        </span>
+        <CueRow lead={<DayTile date={r.day} />} title={r.title}>
+          {r.grades ? r.grades.map((c) => <GradeChip key={c} grade={c} label={g.name(c)} />) : <Fact icon="service-school">Whole school</Fact>}
+          {r.narrowed ? <Fact icon="filter">narrowed</Fact> : null}
+          <span className="inline-flex flex-wrap gap-[var(--space-1)]" data-ways={r.ways.join(" ")}>
+            {r.ways.map((w) => (
+              <span key={w} className="b-svc" data-way={w}>
+                <Icon name={WAY_ICON[w]} size={ICON_SIZE.table} />
+                {WAY[w]}
+              </span>
+            ))}
+          </span>
+          {r.file ? <Fact icon="attached">{r.file}</Fact> : null}
+          {r.by ? <Fact icon="educator">{r.by}</Fact> : null}
+        </CueRow>
       ),
     },
     {
@@ -142,35 +121,27 @@ export default async function Notices({ searchParams }: { searchParams: Promise<
           "—"
         ),
     },
-    { key: "by", label: "By", width: "6rem", phone: false, value: (r) => r.by },
     { key: "state", label: "State", keep: true, status: true, width: "11rem", value: (r) => r.stand, cell: (r) => <State r={r} /> },
-    {
-      key: "do",
-      label: "Do",
-      keep: true,
-      width: "13rem",
-      value: () => "",
-      cell: (r) => {
-        const m = r.message;
-        if (m && m.state === "draft")
-          return (
-            <span className="inline-flex flex-wrap gap-[var(--space-1)]">
-              {m.template_state !== "rejected" && !m.tested_at ? <TestStep id={m.id} email={me.email} ways={m.channels} /> : null}
-              {owner && m.tested_at && (!m.channels.includes("whatsapp") || m.template_state === "approved") ? (
-                <ApproveStep id={m.id} said={`"${m.title}" goes by ${m.channels.map((c) => WAY[c]).join(", ")} to the families picked when it was written.`} />
-              ) : null}
-              <StopStep id={m.id} />
-            </span>
-          );
-        if (m && m.state === "sending") return <StopStep id={m.id} />;
-        if (r.notice && r.stand === "live") return <WithdrawButton id={r.notice.id} title={r.title} />;
-        return null;
-      },
-    },
   ];
+  const act = (r: Row) => {
+    const m = r.message;
+    if (m && m.state === "draft")
+      return (
+        <span className="inline-flex flex-wrap gap-[var(--space-1)]">
+          {m.template_state !== "rejected" && !m.tested_at ? <TestStep id={m.id} email={me.email} ways={m.channels} /> : null}
+          {owner && m.tested_at && (!m.channels.includes("whatsapp") || m.template_state === "approved") ? (
+            <ApproveStep id={m.id} said={`"${m.title}" goes by ${m.channels.map((c) => WAY[c]).join(", ")} to the families picked when it was written.`} />
+          ) : null}
+          <StopStep id={m.id} />
+        </span>
+      );
+    if (m && m.state === "sending") return <StopStep id={m.id} />;
+    if (r.notice && r.stand === "live") return <WithdrawButton id={r.notice.id} title={r.title} />;
+    return null;
+  };
   const waiting = count("waiting");
   return (
-    <Screen stage="Parents" title="Notices" purpose="Tell families something once: on their Home page, and by email and WhatsApp when you pick them." next={null}>
+    <Screen stage="Parents" title="Notices" purpose="" next={null}>
       <NoticesTabs />
       {q.refused ? (
         <Notice tone="terracotta" alert>
@@ -179,13 +150,13 @@ export default async function Notices({ searchParams }: { searchParams: Promise<
       ) : q.done && DONE[q.done] ? (
         <Notice tone="neem">{DONE[q.done]}</Notice>
       ) : null}
-      <Section title="Write a notice" why="Home page only goes up at once. Email and WhatsApp are tested on you first, then a founder approves." label="Write a notice">
+      <Section title="Write a notice" label="Write a notice">
         <Composer choices={ch} number={NUMBER} />
       </Section>
-      <Section title="All notices" id="all" count={rows.length} why={waiting ? `${waiting} waiting on a test or a founder. Newest first.` : "Newest first."} label="Notices">
+      <Section title="All notices" id="all" count={rows.length} label="Notices">
         <FilterBar action={HERE} filters={[]} segments={segments} inline />
         {shown.length ? (
-          <DataTable label="Notices" columns={columns} rows={shown} rowKey={(r) => r.key} limit={shown.length} wide />
+          <DataTable label="Notices" columns={columns} rows={shown} rowKey={(r) => r.key} limit={shown.length} tableClass="b-cuelist" actions={act} actionsWidth="13rem" tone={() => undefined} wide />
         ) : (
           <EmptyState>{rows.length ? "Nothing here. Pick All to see every notice." : "No notice yet. Write one above."}</EmptyState>
         )}
