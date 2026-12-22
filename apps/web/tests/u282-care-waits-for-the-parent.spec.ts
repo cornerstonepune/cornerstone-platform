@@ -16,6 +16,8 @@ const sql = postgres(process.env.DATABASE_URL!, { max: 1 });
 const TAG = `U282${Math.random().toString(36).slice(2, 5).toUpperCase()}`;
 let d: CareRows;
 let club: string;
+/** the child, never Priya, the mother beside them (a text filter ignores case) */
+const riya = () => new RegExp(`Riya${TAG}`);
 const next = () => monthName(d.nextMonth);
 const lines = async () =>
   sql<{ label: string; amount: string }[]>`
@@ -49,7 +51,7 @@ test("1. until the parent answers, the office sees it waits and nothing is owed"
   expect(await lines()).toEqual([]);
   await page.goto(`/fees/care?show=bookings&month=${ym(d.nextMonth)}`);
   const waiting = page.getByRole("table", { name: "Waiting for the parent" });
-  await expect(waiting.getByRole("row").filter({ hasText: `Riya${TAG}` })).toContainText("Not booked yet");
+  await expect(waiting.getByRole("row").filter({ hasText: riya() })).toContainText("Not booked yet");
   await page.goto(`/fees/care?show=clubs&month=${ym(d.nextMonth)}`);
   await expect(page.getByRole("region", { name: "Clubs waiting for the parent" }).getByRole("listitem").filter({ hasText: `Riya${TAG}` })).toContainText(`Club${TAG}`);
   await page.goto(`/fees/care?show=tell&month=${ym(d.nextMonth)}&places=wait&q=Priya${TAG}`);
@@ -100,10 +102,10 @@ test("3. last month's club is marked, and Join is what joins it", async ({ brows
 test("4. the office books for a parent who said yes to it", async ({ page }) => {
   await page.goto(`/fees/care?show=bookings&month=${ym(d.nextMonth)}`);
   const waiting = page.getByRole("table", { name: "Waiting for the parent" });
-  await expect(waiting.getByRole("row").filter({ hasText: `Riya${TAG}` })).toHaveCount(0);
+  await expect(waiting.getByRole("row").filter({ hasText: riya() })).toHaveCount(0);
   // the parent's first answer is not a changed booking
   const bookings = page.getByRole("region", { name: "Bookings" });
-  const booked = bookings.getByRole("row").filter({ hasText: `Riya${TAG}` });
+  const booked = bookings.getByRole("row").filter({ hasText: riya() });
   await expect(bookings.getByRole("row").nth(1)).toBeVisible();
   for (let n = 0; n < 20 && !(await booked.count()); n++) {
     const at = page.url();

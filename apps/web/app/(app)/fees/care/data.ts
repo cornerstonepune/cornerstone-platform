@@ -203,7 +203,7 @@ export async function bookings(month: string, actor: string): Promise<{ rows: Bo
 }
 
 /** A child whose last month's week or club waits for the parent to book it (ADR 0284): nothing is booked or charged. */
-export type Waiting = { childId: string; name: string; campus: string; slots: Booking["slots"]; clubs: { id: string; name: string }[] };
+export type Waiting = { childId: string; name: string; campus: string; slots: Booking["slots"]; clubs: { id: string; name: string }[]; /** those with a number to message */ parents: { id: string; first: string }[] };
 export async function waitingForParents(month: string, actor: string): Promise<Waiting[]> {
   const first = `${month}-01`;
   return sql<Waiting[]>`
@@ -223,7 +223,10 @@ export async function waitingForParents(month: string, actor: string): Promise<W
       group by p.child_id
     )
     select c.id::text as "childId", btrim(n.first_name || ' ' || n.last_name) as name, coalesce(w.campus, h.campus) as campus,
-           coalesce(w.slots, '[]'::jsonb) as slots, coalesce(h.clubs, '[]'::jsonb) as clubs
+           coalesce(w.slots, '[]'::jsonb) as slots, coalesce(h.clubs, '[]'::jsonb) as clubs,
+           coalesce((select jsonb_agg(jsonb_build_object('id', p.id, 'first', pp.first_name) order by p.created_at, p.id)
+                     from family_child fc join parent p on p.family_id = fc.family_id join pii.parent pp on pp.parent_id = p.id
+                     where fc.child_id = c.id and length(regexp_replace(coalesce(pp.phone, ''), '\\D', '', 'g')) >= 10), '[]'::jsonb) as parents
     from weeks w full join had h on h.child_id = w.child_id join child c on c.id = coalesce(w.child_id, h.child_id) and c.active
     cross join lateral pii.read_child(c.id, ${actor}) n
     order by 2, 1`;

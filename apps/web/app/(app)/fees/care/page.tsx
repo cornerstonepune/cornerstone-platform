@@ -64,9 +64,9 @@ export default async function CarePage({ searchParams }: Props) {
   const waiting = show === "bookings" || show === "clubs" ? await waitingForParents(month, me.email) : [];
   const places = show === "clubs" ? await clubPlaces(month, me.email) : null;
   // Tell parents makes sign-in links, so it needs the families right as the family page's own button does
-  const mayTell = show === "tell" && Boolean(await requireRight("families"));
+  const mayTell = (show === "tell" || show === "bookings") && Boolean(await requireRight("families"));
   const invite = mayTell ? await inviteCard(month) : null;
-  const tell = invite ? await tellFamilies(month, invite.opens, me.email) : null;
+  const tell = invite && show === "tell" ? await tellFamilies(month, invite.opens, me.email) : null;
   const said = q.said === "late" ? `Late fee ${rs(String(Number(q.charged) || 0))} charged.` : q.said ? SAID[q.said] : undefined;
   const refused = q.refused ? REFUSED[q.refused] : undefined;
   const page = Math.max(1, Number(q.page) || 1);
@@ -260,7 +260,7 @@ export default async function CarePage({ searchParams }: Props) {
           ) : down ? null : (
             <EmptyState>No booking for {monthWords(month)}.</EmptyState>
           )}
-          {weeks.length ? <WaitingTable rows={weeks} href={bookingAt} selected={openWait?.childId} back={keep({ show: "bookings", month })} /> : null}
+          {weeks.length ? <WaitingTable rows={weeks} href={bookingAt} selected={openWait?.childId} back={keep({ show: "bookings", month })} tell={invite && today <= invite.closes ? month : null} /> : null}
           {notRebooked.length ? (
             <ul className="mt-[var(--space-3)]">
               {notRebooked.map((n, i) => (
