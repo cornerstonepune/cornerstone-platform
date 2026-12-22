@@ -23,7 +23,6 @@ export type Business = keyof typeof BUSINESSES;
 /** "2027-04" → "Apr 2027". */
 export const MONTH = (m: string) => new Date(`${m}-01T00:00:00Z`).toLocaleDateString("en-IN", { month: "short", year: "numeric", timeZone: "UTC" }).replace("Sept", "Sep");
 /** The month and those after it, `n` in all, as "YYYY-MM". */
-export const monthsFrom = (m: string, n: number) => {
-  const [y, mo] = m.split("-").map(Number);
-  return Array.from({ length: n }, (_, i) => new Date(Date.UTC(y, mo - 1 + i, 1)).toISOString().slice(0, 7));
-};
+export const monthsFrom = (m: string, n: number) => Array.from({ length: n }, (_, i) => shiftMonth(m, i));
+/** The month `by` away from `m`, "YYYY-MM". */
+export const shiftMonth = (m: string, by: number) => new Date(Date.UTC(Number(m.slice(0, 4)), Number(m.slice(5)) - 1 + by, 1)).toISOString().slice(0, 7);

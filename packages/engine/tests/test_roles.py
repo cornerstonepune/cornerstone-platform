@@ -261,6 +261,10 @@ WEB_CALLS = {
     "finance_entity_save",
     "finance_business_save",
     "finance_switch_set",
+    # the books (ADR 0282): a month by business, its lines, moving one
+    "finance_books_get",
+    "finance_lines_get",
+    "finance_tag_set",
     "tasks_list",
     "task_get",
     "task_add",
