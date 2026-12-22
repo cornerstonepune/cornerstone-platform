@@ -21,6 +21,7 @@ const OTHER = { email: "u277-other@cornerstone.test", name: FAKE_STAFF[6], role:
 const WORDS = "We talked about the November papers. They are not uploaded yet because the scanner is slow. She will upload them by Friday and I will ask ops about the scanner.";
 let educator = "";
 let talk = "";
+let wasOn = false;
 
 const as = async (browser: Browser, email: string) => {
   const context = await browser.newContext({ baseURL: "http://localhost:3100", viewport: { width: 390, height: 844 } });
@@ -31,8 +32,12 @@ const as = async (browser: Browser, email: string) => {
 test.beforeAll(async () => {
   for (const p of [EDUCATOR, OTHER]) if (!(await personAsStored(sql, p.email))) await aPerson(sql, p);
   [{ id: educator }] = await sql<{ id: string }[]>`select staff_id::text as id from pii.staff where email = ${EDUCATOR.email}`;
+  // the seed switches the summary prompt on (PR 1789); CI has no model key, so the fallback (write it yourself) is proved with it off
+  [{ on: wasOn }] = await sql<{ on: boolean }[]>`select coalesce(bool_or(active), false) as on from prompt where purpose = 'one_to_one_draft'`;
+  await sql`update prompt set active = false where purpose = 'one_to_one_draft'`;
 });
 test.afterAll(async () => {
+  if (wasOn) await sql`update prompt set active = true where purpose = 'one_to_one_draft' and version = (select max(version) from prompt where purpose = 'one_to_one_draft')`;
   // a signed 1:1 is never changed or removed by a person: the test takes its own out past the guard
   await sql.begin(async (tx) => {
     await tx`set local session_replication_role = replica`;

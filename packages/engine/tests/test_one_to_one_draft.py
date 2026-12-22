@@ -74,7 +74,9 @@ def test_the_seed_holds_its_row_its_cases_and_its_bar():
     rows = [
         r for r in json.loads((seed / "prompts.json").read_text())["prompts"] if r["purpose"] == oto.PURPOSE
     ]
-    assert [(r["version"], r["active"]) for r in rows] == [(1, False)]  # active once its eval meets the bar
+    assert [(r["version"], r["active"]) for r in rows] == [
+        (1, True)
+    ]  # on: 6/6 (engine-eval run 50969344229, PR 1789)
     text = (seed / rows[0]["text_file"]).read_text()
     assert all(text.count(v) == 1 for v in ("{{words}}", "{{today}}", "{{max_actions}}", "{{max_days}}"))
     gold = json.loads((seed / "one_to_one_draft_gold.json").read_text())
@@ -99,6 +101,8 @@ def client(monkeypatch):
 
     with db.connect() as c:
         s = desk.a_desk_school(c)
+        # the seed switches v1 on (PR 1789): the refusal is proved with the prompt switched off here (rolled back after)
+        c.execute("update prompt set active = false where purpose = %s", (oto.PURPOSE,))
         monkeypatch.setenv("TENANT_SLUG", s["slug"])
         monkeypatch.setenv("ENGINE_KEY", "test-engine-key")
         monkeypatch.setattr(
