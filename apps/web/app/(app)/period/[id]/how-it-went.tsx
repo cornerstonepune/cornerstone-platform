@@ -28,7 +28,6 @@ export function HowItWent({ sessionId, saved }: { sessionId: string; saved: { we
         <h2 className="text-[length:var(--text-title-small)] font-semibold">How did it go?</h2>
         {saved ? <span className="text-[length:var(--text-label)] text-[var(--ink-muted)]" data-said-on>You said it {saved.when}</span> : null}
       </div>
-      <p className="m-0 text-[length:var(--text-label)] text-[var(--ink-muted)]">One tap after the lesson. The curriculum team reads it beside the lesson plan.</p>
       <div role="radiogroup" aria-label="How it went" className="grid grid-cols-3 gap-[var(--space-1)]">
         {(Object.keys(WENT) as Went[]).map((k) => {
           const on = went === k;
@@ -44,12 +43,15 @@ export function HowItWent({ sessionId, saved }: { sessionId: string; saved: { we
                 on ? `${WENT[k].on} text-[var(--ink)]` : "border-[var(--line-control)] bg-[var(--panel)] text-[var(--ink)]"
               }`}
             >
-              <Icon name={WENT[k].icon} />
+              <span className="b-went" data-state={WENT[k].tone}>
+                <Icon name={WENT[k].icon} size={24} />
+              </span>
               {WENT[k].words}
             </button>
           );
         })}
       </div>
+      {went ? (<>
       <label className="grid gap-[var(--space-1)] text-[length:var(--text-label)] text-[var(--ink-muted)]">
         What happened? (optional)
         <textarea
@@ -68,6 +70,7 @@ export function HowItWent({ sessionId, saved }: { sessionId: string; saved: { we
           {pending ? "Saving…" : saved ? "Save the change" : "Save"}
         </ActionButton>
       </div>
+      </>) : null}
       {said ? (
         <p role={said.ok ? "status" : "alert"} className={`m-0 ${said.ok ? "text-[var(--state-ok)]" : "text-[var(--state-late)]"}`} data-how-said>
           {said.text}

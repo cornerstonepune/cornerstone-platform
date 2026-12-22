@@ -12,11 +12,21 @@
   .b-today-note { margin-left: auto; }
   .b-today .b-daystep { max-width: none; }
   .b-today-now { display: grid; gap: var(--space-2); }
-  .b-now-card { gap: var(--space-1); border-color: var(--action); }
-  .b-now-k { font-size: var(--text-caption); font-weight: 700; color: var(--action); }
-  .b-now-t { font-size: var(--text-lead); line-height: var(--lh-lead); display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); }
+  /* the lesson running now, in its subject's colour: its drawing, its topic, then Plan and Record */
+  .b-now-card { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-2) var(--space-3); align-items: center; background: var(--sb); border-color: transparent; }
+  .b-now-i { display: grid; place-items: center; width: var(--space-7); height: var(--space-7); border-radius: var(--radius-control); background: var(--panel); color: var(--si); }
+  .b-now-b { display: grid; min-width: 0; }
+  .b-now-card .b-tl-acts { grid-column: 1 / -1; }
+  .b-subjtile { display: inline-grid; place-items: center; flex: none; width: var(--cue); height: var(--cue); border-radius: var(--radius-control); background: var(--sb); color: var(--si); }
+  /* a list of cues outside a table: the row, then the one thing to press */
+  .b-cues { display: grid; grid-template-columns: minmax(0, 1fr); margin: 0; padding: 0; width: 100%; list-style: none; }
+  .b-cues > li { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); min-height: var(--tap); padding: var(--space-2) 0; border-bottom: 1px solid var(--line); }
+  .b-cues > li:last-child { border-bottom: 0; padding-bottom: 0; }
+  .b-cues > li:first-child { padding-top: 0; }
+  .b-cues > li > :last-child:not(:first-child) { flex: none; }
+  .b-now-k { font-size: var(--text-label); font-weight: 600; color: var(--si); }
+  .b-now-t { font-size: var(--text-lead); line-height: var(--lh-lead); overflow-wrap: anywhere; }
   .b-now-l { color: var(--ink-muted); }
-  .b-today-rows .b-row-main b a { color: var(--ink); }
   .b-today-in { margin: 0 0 var(--space-2); }
   .b-tl-t b[data-period-n] { color: var(--ink); font-weight: 700; }
 
@@ -39,10 +49,16 @@
   .b-tl > li { display: grid; grid-template-columns: 3rem minmax(0, 1fr); gap: var(--space-2); align-items: start; }
   .b-tl-t { font-variant-numeric: tabular-nums; color: var(--ink-muted); font-size: var(--text-secondary); padding-top: var(--space-2); display: grid; gap: var(--space-1); justify-items: start; }
   .b-tl-now { background: var(--action); color: var(--action-ink); border-radius: var(--radius-small); font-size: var(--text-caption); font-weight: 700; padding: 0 var(--space-1); }
-  .b-tl-card { gap: var(--space-1); }
+  .b-tl-card { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-1) var(--space-2); align-items: center; }
+  .b-tl-b { display: grid; min-width: 0; }
+  .b-tl-card .b-tl-acts { grid-column: 1 / -1; }
+  .b-dayboard { display: grid; gap: var(--space-2); min-width: 0; }
+  .b-dayboard > section { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-0); min-width: 0; }
+  .b-dayboard h3 { margin: 0; font-size: var(--text-label); font-weight: 600; color: var(--ink); }
+  .b-dayboard li[data-now] a { box-shadow: inset 0 0 0 2px currentColor; }
+  @media (min-width: 48rem) { .b-dayboard > section { grid-template-columns: 9rem minmax(0, 1fr); align-items: center; } }
   .b-tl > li[data-now] .b-tl-card { border-color: var(--action); outline: 1px solid var(--action); outline-offset: -2px; }
   .b-tl-end { font-size: var(--text-caption); color: var(--ink-faint); }
-  .b-tl-plan { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--tap); padding: 0 var(--space-2); border: 1px solid var(--line-control); border-radius: var(--radius-control); color: var(--ink); font-weight: 550; text-decoration: none; }
   .b-row-note { display: block; font-size: var(--text-caption); color: var(--ink-faint); }
   .b-tl > li[data-past] .b-tl-card { background: var(--surface); }
   .b-tl-sub { font-size: var(--text-caption); font-weight: 650; color: var(--si, var(--ink-muted)); display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-2); align-items: center; }
@@ -55,7 +71,7 @@
     .b-tl > li { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; gap: var(--space-1); align-items: stretch; }
     .b-tl-t { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1); padding-top: 0; font-weight: 650; color: var(--ink); }
     .b-tl-t .b-tl-end::before { content: "– "; }
-    .b-tl-card { grid-template-rows: auto 1fr auto; }
+    .b-tl-card { grid-template-rows: 1fr auto; }
     .b-tl-acts { align-self: end; }
   }
 

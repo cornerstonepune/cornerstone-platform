@@ -22,7 +22,8 @@ import { MyBoard } from "./my-day-board";
 import { DaySwitch } from "./my-day-switch";
 import { lessonPanel } from "./my-day-lessons";
 import { Timeline } from "./day-flow";
-import { CheckInRow, DueToday, MyClass, MyJobs, NowCard, nowAndNext, SchoolFigures } from "./today";
+import { CheckInRow, DueToday, MyClass, MyJobs, NowCard, nowAndNext } from "./today";
+import { SchoolFigures } from "./school-figures";
 import { NoteButton } from "./note-button";
 import { inToday, periodNumbers, reachable, supportOf } from "@/lib/today-educator";
 import { observationAreas } from "@/lib/observations";
@@ -101,20 +102,22 @@ export default async function MyDay({ searchParams }: { searchParams: Promise<Re
   const lessonWords = lessons.ok ? null : lessons.down ? `Your lessons could not be read just now. ${lessons.words}` : lessons.words;
   const subjectOf = (l: MyLesson) => (l.subject && labels.get(l.subject)) || l.name;
   const classOf = (l: MyLesson) => classWords({ grade: l.class.grade, section: l.class.section, gradeName: names.name(l.class.grade) });
+  // a leader sees the day of every class as one board, so no one lesson stands as hers now
+  const classesOn = new Set(list.map(classOf)).size;
   const planHref = (l: MyLesson) => todayAt({ ...q, day }, { open: `lesson:${l.session_id}` });
   const opened = row ? workPanel(row, { q, tab: q.tab, page: Math.max(1, Number(q.page) || 1), closeHref: todayAt(q) }) : await lessonPanel(me, list, lessonOpen, todayAt({ ...q, day }, { open: undefined }));
   return (
     <Screen
       stage={stage}
       title="My day"
-      purpose={show === "onme" ? "" : show === "work" ? "What is waiting on you, most urgent first. A row opens its work on the right." : "Your day in order: the lesson now, what is due from you, your class, your jobs."}
+      purpose=""
       action={<DaySwitch words={dateWords(day)} prev={todayAt(q, { day: addDays(day, -1), open: undefined })} next={todayAt(q, { day: addDays(day, 1), open: undefined })} today={todayAt(q, { day: undefined, open: undefined })} isToday={day === today} at={todayAt(q, { day: undefined, open: undefined })} day={day} />}
       next={null}
       panel={
         <DetailPanel
           open={opened}
           // "waiting on you" left the stats: the Waiting on you tab already carries the count (17 Dec audit: said twice)
-          summary={{ title: "My day", stats: show === "onme" ? [] : [{ id: "lessons", n: list.length, line: list.length === 1 ? "lesson" : "lessons" }, { id: "notes", n: notes, line: notes === 1 ? "note to confirm" : "notes to confirm" }, { id: "done", n: board[3].count, line: "finished" }] }}
+          summary={{ title: "My day", stats: show === "onme" ? [] : [{ id: "notes", n: notes, line: notes === 1 ? "note to confirm" : "notes to confirm" }, { id: "done", n: board[3].count, line: "finished" }].filter((s) => s.n) }}
         />
       }
     >
@@ -135,7 +138,7 @@ export default async function MyDay({ searchParams }: { searchParams: Promise<Re
                 </div>
               ) : null}
               <div className="b-today-grid">
-                <NowCard words={lessonWords} nn={nowAndNext(list, flow.now)} periods={flow.periods} looks={looks} subjectOf={subjectOf} classOf={classOf} planHref={planHref} />
+                {flow.figures && classesOn > 3 ? null : <NowCard words={lessonWords} nn={nowAndNext(list, flow.now)} periods={flow.periods} looks={looks} subjectOf={subjectOf} classOf={classOf} planHref={planHref} />}
                 <DueToday leader={!!flow.figures} today={today} zone={flow.zone} check={flow.check} checkIn={flow.check ? <CheckInRow check={flow.check} zone={flow.zone} mayNameWifi={flow.setup} firstName={me.name.split(" ")[0] ?? ""} /> : null} registers={flow.registers} tickets={flow.tickets} names={flow.names} roles={flow.roles} now={flow.at} />
                 <MyClass registers={flow.registers} support={flow.support} />
                 {workOn ? <MyJobs mine={mine} today={today} /> : null}
@@ -145,7 +148,7 @@ export default async function MyDay({ searchParams }: { searchParams: Promise<Re
           {lessonWords && !flow ? <EmptyState>{lessonWords}</EmptyState> : null}
           {lessons.ok ? (
           <div className="b-day" data-day-layout="lessons">
-          <Section id="step-day" title={flow ? "Your lessons today" : "Lessons"} count={list.length} why={lessons.value.note && !list.length ? lessons.value.note : "A lesson opens its plan and materials. After it, record the rubric and how it went."} aside={<Link href="/timetable" data-whole-week><Icon name="fortnight" size={16} />Whole week</Link>} label={`Lessons on ${dayWords(day)}`}>
+          <Section id="step-day" title={classesOn > 3 ? "Every class today" : flow ? "Your lessons today" : "Lessons"} count={list.length} why={list.length ? undefined : (lessons.value.note ?? undefined)} aside={<Link href="/timetable" data-whole-week><Icon name="fortnight" size={16} />Whole week</Link>} label={`Lessons on ${dayWords(day)}`}>
             <Timeline lessons={list} open={lessonOpen} openHref={(l) => todayAt({ ...q, day }, { open: l.session_id === lessonOpen ? undefined : `lesson:${l.session_id}` })} looks={looks} subjectOf={subjectOf} classOf={classOf} now={flow?.now ?? null} periods={flow?.periods} />
           </Section>
           </div>

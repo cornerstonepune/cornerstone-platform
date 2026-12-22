@@ -2,7 +2,7 @@ import Link from "@/components/link";
 import { Screen } from "@/components/app-frame";
 import { DataTable } from "@/components/data-table";
 import { EmptyState } from "@/components/empty-state";
-import { EntityLink } from "@/components/entity-link";
+import { CueRow, DayTile, Fact, Who, WorkBar } from "@/components/cue";
 import { FilterBar } from "@/components/filter-bar";
 import { Section } from "@/components/section";
 import { StatusChip } from "@/components/status-chip";
@@ -39,53 +39,55 @@ export default async function WorkEventsPage({ searchParams }: { searchParams: P
       keep: true,
       value: (e) => e.name,
       cell: (e) => (
-        <span className="grid gap-[var(--space-1)]">
-          <Link href={`/work/events/${e.id}`} className="font-semibold" data-open-event={e.id}>
-            {e.name}
-          </Link>
+        <CueRow
+          lead={<DayTile date={e.on_date} />}
+          title={
+            <Link href={`/work/events/${e.id}`} data-open-event={e.id}>
+              {e.name}
+            </Link>
+          }
+        >
+          <Who id={e.owner_id} name={e.owner} />
+          <span className="w-44">{e.tasks ? <WorkBar done={e.done} late={OPEN(e) ? e.late : 0} of={e.tasks} /> : <Fact icon="checklist">No tasks</Fact>}</span>
           {OPEN(e) && e.next_title ? (
-            <span className="text-[length:var(--text-label)] text-[var(--ink-muted)]">
-              Next: {e.next_title}
-              {e.next_due ? ` · ${DAY(e.next_due)}` : ""}
-            </span>
+            <Fact icon="next">
+              {e.next_title}
+              {e.next_due ? `, ${DAY(e.next_due)}` : ""}
+            </Fact>
           ) : null}
-        </span>
+        </CueRow>
       ),
     },
-    { key: "date", label: "Date", width: "6rem", value: (e) => e.on_date, cell: (e) => <span className="whitespace-nowrap">{DAY(e.on_date)}</span> },
     {
       key: "togo",
-      label: "To go",
-      width: "6rem",
-      num: true,
-      value: (e) => (OPEN(e) ? DAYS(today, e.on_date) : null),
+      label: "When",
+      width: "16rem",
+      status: true,
+      keep: true,
+      value: (e) => e.on_date,
       cell: (e) => {
-        if (!OPEN(e)) return <StatusChip state={e.state === "done" ? "done" : "stopped"} words={e.state === "done" ? "Done" : "Cancelled"} />;
+        if (!OPEN(e)) return <StatusChip state={e.state === "done" ? "done" : "stopped"} words={e.state === "done" ? "Done" : "Cancelled"} compact />;
         const d = DAYS(today, e.on_date);
-        return <span className="whitespace-nowrap">{d === 0 ? "today" : d < 0 ? `${-d} ${d === -1 ? "day" : "days"} ago` : `${d} ${d === 1 ? "day" : "days"}`}</span>;
+        const n = Math.abs(d);
+        return (
+          <span className="inline-flex flex-wrap gap-[var(--space-1)]">
+            {d === 0 ? <StatusChip state="waiting" words="Today" compact /> : <StatusChip state="blank" words={d < 0 ? `${n} ${n === 1 ? "day" : "days"} ago` : `In ${n} ${n === 1 ? "day" : "days"}`} compact />}
+            {e.late ? <StatusChip state="overdue" words={`${e.late} late`} compact /> : null}
+            {e.no_owner ? <StatusChip state="waiting" words={`${e.no_owner} without an owner`} compact /> : null}
+          </span>
+        );
       },
     },
-    { key: "owner", label: "Owner", width: "10rem", keep: true, value: (e) => e.owner, cell: (e) => <EntityLink kind="staff" id={e.owner_id}>{e.owner ?? ""}</EntityLink> },
-    {
-      key: "progress",
-      label: "Progress",
-      width: "9rem",
-      num: true,
-      keep: true,
-      value: (e) => (e.tasks ? Math.round((e.done / e.tasks) * 100) : null),
-      cell: (e) => <span className="whitespace-nowrap">{e.tasks ? `${e.done} of ${e.tasks} · ${Math.round((e.done / e.tasks) * 100)}%` : "No tasks"}</span>,
-    },
-    { key: "late", label: "Late", width: "5rem", num: true, value: (e) => (OPEN(e) ? e.late : 0), tone: (e) => (OPEN(e) && e.late ? "act" : null) },
-    { key: "noowner", label: "No owner", width: "6rem", num: true, value: (e) => (OPEN(e) ? e.no_owner : 0), tone: (e) => (OPEN(e) && e.no_owner ? "wait" : null) },
   ];
 
   const action = runs ? <NewEvent playbooks={books.filter((p) => p.kind === "event").map((p) => ({ id: p.id, name: p.name, steps: p.steps, used: p.used }))} events={all.map((e) => ({ id: e.id, name: e.name, on_date: e.on_date, tasks: e.tasks }))} staff={staff} /> : undefined;
 
   return (
-    <Screen stage="Work" title="Events" purpose="Every school event with its owner and tasks. Late and unassigned tasks are counted so you see which event needs you." action={action}>
+    <Screen stage="Work" title="Events" purpose="" action={action}>
       <WorkTabs />
       <FilterBar
         action="/work"
+        unboxed
         filters={[]}
         segments={{
           name: "show",
@@ -100,7 +102,7 @@ export default async function WorkEventsPage({ searchParams }: { searchParams: P
       />
       <Section title="Events" count={rows.length} label="Events">
         {rows.length ? (
-          <DataTable label="School events" columns={cols} rows={rows} rowKey={(e) => e.id} limit={rows.length} tone={() => undefined} wide />
+          <DataTable label="School events" columns={cols} rows={rows} rowKey={(e) => e.id} limit={rows.length} tone={() => undefined} tableClass="b-cuelist" wide />
         ) : (
           <EmptyState action={action}>{all.length ? "No event here. Choose All to see every one." : runs ? "No events yet. Make the first one from a playbook or last year's event." : "No events yet. Whoever runs events makes them here."}</EmptyState>
         )}

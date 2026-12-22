@@ -23,6 +23,15 @@ export const CUES = {
   lesson: { area: "teach", icon: "from-school", words: "Lesson" },
   cover: { area: "teach", icon: "cover", words: "Cover" },
   duty: { area: "run", icon: "duty", words: "Duty" },
+  register: { area: "care", icon: "register", words: "Attendance" },
+  // what Work keeps
+  event: { area: "events", icon: "event", words: "Event" },
+  playbook: { area: "run", icon: "checklist", words: "Job" },
+  document: { area: "papers", icon: "form", words: "Document" },
+  // where staff talk: a class's own chat, a group of staff, the board everyone reads
+  classChat: { area: "care", icon: "class", words: "Class" },
+  room: { area: "teach", icon: "chat", words: "Room" },
+  board: { area: "parents", icon: "notices", words: "Staff notices" },
   upload: { area: "papers", icon: "scan", words: "Papers" },
   notes: { area: "papers", icon: "act-sign", words: "Parent notes" },
   // what a parent writes about (the school's ticket types, by code); a type this list does not know is `ticket`
@@ -171,6 +180,46 @@ export function Band({ lead, label, children }: { lead: ReactNode; label: string
     </div>
   );
 }
+
+/** How a job is done: what to do beside what never to do, each line with its tick or its cross. */
+export function DosDonts({ dos, donts }: { dos: readonly string[]; donts: readonly string[] }) {
+  const part = (title: string, state: string, icon: IconName, lines: readonly string[]) =>
+    lines.length ? (
+      <div data-state={state}>
+        <h4>{title}</h4>
+        <ul>
+          {lines.map((t, i) => (
+            <li key={i}>
+              <Icon name={icon} size={18} />
+              {t}
+            </li>
+          ))}
+        </ul>
+      </div>
+    ) : null;
+  if (!dos.length && !donts.length) return null;
+  return (
+    <div className="b-dos" data-block="DosDonts">
+      {part("Do", "ok", "confirm", dos)}
+      {part("Don't", "late", "close", donts)}
+    </div>
+  );
+}
+
+/** The school days of a week as five marks, the days it falls on filled and today ringed; Saturday shows only when it is one. */
+export function WeekDots({ days, today }: { days: readonly number[]; today: number }) {
+  const said = days.map((n) => WEEKDAYS[n]).join(", ");
+  return (
+    <span className="b-wkdots" data-block="WeekDots" role="img" aria-label={said}>
+      {[1, 2, 3, 4, 5, 6, 7].filter((n) => n < 6 || days.includes(n)).map((n) => (
+        <i key={n} data-on={days.includes(n) ? "" : undefined} data-today={n === today ? "" : undefined}>
+          {WEEKDAYS[n].slice(0, n === 4 || n > 5 ? 2 : 1)}
+        </i>
+      ))}
+    </span>
+  );
+}
+const WEEKDAYS = ["", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
 /** What was learnt, as coloured notes side by side (they slide on a phone): green worked, red broke, amber change next time. */
 export function Notes({ children, ...rest }: { children: ReactNode; "data-last-time"?: string }) {

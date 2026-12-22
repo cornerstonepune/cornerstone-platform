@@ -88,7 +88,7 @@ test("2. Due today asks her to take her class's attendance, and My class says it
   const page = await as(browser, EDUCATOR.email);
   await page.goto("/my-day");
   await expect(page.locator(`[data-today-due] [data-take-register="${klass}"]`)).toHaveAttribute("href", `/attendance?class=${klass}`);
-  await expect(page.locator(`[data-today-class] [data-class-away="${klass}"]`)).toContainText("Attendance not taken yet");
+  await expect(page.locator(`[data-today-class] [data-class-away="${klass}"]`)).toContainText("Attendance not taken");
 });
 
 test("3. a note about a child is saved for the child she picks, and My class then lists the child to support", async ({ browser }) => {
@@ -114,13 +114,14 @@ test("3. a note about a child is saved for the child she picks, and My class the
   await expect(page.locator(`[data-today-class] [data-support="${kids[KIDS[1]]}"]`)).toContainText(`${n} ${n === 1 ? "note" : "notes"} to support`);
 });
 
-test("4. a coordinator sees four school figures with their nouns, and a job due today under My jobs opening its page", async ({ browser }) => {
+test("4. a coordinator sees the school figures that ask for something, each with its noun, and a job due today under My jobs opening its page", async ({ browser }) => {
   const page = await as(browser, TEST_STAFF.email, 1440);
   await page.goto("/my-day");
   const figures = page.locator("[data-school-figures] [data-stat]");
-  await expect(figures).toHaveCount(4);
-  for (const noun of ["children in today", "parent question", "left unconfirmed", "lessons not done last week"]) await expect(page.locator("[data-school-figures]")).toContainText(noun);
+  // only a figure that asks for something shows (ADR 0279): never a nought, never a dash
+  await expect(page.locator("[data-today]")).toBeVisible();
+  for (const said of await figures.allInnerTexts()) expect(said).toMatch(/^(?!0\b)\d[\d,]*\s*(of \d+\s*)?(children in today|parent questions? late|notes? left unconfirmed|lessons? not done last week)|(children in today)/);
   const job = page.locator("[data-today-jobs] [data-job]").filter({ hasText: `${TAG} Send the class list` });
-  await expect(job).toContainText("due today");
-  await expect(job.getByRole("link", { name: "Open" })).toHaveAttribute("href", /^\/work\/tasks\/[0-9a-f-]{36}$/);
+  await expect(job).toContainText("Today");
+  await expect(job.locator("a").first()).toHaveAttribute("href", /^\/work\/tasks\/[0-9a-f-]{36}$/);
 });

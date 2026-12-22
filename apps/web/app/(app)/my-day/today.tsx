@@ -2,42 +2,42 @@ import Link from "@/components/link";
 import { Card } from "@/components/cards";
 import { EntityLink } from "@/components/entity-link";
 import { Section } from "@/components/section";
-import { StatTiles, type Stat } from "@/components/stat-tile";
 import { StatusChip } from "@/components/status-chip";
-import { SubjectDot } from "@/components/subject-tag";
-import { ActionLink } from "@/components/ui/action";
+import { CueRow, Face, Fact, ticketCue, type CueName } from "@/components/cue";
+import { GradeChip } from "@/components/grade-chip";
+import { ActionButton, ActionLink } from "@/components/ui/action";
 import { Icon } from "@/lib/icons";
 import type { CheckIn } from "@/lib/checkin";
 import type { ClassRegister } from "@/lib/day-flow";
 import { subjectLook, type Looks } from "@/lib/subject-looks";
+import { classWords } from "@/lib/ticket-words";
 import { dueWords, type Ticket } from "@/lib/tickets";
 import { periodWords, type Support } from "@/lib/today-educator";
 import type { MyLesson } from "@/lib/today-data";
 import type { OnMeKind, OnMeRow } from "@/lib/work";
 import { dateWords } from "@/lib/my-day";
 import { CheckInButton } from "./checkin";
+import { doneTask } from "./on-me-actions";
 
 // Today (ADR 0263, the "Console by role" map Nimish OK'd 19 Dec 2026): one scroll in the order of the teaching day. Now and next period
-// (period numbers, not the clock), then what is due from her today, then her class, then her jobs. Every row: a short title, one detail
-// line, one button. Colour means one thing school-wide (red late, amber needs you today, green done, clay the main action) and always
-// carries a word. A part that cannot be read says so; the others still show.
+// (period numbers, not the clock), then what is due from her today, then her class, then her jobs. Every row: its
+// tile and its chips, one button (DESIGN.md §0 rule 13). Colour means one thing school-wide and always carries a word. A part that cannot be read says so; the others still show.
 
 const MAX = 5;
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
-type Row = { key: string; title: React.ReactNode; line: React.ReactNode; act?: React.ReactNode; chip?: React.ReactNode; attrs?: Record<string, string> };
+type Row = { key: string; cue?: CueName; lead?: React.ReactNode; title: React.ReactNode; facts: React.ReactNode; act?: React.ReactNode; attrs?: Record<string, string> };
 
+/** Today's lists: each row its tile or face, its name, its chips, and the one thing to press. */
 function Rows({ rows, label }: { rows: Row[]; label: string }) {
   return (
-    <ul className="b-rows b-today-rows" aria-label={label}>
+    <ul className="b-cues" aria-label={label}>
       {rows.map((r) => (
         <li key={r.key} {...r.attrs}>
-          {r.chip ?? <span />}
-          <span className="b-row-main">
-            <b>{r.title}</b>
-            <span>{r.line}</span>
-          </span>
-          {r.act ?? <span />}
+          <CueRow cue={r.cue} lead={r.lead} title={r.title}>
+            {r.facts}
+          </CueRow>
+          {r.act}
         </li>
       ))}
     </ul>
@@ -78,18 +78,20 @@ export function NowCard({
       <div className="b-today-now" data-today-now="">
         {nn.now ? (
           <Card className="b-now-card" data-now-lesson={nn.now.session_id} data-subject={subjectLook(looks, nn.now.subject)}>
-            <span className="b-now-k">{`Now · ${p(nn.now)}`}</span>
-            <b className="b-now-t">
-              <SubjectDot look={subjectLook(looks, nn.now.subject)} words={subjectOf(nn.now)} />
-              {` · ${classOf(nn.now)}`}
-            </b>
-            <span className="b-now-l">{topic(nn.now)}</span>
+            <span className="b-now-i" aria-hidden="true">
+              <Icon name={subjectLook(looks, nn.now.subject)} size={32} />
+            </span>
+            <span className="b-now-b">
+              <span className="b-now-k">{`Now · ${p(nn.now)}`}</span>
+              <b className="b-now-t">{topic(nn.now)}</b>
+              <span className="b-now-l">{`${subjectOf(nn.now)} · ${classOf(nn.now)}`}</span>
+            </span>
             <span className="b-tl-acts">
-              <ActionLink kind="check" primary href={planHref(nn.now)} scroll={false} data-now-plan="">
+              <ActionLink kind="check" primary icon="materials" href={planHref(nn.now)} scroll={false} data-now-plan="">
                 Plan
               </ActionLink>
-              <ActionLink kind="check" small href={`/period/${nn.now.session_id}`} data-now-record="">
-                Record after
+              <ActionLink kind="check" icon="correct" href={`/period/${nn.now.session_id}`} data-now-record="">
+                Record
               </ActionLink>
             </span>
           </Card>
@@ -105,10 +107,20 @@ export function NowCard({
               {
                 key: nn.next.session_id,
                 attrs: { "data-next-lesson": nn.next.session_id },
-                title: `Next: ${p(nn.next)} ${subjectOf(nn.next)}`,
-                line: `${classOf(nn.next)} · ${topic(nn.next)}`,
+                lead: (
+                  <span className="b-subjtile" data-subject={subjectLook(looks, nn.next.subject)} aria-hidden="true">
+                    <Icon name={subjectLook(looks, nn.next.subject)} size={20} />
+                  </span>
+                ),
+                title: topic(nn.next),
+                facts: (
+                  <>
+                    <Fact icon="next">{`Next, ${p(nn.next)}`}</Fact>
+                    <Fact icon="class">{`${subjectOf(nn.next)}, ${classOf(nn.next)}`}</Fact>
+                  </>
+                ),
                 act: (
-                  <ActionLink kind="check" small href={planHref(nn.next)} scroll={false}>
+                  <ActionLink kind="check" small icon="materials" href={planHref(nn.next)} scroll={false}>
                     Plan
                   </ActionLink>
                 ),
@@ -121,15 +133,11 @@ export function NowCard({
   );
 }
 
-// who answers, as /children/parents says it: the level's owning role, else the class's educators (her, on her own Today), else the coordinator
-const replier = (t: Ticket, roles: Map<string, string>, leader: boolean) =>
-  t.owner_role
-    ? `${roles.get(t.owner_role) ?? t.owner_role} replies`
-    : t.class_label
-      ? leader
-        ? "class educators reply"
-        : "you reply"
-      : "coordinator replies";
+// who answers, as /children/parents says it, only where it is not the reader: the level's owning role, else for a leader the class's educators
+const replier = (t: Ticket, roles: Map<string, string>, leader: boolean) => {
+  const by = t.owner_role ? (roles.get(t.owner_role) ?? t.owner_role) : t.class_label ? (leader ? "Class educators" : null) : "Coordinator";
+  return by ? <Fact icon="educator">{by}</Fact> : null;
+};
 const dayOf = (at: Date, zone: string) => new Date(at).toLocaleDateString("en-CA", { timeZone: zone });
 
 export function DueToday({
@@ -161,9 +169,15 @@ export function DueToday({
     ...regs.map((r) => ({
       key: `reg-${r.id}`,
       attrs: { "data-due": "register" },
-      chip: <StatusChip state="waiting" words="Today" round />,
+      cue: "register" as const,
       title: r.open === r.total ? "Take attendance" : "Finish attendance",
-      line: `${r.name} · ${r.open === r.total ? "not taken" : `${r.total - r.open} of ${r.total} marked`}`,
+      facts: (
+        <>
+          <StatusChip state="waiting" words="Today" compact />
+          <Fact icon="class">{r.name}</Fact>
+          {r.open === r.total ? null : <Fact icon="register">{`${r.total - r.open} of ${r.total}`}</Fact>}
+        </>
+      ),
       act: (
         <ActionLink kind="take" primary small href={`/attendance?class=${r.id}`} data-take-register={r.id}>
           Take
@@ -176,18 +190,19 @@ export function DueToday({
       return {
         key: `t-${t.id}`,
         attrs: { "data-due": "parent", "data-day-ticket": t.id },
-        // amber "Today" only when the answer is due today; one due later is quiet (colour means one thing school-wide)
-        chip: due.late ? (
-          <StatusChip state="late" words="Late" round />
-        ) : t.reply_due && dayOf(t.reply_due, zone) === today ? (
-          <StatusChip state="waiting" words="Today" round />
-        ) : (
-          <StatusChip state="blank" words="Later" round />
+        cue: ticketCue(t.type_code),
+        title: t.type_label ?? "A parent's question",
+        // amber only when the answer is due today; one due later is quiet (colour means one thing school-wide)
+        facts: (
+          <>
+            <StatusChip state={due.late ? "overdue" : t.reply_due && dayOf(t.reply_due, zone) === today ? "waiting" : "blank"} words={due.late ? `${due.words.replace("late ", "")} late` : due.words} compact />
+            {t.class_label ? <GradeChip grade={classWords(t.class_label).split(" ")[0]} label={classWords(t.class_label)} /> : null}
+            {who ? <Fact icon="parent">{who}</Fact> : null}
+            {replier(t, roles, leader)}
+          </>
         ),
-        title: who ? `Reply to ${who}` : `Reply: ${t.type_label ?? "a parent's question"}`,
-        line: `Parent question · ${replier(t, roles, leader)} · ${due.words}`,
         act: (
-          <ActionLink kind="send" small href={`/children/parents?t=${t.id}`}>
+          <ActionLink kind="send" small icon="tickets" href={`/children/parents?t=${t.id}`}>
             Reply
           </ActionLink>
         ),
@@ -240,24 +255,22 @@ export function MyClass({ registers, support }: { registers: ClassRegister[] | n
   const rows: Row[] = [];
   for (const r of registers ?? []) {
     const away = r.kids.filter((k) => k.mark === "away");
+    const taken = r.open !== r.total;
     rows.push({
       key: `away-${r.id}`,
       attrs: { "data-class-away": r.id },
-      chip:
-        r.open === r.total ? (
-          <StatusChip state="waiting" words="Not taken" round />
-        ) : away.length ? (
-          <StatusChip state="absent" words="Away" round />
-        ) : (
-          <StatusChip state="done" words="All in" round />
-        ),
+      cue: "classChat",
       title: r.name,
-      line:
-        r.open === r.total
-          ? "Attendance not taken yet"
-          : away.length
-            ? `${plural(away.length, "child", "children")} away: ${away.map((k) => k.name.split(" ")[0]).join(", ")}`
-            : `All ${r.here + r.late} of ${r.total} children in`,
+      facts: !taken ? (
+        <StatusChip state="waiting" words="Attendance not taken" compact />
+      ) : (
+        <>
+          <StatusChip state="done" words={`${r.here + r.late} of ${r.total} in`} compact />
+          {away.map((k) => (
+            <Fact key={k.id} icon="absent">{k.name.split(" ")[0]}</Fact>
+          ))}
+        </>
+      ),
       act: (
         <ActionLink kind="take" small href={`/attendance?class=${r.id}`}>
           See
@@ -270,20 +283,23 @@ export function MyClass({ registers, support }: { registers: ClassRegister[] | n
       rows.push({
         key: `sup-${k.id}`,
         attrs: { "data-support": k.id },
-        chip: s.red ? <StatusChip state="late" words="Needs an adult" round /> : <StatusChip state="waiting" words="To support" round />,
+        lead: <Face name={k.name} />,
         title: (
           <EntityLink kind="child" id={k.id}>
             {k.name}
           </EntityLink>
         ),
-        line: [s.red ? `${plural(s.red, "note")} needing an adult` : null, s.amber ? `${plural(s.amber, "note")} to support, last 6 weeks` : null]
-          .filter(Boolean)
-          .join(" · "),
+        facts: (
+          <>
+            {s.red ? <StatusChip state="waiting" words={`${plural(s.red, "note")} needing an adult`} compact /> : null}
+            {s.amber ? <Fact icon="note">{`${plural(s.amber, "note")} to support`}</Fact> : null}
+          </>
+        ),
       });
     }
   }
   return (
-    <Section id="today-class" label="My class" title="My class" why="Who is away today, and children with notes to support.">
+    <Section id="today-class" label="My class" title="My class">
       <Card className="b-daystep" data-today-class="">
         {registers === null ? <p className="b-muted">Your class could not be read just now.</p> : <Rows rows={rows} label="My class" />}
         {support === null ? <p className="b-muted">Notes to support could not be read just now.</p> : null}
@@ -324,71 +340,37 @@ export function MyJobs({ mine, today }: { mine: readonly OnMeRow[] | null; today
             rows={shown.map((t) => ({
               key: t.ref,
               attrs: { "data-job": t.ref },
-              chip: t.bucket === "late" ? (
-                <StatusChip state="late" words="Late" round />
-              ) : t.on_date === today || t.urgent ? (
-                <StatusChip state="waiting" words="Today" round />
-              ) : (
-                <StatusChip state="blank" words="Later" round />
+              cue: t.extra?.event_id ? "eventTask" : "task",
+              title: <Link href={`/work/tasks/${t.ref}`}>{t.title}</Link>,
+              facts: (
+                <>
+                  {t.bucket === "late" ? (
+                    <StatusChip state="overdue" words="Late" compact />
+                  ) : t.on_date === today ? (
+                    <StatusChip state="waiting" words="Today" compact />
+                  ) : (
+                    <Fact icon="week">{t.on_date ? dateWords(t.on_date) : "No date"}</Fact>
+                  )}
+                  {t.urgent ? <StatusChip state="doNow" words="Urgent" compact /> : null}
+                  {typeof t.extra?.event === "string" ? <Fact icon="event">{t.extra.event}</Fact> : null}
+                </>
               ),
-              title: t.title,
-              line: [t.on_date ? (t.on_date === today ? "due today" : `due ${dateWords(t.on_date)}`) : "no date", typeof t.extra?.event === "string" ? t.extra.event : null]
-                .filter(Boolean)
-                .join(" · "),
-              act: (
-                <ActionLink kind="check" small href={`/work/tasks/${t.ref}`}>
-                  Open
+              act: Number(t.extra?.must_send) ? (
+                <ActionLink kind="send" small href={`/work/tasks/${t.ref}`}>
+                  Send
                 </ActionLink>
+              ) : (
+                <form action={doneTask}>
+                  <input type="hidden" name="task" value={t.ref} />
+                  <ActionButton kind="sign" icon="confirm" small data-done={t.ref}>
+                    Done
+                  </ActionButton>
+                </form>
               ),
             }))}
           />
         ) : null}
       </Card>
     </Section>
-  );
-}
-
-/** A leader's four school figures, each a count with its noun (Coordinator and founder Today, ADR 0263). */
-export function SchoolFigures({
-  inToday,
-  lateAsks,
-  lateNotes,
-  notDone,
-}: {
-  inToday: { here: number; of: number } | null;
-  lateAsks: number | null;
-  lateNotes: number | null;
-  notDone: number | null;
-}) {
-  const stats: Stat[] = [
-    inToday
-      ? { id: "school-in", line: "children in today", n: inToday.here, value: `of ${inToday.of}`, href: "/attendance" }
-      : { id: "school-in", line: "children in today (no attendance file yet)" },
-    lateAsks === null
-      ? { id: "school-late", line: "parent questions late" }
-      : {
-          id: "school-late",
-          n: lateAsks,
-          line: lateAsks === 1 ? "parent question late" : "parent questions late",
-          tone: lateAsks ? "act" : "ok",
-          href: "/children/parents",
-        },
-    lateNotes === null
-      ? { id: "school-notes", line: "notes left unconfirmed" }
-      : {
-          id: "school-notes",
-          n: lateNotes,
-          line: lateNotes === 1 ? "note left unconfirmed" : "notes left unconfirmed",
-          tone: lateNotes ? "wait" : "ok",
-          href: "/notes",
-        },
-    notDone === null
-      ? { id: "school-undone", line: "lessons not done last week" }
-      : { id: "school-undone", n: notDone, line: notDone === 1 ? "lesson not done last week" : "lessons not done last week", tone: notDone ? "wait" : "ok" },
-  ];
-  return (
-    <div data-school-figures="">
-      <StatTiles label="The school today" stats={stats} />
-    </div>
   );
 }

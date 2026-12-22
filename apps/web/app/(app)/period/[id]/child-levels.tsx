@@ -93,9 +93,6 @@ export function ChildLevels({ sessionId, classId, day, klass, kids, levels, save
           Mark the class
           <Tip term="level">Each level is a line of the activity&apos;s rubric, 0 to {Math.max(0, count - 1)}. Mark only the children who stood out; the rest are taken as Level 2, as expected.</Tip>
         </h2>
-        <p className="text-[length:var(--text-label)] text-[var(--ink-muted)]" data-default-level>
-          Children you don&apos;t mark are taken as Level 2 (as expected).
-        </p>
       </div>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <p className="text-[length:var(--text-label)] text-[var(--ink-muted)]" data-select-hint>
