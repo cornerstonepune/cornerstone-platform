@@ -34,7 +34,9 @@ def notice_draft_ask(body: NoticeAsk, conn=Depends(get_conn, scope="function")) 
         raise HTTPException(422, "The recording could not be read. Record again.") from None
 
     def model(vars_: dict, version: int | None) -> dict:
-        return llm.generate(conn, notice_draft.PURPOSE, vars_, version=version, about="notice")
+        return llm.generate(
+            conn, notice_draft.PURPOSE, vars_, version=version, about="notice", within_s=llm.PERSON_WAITS_S
+        )
 
     def hear(audio: bytes, filename: str, terms: list[str]) -> str:
         return speech.transcribe(audio, filename, terms).transcript
