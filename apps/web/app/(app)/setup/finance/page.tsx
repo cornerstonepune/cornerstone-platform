@@ -10,7 +10,7 @@ import { requireStaff } from "@/lib/auth";
 import { requireRight } from "@/lib/rights";
 import type { Column } from "@/lib/ux-rules";
 import { financeSetup, mayFinance, type BusinessRow, type Change, type Entity, type SwitchRow } from "./data";
-import { BusinessEditor, EntityEditor, SwitchEditor } from "./editors";
+import { BusinessEditor, EntityEditor, NumberEditor, SwitchEditor } from "./editors";
 import { BUSINESSES, ITEMS, MONTH, type Item } from "./words";
 
 // School setup › Finance setup (SO-finance-setup, ADR 0281): the founders' switches. A row an obligation, a column a legal entity: on or off, since
@@ -30,7 +30,7 @@ export default async function FinanceSetup() {
       <StatusChip state={s.on ? "switchOn" : "switchOff"} compact />
       {s.on && s.since ? <Fact icon="week">since {MONTH(s.since)}</Fact> : null}
       {s.next_from ? <Fact icon="late">{s.next_on ? "on" : "off"} from {MONTH(s.next_from)}</Fact> : null}
-      {s.registration_no && (s.on || s.next_on) ? <Fact icon="form">{s.registration_no}</Fact> : null}
+      {s.on && !s.next_from ? <NumberEditor row={s} entity={e} month={month} /> : s.registration_no && (s.on || s.next_on) ? <Fact icon="form">{s.registration_no}</Fact> : null}
       <SwitchEditor row={s} entity={e} month={month} />
     </span>
   );

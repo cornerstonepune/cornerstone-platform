@@ -110,6 +110,33 @@ def test_a_switch_turns_on_from_its_month_with_its_number_and_the_past_stays(c):
     assert {x["what"] for x in log} == {"finance_switch", "legal_entity"} and me["ask_as"]
 
 
+def test_since_is_the_start_of_the_run_and_a_dropped_change_leaves_it(c):
+    as_a(c, "owner")
+    entity = an_entity(c)
+    since = month(c, -5)
+    c.execute(
+        "insert into pii.finance_switch (tenant_id, entity_id, item, is_on, from_month, registration_no, set_by)"
+        " select tenant_id, id, 'esi', true, %s, 'ESI1', (select r.staff_id from internal.resolve_staff() r)"
+        " from pii.legal_entity where id = %s::uuid",
+        (since, entity),
+    )
+    c.execute(SWITCH, (entity, "esi", False, month(c, 3), None))
+    assert switch(c, entity, "esi")["next_on"] is False
+    c.execute(SWITCH, (entity, "esi", True, month(c, 3), "ESI1"))  # dropped, as the page does
+    c.execute(SWITCH, (entity, "esi", True, month(c), "ESI2"))  # and the number put right
+    s = switch(c, entity, "esi")
+    assert (s["since"], s["next_on"], s["registration_no"]) == (since.strftime("%Y-%m"), None, "ESI2")
+
+
+def test_the_log_both_services_read_never_holds_a_registration_number(c):
+    as_a(c, "owner")
+    c.execute(SWITCH, (an_entity(c), "gst", True, month(c), "27SECRET0000A1Z"))
+    held = c.execute(
+        "select count(*) as n from change_log l where to_jsonb(l)::text like '%%27SECRET%%'", ()
+    ).fetchone()["n"]
+    assert held == 0
+
+
 def test_what_was_switched_is_never_changed_or_removed(c):
     as_a(c, "owner")
     c.execute(SWITCH, (an_entity(c), "gst", True, month(c), "27AAAAA0000A1Z5"))

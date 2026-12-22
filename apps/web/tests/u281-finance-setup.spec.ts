@@ -32,7 +32,7 @@ const clear = () =>
     await tx`set local session_replication_role = replica`;
     await tx`delete from pii.finance_switch where entity_id in (select id from pii.legal_entity where name = ${ENTITY})`;
     await tx`delete from pii.finance_business where entity_id in (select id from pii.legal_entity where name = ${ENTITY})`;
-    await tx`delete from change_log where table_name in ('legal_entity', 'finance_business', 'finance_switch') and after::text like ${`%${ENTITY}%`}`;
+    await tx`delete from change_log where table_name in ('legal_entity', 'finance_business', 'finance_switch') and (after::text like ${`%${ENTITY}%`} or after ->> 'entity_id' in (select id::text from pii.legal_entity where name = ${ENTITY}))`;
     await tx`delete from pii.legal_entity where name = ${ENTITY}`;
   });
 

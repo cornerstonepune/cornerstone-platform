@@ -38,7 +38,7 @@ export function SwitchEditor({ row, entity, month }: { row: SwitchRow; entity: E
   const to = row.next_on === null ? !row.on : row.on;
   const [from, setFrom] = useState(month);
   const [number, setNumber] = useState(row.registration_no ?? "");
-  const w = useWindow((why) => setSwitch(entity.id, row.item, to, from, number, why));
+  const w = useWindow((why) => setSwitch(entity.id, row.item, to, row.next_from ?? from, number, why));
   const waiting = row.next_on !== null && row.next_from ? `The change waiting for ${MONTH(row.next_from)} is dropped` : null;
   const press = row.next_on !== null ? "Drop change" : to ? "Turn on" : "Turn off";
   const changes = to && !number.trim() ? [] : [waiting ? `${item.name} stays ${to ? "on" : "off"} for ${entity.name}` : `${item.name} is ${to ? "on" : "off"} for ${entity.name} from ${MONTH(from)}`, ...(waiting ? [waiting] : [])];
@@ -71,6 +71,29 @@ export function SwitchEditor({ row, entity, month }: { row: SwitchRow; entity: E
             <input name="registration" value={number} onChange={(e) => setNumber(e.target.value)} className={FIELD} maxLength={40} autoComplete="off" />
           </label>
         ) : null}
+      </EditWindow>
+    </>
+  );
+}
+
+/** The number of a switch that is on, put right from this month: the switch stays on. */
+export function NumberEditor({ row, entity, month }: { row: SwitchRow; entity: Entity; month: string }) {
+  const item = ITEMS[row.item];
+  const [number, setNumber] = useState(row.registration_no ?? "");
+  const w = useWindow((why) => setSwitch(entity.id, row.item, true, month, number, why));
+  const changes = !number.trim() || number.trim() === row.registration_no ? [] : [`${item.number} ${row.registration_no} becomes ${number.trim()} from ${MONTH(month)}`];
+  return (
+    <>
+      <Button type="button" variant="ghost" onClick={w.show} data-number={`${row.item}:${entity.name}`}>
+        {row.registration_no}
+        <span className="sr-only">: change the {item.number}, {entity.name}</span>
+      </Button>
+      <EditWindow {...w.window} title={item.number} changes={changes} confirmLabel="Yes, change it">
+        <p className="m-0">{entity.name}</p>
+        <label className={LABEL}>
+          {item.number}
+          <input name="registration" value={number} onChange={(e) => setNumber(e.target.value)} className={FIELD} maxLength={40} autoComplete="off" />
+        </label>
       </EditWindow>
     </>
   );

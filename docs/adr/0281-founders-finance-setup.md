@@ -15,10 +15,13 @@ Goal: none — proved by apps/web/tests/u281-finance-setup.spec.ts, packages/eng
    bill names, whose bank account was paid), not a way to choose where profit falls; so a business moves only with a why.
 4. **Business.** The five profit and loss heads: school, daycare, clubs, transport, shared (`pii.finance_business`). Each has the entity used
    when nothing more exact says otherwise, and whether what it sells is taxable under GST. Until chosen it reads "choose one".
+   It holds today's answer only: each charge, claim and invoice keeps its own entity and GST answer from the day it is made (step 2), so moving a
+   business never rewrites the past.
 5. **Switches.** PF, ESI, professional tax, labour welfare fund, TDS and GST, each on or off for one entity from a month
    (`pii.finance_switch`). On needs the registration number. The month is this one or later: a month already over is never changed, so its pay
    run or invoice can always be explained. Rows are only added; the state of a month is the newest row of the latest month at or before it. A
-   change answers any change waiting for a later month.
+   change answers any change waiting for a later month. The registration number stays in `pii`: `change_log`, which both services read, says
+   who changed which switch, for which entity and month, and never the number.
 6. **All off.** Nothing reads a switch yet. The code that does reads it for the entity and the month of the pay run or invoice, never "now".
 
 ## Why

@@ -16,15 +16,16 @@ export async function mayFinance(): Promise<boolean> {
   return r?.ok === true;
 }
 
-const say = (c: Kept): string => {
+const say = (c: Kept, named: (id: unknown) => string): string => {
   const a = c.after ?? {};
   const b = c.before;
-  if (c.what === "finance_switch") return `${ITEMS[c.row_id as Item]?.name ?? c.row_id} ${a.on ? "on" : "off"} from ${MONTH(String(a.from))} for ${a.entity}`;
-  if (c.what === "finance_business") return `${BUSINESSES[c.row_id as Business]?.name ?? c.row_id}: ${a.entity}, ${a.gst_taxable ? "taxable" : "not taxable"}${b ? ` (was ${b.entity}, ${b.gst_taxable ? "taxable" : "not taxable"})` : ""}`;
+  if (c.what === "finance_switch") return `${ITEMS[c.row_id as Item]?.name ?? c.row_id} ${a.on ? "on" : "off"} from ${MONTH(String(a.from))} for ${named(a.entity_id)}`;
+  if (c.what === "finance_business") return `${BUSINESSES[c.row_id as Business]?.name ?? c.row_id}: ${named(a.entity_id)}, ${a.gst_taxable ? "taxable" : "not taxable"}${b ? ` (was ${named(b.entity_id)}, ${b.gst_taxable ? "taxable" : "not taxable"})` : ""}`;
   return b ? `${b.name} renamed ${a.name}` : `${a.name} added`;
 };
 
 export async function financeSetup(): Promise<Setup> {
   const [r] = await sql<{ g: Omit<Setup, "changes"> & { changes: Kept[] } }[]>`select public.finance_setup_get() as g`;
-  return { ...r.g, changes: r.g.changes.map((c) => ({ id: c.id, when: c.at, who: c.who ?? "The school", what: say(c), why: c.reason ?? "" })) };
+  const named = (id: unknown) => r.g.entities.find((e) => e.id === id)?.name ?? "an entity";
+  return { ...r.g, changes: r.g.changes.map((c) => ({ id: c.id, when: c.at, who: c.who ?? "The school", what: say(c, named), why: c.reason ?? "" })) };
 }

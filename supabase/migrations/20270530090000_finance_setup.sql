@@ -12,7 +12,8 @@
 -- Nothing reads a switch yet: every one starts off, and no charge, receipt or payslip changes with this file.
 --
 -- Who: holders of the role `owner` (the founders), and nobody else, whatever right a role is given on Roles and access: `finance_may()`. The tables
--- are in `pii`, which neither service reads, so the doors are the only way in. ADDITIVE ONLY. Written to run twice.
+-- are in `pii`, which neither service reads, so the doors are the only way in. `change_log` is read by both services, so a registration number is
+-- never written there: the log keeps the entity's id, the item, on or off, and the month; the number stays in `pii.finance_switch`. ADDITIVE ONLY. Written to run twice.
 
 create table if not exists pii.legal_entity (
   id         uuid primary key default gen_random_uuid(),
@@ -87,13 +88,23 @@ begin
                    from unnest(array['school', 'daycare', 'clubs', 'transport', 'shared']) with ordinality b(code, ord)
                    left join pii.finance_business f on f.tenant_id = v_tenant and f.code = b.code),
     'switches', coalesce((select jsonb_agg(jsonb_build_object('entity_id', e.id, 'item', i.item, 'on', coalesce(s.is_on, false),
-                                   'since', to_char(s.from_month, 'YYYY-MM'), 'registration_no', coalesce(n.registration_no, s.registration_no),
+                                   'since', to_char(r.from_month, 'YYYY-MM'),
+                                   'registration_no', case when s.is_on then s.registration_no else coalesce(n.registration_no, s.registration_no) end,
                                    'next_on', n.is_on, 'next_from', to_char(n.from_month, 'YYYY-MM')) order by e.created_at, e.name, i.ord)
                  from pii.legal_entity e
                  cross join unnest(array['pf', 'esi', 'pt', 'lwf', 'tds', 'gst']) with ordinality i(item, ord)
                  left join lateral (select x.is_on, x.from_month, x.registration_no from pii.finance_switch x
                                     where x.entity_id = e.id and x.item = i.item and x.from_month <= v_month
                                     order by x.from_month desc, x.created_at desc limit 1) s on true
+                 -- the first month of today's unbroken run: the earliest answered month after the last one that said otherwise
+                 left join lateral (select min(m.from_month) as from_month
+                                    from (select distinct on (x.from_month) x.is_on, x.from_month from pii.finance_switch x
+                                          where x.entity_id = e.id and x.item = i.item and x.from_month <= v_month
+                                          order by x.from_month, x.created_at desc) m
+                                    where m.from_month > coalesce((select max(o.from_month)
+                                      from (select distinct on (x.from_month) x.is_on, x.from_month from pii.finance_switch x
+                                            where x.entity_id = e.id and x.item = i.item and x.from_month <= v_month
+                                            order by x.from_month, x.created_at desc) o where o.is_on is distinct from s.is_on), '-infinity')) r on true
                  -- the next month whose newest word differs from today's (a later month is answered by its own newest row)
                  left join lateral (select m.is_on, m.from_month, m.registration_no
                                     from (select distinct on (x.from_month) x.is_on, x.from_month, x.registration_no from pii.finance_switch x
@@ -138,10 +149,10 @@ end $$;
 -- paid), not a preference.
 create or replace function public.finance_business_save(p_code text, p_entity uuid, p_taxable boolean, p_why text) returns void
 language plpgsql security definer set search_path = public, pg_temp as $$
-declare v_me uuid := internal.finance_founder(); v_tenant uuid := public.my_tenant(); v_was pii.finance_business; v_name text;
+declare v_me uuid := internal.finance_founder(); v_tenant uuid := public.my_tenant(); v_was pii.finance_business;
 begin
   if coalesce(p_code, '') not in ('school', 'daycare', 'clubs', 'transport', 'shared') then raise exception 'that is not one of the school''s businesses'; end if;
-  select name into v_name from pii.legal_entity where id = p_entity and tenant_id = v_tenant;
+  perform from pii.legal_entity where id = p_entity and tenant_id = v_tenant;
   if not found then raise exception 'choose the legal entity'; end if;
   if btrim(coalesce(p_why, '')) = '' then raise exception 'say why: the contract, bill or bank account it follows'; end if;
   select * into v_was from pii.finance_business where tenant_id = v_tenant and code = p_code for update;
@@ -150,8 +161,8 @@ begin
   on conflict (tenant_id, code) do update set entity_id = excluded.entity_id, gst_taxable = excluded.gst_taxable, updated_at = now();
   insert into change_log (tenant_id, table_name, row_id, op, before, after, staff_id, origin, reason)
   values (v_tenant, 'finance_business', p_code, case when v_was.code is null then 'insert' else 'update' end,
-          case when v_was.code is not null then jsonb_build_object('entity', (select name from pii.legal_entity where id = v_was.entity_id), 'gst_taxable', v_was.gst_taxable) end,
-          jsonb_build_object('entity', v_name, 'gst_taxable', coalesce(p_taxable, false)), v_me, 'staff:' || v_me, btrim(p_why));
+          case when v_was.code is not null then jsonb_build_object('entity_id', v_was.entity_id, 'gst_taxable', v_was.gst_taxable) end,
+          jsonb_build_object('entity_id', p_entity, 'gst_taxable', coalesce(p_taxable, false)), v_me, 'staff:' || v_me, btrim(p_why));
 end $$;
 
 -- Turn a switch on or off for an entity from a month: this month or later, never a month already over. On needs its registration number. A change
@@ -159,10 +170,10 @@ end $$;
 create or replace function public.finance_switch_set(p_entity uuid, p_item text, p_on boolean, p_from date, p_registration text, p_why text) returns void
 language plpgsql security definer set search_path = public, pg_temp as $$
 declare
-  v_me uuid := internal.finance_founder(); v_tenant uuid := public.my_tenant(); v_name text; v_month date; v_was boolean;
+  v_me uuid := internal.finance_founder(); v_tenant uuid := public.my_tenant(); v_month date; v_was boolean;
   v_reg text := nullif(btrim(coalesce(p_registration, '')), '');
 begin
-  select name into v_name from pii.legal_entity where id = p_entity and tenant_id = v_tenant for update;
+  perform from pii.legal_entity where id = p_entity and tenant_id = v_tenant for update;
   if not found then raise exception 'choose the legal entity'; end if;
   if coalesce(p_item, '') not in ('pf', 'esi', 'pt', 'lwf', 'tds', 'gst') then raise exception 'that is not one of the switches'; end if;
   if p_on is null or p_from is null or p_from <> date_trunc('month', p_from)::date then raise exception 'choose the month it changes from'; end if;
@@ -178,7 +189,7 @@ begin
   from (select p_from as m union select x.from_month from pii.finance_switch x where x.entity_id = p_entity and x.item = p_item and x.from_month > p_from) d;
   insert into change_log (tenant_id, table_name, row_id, op, before, after, staff_id, origin, reason)
   values (v_tenant, 'finance_switch', p_item, 'update', jsonb_build_object('on', coalesce(v_was, false)),
-          jsonb_build_object('entity', v_name, 'on', p_on, 'from', to_char(p_from, 'YYYY-MM'), 'registration_no', v_reg), v_me, 'staff:' || v_me, nullif(btrim(coalesce(p_why, '')), ''));
+          jsonb_build_object('entity_id', p_entity, 'on', p_on, 'from', to_char(p_from, 'YYYY-MM')), v_me, 'staff:' || v_me, nullif(btrim(coalesce(p_why, '')), ''));
 end $$;
 
 -- ------------------------------------------------------------------ the two entities of today (Nimish, 22 Dec 2026)
