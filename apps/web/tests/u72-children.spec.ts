@@ -206,7 +206,11 @@ test("16 · Tab reaches the nodes in the table's order, each 44 px; at 400 the g
   const table = await page.locator('table[aria-label="Where this child is on each skill"] tbody tr td:first-child a').evaluateAll((els) => els.map((e) => e.getAttribute("href")));
   expect(hrefs).toEqual(table); // Tab order is document order: the table's rows, domain then skill
   const reached: string[] = [];
-  await page.locator("h1").click();
+  // the child's name in the title is a link to the child, so the walk starts at the page itself, not from a press on the name
+  await page.locator("main").evaluate((m) => {
+    m.tabIndex = -1;
+    m.focus();
+  });
   for (let i = 0; i < 60 && reached.length < hrefs.length; i++) {
     await page.keyboard.press("Tab");
     const at = await page.evaluate(() => (document.activeElement?.hasAttribute("data-node") ? document.activeElement.getAttribute("href") : null));
