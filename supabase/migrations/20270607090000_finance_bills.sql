@@ -86,7 +86,7 @@ language plpgsql stable security definer set search_path = public, pg_temp as $$
 declare v_tenant uuid := public.my_tenant(); v_today date; v_from date;
 begin
   perform internal.finance_founder();
-  v_today := coalesce(internal.school_day(v_tenant, now()), current_date);
+  v_today := internal.school_day(v_tenant, now());
   v_from := date_trunc('month', coalesce(p_month, v_today))::date;
   return jsonb_build_object(
     'month', to_char(v_from, 'YYYY-MM'), 'today', v_today,
@@ -143,7 +143,7 @@ declare v_me uuid := internal.finance_founder(); v_tenant uuid := public.my_tena
 begin
   select * into b from pii.finance_bill where id = p_id and tenant_id = v_tenant for update;
   if not found then raise exception 'that bill was not found'; end if;
-  if p_on is null or p_on > coalesce(internal.school_day(v_tenant, now()), current_date) then raise exception 'say the day it was paid: today or before'; end if;
+  if p_on is null or p_on > internal.school_day(v_tenant, now()) then raise exception 'say the day it was paid: today or before'; end if;
   if btrim(coalesce(p_ref, '')) = '' then raise exception 'say the bank reference, or cash'; end if;
   if coalesce(p_tds, 0) < 0 or p_tds = 'NaN' or coalesce(p_tds, 0) >= b.amount then raise exception 'the tax kept back is less than the bill'; end if;
   if coalesce(p_tds, 0) > 0 and not internal.finance_on(b.entity_id, 'tds', date_trunc('month', p_on)::date) then

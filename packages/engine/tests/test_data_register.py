@@ -75,6 +75,7 @@ PII_COLUMN_WORDS = {
     "pii.educator_note.session_id": "which lesson each note was about",
     "pii.educator_note.photo_keys": "photos of the work or the board for a lesson, never of a child",
     "pii.parent_request.type_code": "what it is about",  # the ticket type the parent picks (ADR 0273)
+    "pii.payment_claim.covers": "whether it was for daycare and clubs",  # a payment a parent tells us of, for care (ADR 0283)
 }
 
 
