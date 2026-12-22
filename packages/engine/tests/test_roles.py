@@ -284,6 +284,11 @@ WEB_CALLS = {
     "finance_gst_business_set",
     "finance_invoices_issue",
     "finance_invoice_undo",
+    # the Tally files (ADR 0286)
+    "finance_file_get",
+    "finance_file_close",
+    "finance_file_bank_set",
+    "finance_file_name_set",
     "tasks_list",
     "task_get",
     "task_add",
