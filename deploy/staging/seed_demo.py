@@ -19,6 +19,7 @@ import tempfile
 from datetime import date, timedelta
 from pathlib import Path
 
+import seed_classes
 import seed_story
 
 from engine.core import db, settings
@@ -130,15 +131,16 @@ def children_file(path: Path) -> int:
             "", "", "", "", "",
         ])
     # the family the story is told on (seed_story.py): a child in Grade 2 and her brother in K2, after the random ones too
-    last, mum, dad, children = seed_story.FAMILY
-    for first, word in children:
-        born = date(today.year - GRADE_AGE[word.split(",")[0]] - 1, 7, 12)
-        rows.append([
-            first, last, born.strftime("%d-%b-%Y"), word, date(2025, 6, 15).strftime("%d-%b-%Y"),
-            mum, last, "rhea.sathaye@example.test", "5555509981", "Mother",
-            dad, last, "nikhil.sathaye@example.test", "5555509982", "Father",
-            "", "", "", "", "",
-        ])
+    families = [(seed_story.FAMILY, 9981), *((f, 9971 - 2 * i) for i, f in enumerate(seed_classes.FAMILIES))]
+    for (last, mum, dad, children), n in families:
+        for first, word in children:
+            born = date(today.year - GRADE_AGE[word.split(",")[0]] - 1, 7, 12)
+            rows.append([
+                first, last, born.strftime("%d-%b-%Y"), word, date(2025, 6, 15).strftime("%d-%b-%Y"),
+                mum, last, f"{mum.lower()}.{last.lower()}@example.test", f"555550{n}", "Mother",
+                dad, last, f"{dad.lower()}.{last.lower()}@example.test", f"555550{n + 1}", "Father",
+                "", "", "", "", "",
+            ])
     with path.open("w", newline="") as f:
         w = csv.writer(f)
         for line in HEAD:

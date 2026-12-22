@@ -10,8 +10,11 @@ there first (`.github/workflows/staging.yml`); live's migrate and engine deploy 
   from that day, so reseed on the morning of a demo. "school" = demo (the made-up school with its story, ADR 0278) or masked.
 - The story's people: Meenal Apte = demo.coordinator@, Suresh Pawar = demo.office@, Bina Kulkarni = bina.educator@ (Grade 2, six open
   tickets), and the Sathaye family (Rhea and Nikhil; Meher in G2, Kian in K2) for the parent page: Families › Sathaye › Copy sign-in link.
+- The three trial seats (ADR 0289): coordinator1@, coordinator2@, coordinator3@ (Grade 1, 2, 3), each with her class's educator (asha, bina,
+  chitra) and a parent family (Limaye, Sathaye, Phadke). The jobs to try are the event "Try the console"; the sample papers to upload are on
+  the job and in School setup › Documents. A reseed wipes what they did, so ask before reseeding while they are trying it.
 - Repository secrets it reads: STAGING_HOST (IP; unset = staging skipped, live as before), LIGHTSAIL_SSH_KEY (shared with
-  live: the Mumbai default key), STAGING_PASSWORD, ANTHROPIC_API_KEY / GEMINI_API_KEY (optional).
+  live: the Mumbai default key), STAGING_PASSWORD, ANTHROPIC_API_KEY / GEMINI_API_KEY / SARVAM_API_KEY (optional; without the last a recording gives no words).
 - Never give it WHATSAPP_*, CHATWOOT_*, ALERTS_GMAIL_*, GOOGLE_SERVICE_ACCOUNT_JSON, VAPID_* or SMTP_*:
   packages/engine/tests/test_deploy.py fails if deploy/staging or staging.yml names them.
 - On the box (ssh ubuntu@<ip> with the Mumbai key): `cd ~/staging && sudo docker compose -f app/deploy/staging/compose.yml

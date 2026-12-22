@@ -42,7 +42,7 @@ rm -rf app.old
 mv app.new app
 dc() { docker compose -f app/deploy/staging/compose.yml --project-directory . -p staging "$@"; }
 
-# The two .env files, written whole every deploy from the server's secrets; ANTHROPIC_API_KEY arrives on stdin's file.
+# The two .env files, written whole every deploy from the server's secrets; the model and speech keys arrive on stdin's files.
 key=$(cat engine_key)
 {
   echo "DATABASE_URL=postgresql://app_engine:$(cat db_password)@db:5432/$DB"
@@ -51,6 +51,7 @@ key=$(cat engine_key)
   echo "STAGING=1"
   [ -s anthropic_key ] && echo "ANTHROPIC_API_KEY=$(cat anthropic_key)"
   [ -s gemini_key ] && echo "GEMINI_API_KEY=$(cat gemini_key)"
+  [ -s sarvam_key ] && echo "SARVAM_API_KEY=$(cat sarvam_key)"
 } > engine.env
 {
   echo "DATABASE_URL=postgresql://app_web:$(cat db_password)@db:5432/$DB"

@@ -1,0 +1,4 @@
+# The demo site has no AWS account. The engine opens its text reader's client under this profile before it reads any scan
+# (adapters/ocr.py); the papers it printed itself are read without it (adapters/digits.py), so a profile with no key is enough.
+[profile cornerstone]
+region = ap-south-1
