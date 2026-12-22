@@ -172,7 +172,7 @@ function Grid<T>({ label, cols, rows, folds, rowKey, extras, sort, dense, tableC
           </td>
         ) : null}
         {cols.map((c) => (
-          <td key={c.key} data-label={c.label} data-tone={c.tone?.(r) ?? undefined} data-zero={c.num && !c.tone?.(r) && isZero(c.value(r)) ? "" : undefined} className={`${cls(c)}${c.num ? " num" : ""}${c.lead ? " lead" : ""}${c.status ? " state" : ""}${c.line ? " line" : ""}${c.phone === false ? " desk" : ""}${c.bare ? " bare" : ""}${c.keep ? " keep" : ""}`}>
+          <td key={c.key} data-label={c.label} data-tone={c.tone?.(r) ?? undefined} data-empty={!c.cell && (c.value(r) == null || c.value(r) === "") ? "" : undefined} data-zero={c.num && !c.tone?.(r) && isZero(c.value(r)) ? "" : undefined} className={`${cls(c)}${c.num ? " num" : ""}${c.lead ? " lead" : ""}${c.status ? " state" : ""}${c.line ? " line" : ""}${c.phone === false ? " desk" : ""}${c.bare ? " bare" : ""}${c.keep ? " keep" : ""}`}>
             {c.cell ? c.cell(r) : <Value v={c.value(r)} />}
           </td>
         ))}

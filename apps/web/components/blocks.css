@@ -973,6 +973,39 @@
   .b-fact { display: inline-flex; align-items: center; gap: var(--space-0); font-size: var(--text-label); line-height: var(--lh-label); color: var(--ink-muted); }
   .b-fact a { color: inherit; text-decoration: none; }
 
+  /* in a table a person's name leads with their initials, and a class wears its stage (the link carries both, entity-link.tsx) */
+  table.grid td > [data-entity][data-i] { display: inline-flex; align-items: center; gap: var(--space-2); }
+  table.grid td > [data-entity][data-i]::before { content: attr(data-i); content: attr(data-i) / ""; display: inline-grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: var(--radius-pill); background: var(--kind-child-bg); color: var(--kind-child); font-size: var(--text-caption); font-weight: 600; }
+  table.grid td > [data-entity="staff"][data-i]::before { background: var(--kind-period-bg); color: var(--kind-period); }
+  table.grid td [data-entity="class"][data-stage] { display: inline-flex; align-items: center; min-height: 24px; padding: 0 var(--space-2); border-radius: var(--radius-pill); font-size: var(--text-label); font-weight: 600; text-decoration: none; white-space: nowrap; }
+  table.grid td [data-entity="class"][data-stage="early"] { background: var(--stage-early-bg); color: var(--stage-early); }
+  table.grid td [data-entity="class"][data-stage="kg"] { background: var(--stage-kg-bg); color: var(--stage-kg); }
+  table.grid td [data-entity="class"][data-stage="primary"] { background: var(--stage-primary-bg); color: var(--stage-primary); }
+
+  /* on a phone a chip that is a link keeps a thumb's height while it is drawn as a chip */
+  @media (max-width: 767px) {
+    table.grid.list td a:is([data-entity="class"][data-stage], .b-gchip) { box-sizing: border-box; border-block: calc(var(--space-2) - 2px) solid transparent; background-clip: padding-box; }
+  }
+
+  /* a child's own page names the child in its title: the panel under it does not say it again */
+  [data-childpage] .b-dpanel-head { display: none; }
+
+  /* the register's choice: what is chosen wears its colour and its mark */
+  .b-regmark { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1); min-height: var(--tap); min-width: var(--tap); padding: 0 var(--space-2); border-radius: var(--radius-control); font-size: var(--text-secondary); color: var(--ink-muted); cursor: pointer; }
+  .b-regmark { flex-wrap: nowrap !important; white-space: nowrap; }
+  .b-regmark svg { display: none; }
+  input:checked + .b-regmark { font-weight: 600; background: var(--state-wait-bg); color: var(--state-wait); }
+  input:checked + .b-regmark[data-mark="here"] { background: var(--state-ok-bg); color: var(--state-ok); }
+  input:checked + .b-regmark svg { display: block; }
+  input:focus-visible + .b-regmark { outline: 2px solid var(--focus); }
+  @media (min-width: 48rem) { .b-regmark { min-height: 32px; } }
+
+  /* the title's tile: a page whose own band already leads with one keeps that */
+  [data-column]:has([data-block="Band"]) [data-block="PageTile"] { display: none; }
+  [data-pagehead] h1 { display: inline; }
+  /* a figure of nothing asks for nothing: it is left out while another says something */
+  .b-stats > li:has(> .b-stat[data-zero]) { display: none; }
+
   /* where a parent can go from here: a tile and its words in one pill */
   .b-go { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--tap); padding: calc(var(--space-0) / 2) var(--space-3) calc(var(--space-0) / 2) var(--space-0); border: 1px solid var(--line-control); border-radius: var(--radius-pill); background: var(--ground); color: var(--ink); font-size: var(--text-secondary); font-weight: 600; text-decoration: none; }
   .b-go:hover { background: var(--surface); }

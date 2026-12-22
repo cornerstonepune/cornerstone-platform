@@ -85,7 +85,7 @@ test("B5 left: the class as one table, Sr. No. and first name in Sr. No. order, 
   await page.goto(picture(`?skill=${skills[0].code}`));
   await expect(cards(page)).toHaveCount(NAMES.length);
   expect(await cards(page).evaluateAll((els) => els.map((e) => e.getAttribute("data-roll")))).toEqual(NAMES.map((_, i) => String(i + 1)));
-  expect((await cards(page).locator("td:nth-child(3)").allInnerTexts()).map((t) => t.trim())).toEqual(NAMES.map((_, i) => first(i)));
+  expect((await cards(page).locator("td[data-label=Child]").allInnerTexts()).map((t) => t.trim())).toEqual(NAMES.map((_, i) => first(i)));
   const looks = await cards(page).locator("[data-block=StatusChip]").evaluateAll((els) => els.map((e) => e.getAttribute("data-state")));
   // secure green, practising amber, needs help amber with its own mark (never red), too few answers and no row both "not seen yet"
   expect(looks).toEqual(["ok", "wait", "wait", "unseen", "unseen", "unseen", "unseen", "unseen"]);
@@ -120,8 +120,8 @@ test("A child: the panel opened full page, at /children/[class]/[roll], with the
   await page.goto(picture("?open=child:3"));
   await page.locator("[data-panel-full]").click();
   await expect(page).toHaveURL(new RegExp(`/children/${klass}/3$`));
-  await expect(page.locator("h1")).toHaveText("Where this child is");
-  await expect(page.getByTestId("stage").first()).toContainText(`Sr. No. 3 · ${NAMES[2]}`);
+  await expect(page.locator("h1")).toHaveText(NAMES[2]); // the child is the title (ADR 0279)
+  await expect(page.getByTestId("stage").first()).toContainText("Sr. No. 3");
   const full = page.locator("[data-block=DetailPanel]");
   // the full page adds Care, the joining form's health words, read only when opened (ADR 0234)
   await expect(full.getByRole("tab")).toHaveText(["Skills", "Notes", "Papers", "Report", "Care"]);

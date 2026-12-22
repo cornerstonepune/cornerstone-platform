@@ -1,8 +1,10 @@
 import type { ReactNode } from "react";
 import type { Session } from "@/lib/auth";
 import { Card } from "./cards";
-import { DoorIcon, Trail } from "./trail";
-import { Icon, type IconName } from "@/lib/icons";
+import { PageTile } from "./page-tile";
+import { Tip } from "./tip";
+import { Trail } from "./trail";
+import type { IconName } from "@/lib/icons";
 
 // The small parts a page is made of: the page's head and body, a panel, a pill, a tile, a notice. (They lived in the old shell's file.)
 
@@ -13,24 +15,35 @@ export const eyebrowSays = (stage: string, title: string) => {
   return norm(stage) !== "" && norm(stage) !== norm(title);
 };
 
-/** The head of a page: the trail (the door, then the thing), the eyebrow when it says more than the title, the one h1, the purpose
- *  line across the column. `inColumn`: drawn inside a Screen's main column (beside the rail, as the wireframes' `.page` grid), so the
+/** The head of a page: the trail (the door, then the thing), the tile of its part of school life, the one h1 with what the page is for
+ *  behind its ⓘ (ADR 0279: no explaining line under a title), and the facts line when it says more than the title. `inColumn`: drawn inside a Screen's main column (beside the rail, as the wireframes' `.page` grid), so the
  *  column's own padding holds it and no rule or divider follows it. */
 export function PageHeader({ stage, stageName, title, heading, sub, icon, inColumn, chip, trail }: { stage: string; title: string; /** a name after the eyebrow, drawn as EntityLink */ stageName?: ReactNode; /** the title as drawn, when it is a name that links (EntityLink) */ heading?: ReactNode; sub: string; icon?: IconName; inColumn?: boolean; /** a state chip beside the eyebrow (the Timetable: Live or Planning) */ chip?: ReactNode; /** the page's own path, in place of the door and the thing */ trail?: ReactNode }) {
   return (
     <header className={inColumn ? undefined : "border-b border-[var(--line)] px-[var(--space-3)] pt-3 pb-3 md:px-[var(--space-4)]"}>
       {trail ?? <Trail thing={heading ?? title} title={title} />}
-      {eyebrowSays(stage, title) ? (
-        <div className="mb-1 flex items-center gap-[var(--space-1)] truncate text-[length:var(--text-eyebrow)] text-[var(--ink-muted)] md:whitespace-normal" data-testid="stage">
-          {icon ? <Icon name={icon} size={16} /> : <DoorIcon />}
-          <span>{stage}{stageName ? <> · {stageName}</> : null}</span>
-          {chip ? <span className="ml-[var(--space-1)]">{chip}</span> : null}
+      <div className="flex items-center gap-[var(--space-3)]" data-pagehead="">
+        <PageTile icon={icon} />
+        <div className="min-w-0">
+          <h1 className="text-title-page leading-tight md:text-title-page">{heading ?? title}</h1>
+          {sub ? (
+            <span data-purpose="">
+              <Tip term={title}>{sub}</Tip>
+            </span>
+          ) : null}
+          {eyebrowSays(stage, title) || chip ? (
+            <div className="flex items-center gap-[var(--space-1)] truncate text-[length:var(--text-eyebrow)] text-[var(--ink-muted)] md:whitespace-normal" data-testid="stage">
+              {eyebrowSays(stage, title) ? (
+                <span>
+                  {stage}
+                  {stageName ? <> · {stageName}</> : null}
+                </span>
+              ) : null}
+              {chip}
+            </div>
+          ) : null}
         </div>
-      ) : chip ? (
-        <div className="mb-1">{chip}</div>
-      ) : null}
-      <h1 className="text-title-page leading-tight md:text-title-page">{heading ?? title}</h1>
-      {sub ? <p data-purpose="" className="mt-1 max-w-[62ch] text-[length:var(--text-body)] leading-[1.5] text-[var(--ink-muted)] md:text-body">{sub}</p> : null}
+      </div>
     </header>
   );
 }

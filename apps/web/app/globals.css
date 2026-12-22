@@ -786,6 +786,10 @@ table.grid tbody tr[data-tone="wait"] td.lead {
   table.grid.list tbody tr:not(.under) > td.desk:not(:first-child):not(.pick + td):not(.state):not(.act) {
     display: none; /* as specific as the compact-card value rule below, plus one, so it wins (live 10 Dec: Levels still drawn) */
   }
+  /* a value nobody has is not drawn on a card: a laptop's column keeps its dash, a phone's card has no column to keep */
+  table.grid.list tbody tr:not(.under) > td:is([data-empty], :empty):not(:first-child):not(.pick + td):not(.state):not(.act) {
+    display: none !important;
+  }
   /* a value with no label line (Column `bare`), as specific as the label rule below, plus one */
   table.grid.list tbody tr:not(.under) > td.bare:not(:first-child):not(.pick + td):not(.state):not(.act)::before {
     display: none;
@@ -798,10 +802,10 @@ table.grid tbody tr[data-tone="wait"] td.lead {
   }
   table.grid.list tbody tr:not(.under) > td:not(:first-child):not(.pick + td):not(.state):not(.act) {
     display: flex;
-    align-items: baseline;
-    justify-content: space-between;
+    align-items: center;
+    justify-content: flex-start;
     flex-wrap: wrap;
-    column-gap: var(--space-1);
+    column-gap: var(--space-2);
     font-size: var(--text-secondary);
     overflow-wrap: anywhere;
   }
