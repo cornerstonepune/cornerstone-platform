@@ -114,12 +114,16 @@ test("Fill the quantities, the page's one main action, opens the first line stil
 
 test("the coordinator's school list is a tab of the same page, and the old address opens this page", async ({ page }) => {
   // the school's list is built for a coordinator or head grant (`materials.consolidate_roles`): the tester holds one only when a spec
-  // before this one in its shard gave it (22 Dec 2026: none did, and the list said it was the coordinator's), so she is given her own
+  // before this one in its shard gave it (22 Dec 2026: none did, and the list said it was the coordinator's), so she is given her own when she has none
   const { staff } = await k2Class(sql);
   const end = () => sql`update staff_role_grant set valid_to = valid_from where staff_id = ${staff} and granted_by = 'u99 test' and valid_to is null`;
   await end();
   await sql`insert into staff_role_grant (tenant_id, staff_id, role_code, valid_from, granted_by)
-            select s.tenant_id, s.id, 'coordinator', current_date - 1, 'u99 test' from staff s where s.id = ${staff}`;
+            select s.tenant_id, s.id, 'coordinator', current_date - 1, 'u99 test' from staff s where s.id = ${staff}
+              -- a spec before this one may already have made her coordinator (the database refuses a second grant: already_holds)
+              and not exists (select 1 from staff_role_grant g where g.staff_id = s.id and g.role_code = 'coordinator'
+                                and g.school_class_id is null and g.subject_code is null and g.child_id is null
+                                and (g.valid_to is null or g.valid_to > current_date - 1))`;
   try {
     await schoolList(page);
   } finally {
