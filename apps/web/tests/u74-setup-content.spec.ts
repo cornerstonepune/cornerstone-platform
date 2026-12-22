@@ -82,7 +82,7 @@ test.describe("Skills to approve", () => {
     await page.locator("main [data-row]").first().waitFor();
     // the one table of what a wrong answer counts against has its own button (tested below): it is not a skill's
     // nothing is open: no skill has an Approve, on a row or anywhere else
-    await expect(page.locator("main button:not([data-approve-table])", { hasText: /approve/i })).toHaveCount(0);
+    await expect(page.locator("main button:not([data-approve-table]):not([data-tip])", { hasText: /approve/i })).toHaveCount(0);
     await expect(page.getByRole("button", { name: /approve (all|every|these|the page)/i })).toHaveCount(0);
     // one skill open: exactly one Approve, named for that skill, in a form that carries that skill's code alone
     const link = page.locator("main [data-row] [data-row-link]").first();
@@ -90,7 +90,7 @@ test.describe("Skills to approve", () => {
     await link.click();
     const panel = page.locator("[data-block=DetailPanel][data-panel=open]");
     await expect(panel).toBeVisible();
-    const buttons = page.locator("button:not([data-approve-table])", { hasText: /approve/i });
+    const buttons = page.locator("button:not([data-approve-table]):not([data-tip])", { hasText: /approve/i });
     await expect(buttons).toHaveCount(1);
     await expect(buttons.first()).toHaveAccessibleName(`Approve ${name}`);
     await expect(page.getByRole("button", { name: /approve (all|every|these|the page)/i })).toHaveCount(0);

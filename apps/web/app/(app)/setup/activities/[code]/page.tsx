@@ -67,7 +67,7 @@ export default async function ActivityScreen({ params, searchParams }: { params:
   const gradeCode = edit.grades[0]?.code;
   const after = waiting && reviews && gradeCode ? await nextToApprove(page.code, gradeCode) : null;
   const nextHref = after ? `/setup/activities/${encodeURIComponent(after.code)}` : "";
-  const purpose = (page.parts.find((p) => p.part === "objective")?.text || "What this activity is for is not written yet.").split(/(?<=[.!?])\s/)[0].slice(0, 140);
+  const objective = (page.parts.find((p) => p.part === "objective")?.text ?? "").split(/(?<=[.!?])\s/)[0].slice(0, 140);
   const chip = (t: string) => <span className="b-nchipc" data-chip>{t}</span>;
   return (
     <Screen
@@ -75,7 +75,8 @@ export default async function ActivityScreen({ params, searchParams }: { params:
       stageChip={<span className="inline-flex flex-wrap items-center gap-[var(--space-1)]">{edit.grades.map((g) => <span key={g.code}>{chip(g.name)}</span>)}{page.section ? chip(page.section) : null}</span>}
       trail={<Crumbs parts={trail} here={page.name} />}
       title={page.name}
-      purpose={purpose}
+      purpose="One activity: what it is for, its levels, its materials and how to run it."
+      lead={objective}
       action={waiting ? <StatusBar code={page.code} name={page.name} parts={waitsParts} links={waitsLinks} reviews={reviews} here={at()} next={after ? { ...after, href: nextHref } : null} /> : undefined}
       next={q.back?.startsWith("/timetable?") ? { href: q.back, label: "Back to the day" } : lo ? { href: objectiveHref(lo.code), label: "Back to the objective" } : { href: "/setup/curriculum", label: "Curriculum" }}
     >
@@ -136,7 +137,7 @@ export default async function ActivityScreen({ params, searchParams }: { params:
         id="feedback"
         title="How it went in class"
         count={said.length}
-        why={said.length ? `${said.filter((f) => f.went === "well").length} went well · ${said.filter((f) => f.went === "mixed").length} mixed · ${said.filter((f) => f.went === "not").length} didn't work` : "What educators say after teaching it shows here."}
+        why={said.length ? <>{said.filter((f) => f.went === "well").length} went well · {said.filter((f) => f.went === "mixed").length} mixed · {said.filter((f) => f.went === "not").length} didn&rsquo;t work</> : "What educators say after teaching it shows here."}
         label="How it went in class"
       >
         {said.length ? (

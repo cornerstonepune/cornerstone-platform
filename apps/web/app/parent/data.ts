@@ -14,6 +14,8 @@ export type ParentAccount = { owed: string; paid: string; balance: string; due_n
 export type SentRequest = {
   id: string;
   kind: "absence" | "concern" | "grievance";
+  /** What it is about, as the school files it (`ticket_type`, ADR 0263); the kind when it has no ticket. */
+  type: string;
   child_first_name: string | null;
   body: string;
   absent_from: string | null;
@@ -68,7 +70,9 @@ export async function parentHome(parent: string): Promise<ParentHome> {
     sql<SentRequest[]>`select id, kind, child_first_name, body, absent_from::text, absent_to::text, created_at::text, answer, answered_at::text from pii.parent_requests(${parent})`,
     parentFamilyName(parent),
   ]);
-  return { children: [...children], account: accounts[0] ?? null, sent: [...sent], family };
+  const typed = sent.length ? await sql<{ id: string; type: string }[]>`select request_id as id, type_code as type from ticket where request_id = any(${sent.map((r) => r.id)}::uuid[])` : [];
+  const typeOf = new Map(typed.map((t) => [t.id, t.type]));
+  return { children: [...children], account: accounts[0] ?? null, sent: sent.map((r) => ({ ...r, type: typeOf.get(r.id) ?? r.kind })), family };
 }
 
 /** One line of what is due now on SO-care frame 6 (`pii.parent_pay`): what is still to pay on it after the family's

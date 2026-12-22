@@ -62,7 +62,7 @@ export default async function FeesPage({ searchParams }: Props) {
   if (!(await requireRight("fees"))) return <NotYours what="Fees" right />;
   const q = await searchParams;
   const [plan, years] = await Promise.all([newestPlan(q.year), planYears()]);
-  if (!plan) return <Screen stage="Fees" title="Fees" purpose="Every family's fees, overdue first."><EmptyState>No fee plan is set up yet.</EmptyState></Screen>;
+  if (!plan) return <Screen stage="" title="Fees" purpose="Every family's fees, overdue first."><EmptyState>No fee plan is set up yet.</EmptyState></Screen>;
   const status = q.status === "check" ? "check" : STATUSES.find((s) => s === q.status);
   // one list per view (ADR 0213 amendment): the families, or the grades' money (ADR 0176) on its own
   const view = q.view === "grades" ? "grades" : undefined;
@@ -186,7 +186,7 @@ export default async function FeesPage({ searchParams }: Props) {
       // one line: what is due next and when, the days late in the state's colour; the instalment's name is the cell's title
       key: "next", width: "8.75rem", label: "Next due", keep: true, value: (f) => f.nextOn,
       cell: (f) => {
-        if (!f.nextOn) return <span className={MUTED}>Nothing due</span>;
+        if (!f.nextOn) return null;
         // late money is said as one figure: everything past its date, from the oldest late date (live review 18 Dec: the oldest
         // instalment alone, "₹2,20,000 · 18 days late", sat beside a larger overdue balance and read as a second, different late figure)
         const late = Number(f.overdue) > 0 && f.since;
@@ -218,7 +218,7 @@ export default async function FeesPage({ searchParams }: Props) {
             {f.receipts > 1 ? <PlaceLink href={`${open(f.id)}&tab=payments`} title={`All ${f.receipts} receipts`} className="whitespace-nowrap text-[length:var(--text-label)]">+{f.receipts - 1} more</PlaceLink> : null}
           </span>
         </div>
-      ) : <span className={MUTED}>No receipt yet</span>,
+      ) : null,
     },
   ];
 
@@ -257,7 +257,7 @@ export default async function FeesPage({ searchParams }: Props) {
           { id: "owed", line: `Owed for the year · ${families(all.families)}`, value: short(all.owed), icon: "money", tone: "quiet" },
           { id: "paid", line: `Collected · ${families(all.payers)}`, value: short(all.paid), icon: "done", tone: "ok" },
           { id: "late", line: `Past due · ${families(all.late)}`, value: short(all.lateSum), icon: "late", tone: all.late ? "act" : "quiet", href: href({ ...keep, status: "overdue", drawer: undefined }) },
-          { id: "soon", line: `Due in ${plan.soon} days · ${families(all.soon)}`, value: short(all.soonSum), icon: "to-confirm", tone: all.soon ? "wait" : "quiet", href: href({ ...keep, status: "soon", drawer: undefined }) },
+          ...(all.soon ? [{ id: "soon", line: `Due in ${plan.soon} days · ${families(all.soon)}`, value: short(all.soonSum), icon: "to-confirm" as const, tone: "wait" as const, href: href({ ...keep, status: "soon", drawer: undefined }) }] : []),
         ]}
       />
       {view ? (
@@ -339,7 +339,7 @@ export default async function FeesPage({ searchParams }: Props) {
               // Details over Remind, one under the other (18 Dec: side by side they pushed the table past a 1440 screen with the menu open)
               actionsWidth="6.5rem"
               actions={(f) => (
-                <span className="grid w-full gap-[var(--space-1)]">
+                <span className="grid w-full gap-[var(--space-1)] max-md:flex max-md:justify-end">
                   <Button asChild variant="outline" size="sm">
                     <PlaceLink href={open(f.id)}>Details</PlaceLink>
                   </Button>

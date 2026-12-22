@@ -32,7 +32,8 @@ export async function LibraryWorksheetPage({ code }: { code: string }) {
       <PageHeader
         stage={`Curriculum · Worksheets · ${g.name(w.band)}`}
         title={`${w.skill} · ${w.difficulty} · ${sheetWords(w.code)}`}
-        sub={`Worksheet ${w.code}. ${w.outcome}`}
+        sub="One worksheet of the library, with its questions and answers."
+        lead={`Worksheet ${w.code}. ${w.outcome}`}
       />
       <Body>
         {w.retired_at ? (

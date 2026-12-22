@@ -31,14 +31,15 @@ export default async function PlaybookPage({ params }: { params: Promise<{ id: s
 
   return (
     <Screen
-      stage="Work"
+      stage=""
       title={p.name}
       trail={
         <p className="m-0 text-[length:var(--text-label)] text-[var(--ink-muted)]">
           <Link href="/work/playbooks">Playbooks</Link> › {p.name}
         </p>
       }
-      purpose={p.purpose ?? ""}
+      purpose="A job the school does the same way each time, step by step."
+      lead={p.purpose}
       action={keeper ? <StepEditor playbook={p.id} roles={roles} library={library} kind={p.kind} /> : undefined}
     >
       <Band lead={<CueTile cue={p.kind === "event" ? "event" : "playbook"} big />} label="This playbook at a glance">

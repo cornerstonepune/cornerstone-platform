@@ -54,7 +54,7 @@ export default async function DelayedPage({ searchParams }: Props) {
   };
   if (!classId || !klass) {
     return (
-      <Screen stage="Timetable" title="Delayed lessons" purpose="Lessons not taught, moved to a coming week." next={{ href: "/timetable", label: "Timetable" }}>
+      <Screen stage="" title="Delayed lessons" purpose="Lessons not taught, moved to a coming week." next={{ href: "/timetable", label: "Timetable" }}>
         <EmptyState>No class has lessons in this fortnight.</EmptyState>
       </Screen>
     );

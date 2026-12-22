@@ -7,6 +7,7 @@ import { ParentKids, ParentTabs, type ParentTab } from "@/components/parent-nav"
 import { signOutParent } from "@/app/parent/actions";
 import { parentChildren } from "@/app/parent/data";
 import { maskedPhone } from "@/lib/parent-session";
+import { CueTile, type CueName } from "@/components/cue";
 import { Icon } from "@/lib/icons";
 
 /** The parent console's tabs (ADR 0190, 0192): Home, Progress, Timetable, Messages, Fees. A tab is current on its own path and the paths under `owns`. */
@@ -114,12 +115,15 @@ export async function ParentFrame({
 }
 
 /** One box of a parent page (ADR 0213, the parent sample): a white card on a faint line, its title (17 px) and what it holds, named for
- *  screen readers by `label` (its title when not given). `aside` sits at the title's right: a status, a count or a quiet link. */
-export function ParentCard({ title, label, aside, children, className }: { title: ReactNode; label?: string; aside?: ReactNode; children: ReactNode; className?: string }) {
+ *  screen readers by `label` (its title when not given). `cue` draws the tile that says what it is about. `aside` sits at the title's right: a status, a count or a quiet link. */
+export function ParentCard({ title, label, cue, aside, children, className }: { title: ReactNode; label?: string; cue?: CueName; aside?: ReactNode; children: ReactNode; className?: string }) {
   return (
     <section aria-label={label ?? (typeof title === "string" ? title : undefined)} className={`card grid content-start gap-[var(--space-2)] ${className ?? ""}`}>
-      <div className="flex flex-wrap items-baseline justify-between gap-x-[var(--space-3)] gap-y-[var(--space-1)]">
-        <h2 className="text-[length:var(--text-title-section)] font-semibold">{title}</h2>
+      <div className="flex flex-wrap items-center justify-between gap-x-[var(--space-3)] gap-y-[var(--space-1)]">
+        <span className="flex min-w-0 items-center gap-[var(--space-2)]">
+          {cue ? <CueTile cue={cue} quiet /> : null}
+          <h2 className="text-[length:var(--text-title-section)] font-semibold">{title}</h2>
+        </span>
         {aside}
       </div>
       {children}
@@ -127,13 +131,17 @@ export function ParentCard({ title, label, aside, children, className }: { title
   );
 }
 
-/** A parent page's head (ADR 0213 P1): the one title and one plain line under it that says what the page is for. */
-export function ParentHead({ title, line, children }: { title: ReactNode; line?: ReactNode; children?: ReactNode }) {
+/** A parent page's head (ADR 0213 P1, ADR 0279): what it is about as a tile, the one title, and a line under it only when the line is news
+ *  (who, which day, how much), never what the page is for. */
+export function ParentHead({ title, cue, line, children }: { title: ReactNode; cue?: CueName; line?: ReactNode; children?: ReactNode }) {
   return (
-    <div className="mb-[var(--space-4)] flex flex-wrap items-end justify-between gap-[var(--space-3)]">
-      <div className="grid gap-[var(--space-1)]">
-        <h1 className="text-[length:var(--text-title-page)] leading-tight font-semibold">{title}</h1>
-        {line ? <p className="text-[length:var(--text-body)] text-[var(--ink-muted)]">{line}</p> : null}
+    <div className="mb-[var(--space-4)] flex flex-wrap items-center justify-between gap-[var(--space-3)]">
+      <div className="flex min-w-0 items-center gap-[var(--space-3)]">
+        {cue ? <CueTile cue={cue} big quiet /> : null}
+        <div className="grid min-w-0 gap-[var(--space-0)]">
+          <h1 className="text-[length:var(--text-title-page)] leading-tight font-semibold">{title}</h1>
+          {line ? <p className="text-[length:var(--text-body)] text-[var(--ink-muted)]">{line}</p> : null}
+        </div>
       </div>
       {children}
     </div>

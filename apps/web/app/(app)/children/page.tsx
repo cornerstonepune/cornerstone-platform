@@ -26,7 +26,7 @@ type Q = { q?: string; cls?: string; show?: string; group?: string; peek?: strin
 export default async function Children({ searchParams }: { searchParams: Promise<Q> }) {
   const me = await requireStaff();
   if (!(await requireRight("children"))) return <NotYours what="Children" right />;
-  if (!(await screensOn())) return <SwitchedOff title="Children" stage="Children" />;
+  if (!(await screensOn())) return <SwitchedOff title="Children" stage="" />;
   const sp = await searchParams;
   const t = await childrenTable({ ...me, email: me.email });
   // grouped by how they are doing unless the person chose another grouping, or "None": one table in Sr. No. order

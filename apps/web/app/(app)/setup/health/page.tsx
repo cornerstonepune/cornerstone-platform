@@ -77,7 +77,7 @@ export default async function HealthPage() {
 
   return (
     <Screen
-      stage="School setup"
+      stage=""
       title="Live health"
       purpose="Is the console up and fast, and when it is not, is the database why. The engine checks every minute; times are your school's."
     >

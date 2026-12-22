@@ -140,7 +140,7 @@ export default async function CarePage({ searchParams }: Props) {
   return (
     <Screen
       trail={<Crumbs parts={[{ label: "Fees", href: "/fees" }]} here="Daycare and clubs" />}
-      stage="Fees"
+      stage=""
       title={`Daycare and clubs · ${monthWords(month)}`}
       purpose="Payments to check, the month's bookings, and the rates."
       panel={

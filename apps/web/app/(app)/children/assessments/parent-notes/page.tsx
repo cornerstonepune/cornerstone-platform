@@ -97,7 +97,7 @@ export default async function ParentNotesPage({ searchParams }: { searchParams: 
 
   return (
     <Screen
-      stage="Teaching · Assessments"
+      stage=""
       title="Parent notes"
       purpose="Every child's note on each assessment. Open one, read it whole and sign it; a parent sees only signed notes."
       next={{ href: "/children/assessments", label: "Assessments" }}

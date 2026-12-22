@@ -149,8 +149,9 @@ test("every page says the tab it is under, above its title, and the menu marks t
     // the eyebrow says the tab; where the title already says it, the eyebrow is not drawn (#690: no line that repeats the title)
     // a skill group's page names what it is ("Skill group · Grade 2") and carries the tab in its trail
     // Curriculum's tabs name themselves (#1493): the Skills and levels tab's title is its own name, under the Curriculum section
-    const eyebrow = path.startsWith("/setup/skill-sets/") ? "Skill group" : path === "/setup/curriculum/skills" ? "Skills and levels" : tab;
-    await expect(page.locator("[data-testid=stage], h1").first(), path).toHaveText(new RegExp(`^${eyebrow}\\b`));
+    const eyebrow = path.startsWith("/setup/skill-sets/") ? "Skill group" : path === "/setup/curriculum/skills" ? "Skills and levels" : path === "/library" ? "Question bank" : tab; // the bank says its own name; the trail above it says Curriculum
+    // what the thing is sits on a small line under its name (ADR 0279), so either the title or that line starts with it
+    await expect(page.locator("[data-testid=stage], h1").filter({ hasText: new RegExp(`^${eyebrow}\\b`) }).first(), path).toBeVisible();
     await expect(litSection(page), path).toHaveText(group[tab]);
     // the folded rail draws a short caption beside the line's name, so the line is read by its name
     await expect((await menu(page)).locator("[aria-current=page]"), path).toHaveAccessibleName(new RegExp(`^${group[tab]}\\b`));

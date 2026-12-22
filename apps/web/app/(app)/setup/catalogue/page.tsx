@@ -47,7 +47,7 @@ export default async function CataloguePage({ searchParams }: { searchParams: Pr
   const got = await searchItems(me.email, asked);
   if (!got.ok)
     return (
-      <Screen stage="School setup" title="Catalogue" purpose={PURPOSE} next={{ href: "/setup", label: "Setup" }}>
+      <Screen stage="" title="Catalogue" purpose={PURPOSE} next={{ href: "/setup", label: "Setup" }}>
         <EmptyState>{got.words}</EmptyState>
       </Screen>
     );
@@ -62,7 +62,7 @@ export default async function CataloguePage({ searchParams }: { searchParams: Pr
     { key: "unit", label: "Unit", width: "7rem", value: (i) => i.unit },
     { key: "words", label: "Approved words", width: "14rem", value: (i) => i.aliases.join(", ") },
     can.categorise
-      ? { key: "category", label: "Category", width: "28rem", keep: true, value: (i: Item) => i.category ?? NEEDS, cell: (i: Item) => <CategoryForm code={i.code} name={i.name} current={i.category} categories={categories} /> }
+      ? { key: "category", label: "Category", width: "28rem", keep: true, line: true, value: (i: Item) => i.category ?? NEEDS, cell: (i: Item) => <CategoryForm code={i.code} name={i.name} current={i.category} categories={categories} /> }
       : { key: "category", label: "Category", width: "14rem", value: (i: Item) => i.category ?? NEEDS, cell: (i: Item) => (i.category ? i.category : <StatusChip state="toConfirm" words="needs a category" compact />) },
   ];
   const page = Math.max(1, Number(q.page) || 1);
@@ -70,7 +70,7 @@ export default async function CataloguePage({ searchParams }: { searchParams: Pr
   const oneShown = q.all === "1" ? one : one.slice(0, FIRST);
   return (
     <Screen
-      stage="School setup"
+      stage=""
       title="Catalogue"
       purpose={PURPOSE}
       next={{ href: "/setup", label: "Setup" }}

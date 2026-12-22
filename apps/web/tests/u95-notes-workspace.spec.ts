@@ -60,8 +60,12 @@ test("the list is on the left; with nothing chosen the right side counts the not
   const summary = page.locator("[data-block=DetailPanel][data-panel=summary]");
   await expect(summary).toBeVisible();
   await expect(summary.locator("[data-stat=to_confirm] .b-stat-n")).toHaveText("2");
-  await expect(summary.locator("[data-stat=unconfirmed]")).toBeVisible();
-  await expect(summary.locator("[data-stat=confirmed]")).toBeVisible();
+  // a state with no notes in it is left out (ADR 0279)
+  for (const state of ["unconfirmed", "confirmed"]) {
+    const tile = summary.locator(`[data-stat=${state}]`);
+    if ((await tile.locator(".b-stat-n").textContent()) === "0") await expect(tile).toBeHidden();
+    else await expect(tile).toBeVisible();
+  }
   await page.context().close();
 });
 

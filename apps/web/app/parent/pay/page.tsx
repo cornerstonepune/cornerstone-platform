@@ -22,7 +22,7 @@ export default async function ParentPayPage() {
 
   return (
     <ParentFrame me={me} trail={[["Fees"]]}>
-      <ParentHead title="Fees" line="What is due, how to pay, and every charge and payment on your account." />
+      <ParentHead title="Fees" cue="fees" />
       {newest?.status === "rejected" ? (
         <Notice tone="terracotta">
           The office could not accept your payment of {whole(newest.amount)}. “{newest.reason}” {lines.length > 0 ? "Send it again with the right reference, or message" : "Message"} the school on WhatsApp.
@@ -33,12 +33,7 @@ export default async function ParentPayPage() {
 
       <section aria-label="Statement" className="mt-[var(--space-5)] grid gap-[var(--space-2)]">
         <h2 className="text-[length:var(--text-title-section)] font-semibold">Statement</h2>
-        <p className="text-[var(--ink-muted)]">
-          {statement.length
-            ? "Every fee that has fallen due and every payment the school has recorded, oldest first, with the balance after each (“ahead” means paid before it was due). Open a receipt to print or save it."
-            : "Nothing has fallen due or been paid yet."}
-        </p>
-        {statement.length ? <StatementTable rows={statement} /> : null}
+        {statement.length ? <StatementTable rows={statement} /> : <p className="text-[var(--ink-muted)]">Nothing has fallen due or been paid yet.</p>}
       </section>
     </ParentFrame>
   );

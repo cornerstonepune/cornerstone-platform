@@ -74,7 +74,7 @@ export default async function TransportPage({ searchParams }: Props) {
   return (
     <Screen
       trail={<Crumbs parts={[{ label: "Fees", href: "/fees" }]} here="Transport" />}
-      stage="Fees"
+      stage=""
       title={`Transport · ${monthWords(month)}`}
       purpose="Bus routes, their fee a month, and the children on them. Put a child on a route from the family's fee window."
     >

@@ -283,5 +283,6 @@ test("7. History: the last day this class did the activity, and how many childre
   const history = panel.getByRole("tabpanel").locator("[data-level-history]");
   await expect(history).toContainText(`1 Level 1: ${LEVELS[1]}`);
   await expect(history).toContainText(`${ROLLS.length - 1} Level 3: ${LEVELS[3]}`);
-  await expect(history).toContainText("0 Level 0");
+  // a level nobody was at is left out (ADR 0279)
+  await expect(history).not.toContainText("Level 0");
 });

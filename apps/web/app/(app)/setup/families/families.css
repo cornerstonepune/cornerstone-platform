@@ -29,6 +29,11 @@
    a class with its campus never squeeze into half a card. Next year, the form and daycare are one tap away (the family's own page). */
 @media (max-width: 767px) {
   table.grid.list.fam-table tbody tr:not(.under) > td:not(.pick) { grid-column: 1 / -1; }
+  table.grid.list.fam-table tbody tr:not(.under) > :is(td[data-label="Child"], td[data-label="Class now"]) .fam-ln { min-height: var(--tap); }
+  /* each child beside their class, read across like the table on a laptop */
+  table.grid.list.fam-table tbody tr:not(.under) > td[data-label="Child"] { grid-column: 1; }
+  table.grid.list.fam-table tbody tr:not(.under) > td[data-label="Class now"] { grid-column: 2; }
+  table.grid.list.fam-table tbody tr:not(.under) > :is(td[data-label="Child"], td[data-label="Class now"])::before { display: none !important; }
 }
 /* 18 Dec (live check): the percent took a line of its own in every fee cell and set the row's height; the bar's length and colour
    say the share, the figure's title gives the percent */

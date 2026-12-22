@@ -148,7 +148,7 @@ export default async function MyDay({ searchParams }: { searchParams: Promise<Re
           {lessonWords && !flow ? <EmptyState>{lessonWords}</EmptyState> : null}
           {lessons.ok ? (
           <div className="b-day" data-day-layout="lessons">
-          <Section id="step-day" title={classesOn > 3 ? "Every class today" : flow ? "Your lessons today" : "Lessons"} count={list.length} why={list.length ? undefined : (lessons.value.note ?? undefined)} aside={<Link href="/timetable" data-whole-week><Icon name="fortnight" size={16} />Whole week</Link>} label={`Lessons on ${dayWords(day)}`}>
+          <Section id="step-day" title={classesOn > 3 ? "Every class today" : flow ? "Your lessons today" : "Lessons"} count={list.length} why={list.length || !lessons.value.note ? undefined : <>{lessons.value.note}</>} aside={<Link href="/timetable" data-whole-week><Icon name="fortnight" size={16} />Whole week</Link>} label={`Lessons on ${dayWords(day)}`}>
             <Timeline lessons={list} open={lessonOpen} openHref={(l) => todayAt({ ...q, day }, { open: l.session_id === lessonOpen ? undefined : `lesson:${l.session_id}` })} looks={looks} subjectOf={subjectOf} classOf={classOf} now={flow?.now ?? null} periods={flow?.periods} />
           </Section>
           </div>

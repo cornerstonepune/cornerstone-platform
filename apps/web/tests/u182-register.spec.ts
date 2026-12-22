@@ -77,7 +77,7 @@ test("1. the educator takes the register on a phone: the told child starts away 
   // the educator teaches two classes (the inventory's and this run's): one class shows at a time, `?class=` picks it
   await page.goto(`/children/register?class=${classId}`);
   await expect(page.getByRole("heading", { level: 1, name: "Attendance" })).toBeVisible();
-  await expect(page.getByText(`${CLASS}: register not taken yet.`)).toBeVisible();
+  await expect(page.locator("[data-register-state]")).toContainText("Not taken yet");
   const told = page.getByRole("group", { name: TOLD });
   await expect(told.getByRole("radio", { name: "Away" })).toBeChecked();
   await expect(page.getByText(WORDS)).toBeVisible();
