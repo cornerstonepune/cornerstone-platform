@@ -13,3 +13,7 @@ Screens: SO-nightly-green
 - Not fixed, noted: with the prompt on and the model unreachable, the 1:1 page shows the raw model error (model names
   and the key variable's name). Worth a plain sentence instead; left to the 1:1 thread.
 - Not proven locally (local database lost in a crash); the full CI run is the proof.
+
+## u94:73 (full run 50982743012)
+ADR 0279 (ea9a3d797) hides a tab row holding a single tab (`.b-tabs[role="tablist"]:has(> .b-tab:only-child) { display: none; }`).
+A skill set's panel has one tab (Levels), so u94 now expects no tab and the levels in the panel. Not a bug: the design rule changed.
