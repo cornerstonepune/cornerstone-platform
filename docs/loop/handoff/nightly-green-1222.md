@@ -36,3 +36,6 @@ Screens: SO-nightly-green
 - u264:89 failed again in the first branch run: some other spec's invented staff name carries a tag like U264xxON.
   Real fix in the engine (work/ask.py `Names._split`): a word with a digit in it is not a name word, so its letters
   ("on") no longer hide that word in every answer. test_work_ask's two local failures predate this (stale local data).
+- u264:89 again in the second run: the "on" came from gate.spec's staff "Lands on Today" (every word of a staff name is
+  hidden from the assistant's answers). Renamed to "Landa Tester"; u12's "Sign In Person" to "Signa Tester" for the same
+  reason ("in"). The engine change above stays: a code is still not a name word.
