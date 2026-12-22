@@ -34,7 +34,6 @@
 import { ParentFrame, ParentHead } from "@/components/parent-frame";
 import { Card } from "@/components/cards";
 import { Notice } from "@/components/parts";
-import { ServiceChip } from "@/components/service-chip";
 import { Button } from "@/components/ui/button";
 import { StatusChip } from "@/components/status-chip";
 import { WeekStrip } from "@/components/week-strip";
@@ -111,7 +110,6 @@ export default async function BookCarePage({ params, searchParams }: Props) {
   const head = (
     <Card compact className="mb-4">
       <div className="b-head">
-        <ServiceChip service="daycare" />
         {chip}
         <WeekStrip days={days} />
         {live ? <span className="b-head-fee">₹{num(Number(row.fee))}</span> : null}
@@ -122,7 +120,7 @@ export default async function BookCarePage({ params, searchParams }: Props) {
 
   return (
     <ParentFrame me={me} child={child} trail={[["Fees", "/parent/pay"], [`Daycare, ${name}`]]}>
-      <ParentHead title={`${kid.first_name} ${kid.last_name}`} line={`Daycare, ${monthOf(month, true)}: the hours you book set the month's fee.`} />
+      <ParentHead title={`${kid.first_name} ${kid.last_name}`} cue="daycare" line={`Daycare, ${monthOf(month, true)}`} />
       {head}
       {refused ? (
         <Notice tone="terracotta" alert>

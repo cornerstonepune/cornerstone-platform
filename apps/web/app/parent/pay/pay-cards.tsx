@@ -1,4 +1,5 @@
 import { ParentCard } from "@/components/parent-frame";
+import { CueTile, DayTile } from "@/components/cue";
 import { PaidSplit } from "@/components/share-bar";
 import { StatusChip } from "@/components/status-chip";
 import { ActionAnchor } from "@/components/ui/action";
@@ -11,6 +12,7 @@ import { CopyButton } from "./copy-button";
 // The four cards a family pays from: this school year, how to pay, what is due, after you pay. /parent/pay and the pay link
 // (/pay/<token>, ADR 0227) both show these, so what a parent sees is the same on either door.
 const SERVICE = { school: "School", daycare: "Daycare", after_school: "Club", transport: "Transport" } as const;
+const SERVICE_CUE = { school: "school", daycare: "daycare", after_school: "club", transport: "transport" } as const;
 const whole = (n: number | string) => rs(n);
 const ROW = "grid grid-cols-[auto_1fr] items-center gap-x-[var(--space-4)] gap-y-[var(--space-1)]";
 const KEY = "text-[var(--ink-muted)]";
@@ -72,7 +74,7 @@ export async function PayCards({ pay, account, today, token, terms = [], upcomin
           {/* one box per fee year: two years (and a daycare month) are never added up as "the year" (live review, 17-18 Dec) */}
           {account
             ? years.map((y) => (
-                <ParentCard key={y.year_label} title={`Fees ${y.year_label}`}>
+                <ParentCard key={y.year_label} title={`Fees ${y.year_label}`} cue="fees">
                   <PaidSplit paid={rs(y.paid)} remainingWords="Still to pay" remaining={rs(Math.max(y.balance, 0))} credit={y.balance < 0 ? rs(-y.balance) : undefined} share={y.owed > 0 ? (y.paid / y.owed) * 100 : 100} rest={y.due_now > 0 ? rest : "quiet"} />
                   <dl className="grid grid-cols-[auto_1fr] gap-x-[var(--space-4)] gap-y-[var(--space-1)] border-t border-[var(--line)] pt-[var(--space-2)]">
                     <dt className="text-[var(--ink-muted)]">Charged</dt>
@@ -82,7 +84,7 @@ export async function PayCards({ pay, account, today, token, terms = [], upcomin
               ))
             : null}
           {account && years.length === 0 ? (
-            <ParentCard title="Your fees">
+            <ParentCard title="Your fees" cue="fees">
               <PaidSplit paid={rs(account.paid)} remainingWords="Still to pay" remaining={rs(Math.max(balance, 0))} credit={balance < 0 ? rs(-balance) : undefined} share={owed > 0 ? (Number(account.paid) / owed) * 100 : 100} rest={rest} />
               <dl className="grid grid-cols-[auto_1fr] gap-x-[var(--space-4)] gap-y-[var(--space-1)] border-t border-[var(--line)] pt-[var(--space-2)]">
                 <dt className="text-[var(--ink-muted)]">Fees raised</dt>
@@ -101,7 +103,7 @@ export async function PayCards({ pay, account, today, token, terms = [], upcomin
             </ParentCard>
           ) : null}
           {terms.map((t) => (
-            <ParentCard key={`${t.child_first_name}${t.year_label}`} title={`${t.child_first_name ?? "Your child"}'s fee, ${t.year_label}`}>
+            <ParentCard key={`${t.child_first_name}${t.year_label}`} title={`${t.child_first_name ?? "Your child"}'s fee, ${t.year_label}`} cue="school">
               <dl className="grid grid-cols-[auto_1fr] gap-x-[var(--space-4)] gap-y-[var(--space-1)]">
                 <dt className="text-[var(--ink-muted)]">School&apos;s fee</dt>
                 <dd className="num text-right">{whole(t.school_fee)}</dd>
@@ -126,8 +128,8 @@ export async function PayCards({ pay, account, today, token, terms = [], upcomin
             </ParentCard>
           ))}
           {payable ? (
-            <ParentCard title="How to pay">
-              <p className="text-[var(--ink-muted)]">Pay in your own UPI or bank app. Nothing is paid on this page.</p>
+            <ParentCard title="How to pay" cue="receipt">
+              <p className="text-[var(--ink-muted)]">Pay in your own UPI or bank app.</p>
               {to?.upi || bank ? (
                 <>
                   {link ? (
@@ -191,19 +193,22 @@ export async function PayCards({ pay, account, today, token, terms = [], upcomin
           ) : null}
         </div>
         <div className="grid gap-[var(--space-3)]">
-          <ParentCard title="What is due" aside={lines.length ? <strong className="num">{`Due now ${whole(due)}`}</strong> : ahead.length ? <strong className="num">{`Coming up ${whole(due)}`}</strong> : null}>
+          <ParentCard title="What is due" cue="fees" aside={lines.length ? <strong className="num">{`Due now ${whole(due)}`}</strong> : ahead.length ? <strong className="num">{`Coming up ${whole(due)}`}</strong> : null}>
             {lines.length === 0 && ahead.length ? (
               <>
                 <p>Nothing is due now. Coming up, which you can pay now:</p>
                 <ul aria-label="Coming up" className="grid">
                   {ahead.map((l) => (
-                    <li key={l.id} className="grid grid-cols-[1fr_auto] items-center gap-x-[var(--space-3)] gap-y-[var(--space-1)] border-t border-[var(--line)] py-[var(--space-2)] first:border-t-0">
-                      <span>
-                        {l.label}
-                        {l.child ? ` · ${l.child}` : ""}
+                    <li key={l.id} className="grid grid-cols-[auto_1fr_auto] items-center gap-x-[var(--space-3)] gap-y-[var(--space-1)] border-t border-[var(--line)] py-[var(--space-2)] first:border-t-0">
+                      <DayTile date={l.on} />
+                      <span className="grid">
+                        <span className="font-semibold">
+                          {l.label}
+                          {l.child ? ` · ${l.child}` : ""}
+                        </span>
+                        <span className={KEY}>Due by {on(l.on)}</span>
                       </span>
                       <span className="num text-right font-semibold">{whole(l.amount)}</span>
-                      <span className={`col-span-2 ${KEY}`}>Due by {on(l.on)}</span>
                     </li>
                   ))}
                 </ul>
@@ -213,13 +218,14 @@ export async function PayCards({ pay, account, today, token, terms = [], upcomin
             ) : (
               <ul className="grid">
                 {lines.map((l) => (
-                  <li key={l.charge_id} className="grid grid-cols-[1fr_auto] items-center gap-x-[var(--space-3)] gap-y-[var(--space-1)] border-t border-[var(--line)] py-[var(--space-2)] first:border-t-0 first:pt-0">
-                    <span>
+                  <li key={l.charge_id} className="grid grid-cols-[auto_1fr_auto] items-center gap-x-[var(--space-3)] gap-y-[var(--space-1)] border-t border-[var(--line)] py-[var(--space-2)] first:border-t-0 first:pt-0">
+                    <CueTile cue={SERVICE_CUE[l.service]} quiet />
+                    <span className="font-semibold">
                       {SERVICE[l.service]} · {l.label}
                       {l.child_first_name ? ` · ${l.child_first_name}` : ""}
                     </span>
                     <span className="num text-right font-semibold">{whole(l.amount)}</span>
-                    <span className="col-span-2">{l.state === "checking" ? <StatusChip state="waiting" words="Checking" compact /> : <StatusChip state="feeOverdue" words="Not paid" compact />}</span>
+                    <span className="col-span-2 col-start-2">{l.state === "checking" ? <StatusChip state="waiting" words="Checking" compact /> : <StatusChip state="feeOverdue" words="Not paid" compact />}</span>
                   </li>
                 ))}
               </ul>
@@ -231,7 +237,7 @@ export async function PayCards({ pay, account, today, token, terms = [], upcomin
             ) : null}
           </ParentCard>
           {payable ? (
-            <ParentCard title="After you pay">
+            <ParentCard title="After you pay" cue="upload">
               <p className="text-[var(--ink-muted)]">Send the screenshot here. The office checks it against the bank; until then it shows “Checking”.</p>
               <ClaimForm due={due} today={today} token={token} />
             </ParentCard>

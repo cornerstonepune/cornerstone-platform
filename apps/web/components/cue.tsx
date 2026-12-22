@@ -58,6 +58,9 @@ export const CUES = {
   uniform: { area: "run", icon: "uniform", words: "Uniform" },
   fees: { area: "run", icon: "money", words: "Fees" },
   daycare: { area: "run", icon: "service-daycare", words: "Daycare" },
+  club: { area: "events", icon: "service-club", words: "Club" },
+  school: { area: "run", icon: "service-school", words: "School" },
+  receipt: { area: "run", icon: "receipts", words: "Receipt" },
   admissions: { area: "run", icon: "admissions", words: "Admissions" },
 } as const satisfies Record<string, Cue>;
 export type CueName = keyof typeof CUES;

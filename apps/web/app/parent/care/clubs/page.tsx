@@ -1,14 +1,13 @@
 import type { ReactNode } from "react";
 import { ParentFrame, ParentHead } from "@/components/parent-frame";
-import { DataTable } from "@/components/data-table";
+import { Avatar } from "@/components/avatar";
+import { CueRow } from "@/components/cue";
 import { Notice } from "@/components/parts";
-import { ServiceChip } from "@/components/service-chip";
 import { StatusChip } from "@/components/status-chip";
 import { WeekStrip } from "@/components/week-strip";
 import { sql } from "@/lib/db";
 import { rs } from "@/lib/money-format";
 import { parentPage } from "@/lib/parent-session";
-import type { Column } from "@/lib/ux-rules";
 import { setClub } from "./actions";
 import { ClubButton } from "./club-button";
 
@@ -103,24 +102,19 @@ function placeCell(r: ClubRow): ReactNode {
   return form(r.child_id, r.join_month, true, `Join from ${monthName(r.join_month)}`);
 }
 
-// widths fit the parent page (58rem) with a Child column: the club's age shows only where it stops a join ("From age 5")
-const COLUMNS: Column<ClubRow>[] = [
-  { key: "club", label: "Club", width: "15.5rem", value: (r) => r.club, cell: (r) => <ServiceChip service="club" label={r.club} /> },
-  {
-    key: "when",
-    label: "When",
-    width: "13.25rem",
-    value: (r) => whenWords(r.sessions),
-    cell: (r) => <WeekStrip days={[...new Set(r.sessions.map((x) => x.weekday))]} words={stripWords(r.sessions)} said="Meets" />,
-  },
-  { key: "fee", label: "A month", width: "6.25rem", value: (r) => r.monthly_fee, cell: (r) => rs(r.monthly_fee), num: true },
-  { key: "place", label: "Joined", width: "13rem", value: (r) => (r.place_id ? "In it" : "action"), cell: placeCell, keep: true },
-];
-
-/** The child a row is for, by first name (the family's surname is the parent's own). */
-function childColumn(children: { child_id: string; first_name: string }[]): Column<ClubRow> {
-  const name = new Map(children.map((c) => [c.child_id, c.first_name]));
-  return { key: "child", label: "Child", width: "7rem", value: (r) => name.get(r.child_id) ?? "", cell: (r) => <strong>{name.get(r.child_id)}</strong> };
+/** One club for one child: its ball and name, the days it meets, what a month costs, and the one thing to do. */
+function ClubLine({ r }: { r: ClubRow }) {
+  return (
+    <li className="b-club">
+      <CueRow cue="club" title={r.club}>
+        <WeekStrip days={[...new Set(r.sessions.map((x) => x.weekday))]} words={stripWords(r.sessions)} said="Meets" />
+      </CueRow>
+      <span className="text-right">
+        <b className="num">{rs(r.monthly_fee)}</b> <span className="text-[length:var(--text-secondary)] text-[var(--ink-muted)]">a month</span>
+      </span>
+      <span className="b-club-do">{placeCell(r)}</span>
+    </li>
+  );
 }
 
 // SO-care frame 7, /parent/care/clubs (drawing design/wireframes/SO-care.html; ADR 0157, ADR 0170): per child of the family,
@@ -137,24 +131,31 @@ export default async function ParentClubsPage({ searchParams }: Props) {
 
   return (
     <ParentFrame me={me} trail={[["Fees", "/parent/pay"], ["Clubs"]]}>
-      <ParentHead title="After-school clubs" line="Each club's days and monthly fee, for each of your children." />
+      <ParentHead title="After-school clubs" cue="club" />
       {refused ? (
         <Notice tone="terracotta" alert>
           {refused}
         </Notice>
       ) : null}
-      {rows.length === 0 ? <p className="text-[var(--ink-muted)]">No clubs are open yet. When the school opens them, each child&apos;s clubs show here to join.</p> : null}
-      {rows.length === 0 ? null : (
-        // one list for the family (ADR 0213, one list per view): each row names its child when there is more than one
-        <DataTable
-          label="Clubs"
-          columns={children.length > 1 ? [childColumn(children), ...COLUMNS] : COLUMNS}
-          rows={rows}
-          rowKey={(r) => `${r.child_id}-${r.club_id}`}
-          limit={rows.length}
-          more={{ page: 1, href: () => "/parent/care/clubs" }}
-        />
-      )}
+      {rows.length === 0 ? <p className="text-[var(--ink-muted)]">No clubs are open yet.</p> : null}
+      <div className="grid max-w-180 gap-[var(--space-3)]">
+        {children.map((c) => {
+          const theirs = rows.filter((r) => r.child_id === c.child_id);
+          return theirs.length ? (
+            <section key={c.child_id} aria-label={`${c.first_name}'s clubs`} className="card grid gap-[var(--space-3)]">
+              <h2 className="flex items-center gap-[var(--space-2)] text-[length:var(--text-title-section)] font-semibold">
+                <Avatar name={`${c.first_name} ${c.last_name}`} />
+                {c.first_name}
+              </h2>
+              <ul>
+                {theirs.map((r) => (
+                  <ClubLine key={r.club_id} r={r} />
+                ))}
+              </ul>
+            </section>
+          ) : null;
+        })}
+      </div>
     </ParentFrame>
   );
 }

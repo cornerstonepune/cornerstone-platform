@@ -1,10 +1,12 @@
-import Link from "@/components/link";
+import { Fact } from "@/components/cue";
+import { Icon, type IconName } from "@/lib/icons";
+import { ParentGo, ParentGos } from "@/components/parent-go";
 import { ParentCard, ParentFrame, ParentHead } from "@/components/parent-frame";
 import { ParentMarks } from "@/components/parent-marks";
 import { ShareBar } from "@/components/share-bar";
 import { parentPage } from "@/lib/parent-session";
 import { dayWords, monthName, tally } from "@/lib/parent-week";
-import { HEADS, PARTS } from "@/lib/assessment-note";
+import { HEADS, PARTS, type Part } from "@/lib/assessment-note";
 import { KINDS } from "@/lib/maker";
 import { hopedPercent, parentAssessmentNotes, parentChildren, parentDays, parentNotes, type LearningNote, type SignedNote } from "../data";
 import { schoolToday } from "@/lib/school-clock";
@@ -15,6 +17,13 @@ type Props = { searchParams: Promise<Record<string, string | undefined>> };
 const times = (n: number) => (n === 1 ? "once" : n === 2 ? "twice" : `${n} times`);
 // A signed note's paper in the school's words ("Class assessment"), from its key (kind~class~week~set).
 const paperWords = (key: string) => KINDS.find(([k]) => k === key.split("~")[0])?.[1] ?? "Assessment";
+
+/** Each part of a signed note as a coloured note: where the child is (green), where the effort goes (amber), and home (quiet). Never red. */
+const PART_LOOK: Record<Part, { icon: IconName; tone: "ok" | "wait" | "quiet" }> = {
+  where_now: { icon: "worked", tone: "ok" },
+  effort_next: { icon: "idea", tone: "wait" },
+  at_home: { icon: "parent", tone: "quiet" },
+};
 
 // SO-parent-console, /parent/progress (ADR 0192; one kit, ADR 0213 B4): how the shown child is doing, in two boxes side by side on a computer. Attendance: this month's days in of the days marked, late and away, a
 // strip of the marks, and this school year's share. Learning: each assessment note an educator signed (ADR 0196; only with consent on record), then the
@@ -34,16 +43,15 @@ export default async function ParentProgressPage({ searchParams }: Props) {
   const heads = HEADS(name);
   const month = year.filter((d) => d.on_date.slice(0, 7) === today.slice(0, 7));
   const [m, y] = [tally(month), tally(year)];
-  const words = [m.late ? `Late ${times(m.late)}` : "", m.away ? `Away ${times(m.away)}` : ""].filter(Boolean).join(" · ");
 
   return (
     <ParentFrame me={me} child={q.child} trail={[["Progress"]]}>
-      <ParentHead title="Progress" line={shown ? `How ${shown.first_name}'s days and learning are going, in the educator's words.` : "How your child's days and learning are going."} />
+      <ParentHead title="Progress" cue="notes" line={shown ? `${shown.first_name} ${shown.last_name}` : undefined} />
       <div className="grid items-start gap-[var(--space-3)] md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-        <ParentCard title={`Attendance · ${monthName(today)}`} label="Attendance">
+        <ParentCard title={`Attendance · ${monthName(today)}`} label="Attendance" cue="register">
           <div className="grid gap-[var(--space-3)]">
             {m.marked === 0 ? (
-              <p className="text-[var(--ink-muted)]">No days marked yet this month. The class educator takes attendance each morning; each day shows here.</p>
+              <p className="text-[var(--ink-muted)]">No days marked yet this month.</p>
             ) : (
               <>
                 <p>
@@ -52,7 +60,12 @@ export default async function ParentProgressPage({ searchParams }: Props) {
                   </strong>{" "}
                   <span className="text-[var(--ink-muted)]">days in</span>
                 </p>
-                {words ? <p className="text-[var(--ink-muted)]">{words}</p> : null}
+                {m.late || m.away ? (
+                  <p className="flex flex-wrap gap-[var(--space-3)]">
+                    {m.late ? <Fact icon="late">{`Late ${times(m.late)}`}</Fact> : null}
+                    {m.away ? <Fact icon="absent">{`Away ${times(m.away)}`}</Fact> : null}
+                  </p>
+                ) : null}
                 <ParentMarks days={month} />
               </>
             )}
@@ -64,7 +77,7 @@ export default async function ParentProgressPage({ searchParams }: Props) {
             ) : null}
           </div>
         </ParentCard>
-        <ParentCard title="Learning">
+        <ParentCard title="Learning" cue="lesson">
           <div className="grid gap-[var(--space-3)]">
             {signed.map((n) => (
               <article key={n.assessment_key} data-signed-note className="grid gap-[var(--space-2)] border-t border-[var(--line)] pt-[var(--space-3)] first:border-t-0 first:pt-0">
@@ -73,8 +86,11 @@ export default async function ParentProgressPage({ searchParams }: Props) {
                 </h3>
                 {PARTS.map((part) =>
                   n.words[part]?.length ? (
-                    <section key={part} aria-label={heads[part]} className="grid gap-[var(--space-1)]">
-                      <h4 className="text-[length:var(--text-secondary)] font-semibold text-[var(--ink-muted)]">{heads[part]}</h4>
+                    <section key={part} aria-label={heads[part]} data-state={PART_LOOK[part].tone} data-block="Note" className="b-learn">
+                      <h4 className="b-learn-h">
+                        <Icon name={PART_LOOK[part].icon} size={18} />
+                        {heads[part]}
+                      </h4>
                       <ul className="grid list-disc gap-[var(--space-1)] pl-[var(--space-4)]">
                         {n.words[part].map((w, i) => (
                           <li key={i}>{named(w)}</li>
@@ -88,12 +104,11 @@ export default async function ParentProgressPage({ searchParams }: Props) {
             {notes.length === 0 && signed.length === 0 ? (
               <div className="grid gap-[var(--space-2)]">
                 <p>Notes from your child&apos;s educator will show here.</p>
-                <p className="text-[var(--ink-muted)]">After a class assessment the educator writes where {name} is, what is going well and where the effort goes next, and signs it before you see it.</p>
-                <p>
-                  <Link href="/parent/send?kind=concern" className="underline">
+                <ParentGos>
+                  <ParentGo cue="ticket" href="/parent/send?kind=concern">
                     Ask the educator
-                  </Link>
-                </p>
+                  </ParentGo>
+                </ParentGos>
               </div>
             ) : (
               notes.map((n) => (

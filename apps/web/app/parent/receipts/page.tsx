@@ -52,7 +52,7 @@ export default async function ParentReceipts({ searchParams }: Props) {
 
   return (
     <ParentFrame me={me} trail={[["Fees", "/parent/pay"], ["Receipts"]]}>
-      <ParentHead title="Receipts" line="One receipt for each payment the school has recorded. Open one to print or save it." />
+      <ParentHead title="Receipts" cue="receipt" />
       {rows.length ? <PaymentsTable rows={rows} /> : <p className="text-[var(--ink-muted)]">No receipts yet. Each payment the school records gets one.</p>}
     </ParentFrame>
   );

@@ -973,6 +973,23 @@
   .b-fact { display: inline-flex; align-items: center; gap: var(--space-0); font-size: var(--text-label); line-height: var(--lh-label); color: var(--ink-muted); }
   .b-fact a { color: inherit; text-decoration: none; }
 
+  /* where a parent can go from here: a tile and its words in one pill */
+  .b-go { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--tap); padding: calc(var(--space-0) / 2) var(--space-3) calc(var(--space-0) / 2) var(--space-0); border: 1px solid var(--line-control); border-radius: var(--radius-pill); background: var(--ground); color: var(--ink); font-size: var(--text-secondary); font-weight: 600; text-decoration: none; }
+  .b-go:hover { background: var(--surface); }
+  .b-go .b-cue { border-radius: var(--radius-pill); }
+
+  /* a lesson in a parent's day: the subject's drawing on its own colour */
+  .b-subj { display: inline-grid; place-items: center; flex: none; width: var(--cue); height: var(--cue); border-radius: var(--radius-control); background: var(--sb); color: var(--si, var(--s)); }
+
+  /* a parent's club: what it is, when it meets, what it costs, and the one thing to do */
+  .b-club { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-2) var(--space-3); padding-block: var(--space-3); border-top: 1px solid var(--line); }
+  .b-club:first-child { border-top: 0; padding-top: 0; }
+  .b-club-do { grid-column: 1 / -1; padding-left: calc(var(--cue) + var(--space-2)); }
+  @media (min-width: 768px) {
+    .b-club { grid-template-columns: minmax(0, 1fr) 8rem 15rem; }
+    .b-club-do { grid-column: auto; padding-left: 0; justify-self: end; }
+  }
+
   /* a day as a leaf of a wall calendar */
   .b-leaf { display: inline-grid; flex: none; width: 44px; overflow: hidden; border-radius: var(--radius-control); background: var(--panel); box-shadow: var(--shadow-tile); text-align: center; color: var(--ink); }
   .b-leaf > span { background: var(--stage-early-bg); color: var(--stage-early); font-size: var(--text-caption); line-height: var(--lh-caption); font-weight: 600; }
