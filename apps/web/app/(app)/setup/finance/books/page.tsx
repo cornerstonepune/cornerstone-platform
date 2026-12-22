@@ -57,7 +57,7 @@ export default async function BooksPage({ searchParams }: Props) {
     <Screen
       stage="School setup"
       title={`Money by business · ${MONTH(month)}`}
-      purpose="Founders only. What fell due, what came in and what staff claimed, by business. Fees sit in the month they fall due; money in the month it came."
+      purpose="Founders only. A month by business: fees in the month they fall due, money and staff claims in the month they came."
     >
       <nav aria-label="Month" className="flex items-center gap-[var(--space-3)]">
         <Link href={href(shiftMonth(month, -1), one)}>Previous month</Link>
