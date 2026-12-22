@@ -66,7 +66,7 @@ jobs:
             start=$(date -u +%Y-%m-%dT%H:%M:%SZ)
             rm -rf "$RUNNER_TEMP/layout" && mkdir -p "$RUNNER_TEMP/layout"
             code=0
-            node ../../docs/ux/layout-sweep.mjs --base "https://$SITE" --out "$RUNNER_TEMP/layout" | tee "$RUNNER_TEMP/layout/log.txt" || code=$?
+            node ../../docs/ux/layout-sweep.mjs --base "https://$SITE" --patient --out "$RUNNER_TEMP/layout" | tee "$RUNNER_TEMP/layout/log.txt" || code=$?
             [ "$code" = 0 ] && exit 0
             [ "$(since "$start")" = 0 ] && exit "$code"
             echo "::notice::staging was deployed or reseeded during this sweep (try $try): its breaks are not counted"

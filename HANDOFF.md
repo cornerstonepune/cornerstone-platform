@@ -7,7 +7,9 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
   `assessmentSkillHref` (lib/skill-set-href.ts) -> /setup/skill-sets/<code>, none for a worksheet or chosen areas. Not timeouts: a slow page shows "could not load".
 - Class report: heat-map columns fit "Q12"; the Every child chip says "Got it" (the column already says "On this paper").
 - layout.yml: waits for a running staging deploy, and sweeps again if one started mid-sweep (22 Dec: school swapped mid-sweep = false not-founds).
-- Open: /setup/staff takes 40-50 s on its first open on the staging box in every sweep; 0.3 s locally, ~5 s with pauses on live. Needs the box's log.
+- Staff's 500s: the 2 GB staging box stalls ~2 min, ~5 min into every sweep (Question bank to Ticket levels slow, then normal). Its log shows no
+  statement over 7 s and no crash; the same pages take 0.3 s locally and pass on live. layout.yml passes --patient (reopen up to 3 times; a page
+  that still fails is a break). Cause of the stall not proven (box CPU or memory).
 
 ## 21 Dec: the 1:1 log (thread "Build the 1:1 log with action items", ADR 0277)
 - Migration 20270528090000: pii.one_to_one (signed once, never changed), task.one_to_one_id + source '1:1'; doors one_to_one_* (who: the
