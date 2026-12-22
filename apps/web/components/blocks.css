@@ -656,8 +656,8 @@
   /* A tip (ADR 0213, P10; components/tip.tsx): a school word explained in place, on hover, focus or tap */
   .b-tip { position: relative; display: inline-grid; place-items: center; vertical-align: middle; width: 24px; height: 24px; margin-left: var(--space-0); padding: 0; border: 0; border-radius: var(--radius-pill); background: none; color: var(--ink-faint); cursor: help; }
   .b-tip:hover, .b-tip:focus-visible { color: var(--ink); }
-  /* a finger's size on a phone, taking the same room in its line */
-  @media (max-width: 767px) { .b-tip { width: var(--tap); height: var(--tap); margin: calc((var(--space-5) - var(--tap)) / 2); } }
+  /* a finger's size on a phone: the extra lies over the line's own space above, below and before it, never past its end */
+  @media (max-width: 767px) { .b-tip { width: var(--tap); height: var(--tap); margin: calc((var(--space-5) - var(--tap)) / 2) 0 calc((var(--space-5) - var(--tap)) / 2) calc((var(--space-5) - var(--tap)) / 2); } }
   .b-tip-pop { position: absolute; z-index: 30; top: calc(100% + var(--space-0)); left: 50%; transform: translateX(-50%); width: max-content; max-width: 18rem; padding: var(--space-1) var(--space-2); border-radius: var(--radius-control); background: var(--bar); color: var(--bar-ink); box-shadow: var(--shadow-pop); font-size: var(--text-secondary); line-height: var(--lh-secondary); font-weight: 400; text-align: left; white-space: normal; display: none; }
   /* not drawn until asked for: a hidden pop still widened a table's scroll box and cut its last column off (P3) */
   .b-tip:hover .b-tip-pop, .b-tip:focus-visible .b-tip-pop, .b-tip[aria-expanded="true"] .b-tip-pop { display: block; }

@@ -123,7 +123,7 @@ export default async function TimetablePage({ searchParams }: Props) {
   // Live or Planning, said beside the eyebrow (the coordinator's; an educator sees only what is live)
   const chip = coordinator ? (
     <span data-fortnight-state={fn.state}>
-      <StatusChip state={live.has(fn.id) ? "done" : "waiting"} words={said} compact round />
+      <StatusChip state={live.has(fn.id) ? "done" : "waiting"} words={said} compact wrap />
     </span>
   ) : null;
   if (!weeks) {
