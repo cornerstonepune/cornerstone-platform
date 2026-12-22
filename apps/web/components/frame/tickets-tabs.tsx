@@ -11,8 +11,8 @@ export function TicketsTabs() {
         part="tickets"
         label="Tickets"
         tabs={[
-          { href: "/children/parents", label: "Queue" },
-          { href: "/children/parents/dashboard", label: "How we're doing" },
+          { href: "/children/parents", label: "Queue", icon: "tickets" },
+          { href: "/children/parents/dashboard", label: "How we're doing", icon: "rise" },
         ]}
       />
     </div>

@@ -10,8 +10,8 @@ export function NoticesTabs() {
         part="notice"
         label="Notices"
         tabs={[
-          { href: "/notices", label: "Write and send" },
-          { href: "/notices/templates", label: "Message templates" },
+          { href: "/notices", label: "Write and send", icon: "notices" },
+          { href: "/notices/templates", label: "Message templates", icon: "correct" },
         ]}
       />
     </div>

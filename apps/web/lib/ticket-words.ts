@@ -16,3 +16,9 @@ export function classWords(label: string | null): string {
     .map((w) => (/\d/.test(w) || w.length <= 2 ? w.toUpperCase() : w[0].toUpperCase() + w.slice(1)))
     .join(" ");
 }
+
+/** The grade a class label names, as the grade chips know it: "G2" from "class-g2-gurukul" or "class-grade-2-a", "K2" from "class-k2-f". */
+export function gradeOfLabel(label: string): string {
+  const [a = "", b = ""] = label.replace(/^class-/, "").split("-");
+  return a === "grade" ? `G${b}` : a.toUpperCase();
+}

@@ -41,9 +41,9 @@ export function TemplateEditor({ t, owner }: { t: Template; owner: boolean }) {
         <div className="flex flex-wrap items-center gap-[var(--space-1)] text-[length:var(--text-label)]" aria-label="What it can fill in">
           <span className="text-[var(--ink-muted)]">Fills in:</span>
           {Object.entries(t.fills).map(([k, what]) => (
-            <button key={k} type="button" className="b-svc" title={what} onClick={() => put(k)} disabled={!owner}>
+            <button key={k} type="button" className="b-svc" title={t.needs.includes(k) ? `${what} (needed)` : what} onClick={() => put(k)} disabled={!owner}>
               {`{${k}}`}
-              {t.needs.includes(k) ? " ·needed" : ""}
+              {t.needs.includes(k) ? " *" : ""}
             </button>
           ))}
         </div>
@@ -63,8 +63,8 @@ export function TemplateEditor({ t, owner }: { t: Template; owner: boolean }) {
         )}
       </div>
       <figure className="m-0 grid content-start gap-[var(--space-1)]" aria-label={`What ${who} sees: ${t.label}`}>
-        <figcaption className="text-[length:var(--text-label)] text-[var(--ink-muted)]">What {who} sees, with sample details</figcaption>
-        <div className="grid gap-[var(--space-2)] rounded-[var(--radius-control)] bg-[var(--surface)] p-[var(--space-3)]" data-preview="">
+        <figcaption className="text-[length:var(--text-label)] text-[var(--ink-muted)]">What {who} sees</figcaption>
+        <div className="grid gap-[var(--space-2)] b-said-box" data-school="" data-preview="">
           {email ? <p className="m-0 font-semibold">{fill(subject, t.sample)}</p> : null}
           <p className="m-0 whitespace-pre-wrap break-words">{fill(body, t.sample)}</p>
         </div>

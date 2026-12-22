@@ -35,7 +35,7 @@ test.afterAll(async () => {
 test("1. a ticket whose chat left the desk is a waiting row, and closes with a reason", async ({ browser }) => {
   const context = await signedIn(browser, EDUCATOR.email);
   const page = await context.newPage();
-  await page.goto("/children/parents");
+  await page.goto("/children/parents?show=all"); // together, each row says its state (ADR 0279)
   const row = page.getByRole("row").filter({ has: page.locator(`a[href*="${ticket}"]`) });
   await expect(row).toHaveCount(1);
   await expect(row).toContainText("The chat is no longer on the WhatsApp desk");

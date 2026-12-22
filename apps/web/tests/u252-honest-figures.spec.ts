@@ -88,7 +88,7 @@ test("3. an open ticket with no reply is waiting on the page, though its chat la
 
   const context = await signedIn(browser, EDUCATOR.email);
   const page = await context.newPage();
-  await page.goto("/children/parents");
+  await page.goto("/children/parents?show=all"); // together, each row says its state (ADR 0279)
   const row = page.getByRole("row").filter({ hasText: "Hal Hen's father" });
   await expect(row).toHaveCount(1);
   await expect(row).toContainText("waiting on us");
