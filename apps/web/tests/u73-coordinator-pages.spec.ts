@@ -144,7 +144,7 @@ test("12. every setup page is two clicks from the menu", async ({ page }) => {
 });
 
 test("13. an educator sees only the cards their group may open", async ({ browser, page }) => {
-  const names = async (p: Page) => (await p.locator("main [data-block=Cards] a").allInnerTexts()).map((t) => t.trim());
+  const names = async (p: Page) => p.locator("main [data-block=Cards] a").evaluateAll((all) => all.map((a) => a.getAttribute("aria-label") ?? a.textContent!.trim()));
   await page.goto("/setup", { waitUntil: "networkidle" });
   expect(await names(page)).toEqual(expect.arrayContaining(["Open Staff", "Open Classes", "Open Timetable rules", "Open How it works"]));
   const context = await signedInAs(browser, "educator", { width: 1440, height: 900 });

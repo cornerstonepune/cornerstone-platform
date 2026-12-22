@@ -1,8 +1,10 @@
 "use client";
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import Link from "@/components/link";
+import { Avatar } from "@/components/avatar";
+import { CueTile, ticketCue, type CueName } from "@/components/cue";
 import { ActionButton } from "@/components/ui/action";
-import { Icon, type IconName } from "@/lib/icons";
+import { Icon } from "@/lib/icons";
 import { sendRequest } from "./actions";
 
 export type TellType = { code: string; label: string; who: string };
@@ -18,12 +20,12 @@ const MAX_FILES = 4;
 const MAX_VOICE_SECONDS = 180;
 
 /** Each group's drawing and the words under it on its tile (the four groups of ADR 0263; "Other" is "Something else"). */
-const GROUP_LOOK: Record<string, { icon: IconName; name: string; tone: string }> = {
-  "Day to day": { icon: "today", name: "Day to day", tone: "text-[var(--brand-olive)]" },
-  "Fees and services": { icon: "money", name: "Fees and services", tone: "text-[var(--brand-clay)]" },
-  "School life": { icon: "school-words", name: "School life", tone: "text-[var(--brand-monsoon)]" },
-  Concerns: { icon: "ticket-concern", name: "A worry or complaint", tone: "text-[var(--state-late)]" },
-  Other: { icon: "more", name: "Something else", tone: "text-[var(--ink-muted)]" },
+const GROUP_LOOK: Record<string, { cue: CueName; name: string }> = {
+  "Day to day": { cue: "pickup", name: "Day to day" },
+  "Fees and services": { cue: "fees", name: "Fees and services" },
+  "School life": { cue: "academics", name: "School life" },
+  Concerns: { cue: "concern", name: "A worry or complaint" },
+  Other: { cue: "ticket", name: "Something else" },
 };
 
 const today = (plus = 0) => {
@@ -61,10 +63,11 @@ const kb = (n: number) => (n < 1_000_000 ? `${Math.max(1, Math.round(n / 1000))}
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
 /** A choice drawn as a chip: a real radio (the form's value, the label a tap target), lit when picked. */
-function Chip({ name, value, checked, onPick, children, disabled }: { name: string; value: string; checked: boolean; onPick: () => void; children: ReactNode; disabled?: boolean }) {
+function Chip({ name, value, checked, onPick, children, disabled, lead }: { lead?: ReactNode; name: string; value: string; checked: boolean; onPick: () => void; children: ReactNode; disabled?: boolean }) {
   return (
-    <label className={`inline-flex min-h-[var(--tap)] cursor-pointer items-center gap-[var(--space-1)] rounded-[var(--radius-pill)] border px-[var(--space-3)] text-[length:var(--text-secondary)] font-semibold has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-[var(--focus)] ${checked ? "border-[var(--ink)] bg-[var(--ink)] text-[var(--ground)]" : "border-[var(--line-control)] bg-[var(--ground)] text-[var(--ink)] hover:bg-[var(--surface)]"}`}>
+    <label className={`inline-flex min-h-[var(--tap)] cursor-pointer items-center gap-[var(--space-1)] rounded-[var(--radius-pill)] border pr-[var(--space-3)] ${lead ? "pl-[var(--space-0)]" : "pl-[var(--space-3)]"} text-[length:var(--text-secondary)] font-semibold has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-[var(--focus)] ${checked ? "border-[var(--ink)] bg-[var(--ink)] text-[var(--ground)]" : "border-[var(--line-control)] bg-[var(--ground)] text-[var(--ink)] hover:bg-[var(--surface)]"}`}>
       <input type="radio" name={name} value={value} checked={checked} onChange={onPick} disabled={disabled} className="sr-only" />
+      {lead}
       {children}
     </label>
   );
@@ -200,20 +203,8 @@ export function TellForm({ groups, kids, startType, startGroup, viewer }: { grou
                 }}
                 className={`flex min-h-[var(--space-7)] min-w-0 items-center gap-[var(--space-2)] rounded-[var(--radius-control)] px-[var(--space-3)] py-[var(--space-2)] text-left ${on ? "border-2 border-[var(--ink)] bg-[var(--surface)]" : "border border-[var(--line-control)] bg-[var(--ground)] hover:bg-[var(--surface)]"} ${one ? "col-span-2" : ""}`}
               >
-                <span className={`shrink-0 ${look.tone}`}>
-                  <Icon name={look.icon} />
-                </span>
-                <span className="grid min-w-0 break-words">
-                  <span className="text-[length:var(--text-secondary)] font-semibold leading-tight">{look.name}</span>
-                  {one ? null : (
-                    <span className="text-[length:var(--text-caption)] text-[var(--ink-muted)]">
-                      {g.types
-                        .slice(0, 3)
-                        .map((t) => t.label.split(/[,/]/)[0].trim())
-                        .join(", ")}
-                    </span>
-                  )}
-                </span>
+                <CueTile cue={look.cue} quiet />
+                <span className="min-w-0 leading-tight font-semibold break-words">{look.name}</span>
               </button>
             );
           })}
@@ -221,7 +212,7 @@ export function TellForm({ groups, kids, startType, startGroup, viewer }: { grou
         {shown && shown.types.length > 1 ? (
           <div className="mt-[var(--space-1)] flex flex-wrap gap-[var(--space-2)]" role="radiogroup" aria-label={GROUP_LOOK[shown.label]?.name ?? shown.label}>
             {shown.types.map((t) => (
-              <Chip key={t.code} name="type" value={t.code} checked={type === t.code} onPick={() => setType(t.code)} disabled={viewer}>
+              <Chip key={t.code} name="type" value={t.code} checked={type === t.code} onPick={() => setType(t.code)} disabled={viewer} lead={<CueTile cue={ticketCue(t.code)} quiet />}>
                 {t.label}
               </Chip>
             ))}
@@ -235,7 +226,7 @@ export function TellForm({ groups, kids, startType, startGroup, viewer }: { grou
           <Step n={2}>Which child?</Step>
           <div className="flex flex-wrap gap-[var(--space-2)]" role="radiogroup" aria-label="Which child?">
             {kids.map((k) => (
-              <Chip key={k.id} name="child" value={k.id} checked={child === k.id} onPick={() => setChild(k.id)} disabled={viewer}>
+              <Chip key={k.id} name="child" value={k.id} checked={child === k.id} onPick={() => setChild(k.id)} disabled={viewer} lead={<Avatar name={k.name} />}>
                 {k.name}
               </Chip>
             ))}

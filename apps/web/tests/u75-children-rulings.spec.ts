@@ -56,10 +56,9 @@ test("a class's header says how many answers and parent reports wait, as whole c
   await page.goto(`/children?cls=${classId}`);
   const line = page.locator(`[data-class-counts="${SECTION}"]`);
   await expect(line).toContainText("3 answers waiting");
-  await expect(line).toContainText(/parent reports? waiting/);
   await expect(line).not.toContainText(/%|rank|score/i);
-  // no parent report waits in this class, so the count is words and not a link to Reports
-  await expect(line.getByRole("link", { name: /parent report/ })).toHaveCount(0);
+  // no parent report waits in this class, so none is said and nothing links to Reports (a count of nothing is left out, ADR 0279)
+  await expect(line).not.toContainText(/parent report/);
   await page.goto(`/children/${classId}`);
   await expect(page.locator("[data-class-counts]").first()).toContainText("3 answers waiting");
 });
@@ -67,6 +66,6 @@ test("a class's header says how many answers and parent reports wait, as whole c
 test("the child's page links to the class against every skill", async ({ page }) => {
   const [c] = await sql<{ roll_no: string }[]>`select roll_no from child_now where id = ${kids.Ishaan}`;
   await page.goto(`/children/${classId}/${c.roll_no}`);
-  await page.getByRole("link", { name: "Against every skill →" }).click();
+  await page.getByRole("link", { name: "Against every skill" }).click();
   await expect(page).toHaveURL(new RegExp(`/children/${classId}\\?view=matrix$`));
 });

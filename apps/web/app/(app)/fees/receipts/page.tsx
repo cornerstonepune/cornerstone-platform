@@ -29,7 +29,7 @@ export default async function Receipts({ searchParams }: Props) {
     const [waiting, on] = await Promise.all([emailWaiting(null, families), emailOn()]);
     const words = waiting[0] ? await emailWords(waiting[0].no, waiting[0].first) : { error: "" };
     return (
-      <Screen stage="Fees" title="Email receipts" purpose="Every email these families' receipts would send, before any goes."
+      <Screen stage="" title="Email receipts" purpose="Every email these families' receipts would send, before any goes."
         trail={<Crumbs parts={[{ label: "Fees", href: "/fees" }]} here="Email receipts" />} next={null}>
         <EmailCheck waiting={waiting} words={words} on={on} action={emailChosen} cancel="/fees" fields={{ family: families }} many />
       </Screen>
@@ -47,7 +47,7 @@ export default async function Receipts({ searchParams }: Props) {
     : undefined;
 
   return (
-    <Screen stage="Fees" title="Receipt" purpose="The receipt as the parent gets it. Send it, test it on yourself, or print it."
+    <Screen stage="" title="Receipt" purpose="The receipt as the parent gets it. Send it, test it on yourself, or print it."
       trail={<Crumbs parts={[{ label: "Fees", href: family }]} here={open.no} />} next={null}>
       <ReceiptView r={open} said={said || undefined} check={check} back={family} />
     </Screen>

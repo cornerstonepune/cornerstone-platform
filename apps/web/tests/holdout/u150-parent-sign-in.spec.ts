@@ -11,7 +11,7 @@ import { aDesk, aWaLink, forgetDesk, hashOf, identity, parentSignedIn, signedOut
 test.describe.configure({ mode: "serial" });
 const sql = postgres(process.env.DATABASE_URL!, { max: 1 });
 const TAG = `U150H${Math.random().toString(36).slice(2, 5).toUpperCase()}`;
-const RUN_OUT = "This link has run out. Send 'hi' to the school's WhatsApp for a new one.";
+const RUN_OUT = "This link has run out. Message the school on WhatsApp for a new one.";
 const OPEN = "Open my family's page";
 let d: DeskRows;
 

@@ -59,7 +59,7 @@ export default async function MoneyRulesPage({ searchParams }: Props) {
   }
   return (
     <Screen
-      stage="Money"
+      stage=""
       title="Money rules"
       purpose="The limits, approvals and categories the school's money follows."
       next={{ href: "/money", label: "My claims" }}

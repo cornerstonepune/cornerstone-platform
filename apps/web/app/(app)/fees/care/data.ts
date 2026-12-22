@@ -1,6 +1,6 @@
 import { sql } from "@/lib/db";
 import { engineGet, EngineDown } from "@/lib/engine";
-import { school } from "@/lib/queries-coordinator";
+import { school, today } from "@/lib/queries-coordinator";
 
 // SO-care, the office's desk (/fees/care, frames 8–9; ADRs 0157, 0159; ticket #1137). Reads only: every number is the
 // database's (`pii.parent_account` for what a family owes now, `care_booking` for a month's fee) or the engine's month
@@ -17,7 +17,8 @@ export type Claim = {
   amount: string; // what the parent says they paid
   paidOn: string; // ISO
   reference: string;
-  owedNow: string; // pii.parent_account(parent).due_now
+  care: boolean; // the parent says it is for daycare and clubs (ADR 0283)
+  owedNow: string; // what it is for: the family's daycare and clubs up to the end of next month, else pii.parent_account(parent).due_now
   usedBefore: boolean; // the reference is on another claim or a fee_payment of this school
   gap: string; // owedNow - amount, the database's number (negative: claimed more than owed)
 };
@@ -38,7 +39,7 @@ export type Booking = {
   notEnlisted: boolean; // unpaid after the 10th (ADR 0174)
   by: "parent" | "office"; // who made the standing version (care_booking.by_office), ADR 0248 item 4
   on: string; // the school day the standing version was made, ISO
-  changed: boolean; // the standing version replaced an earlier one this month
+  changed: boolean; // the standing version replaced an earlier answer this month (last month's hours shown to the parent are not one, ADR 0284)
 };
 
 /** One child's club place that covers the month (ADR 0248 item 5): who joined, when, and until when. */
@@ -73,6 +74,8 @@ export const REFUSED: Record<string, string> = {
   plan: "No fee plan covers that month: add the school year first. Nothing was changed.",
   birthday: "The child has no birthday on record, so no age band. Nothing was changed.",
   norate: "No daycare rate fits this child's age in that month. Nothing was changed.",
+  full: "That club is full for the month. Nothing was changed.",
+  age: "The child is too young for that club. Nothing was changed.",
   nobooking: "There is no booking to cancel. Nothing was changed.",
   closed: "The booking window does not allow that change. Nothing was changed.",
   toolarge: "That rate is too large. Nothing was changed.",
@@ -83,6 +86,7 @@ export const REFUSED: Record<string, string> = {
   rate: "The rate must be a number above 0. Nothing was changed.",
   later: "A new rate starts from a month after this one. Nothing was changed.",
   late: "A late fee is for the booking that stands, a whole month's. Nothing was changed.",
+  nolink: "That parent has no number of their own to send a link to. Nothing was made.",
   other: "The database refused that change. Nothing was changed.",
 };
 
@@ -95,6 +99,8 @@ export function refusalOf(e: unknown, booking = false): string | null {
   const words = String((e as { message?: string })?.message ?? "");
   if (!booking && code === "22003") return "toolarge";
   if (!booking && code === "23505") return "done";
+  if (/is full for/.test(words)) return "full";
+  if (/ is from age /.test(words)) return "age";
   if (/no booking to cancel/.test(words)) return "nobooking";
   if (/no fee plan/.test(words)) return "plan";
   if (/no birthday/.test(words)) return "birthday";
@@ -114,7 +120,7 @@ export const ZONE = () => sql`(select value #>> '{}' from config where tenant_id
 const CLAIM = () => sql`
   cl.id::text, (cl.created_at at time zone ${ZONE()})::date::text as sent,
   p.family_id::text as "familyId", btrim(pp.first_name || ' ' || pp.last_name) as parent, nullif(p.relation, '') as relation,
-  cl.amount::text, cl.paid_on::text as "paidOn", cl.reference,
+  coalesce(cl.covers = 'care', false) as care, cl.amount::text, cl.paid_on::text as "paidOn", cl.reference,
   due.due_now::text as "owedNow", (due.due_now - cl.amount)::text as gap,
   (exists (select 1 from pii.payment_claim o where o.tenant_id = cl.tenant_id and o.id <> cl.id and lower(btrim(o.reference)) = lower(btrim(cl.reference)))
    or exists (select 1 from fee_payment fp where fp.tenant_id = cl.tenant_id and lower(btrim(fp.reference)) = lower(btrim(cl.reference))
@@ -123,7 +129,11 @@ const FROM = () => sql`
   from pii.payment_claim cl
   join pii.parent pp on pp.parent_id = cl.parent_id
   join parent p on p.id = cl.parent_id
-  cross join lateral (select due_now from pii.parent_account(cl.parent_id)) due`;
+  cross join lateral (
+    select case when cl.covers = 'care'
+      then (select coalesce(sum(l.left_to_pay), 0) from fee_lines_left('infinity', cl.family_id) l
+            where l.care and l.due_on < (date_trunc('month', ${today()}::date) + interval '2 months')::date)
+      else (select a.due_now from pii.parent_account(cl.parent_id) a) end as due_now) due`;
 
 /** The school's submitted claims, oldest first. */
 export async function claimsToCheck(): Promise<Claim[]> {
@@ -177,18 +187,49 @@ export async function bookings(month: string, actor: string): Promise<{ rows: Bo
   // who made each standing version and when: the office sees a parent's new or changed booking at a glance
   const made = new Map<string, { by: Booking["by"]; on: string; changed: boolean }>();
   if (kept.length) {
-    const found = await sql<{ child: string; office: boolean; on: string; version: number }[]>`
-      select b.child_id::text as child, b.by_office as office, (b.created_at at time zone ${ZONE()})::date::text as "on", b.version
+    const found = await sql<{ child: string; office: boolean; on: string; changed: boolean }[]>`
+      select b.child_id::text as child, b.by_office as office, (b.created_at at time zone ${ZONE()})::date::text as "on",
+             exists (select 1 from care_booking o where o.id = b.supersedes and o.status <> 'proposed') as changed
       from care_booking b
       where b.tenant_id = ${school()} and b.month = ${month + "-01"}::date and b.status = 'booked'
         and b.child_id in ${sql(kept.map((r) => r.child_id))}
         and not exists (select 1 from care_booking n where n.supersedes = b.id)`;
-    for (const f of found) made.set(f.child, { by: f.office ? "office" : "parent", on: f.on, changed: f.version > 1 });
+    for (const f of found) made.set(f.child, { by: f.office ? "office" : "parent", on: f.on, changed: f.changed });
   }
   return {
     rows: kept.map((r) => ({ ...(made.get(r.child_id) ?? { by: "office" as const, on: "", changed: false }), childId: r.child_id, name: names.get(r.child_id)!, campus: r.campus, week: r.week, hoursADay: String(r.hours_a_day), fee: String(r.fee), slots: slots.get(r.child_id)?.slots ?? [], fromOn: slots.get(r.child_id)?.fromOn ?? null, payment: r.payment, bookingId: r.booking_id, lateFee: String(r.late_fee), notEnlisted: r.not_enlisted })),
     notRebooked: m.not_rebooked.flatMap((i) => (names.has(i) ? [{ id: i, name: names.get(i)! }] : [])),
   };
+}
+
+/** A child whose last month's week or club waits for the parent to book it (ADR 0284): nothing is booked or charged. */
+export type Waiting = { childId: string; name: string; campus: string; slots: Booking["slots"]; clubs: { id: string; name: string }[]; /** those with a number to message */ parents: { id: string; first: string }[] };
+export async function waitingForParents(month: string, actor: string): Promise<Waiting[]> {
+  const first = `${month}-01`;
+  return sql<Waiting[]>`
+    with weeks as (
+      select b.child_id, c.name as campus, jsonb_agg(jsonb_build_object('weekday', s.weekday, 'start', to_char(s.starts_at, 'HH24:MI'), 'end', to_char(s.ends_at, 'HH24:MI')) order by s.weekday, s.starts_at) as slots
+      from care_booking b join campus c on c.id = b.campus_id join care_booking_slot s on s.booking_id = b.id
+      where b.tenant_id = ${school()} and not exists (select 1 from care_booking n where n.supersedes = b.id)
+        and ((b.month = ${first}::date and b.status = 'proposed')
+             or (b.month = (${first}::date - interval '1 month')::date and b.status = 'booked'
+                 and not exists (select 1 from care_booking t where t.child_id = b.child_id and t.month = ${first}::date)))
+      group by b.child_id, c.name
+    ), had as (
+      select p.child_id, min(c.name) as campus, jsonb_agg(jsonb_build_object('id', k.id, 'name', k.name) order by k.name) as clubs
+      from club_place p join club k on k.id = p.club_id join campus c on c.id = k.campus_id
+      where p.tenant_id = ${school()} and p.from_month = ${first}::date and p.to_month < p.from_month
+        and not exists (select 1 from club_place o where o.club_id = p.club_id and o.child_id = p.child_id and o.from_month <= ${first}::date and (o.to_month is null or o.to_month >= ${first}::date))
+      group by p.child_id
+    )
+    select c.id::text as "childId", btrim(n.first_name || ' ' || n.last_name) as name, coalesce(w.campus, h.campus) as campus,
+           coalesce(w.slots, '[]'::jsonb) as slots, coalesce(h.clubs, '[]'::jsonb) as clubs,
+           coalesce((select jsonb_agg(jsonb_build_object('id', p.id, 'first', pp.first_name) order by p.created_at, p.id)
+                     from family_child fc join parent p on p.family_id = fc.family_id join pii.parent pp on pp.parent_id = p.id
+                     where fc.child_id = c.id and length(regexp_replace(coalesce(pp.phone, ''), '\\D', '', 'g')) >= 10), '[]'::jsonb) as parents
+    from weeks w full join had h on h.child_id = w.child_id join child c on c.id = coalesce(w.child_id, h.child_id) and c.active
+    cross join lateral pii.read_child(c.id, ${actor}) n
+    order by 2, 1`;
 }
 
 /** The club places that cover the month (`month` is YYYY-MM), newest first, with names (ADR 0248 item 5). */

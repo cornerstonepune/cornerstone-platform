@@ -83,7 +83,7 @@ export default async function WorkEventsPage({ searchParams }: { searchParams: P
   const action = runs ? <NewEvent playbooks={books.filter((p) => p.kind === "event").map((p) => ({ id: p.id, name: p.name, steps: p.steps, used: p.used }))} events={all.map((e) => ({ id: e.id, name: e.name, on_date: e.on_date, tasks: e.tasks }))} staff={staff} /> : undefined;
 
   return (
-    <Screen stage="Work" title="Events" purpose="" action={action}>
+    <Screen stage="" title="Events" purpose="" action={action}>
       <WorkTabs />
       <FilterBar
         action="/work"

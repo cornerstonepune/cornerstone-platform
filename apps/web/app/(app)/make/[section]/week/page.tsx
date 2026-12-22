@@ -49,7 +49,7 @@ export default async function WeekDeclaration({ params, searchParams }: Props) {
   return (
     <>
       <PageHeader
-        stage="Assessments · make"
+        stage=""
         title={`${section} · what the class did this week`}
         sub={`${weekWords(week)}. Say what the class did; the engine proposes the skills it covered, and you confirm.`}
       />

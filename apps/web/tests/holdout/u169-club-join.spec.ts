@@ -10,7 +10,7 @@
  * The database's own rules (age, capacity, the monthly run, a stop, a club hour not daycare) are held by
  * packages/engine/tests/holdout/test_club_money_hidden.py. Made-up rows only (tests/club-rows.ts).
  */
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import postgres from "postgres";
 import { aClubs, clubMoney, forgetClubs, monthName, officeJoins, type ClubRows } from "../club-rows";
 import { parentSignedIn } from "../parent-desk-rows";
@@ -19,6 +19,8 @@ test.describe.configure({ mode: "serial" });
 const sql = postgres(process.env.DATABASE_URL!, { max: 1 });
 const TAG = `U169H${Math.random().toString(36).slice(2, 5).toUpperCase()}`;
 let d: ClubRows;
+/** A child's line for one club, in that child's own card. */
+const clubOf = (page: Page, child: string, club: string) => page.getByRole("region", { name: `${child}${TAG}'s clubs` }).getByRole("listitem").filter({ hasText: `${club}${TAG}` });
 
 test.beforeAll(async () => {
   d = await aClubs(sql, TAG);
@@ -34,7 +36,7 @@ test("a. another family's child: never shown, and a changed form places and char
   const page = await context.newPage();
   await page.goto("/parent/care/clubs");
   expect(await page.content()).not.toContain(`RiyaX${TAG}`);
-  const skating = page.getByRole("row", { name: new RegExp(`Riya${TAG}.*Skating${TAG}`) });
+  const skating = clubOf(page, "Riya", "Skating");
   await page.evaluate((id) => {
     for (const el of document.querySelectorAll<HTMLInputElement>('input[name="child"]')) el.value = id;
   }, d.other.riya);
@@ -51,7 +53,7 @@ test("b. joining twice from two tabs: one place, one charge", async ({ browser }
   const one = await context.newPage();
   const two = await context.newPage();
   const row = (p: typeof one) =>
-    p.getByRole("row", { name: new RegExp(`Arjun${TAG}.*Taekwondo${TAG}`) });
+    clubOf(p, "Arjun", "Taekwondo");
   await one.goto("/parent/care/clubs");
   await two.goto("/parent/care/clubs");
   await row(one).getByRole("button", { name: `Join from ${next}` }).click();
@@ -78,7 +80,7 @@ test("c. a place opened in a past month is stopped from the first open month, an
   const context = await parentSignedIn(browser, d.mother, d.phone);
   const page = await context.newPage();
   await page.goto("/parent/care/clubs");
-  const row = page.getByRole("row", { name: new RegExp(`Riya${TAG}.*Taekwondo${TAG}`) });
+  const row = clubOf(page, "Riya", "Taekwondo");
   await expect(row).toContainText("In it");
   await row.getByRole("button", { name: `Stop after ${monthName(now)}` }).click();
   await expect(row.getByRole("button", { name: `Join from ${monthName(d.nextMonth)}` })).toBeVisible();

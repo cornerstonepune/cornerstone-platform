@@ -20,7 +20,8 @@ export function StackBar({ parts, empty = "No children counted yet" }: { parts: 
         ))}
       </div>
       <div className="b-keyrow">
-        {parts.map((p) => (
+        {/* a state nobody is in is not said, unless it is all there is */}
+        {parts.filter((p) => p.n > 0).map((p) => (
           <StatusChip key={`${p.state}-${p.words ?? ""}`} state={p.state} words={say(p)} round />
         ))}
       </div>

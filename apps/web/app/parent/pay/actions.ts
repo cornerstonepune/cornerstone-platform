@@ -10,7 +10,7 @@ import { parentPay } from "../data";
 
 /** What the claim form sends: the amount in rupees, the day paid ("YYYY-MM-DD"), the UTR / transaction number, and one
  *  screenshot as base64 with its file ending (".jpg" after `readBill` shrinks a photo, else the file's own). */
-export type ClaimInput = { amount: string; paid_on: string; reference: string; screenshot: { b64: string; ext: string } | null };
+export type ClaimInput = { covers: "care" | "all" | null; amount: string; paid_on: string; reference: string; screenshot: { b64: string; ext: string } | null };
 /** `error`: refused, in words that never repeat the reference; nothing was filed. `sent`: the claim is filed; `kept` says
  *  whether the screenshot reached the private store (false: the engine could not be reached or refused it). */
 export type ClaimSaid = { error: string } | { sent: { amount: number; reference: string }; kept: boolean };
@@ -61,7 +61,12 @@ export async function claimPayment(input: ClaimInput, token?: string): Promise<C
   const pay = await parentPay(parent);
   if ((pay?.claims ?? []).filter((c) => c.status === "submitted").length >= MOST_WAITING) return { error: WAIT };
 
-  const [made] = await sql<{ id: string }[]>`select pii.parent_claim_payment(${parent}, ${amount}, ${paid_on}, ${reference}, ${randomUUID()}) as id`;
+  // what the money is for (ADR 0283): the parent says when both are owed; when only daycare and clubs are, it is for them
+  const owed = [...(pay?.lines ?? []), ...(pay?.coming ?? [])];
+  const mixed = owed.some((l) => l.care) && owed.some((l) => !l.care);
+  if (mixed && input.covers !== "care" && input.covers !== "all") return { error: "Not sent. Choose what this payment is for." };
+  const covers = (mixed ? input.covers === "care" : owed.length > 0) && owed.some((l) => l.care) ? "care" : null;
+  const [made] = await sql<{ id: string }[]>`select pii.parent_claim_payment(${parent}, ${amount}, ${paid_on}, ${reference}, ${randomUUID()}, ${covers}) as id`;
   let kept = false;
   try {
     kept = (await engineSend("/fees/claims/screenshot", { claim_id: made.id, b64: shot.b64, ext })).ok;

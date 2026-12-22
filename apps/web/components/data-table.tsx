@@ -1,6 +1,7 @@
 import Link from "@/components/link";
 import { type Column, TABLE_ROW_LIMIT, alignOf, groupRows, pageOf, visibleColumns } from "@/lib/ux-rules";
 import { Card } from "@/components/cards";
+import { GradeWords } from "@/components/entity-link";
 import { TableFold } from "@/components/table-fold";
 import { isValidElement } from "react";
 import { StatusChip, rowOf, type Tone } from "@/components/status-chip";
@@ -172,8 +173,8 @@ function Grid<T>({ label, cols, rows, folds, rowKey, extras, sort, dense, tableC
           </td>
         ) : null}
         {cols.map((c) => (
-          <td key={c.key} data-label={c.label} data-tone={c.tone?.(r) ?? undefined} data-zero={c.num && !c.tone?.(r) && isZero(c.value(r)) ? "" : undefined} className={`${cls(c)}${c.num ? " num" : ""}${c.lead ? " lead" : ""}${c.status ? " state" : ""}${c.line ? " line" : ""}${c.phone === false ? " desk" : ""}${c.bare ? " bare" : ""}${c.keep ? " keep" : ""}`}>
-            {c.cell ? c.cell(r) : <Value v={c.value(r)} />}
+          <td key={c.key} data-label={c.label} data-tone={c.tone?.(r) ?? undefined} data-empty={!c.cell && (c.value(r) == null || c.value(r) === "") ? "" : undefined} data-zero={c.num && !c.tone?.(r) && isZero(c.value(r)) ? "" : undefined} className={`${cls(c)}${c.num ? " num" : ""}${c.lead ? " lead" : ""}${c.status ? " state" : ""}${c.line ? " line" : ""}${c.phone === false ? " desk" : ""}${c.bare ? " bare" : ""}${c.keep ? " keep" : ""}`}>
+            {c.cell ? c.cell(r) : <Value v={c.value(r)} chips={CLASS_COLUMNS.includes(c.label)} />}
           </td>
         ))}
         {actions ? (
@@ -251,7 +252,10 @@ function Grid<T>({ label, cols, rows, folds, rowKey, extras, sort, dense, tableC
 }
 
 // A cell with nothing in it says so, quietly, so a row never has a hole in it; a column of nothing is not drawn at all.
-function Value({ v }: { v: string | number | null | undefined }) {
+// `chips`: a class or a grade wears its stage in every table (ADR 0279), several as several chips; a name whose stage is not known stays words.
+const CLASS_COLUMNS = ["Class", "Grade", "Classes"];
+function Value({ v, chips }: { v: string | number | null | undefined; chips?: boolean }) {
+  if (chips && typeof v === "string" && v) return <GradeWords words={v} />;
   return v == null || v === "" ? <span className="text-[var(--ink-muted)]">—</span> : <>{v}</>;
 }
 

@@ -12,10 +12,10 @@ export default async function ParentNoticesPage({ searchParams }: { searchParams
   const [rows, g] = await Promise.all([parentNotices(me.id), grades()]);
   return (
     <ParentFrame me={me} child={q.child} trail={[["From the school"]]}>
-      <ParentHead title="From the school" line="Events, holidays and news for your family." />
-      <ParentCard title="Notices" className="max-w-180">
+      <ParentHead title="From the school" cue="board" />
+      <ParentCard title="Events and news" label="Notices" className="max-w-180">
         {rows.length === 0 ? (
-          <p className="text-[var(--ink-muted)]">Nothing new from the school. Events, holidays and news show here as the school posts them.</p>
+          <p className="text-[var(--ink-muted)]">Nothing new from the school.</p>
         ) : (
           <ul className="grid gap-[var(--space-4)]">
             {rows.map((n) => (

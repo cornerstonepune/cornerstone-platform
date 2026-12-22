@@ -312,7 +312,8 @@ export default async function ChildPage({ params, searchParams }: Props) {
       stage={`Children · ${child.section}`}
       title={child.first_name}
       heading={who}
-      purpose={sub}
+      purpose="What this child has shown, where they are now and what comes next."
+      lead={sub}
       action={action}
       next={null}
     >

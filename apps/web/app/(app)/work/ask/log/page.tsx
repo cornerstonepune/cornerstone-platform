@@ -13,7 +13,7 @@ import type { Column } from "@/lib/ux-rules";
 export default async function AskLog() {
   await requireStaff();
   await needRight("work");
-  if (!(await askOpen()) || !(await requireRight("events"))) return <Screen stage="Work" title="Everyone's questions" purpose="For leaders who run events."><EmptyState>Not yours to open. Leaders who run events read this.</EmptyState></Screen>;
+  if (!(await askOpen()) || !(await requireRight("events"))) return <Screen stage="" title="Everyone's questions" purpose="For leaders who run events."><EmptyState>Not yours to open. Leaders who run events read this.</EmptyState></Screen>;
   const rows = await logLines();
   const cols: Column<(typeof rows)[number]>[] = [
     { key: "q", label: "Question", keep: true, value: (r) => r.question, cell: (r) => <span data-ask-log-q>{r.question}</span> },
@@ -26,7 +26,7 @@ export default async function AskLog() {
     { key: "at", label: "Asked", width: "9rem", value: (r) => r.created_at.toISOString().slice(0, 16).replace("T", " ") },
   ];
   return (
-    <Screen stage="Work" title="Everyone's questions" purpose="What was asked, what the assistant said, where it looked, what it cost and the thumbs: to tune it." action={<Link href="/work/ask" className="b-btn">Back to Ask</Link>}>
+    <Screen stage="" title="Everyone's questions" purpose="What was asked, what the assistant said, where it looked, what it cost and the thumbs: to tune it." action={<Link href="/work/ask" className="b-btn">Back to Ask</Link>}>
       <Section title="Questions" count={rows.length} why="Newest first. Names are never kept here." label="Questions">
         {rows.length ? <DataTable label="Questions asked" rows={rows} columns={cols} rowKey={(r) => r.id} limit={rows.length} wide /> : <EmptyState>Nobody has asked yet. Questions appear here as people try the assistant.</EmptyState>}
       </Section>

@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@/lib/icons";
 import { useRef, useState, useTransition, type ReactNode } from "react";
 import { readBill, type Bill } from "@/lib/bill-file";
 import type { Field } from "@/lib/money-claims";
@@ -80,9 +81,11 @@ export function ClaimForm({ categories, subcategories, campuses, today, start, f
         ) : (
           <div className="grid gap-[var(--space-2)] min-[701px]:grid-cols-2">
             <button type="button" className="b-btn" onClick={() => camera.current?.click()} data-take-photo>
+              <Icon name="photo" size={20} />
               Photograph the bill
             </button>
             <button type="button" className="b-btn" onClick={() => files.current?.click()} data-choose-file>
+              <Icon name="attached" size={20} />
               Choose a file
             </button>
           </div>

@@ -60,7 +60,7 @@ export default async function HowLessonsWent({ searchParams }: { searchParams: P
   ];
   return (
     <Screen
-      stage="Curriculum"
+      stage=""
       title="How lessons went"
       purpose="What educators said after teaching each lesson plan. Plans that didn't work for several classes come first."
     >

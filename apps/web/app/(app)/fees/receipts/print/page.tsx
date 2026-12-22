@@ -21,7 +21,7 @@ export default async function PrintReceipt({ searchParams }: Props) {
   const rec = r ? await one(r, me.email) : null;
   if (!rec) notFound();
   return (
-    <Screen stage="Fees" title="Print a receipt" purpose="The receipt alone, as it prints on A5." action={<PrintButton />} next={null}>
+    <Screen stage="" title="Print a receipt" purpose="The receipt alone, as it prints on A5." action={<PrintButton />} next={null}>
       <div className="mx-auto w-full max-w-xl">
         <Receipt r={{ ...rec, link: undefined }} />
       </div>
