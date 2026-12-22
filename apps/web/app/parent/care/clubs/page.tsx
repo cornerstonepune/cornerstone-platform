@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-import Link from "@/components/link";
 import { ParentFrame, ParentHead } from "@/components/parent-frame";
+import { ParentGo, ParentGos } from "@/components/parent-go";
 import { Avatar } from "@/components/avatar";
 import { CueRow } from "@/components/cue";
 import { Notice } from "@/components/parts";
@@ -144,12 +144,12 @@ export default async function ParentClubsPage({ searchParams }: Props) {
         </Notice>
       ) : null}
       {rows.length === 0 ? <p className="text-[var(--ink-muted)]">No clubs are open yet.</p> : null}
-      {rows.some((r) => r.place_id) ? (
-        <p>
-          <Link href="/parent/pay" className="b-go">See your total and how to pay</Link>
-        </p>
-      ) : null}
       <div className="grid max-w-180 gap-[var(--space-3)]">
+        {rows.some((r) => r.place_id) ? (
+          <ParentGos>
+            <ParentGo cue="fees" href="/parent/pay">See your total and how to pay</ParentGo>
+          </ParentGos>
+        ) : null}
         {children.map((c) => {
           const theirs = rows.filter((r) => r.child_id === c.child_id);
           return theirs.length ? (
