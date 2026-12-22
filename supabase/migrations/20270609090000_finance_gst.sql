@@ -118,7 +118,7 @@ language sql stable security definer set search_path = public, pg_temp as $$
   from charge c
   join pii.finance_business b on b.tenant_id = p_tenant and b.code = c.business and b.gst_taxable
   join pii.legal_entity e on e.id = c.entity_id
-  cross join lateral (select date_trunc('month', coalesce(internal.school_day(p_tenant, now()), current_date))::date as now) d
+  cross join lateral (select date_trunc('month', internal.school_day(p_tenant, now()))::date as now) d
   cross join lateral (select round(c.amount * b.gst_rate / (200 + 2 * b.gst_rate), 2) as tax) x
   where c.month <= p_month and internal.finance_on(c.entity_id, 'gst', c.month)
     and not exists (select from pii.finance_invoice i where i.charge_id = c.id and i.kind = 'invoice' and not exists (select from pii.finance_invoice n where n.against_id = i.id))
@@ -156,7 +156,7 @@ language plpgsql stable security definer set search_path = public, pg_temp as $$
 declare v_tenant uuid := public.my_tenant(); v_today date; v_now date; v_from date;
 begin
   perform internal.finance_founder();
-  v_today := coalesce(internal.school_day(v_tenant, now()), current_date);
+  v_today := internal.school_day(v_tenant, now());
   v_now := date_trunc('month', v_today)::date;
   v_from := date_trunc('month', coalesce(p_month, v_today))::date;
   return jsonb_build_object(
@@ -228,7 +228,7 @@ begin
   perform pg_advisory_xact_lock(hashtextextended('finance_invoice:' || v_tenant, 0));
   select * into e from pii.legal_entity where id = p_entity and tenant_id = v_tenant;
   if not found then raise exception 'choose the legal entity'; end if;
-  v_today := coalesce(internal.school_day(v_tenant, now()), current_date);
+  v_today := internal.school_day(v_tenant, now());
   v_now := date_trunc('month', v_today)::date;
   if p_month is null or date_trunc('month', p_month)::date > v_now + interval '1 month' then raise exception 'an invoice is issued for this month, an earlier one or the next'; end if;
   v_fy := internal.financial_year(v_today);
@@ -269,7 +269,7 @@ begin
   perform pg_advisory_xact_lock(hashtextextended('finance_invoice:' || v_tenant, 0));
   if not exists (select from pii.finance_invoice where id = p_id and tenant_id = v_tenant and kind = 'invoice') then raise exception 'that invoice was not found'; end if;
   if exists (select from pii.finance_invoice where against_id = p_id) then raise exception 'that invoice already has its credit note'; end if;
-  perform internal.finance_credit(p_id, btrim(p_why), v_me, coalesce(internal.school_day(v_tenant, now()), current_date));
+  perform internal.finance_credit(p_id, btrim(p_why), v_me, internal.school_day(v_tenant, now()));
 end $$;
 
 -- The profit and loss as step 4 left it (20270608090000), with the tax inside an invoiced fee taken out of income.
