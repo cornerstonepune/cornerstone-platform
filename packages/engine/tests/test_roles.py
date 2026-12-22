@@ -281,6 +281,12 @@ WEB_CALLS = {
     "finance_pay_drop",
     "finance_slip_set",
     "finance_pay_close",
+    # GST invoices (ADR 0287)
+    "finance_gst_get",
+    "finance_gst_entity_set",
+    "finance_gst_business_set",
+    "finance_invoices_issue",
+    "finance_invoice_undo",
     "tasks_list",
     "task_get",
     "task_add",
