@@ -3,8 +3,8 @@
 --
 --   * `fee_payment.covers` and `pii.payment_claim.covers`: 'care' = the money is for daycare and clubs; null = as before (the year it names, else
 --     the oldest charge first).
---   * `fee_due_parts`: the split of ADR 0161 with each due date's step in two parts, daycare and clubs beside the rest. A 'care' payment fills
---     daycare and club charges first, oldest first; what it leaves over joins the rest. `fee_due_steps` is its sum, so a family with no
+--   * `fee_due_parts`: the split of ADR 0161 with each due date's step in two parts, daycare and clubs beside the rest. Other money
+--     is placed as before; a 'care' payment then fills what is still owed for daycare and clubs, oldest first, and leaves the rest to the oldest charge. `fee_due_steps` is its sum, so a family with no
 --     'care' payment has exactly the split it had.
 --   * `fee_lines_left`: what is left to pay of each charge that stands. Paid / Not paid of a daycare month, the late fee, the parent's due and
 --     coming-up lines all read this one answer.
@@ -52,28 +52,18 @@ with b as (
   from fee_payment p
   where p.reverses is null and not exists (select 1 from fee_payment r where r.reverses = p.id)
     and p.paid_on <= p_upto and (p_family is null or p.family_id = p_family)
-), forcare as (
-  select family_id, sum(amount) as d from pays where covers = 'care' group by family_id
-), c as (
-  -- 0. a payment for daycare and clubs fills those charges, oldest first
-  select s.*,
-         case when s.care then greatest(0, least(s.amount, coalesce(x.d, 0) - coalesce(sum(s.amount) over (partition by s.family_id, s.care
-           order by s.due_on, s.starts_on, s.plan_id rows between unbounded preceding and 1 preceding), 0))) else 0 end as cpaid
-  from s left join forcare x on x.family_id = s.family_id
 ), directed as (
   select family_id, plan_id, sum(amount) as d from pays where plan_id is not null group by family_id, plan_id
 ), d as (
   -- 1. a payment for a year fills that year's steps, oldest first
-  select c.*,
-         greatest(0, least(c.amount - c.cpaid, coalesce(x.d, 0) - coalesce(sum(c.amount - c.cpaid) over (partition by c.family_id, c.plan_id
-           order by c.due_on, c.care desc rows between unbounded preceding and 1 preceding), 0))) as dpaid
-  from c left join directed x on x.family_id = c.family_id and x.plan_id = c.plan_id
+  select s.*,
+         greatest(0, least(s.amount, coalesce(x.d, 0) - coalesce(sum(s.amount) over (partition by s.family_id, s.plan_id
+           order by s.due_on, s.care desc rows between unbounded preceding and 1 preceding), 0))) as dpaid
+  from s left join directed x on x.family_id = s.family_id and x.plan_id = s.plan_id
 ), pool as (
-  -- 2. the rest: undirected payments, and what a payment for daycare or for a year left over (or a year with no step)
+  -- what is not marked, and what a payment for a year left over (or for a year with no step)
   select f.family_id, coalesce(sum(f.amt), 0) as rest from (
     select family_id, amount as amt from pays where plan_id is null and covers is null
-    union all
-    select x.family_id, x.d - coalesce((select sum(c.cpaid) from c where c.family_id = x.family_id), 0) from forcare x
     union all
     select x.family_id, x.d - coalesce((select sum(d.dpaid) from d where d.family_id = x.family_id and d.plan_id = x.plan_id), 0)
     from directed x
@@ -81,20 +71,37 @@ with b as (
 ), k as (
   select d.*, (p_plan is not null and d.plan_id <> p_plan and d.due_on > p_upto) as later from d
 ), g as (
+  -- 2. it fills every year's steps by due date, then the year's start
   select k.*,
-         coalesce(sum(k.amount - k.cpaid - k.dpaid) over (partition by k.family_id order by k.later, k.due_on, k.starts_on, k.plan_id, k.care desc
-                  rows between unbounded preceding and 1 preceding), 0) as before,
+         greatest(0, least(k.amount - k.dpaid, coalesce(pool.rest, 0) - coalesce(sum(k.amount - k.dpaid) over (partition by k.family_id
+           order by k.later, k.due_on, k.starts_on, k.plan_id, k.care desc rows between unbounded preceding and 1 preceding), 0))) as ppaid,
          row_number() over (partition by k.family_id
                             order by k.later desc, k.due_on desc, k.starts_on desc, k.plan_id desc, k.care) = 1 as last
-  from k
+  from k left join pool on pool.family_id = k.family_id
+), c as (
+  -- 3. a payment for daycare and clubs fills what is still owed for those, oldest first: never a month already paid
+  select g.*,
+         case when g.care then greatest(0, least(g.amount - g.dpaid - g.ppaid, coalesce(x.d, 0) - coalesce(sum(g.amount - g.dpaid - g.ppaid)
+           over (partition by g.family_id, g.care order by g.due_on, g.starts_on, g.plan_id rows between unbounded preceding and 1 preceding), 0)))
+         else 0 end as cpaid
+  from g left join (select family_id, sum(amount) as d from pays where covers = 'care' group by family_id) x on x.family_id = g.family_id
+), r as (
+  select c.*, c.dpaid + c.ppaid + c.cpaid as so_far,
+         coalesce((select sum(p.amount) from pays p where p.family_id = c.family_id), 0)
+           - sum(c.dpaid + c.ppaid + c.cpaid) over (partition by c.family_id) as over
+  from c
+), z as (
+  select r.*, coalesce(sum(r.amount - r.so_far) over (partition by r.family_id order by r.later, r.due_on, r.starts_on, r.plan_id, r.care desc
+                rows between unbounded preceding and 1 preceding), 0) as before
+  from r
 )
--- 3. the rest fills every year's steps by due date, then the year's start; what is left is credit on the last step
-select g.tenant_id, g.family_id, g.plan_id, g.due_on, g.care,
-       g.amount::numeric(12, 2),
-       (g.cpaid + g.dpaid + case when g.last then greatest(0, coalesce(pool.rest, 0) - g.before)
-                      else greatest(0, least(g.amount - g.cpaid - g.dpaid, coalesce(pool.rest, 0) - g.before)) end)::numeric(12, 2)
-from g left join pool on pool.family_id = g.family_id
-where g.amount > 0 or g.last
+-- 4. what is left over fills whatever is still owed, oldest first; beyond every step it is credit on the last
+select z.tenant_id, z.family_id, z.plan_id, z.due_on, z.care,
+       z.amount::numeric(12, 2),
+       (z.so_far + case when z.last then greatest(0, z.over - z.before)
+                        else greatest(0, least(z.amount - z.so_far, z.over - z.before)) end)::numeric(12, 2)
+from z
+where z.amount > 0 or z.last
 $$;
 revoke all on function public.fee_due_parts(date, uuid, uuid) from public;
 

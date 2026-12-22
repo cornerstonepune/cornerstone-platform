@@ -145,3 +145,16 @@ def test_a_claim_for_daycare_accepted_is_a_payment_for_daycare(owing):
     got = c.execute("select covers from fee_payment where family_id = %s", (s["family"],)).fetchall()
     assert [r["covers"] for r in got] == ["care"]
     assert left(c, s) == {"care": 0, "school": 60000}
+
+
+def test_a_month_already_paid_does_not_take_the_next_months_money(owing):
+    c, s = owing
+    c.execute(
+        "select care_book(%s, %s, %s, %s, %s::jsonb, 'a test', true)",
+        (s["tenant"], s["kid"], s["neev"], date(2026, 12, 1), WEEK),
+    )  # due 30 Nov, before the school fee
+    pay(c, s, 6000, date(2026, 11, 28))
+    made = pay(c, s, 6000, date(2026, 12, 22), "care")
+    assert left(c, s) == {"care": 0, "school": 60000}
+    assert desk(c, s, date(2027, 1, 12)) == ("Paid", 0, False)
+    assert [(int(x["amount"]), x["due_on"]) for x in made["receipt_applied"]] == [(6000, "2026-12-31")]
