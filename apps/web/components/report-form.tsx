@@ -54,12 +54,12 @@ async function captureTab(): Promise<Blob | null> {
 const noChange = () => () => {};
 
 export function ReportForm({ from, maxChars }: { from: string; maxChars?: number }) {
+  const [shot, setShot] = useState<{ blob: Blob; url: string } | null>(null);
   const [said, action, pending] = useActionState<Said, FormData>(async (before, fd) => {
     const answer = await submitNote(before, fd);
     if (answer?.ok) setShot(null); // a report that was sent took its screenshot with it; a refused one keeps it, as the boxes keep their words
     return answer;
   }, null);
-  const [shot, setShot] = useState<{ blob: Blob; url: string } | null>(null);
   const [shotSaid, setShotSaid] = useState("");
   const kept = said?.kept ?? {};
   const [picked, setPicked] = useState<{ kind: AskKind; after: Said } | null>(null);
