@@ -19,7 +19,7 @@ export function ParentLessons({ lessons, looks, limit, label }: { lessons: reado
           className="grid grid-cols-[var(--space-7)_auto_1fr] items-center gap-[var(--space-3)] border-t border-[var(--line)] py-[var(--space-2)] first:border-t-0"
         >
           <span className="num font-semibold">{clock(l.starts_at)}</span>
-          <span aria-hidden="true" className="b-subj">
+          <span aria-hidden="true" className="b-lessontile">
             <Icon name={look === "fixed" ? "break" : look} />
           </span>
           <span className={look === "fixed" ? "text-[var(--ink-muted)]" : "font-semibold"}>{l.label}</span>

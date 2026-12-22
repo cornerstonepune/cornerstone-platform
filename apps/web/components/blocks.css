@@ -1012,7 +1012,7 @@
   .b-go .b-cue { border-radius: var(--radius-pill); }
 
   /* a lesson in a parent's day: the subject's drawing on its own colour */
-  .b-subj { display: inline-grid; place-items: center; flex: none; width: var(--cue); height: var(--cue); border-radius: var(--radius-control); background: var(--sb); color: var(--si, var(--s)); }
+  .b-lessontile { display: inline-grid; place-items: center; flex: none; width: var(--cue); height: var(--cue); border-radius: var(--radius-control); background: var(--sb); color: var(--si, var(--s)); }
 
   /* a parent's club: what it is, when it meets, what it costs, and the one thing to do */
   .b-club { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-2) var(--space-3); padding-block: var(--space-3); border-top: 1px solid var(--line); }
