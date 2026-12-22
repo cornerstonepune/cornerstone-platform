@@ -5,7 +5,8 @@ there first (`.github/workflows/staging.yml`); live's migrate and engine deploy 
 
 - Website: https://<ip-with-dashes>.sslip.io · engine: https://engine.<ip-with-dashes>.sslip.io (the run's summary links it)
 - Sign in: demo.founder@example.test (owner), demo.coordinator@, demo.office@, asha.educator@ (G1) … farah.educator@ (K1, N),
-  all @example.test, password = the STAGING_PASSWORD repository secret.
+  all @example.test, password = the STAGING_PASSWORD repository secret as it was at the last reseed. Changed the secret since? Actions › staging › Run workflow ›
+  tick "passwords": every demo sign-in takes the new one, no data is touched, and the run signs in as each seat to prove it.
 - Reseed (wipe the demo school, build it again from main): Actions › staging › Run workflow › tick "reseed". Every date is counted
   from that day, so reseed on the morning of a demo. "school" = demo (the made-up school with its story, ADR 0278) or masked.
 - The story's people: Meenal Apte = demo.coordinator@, Suresh Pawar = demo.office@, Bina Kulkarni = bina.educator@ (Grade 2, six open

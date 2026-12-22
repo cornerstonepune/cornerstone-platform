@@ -25,6 +25,7 @@ on:
     inputs:
       reseed: { description: "build the chosen school again (the other is left as it is)", type: boolean, default: false }
       school: { description: "which school the site shows: the made-up one with its story, or the masked copy of live", type: choice, options: [demo, masked], default: demo }
+      passwords: { description: "set every demo sign-in to the STAGING_PASSWORD secret as it is now; no data is touched", type: boolean, default: false }
 
 # every uv call takes the engine's Python, not the runner image's (packages/engine/tests/test_python_pin.py)
 env:
@@ -94,6 +95,15 @@ jobs:
           ssh -i ~/.ssh/server -o ConnectTimeout=15 "ubuntu@$LIVE" 'sed -n "s/^SARVAM_API_KEY=//p" ~/assessment-engine/.env | tail -n 1' |
             tr -d "\"'\r\n" | $S 'umask 077; cd ~/staging; cat > sarvam_key.new; if [ -s sarvam_key.new ]; then mv sarvam_key.new sarvam_key; else rm sarvam_key.new; fi' || true
           $S 'test -s ~/staging/sarvam_key' && echo "speech to words: the key is on the server" || echo "::warning::speech to words: no key on the live server, so recordings on staging give no words"
+      # the demo staff's password is written when the school is seeded, so a secret changed later signs nobody in until this is asked for
+      - name: the demo sign-ins, set to the password as it is now
+        if: steps.host.outputs.go == 'yes' && inputs.passwords && !inputs.reseed
+        env: { HOST: "${{ secrets.STAGING_HOST }}", STAGING_PASSWORD: "${{ secrets.STAGING_PASSWORD }}" }
+        run: |
+          python3 -c 'import hashlib, os; p = os.environ["STAGING_PASSWORD"]; s = os.urandom(16).hex(); n = 16384
+          h = hashlib.scrypt(p.encode(), salt=s.encode(), n=n, r=8, p=1, dklen=64, maxmem=1152 * n).hex()
+          print(f"update pii.staff set password_hash = $h$scrypt${n}${s}${h}$h$, password_set_at = now() where email like $e$%@example.test$e$ and password_hash is not null; delete from sign_in_failure where email like $e$%@example.test$e$;")' |
+            ssh -i ~/.ssh/server -o ConnectTimeout=15 "ubuntu@$HOST" 'sudo docker exec -i staging-db-1 psql -U postgres -d demo -v ON_ERROR_STOP=1 -f -'
       - name: reseed asked for, or the server has no school yet
         id: seed
         if: steps.host.outputs.go == 'yes'
@@ -191,6 +201,12 @@ jobs:
           check "https://$SITE/login" 200
           check "https://engine.$SITE/health" 200
           echo "### Staging runs ${SHA::7}: https://$SITE" >> "$GITHUB_STEP_SUMMARY"
+      - name: the demo staff sign in with it
+        if: steps.host.outputs.go == 'yes' && inputs.passwords
+        env: { SITE: "${{ steps.host.outputs.site }}", STAGING_PASSWORD: "${{ secrets.STAGING_PASSWORD }}" }
+        run: |
+          npm install --silent --no-audit --no-fund --prefix "$RUNNER_TEMP/pw" playwright-core@1.56.1
+          NODE_PATH="$RUNNER_TEMP/pw/node_modules" node deploy/staging/check_sign_in.js
       # After a run by hand: a spoken sentence comes back as words and a digit is read off a picture, on the server itself. A
       # warning only: neither may turn staging red.
       - name: speaking a note and scanning a paper work on this server
