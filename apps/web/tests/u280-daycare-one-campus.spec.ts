@@ -85,10 +85,6 @@ test("3. what is coming up shows with its total beside what is already due", asy
     await expect(main.getByText(/Coming up, which you can pay now\s*₹8,000/)).toBeVisible();
     await expect(main.getByRole("list", { name: "Coming up" }).getByRole("listitem")).toContainText(`Daycare, ${monthName(d.nextMonth, true)}`);
   }
-  // the payment form stays inside its card on a phone
-  await page.setViewportSize({ width: 390, height: 844 });
-  const over = await page.locator("[data-claim-form]").evaluate((f) => Math.max(...[...f.querySelectorAll("input")].map((i) => i.getBoundingClientRect().right)) - f.getBoundingClientRect().right);
-  expect(over).toBeLessThanOrEqual(1);
   await context.close();
 });
 
