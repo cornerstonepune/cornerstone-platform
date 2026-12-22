@@ -984,7 +984,8 @@
 
   /* a share: its figure over a thin bar */
   .b-part { display: inline-grid; gap: calc(var(--space-0) / 2); min-width: 4.5rem; }
-  .b-part > i { height: var(--space-0); border-radius: var(--radius-pill); background: linear-gradient(to right, var(--state-ok) var(--p), var(--line) var(--p)); }
+  .b-part > i { height: var(--space-0); border-radius: var(--radius-pill); background: var(--line); overflow: hidden; }
+  .b-part > i > b { display: block; height: 100%; background: var(--state-ok); }
 
   /* the ways into a part of the school: a tile, its name, and where it stands now */
   .b-doors { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: var(--space-2); }

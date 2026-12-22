@@ -15,7 +15,9 @@ export function Share({ n, of }: { n: number; of: number }) {
       <span>
         {n} of {of}
       </span>
-      <i aria-hidden="true" style={{ "--p": `${of ? Math.round((n / of) * 100) : 0}%` } as React.CSSProperties} />
+      <i aria-hidden="true">
+        <b style={{ width: `${of ? Math.round((n / of) * 100) : 0}%` }} />
+      </i>
     </span>
   );
 }

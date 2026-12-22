@@ -312,7 +312,7 @@ export default async function AssessmentPage({ params, searchParams }: Props) {
           {a.band || section ? <GradeChip grade={a.band ?? ""} label={section || g.name(a.band ?? "")} /> : null}
           <LevelTags levels={levelsOn} />
           <PaperType kind={kind} />
-          <Fact icon="week">{a.day ? dateWords(a.day) : weekWords(a.week)}</Fact>
+          <Fact icon="week">{a.week ? weekWords(a.week) : dateWords(a.day!)}</Fact>
           <Fact icon="class">{live.length} papers</Fact>
         </span>
       }
