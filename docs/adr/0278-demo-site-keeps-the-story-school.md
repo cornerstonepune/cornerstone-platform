@@ -16,7 +16,7 @@ empty. It finds layout breaks well and cannot be shown to anyone: a coordinator 
    functions where there is one. Nothing in it is a real person; phones are 55555xxxxx and emails @example.test.
 3. `staging.yml` gains an input `school` (demo, the default, or masked). `mask-live.yml` still makes the masked copy every week and
    pull request walks (ADR 0275) still use it; it no longer reseeds the staging site.
-4. It is never run on live: it needs an empty database it made itself (seed_demo.py refuses a tenant with families).
+4. It is never run on live: `seed_demo.py` refuses a DATABASE_URL that names a Supabase database, and only `build-seed.sh` calls it.
 
 ## Changes ADR 0276
 Decision 1 and any line there that says staging is reseeded from the masked copy.
