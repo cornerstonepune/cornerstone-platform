@@ -90,7 +90,9 @@ test("Workspace: the list on the left, and the item chosen on the right in tabs,
   await page.goto(`/setup/curriculum?view=appendix&q=${encodeURIComponent(skillSet.name)}`);
   await page.locator(`${LIST} [data-open-key="skillset:${skillSet.code}"]`).first().click();
   await expect(panel(page).getByRole("heading", { level: 2 })).toHaveText(skillSet.name);
-  await expect(panel(page).getByRole("tab")).toHaveText(["Levels"]);
+  // one tab is no choice (ADR 0279, blocks.css): the skill's levels show without a tab row
+  await expect(panel(page).getByRole("tab")).toHaveCount(0);
+  await expect(panel(page).getByRole("tabpanel")).toContainText("The levels, read only");
   // closing goes back to the list as it was
   await panel(page).locator("[data-panel-close]").click();
   await expect(page).not.toHaveURL(/open=/);

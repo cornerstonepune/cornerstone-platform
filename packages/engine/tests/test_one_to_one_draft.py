@@ -100,6 +100,8 @@ def client(monkeypatch):
 
     with db.connect() as c:
         s = desk.a_desk_school(c)
+        # the seed switches v1 on (PR 1789): the refusal is proved with the prompt switched off here (rolled back after)
+        c.execute("update prompt set active = false where purpose = %s", (oto.PURPOSE,))
         monkeypatch.setenv("TENANT_SLUG", s["slug"])
         monkeypatch.setenv("ENGINE_KEY", "test-engine-key")
         monkeypatch.setattr(
