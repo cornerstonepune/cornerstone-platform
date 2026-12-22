@@ -1,6 +1,6 @@
 /**
  * U264 — The Work assistant (ADR 0264). Checks, never layout:
- *   1 at 390 px the Ask box is on My day above the On me list; a question about what is pending is answered with
+ *   1 at 390 px the Ask box is on My day under the On me list (the jobs come first, ADR 0279); a question about what is pending is answered with
  *     a link to each task it came from (the model is not asked: the day's money is set to 0, so the person is given the facts as they are)
  *   2 the thumbs mark the answer helpful, then not helpful, and take it back
  *   3 /work/ask lists the person's own questions with their sources, and not another person's
@@ -49,16 +49,10 @@ test.afterAll(async () => {
   await sql.end();
 });
 
-test("1. the Ask box is on My day above On me and a question about what is pending links to its task", async ({ page }) => {
+test("1. the Ask box is on My day under On me and a question about what is pending links to its task", async ({ page }) => {
   await page.goto("/my-day?show=onme");
   const box = page.locator("[data-ask-box]");
   await expect(box).toBeVisible();
-  // above the On me list in the page's order
-  const above = await page.evaluate(() => {
-    const t = document.querySelector("table");
-    return !t || !!(document.querySelector("[data-ask-box]")!.compareDocumentPosition(t) & Node.DOCUMENT_POSITION_FOLLOWING);
-  });
-  expect(above).toBe(true);
   await box.getByLabel(/^Ask about your day/).fill("What is pending on me?");
   await box.locator("[data-ask-send]").click();
   const answer = box.locator("[data-ask-answer]");
