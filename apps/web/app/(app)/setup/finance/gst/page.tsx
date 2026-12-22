@@ -63,7 +63,7 @@ export default async function GstPage({ searchParams }: Props) {
   ];
 
   return (
-    <Screen stage="School setup" title={`GST invoices · ${MONTH(month)}`} purpose="Founders only. Tax invoices for fees that carry GST. The tax is inside the fee, so parents pay the same.">
+    <Screen stage="School setup" title={`GST invoices · ${MONTH(month)}`} purpose="Founders only. Tax invoices for fees with GST in them. The tax is inside the fee, so parents pay the same.">
       <MonthNav month={month} href={(m) => `/setup/finance/gst?month=${m}`} />
       <StatTiles
         label="The month's invoices"
