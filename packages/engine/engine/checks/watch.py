@@ -135,7 +135,7 @@ def problems(conn: db.Conn, free_bytes: int) -> list[str]:
         )
     ]
     # A note from staff that has not reached GitHub (goals/feed_report_from_the_tool.yaml): bin/sync-reports sends what
-    # waits every half hour (ADR 0289), so one still `saved` after two hours means that run is not working; `failed`
+    # waits every half hour (ADR 0290), so one still `saved` after two hours means that run is not working; `failed`
     # that GitHub refused. The practice site's own notes wait for the live list, not for GitHub. Counts only, as the rest.
     unsent = {
         r["status"]: r["n"]

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Reports from staff, kept in step (ADR 0289): the practice site's join the live list and get their numbers, what waits goes to GitHub, and
+# Reports from staff, kept in step (ADR 0290): the practice site's join the live list and get their numbers, what waits goes to GitHub, and
 # each one's state comes back (apps/web/scripts/sync-reports.mts). Run by .github/workflows/staff-reports.yml every half hour, and by staging.yml
 # before it builds the practice school again, so nothing written there is lost.
 #   LIVE            the live database (LIVE_DATABASE_URL)

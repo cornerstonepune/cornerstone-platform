@@ -53,7 +53,7 @@ def test_a_note_keeps_role_and_class_and_never_a_name_or_email(conn):
     assert columns == {
         "id", "tenant_id", "kind", "doing", "happened", "how_often", "route", "role", "classes", "browser",
         "reporter", "status", "issue_number", "tried_at", "created_at", "updated_at",
-        "site", "number", "state", "decided_at",  # ADR 0289: where it was written, its ticket number, where it stands
+        "site", "number", "state", "decided_at",  # ADR 0290: where it was written, its ticket number, where it stands
     }, columns  # fmt: skip
     assert not {c for c in columns if "name" in c or "email" in c}
     statuses = db.one(

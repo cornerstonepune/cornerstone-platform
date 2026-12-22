@@ -1,4 +1,4 @@
--- ADR 0289: every report from staff is a numbered ticket in one list (Nimish, 22 Dec 2026: "it's a bug or it's a feature request, right, or a
+-- ADR 0290: every report from staff is a numbered ticket in one list (Nimish, 22 Dec 2026: "it's a bug or it's a feature request, right, or a
 -- change ... and that gets logged as a ticket ... easier for us to start taking in tickets sequentially").
 --
 -- `kind` gains `change` (it works, but should be different). `site` says where the report was written: the school's own console, or the

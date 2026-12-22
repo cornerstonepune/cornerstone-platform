@@ -3,7 +3,7 @@ import { issueBody, issueTitle, KINDS, type HowOften, type Note, type NoteKind }
 import { createIssue, FROM_THE_TOOL } from "./github.ts";
 
 // Sends waiting notes from staff to GitHub, one issue each. Two callers: the live site, after a note is written (lib/feedback.ts), and
-// bin/sync-reports every half hour (ADR 0289). It takes its connection and settings, and names its files in full, so plain node runs it.
+// bin/sync-reports every half hour (ADR 0290). It takes its connection and settings, and names its files in full, so plain node runs it.
 
 type Row = {
   id: string;

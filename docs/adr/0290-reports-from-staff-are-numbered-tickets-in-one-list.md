@@ -1,4 +1,4 @@
-# ADR 0289: Reports from staff are numbered tickets in one list, from the console and the practice site
+# ADR 0290: Reports from staff are numbered tickets in one list, from the console and the practice site
 
 Status: accepted (Nimish, 22 Dec 2026: "a very clear way for them to directly start, that report a bug ... it's a bug or it's a feature
 request, right, or a change ... they provide like a screenshot with expected changes, etc., and that gets logged as a ticket. And then that also

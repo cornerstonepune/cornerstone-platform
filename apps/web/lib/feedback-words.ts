@@ -13,7 +13,7 @@ export const KINDS = {
 } as const;
 export type NoteKind = keyof typeof KINDS;
 
-/** What the form offers (ADR 0289): the short name on the chip, and what the two boxes ask for that kind. `question` is no longer offered;
+/** What the form offers (ADR 0290): the short name on the chip, and what the two boxes ask for that kind. `question` is no longer offered;
  *  notes written before it keep it. */
 export const ASKS = {
   bug: { name: "Bug", what: "What went wrong?", expected: "What did you expect to happen?" },
@@ -155,7 +155,7 @@ export function issueBody(n: Note, zone: string): string {
 }
 
 /** What a person sees of their report: received until GitHub says more, taken up once Nimish adds `scope-locked`
- *  (the label that says it will be built), done once the issue is closed. `notNow` is a founder's answer on the list of reports (ADR 0289). */
+ *  (the label that says it will be built), done once the issue is closed. `notNow` is a founder's answer on the list of reports (ADR 0290). */
 export type Seen = "received" | "takenUp" | "done" | "notNow";
 export const isSeen = (s: string): s is Seen => ["received", "takenUp", "done", "notNow"].includes(s);
 export function seenAs(issue: { closed: boolean; labels: string[]; notPlanned?: boolean } | undefined): Seen {

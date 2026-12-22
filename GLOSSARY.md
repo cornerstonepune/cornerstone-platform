@@ -155,4 +155,4 @@ _Domain terms, one line each. Agents use these words exactly in code, tickets an
 | task | one piece of staff work with an owner, who asked for it, a due date, a state (to do, doing, waiting, done) and the instructions it was given; Done asks for every must-send document to be ticked (ADR 0260) | a ticket (a parent's conversation), a daily repeat (there are none) |
 | On me | the first tab of My day: every open task a person owns, late and urgent first (ADR 0260) | |
 | staff chat | messages between staff: direct, a room, a class, an event, a task, or Staff notices; read only by who may (ADR 0260) | a ticket chat with a parent |
-| report (from staff) | a bug, a change or a feature request a member of staff sends from Report a problem; it has a ticket number and a state: received, taken up, done, not now (ADR 0289) | a ticket (a parent's conversation) |
+| report (from staff) | a bug, a change or a feature request a member of staff sends from Report a problem; it has a ticket number and a state: received, taken up, done, not now (ADR 0290) | a ticket (a parent's conversation) |

@@ -1,4 +1,4 @@
-// Brings the practice site's reports into the live list, sends what waits to GitHub, and carries what became of each back (ADR 0289).
+// Brings the practice site's reports into the live list, sends what waits to GitHub, and carries what became of each back (ADR 0290).
 // Run by bin/sync-reports from GitHub Actions, which holds GitHub's own token for this repository. Prints counts only: the log is public.
 // PRACTICE holds the address of each school the practice server keeps, a space between them. With KEEP=1 (before one is built again) it fails
 // unless every report written there is on the live list, and leaves GitHub for the next run.

@@ -10,6 +10,8 @@ url="$1" dir="$2"
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
 mkdir -p "$dir"
 "$REPO/bin/testdb" fresh "$url"
+# the sample papers (seed_trial.py) are printed through Chromium, as every paper is (assess/render.py)
+(cd "$REPO/packages/engine" && uv run playwright install --with-deps chromium >/dev/null)
 (cd "$REPO/packages/engine" && DATABASE_URL="$url" uv run python "$REPO/deploy/staging/seed_demo.py")
 # every role but the superuser that restores them (a role the server already has is left as it is), as testdb's cache does
 pg_dumpall --dbname="$url" --roles-only --no-role-passwords | grep -vE '^(CREATE|ALTER) ROLE postgres( |;)' |

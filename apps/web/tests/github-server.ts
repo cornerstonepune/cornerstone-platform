@@ -48,7 +48,7 @@ export function startGithubServer(port: number): Server {
       if (readdirSync(GITHUB_DIR).includes("down")) return send(503, { message: "down" });
       if (req.headers.authorization !== `Bearer ${TEST_TOKEN}`) return send(401, { message: "Bad credentials" });
       const url = new URL(req.url ?? "/", "http://github.test");
-      // one issue changed, as bin/sync-reports does it (ADR 0289): a label added, or closed or opened again
+      // one issue changed, as bin/sync-reports does it (ADR 0290): a label added, or closed or opened again
       const one = url.pathname.match(/^\/repos\/cornerstonepune\/cornerstone-platform\/issues\/(\d+)(\/labels(?:\/([\w-]+))?)?$/);
       if (one) {
         const it = issuesMade().find((i) => i.number === Number(one[1]));

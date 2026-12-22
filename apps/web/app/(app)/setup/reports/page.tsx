@@ -15,7 +15,7 @@ import { KindMark, Stands, STANDS } from "../../feedback/state";
 import { ReportTabs } from "../../feedback/tabs";
 import { decide } from "./actions";
 
-// Every report from staff, in ticket order (ADR 0289; Nimish, 22 Dec 2026: "that gets logged as a ticket ... easier for us to start taking in
+// Every report from staff, in ticket order (ADR 0290; Nimish, 22 Dec 2026: "that gets logged as a ticket ... easier for us to start taking in
 // tickets sequentially"). One list for the school's console and the practice site. School setup reads it; a founder says what happens to each.
 type Props = { searchParams: Promise<{ state?: string; kind?: string }> };
 

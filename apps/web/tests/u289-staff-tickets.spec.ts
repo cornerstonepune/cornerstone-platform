@@ -1,5 +1,5 @@
 /**
- * U289 — every report from staff is a numbered ticket in one list (ADR 0289). Nimish, 22 Dec 2026: "it's a bug or it's a feature request,
+ * U289 — every report from staff is a numbered ticket in one list (ADR 0290). Nimish, 22 Dec 2026: "it's a bug or it's a feature request,
  * right, or a change ... and that gets logged as a ticket ... easier for us to start taking in tickets sequentially."
  */
 import { expect, test } from "@playwright/test";

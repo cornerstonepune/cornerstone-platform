@@ -9,7 +9,8 @@
 #
 # Secrets: STAGING_HOST (the server's IP; while it is unset this run says so and succeeds, so live goes on as before),
 # LIGHTSAIL_SSH_KEY (the Mumbai default key, as live's server), STAGING_PASSWORD (the demo staff's password, used on a
-# reseed), ANTHROPIC_API_KEY and GEMINI_API_KEY (optional: the AI features on staging spend the same account as live).
+# reseed), ANTHROPIC_API_KEY, GEMINI_API_KEY and SARVAM_API_KEY (optional: the AI features and speech to words on staging spend
+# the same accounts as live).
 #
 # The server holds two schools side by side (ADR 0278): the made-up one with its story, and the masked copy of live. Run it by
 # hand (Actions, staging, Run workflow) and "school" picks the one the site shows from then on; "reseed" builds that one
@@ -85,6 +86,8 @@ jobs:
           # the model keys go over ssh on stdin, never on a command line (as deploy engine does for live)
           printf '%s' "${{ secrets.ANTHROPIC_API_KEY }}" | $S 'umask 077; cat > ~/staging/anthropic_key'
           printf '%s' "${{ secrets.GEMINI_API_KEY }}" | $S 'umask 077; cat > ~/staging/gemini_key'
+          # speech to words (ADR 0289): without it a recording is kept and gives no words
+          printf '%s' "${{ secrets.SARVAM_API_KEY }}" | $S 'umask 077; cat > ~/staging/sarvam_key'
       - name: reseed asked for, or the server has no school yet
         id: seed
         if: steps.host.outputs.go == 'yes'
@@ -139,7 +142,7 @@ jobs:
           npx next build
           npm prune --omit=dev --no-audit --no-fund
           rm -rf .next/cache
-      # a report written on the practice site lives in the school about to be built again: it joins the live list first (ADR 0289)
+      # a report written on the practice site lives in the school about to be built again: it joins the live list first (ADR 0290)
       - name: the reports written on the practice site, kept before the school is built again
         if: steps.seed.outputs.go == 'yes'
         timeout-minutes: 5

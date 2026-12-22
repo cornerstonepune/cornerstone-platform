@@ -13,6 +13,7 @@ import { addDays, dateWords, doneCards, lanes, narrowDone, periodOf, waitingCard
 import { finishedIn } from "@/lib/my-day-done";
 import { grades } from "@/lib/queries";
 import { subjectLooks } from "@/lib/subject-looks";
+import { firstOpenClash } from "@/lib/timetable-ui";
 import { dayWords } from "@/lib/today";
 import { myLessons, schoolCounts, schoolVersion, todayBadge, type MyLesson } from "@/lib/today-data";
 import { DOORS, open as door, type Door } from "@/lib/today-doors";
@@ -83,7 +84,9 @@ export default async function MyDay({ searchParams }: { searchParams: Promise<Re
   const kinds = f.kind ? [f.kind] : f.group ? WORK_GROUPS.find((g) => g.key === f.group)!.kinds : null;
   // the school's own counts show with no filter chosen, as every class's
   const schoolRows = anyFilter(f) || !counts?.ok ? [] : waiting(counts.value);
-  const cards = waitingCards(narrowTasks(tasks ?? [], f), schoolRows, (w) => door(DOOR[w.key]()), (k) => todayAt(q, { open: `wait:${k}` }));
+  // the clash card opens the timetable on the class and fortnight of the first clash, read only when there is one
+  const clashAt = schoolRows.some((w) => w.key === "clash" && w.n > 0) ? await firstOpenClash(today).catch(() => null) : null;
+  const cards = waitingCards(narrowTasks(tasks ?? [], f), schoolRows, (w) => door(w.key === "clash" ? DOORS.moves(clashAt ?? undefined) : DOOR[w.key]()), (k) => todayAt(q, { open: `wait:${k}` }));
   const finished = await finishedIn(me, windowOf(day, period), school).catch(() => []);
   const board = lanes(cards, doneCards(narrowDone(finished, { section: f.section, kinds: kinds ?? undefined })));
   const chosen = parseOpen(q.open);

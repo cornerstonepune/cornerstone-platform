@@ -1,4 +1,4 @@
-# Reports from staff become GitHub issues, and what became of each comes back (ADR 0289). GitHub's own token for this repository files them, so
+# Reports from staff become GitHub issues, and what became of each comes back (ADR 0290). GitHub's own token for this repository files them, so
 # there is no personal token to make or to expire, and the author of each issue is github-actions[bot]: only a workflow of this repository can
 # be that, which is how the hourly pickup tells a real report from an issue a stranger opened with the same template.
 name: staff reports

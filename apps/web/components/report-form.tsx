@@ -7,7 +7,7 @@ import { submitNote, type Said } from "@/lib/feedback-actions";
 import { ASKS, isAsk, WARNING, type AskKind } from "@/lib/feedback-words";
 import { Icon, type IconName } from "@/lib/icons";
 
-// The form of "Report a problem or suggest something": a bug, a change or a feature request (ADR 0289; the boxes ask for what that kind needs), what happened, what the person expected, a screenshot, where (the page the person
+// The form of "Report a problem or suggest something": a bug, a change or a feature request (ADR 0290; the boxes ask for what that kind needs), what happened, what the person expected, a screenshot, where (the page the person
 // came from, editable) and Send. A client component only so the words stay in the boxes when a note is refused; React empties a form once
 // its action has run, so each answer opens the form afresh (`key`) holding what came back. The page's own form knows the length limit; the
 // top bar's dialog (ADR 0187) does not ask the database for it, so the server's own check (`submitNote`) says when a note is too long. The

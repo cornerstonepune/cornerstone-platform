@@ -7,7 +7,7 @@ import { isSeen } from "@/lib/feedback-words";
 import { mustHold } from "@/lib/rights";
 import { isOwner } from "../../messages/data";
 
-/** A founder's word on a report (ADR 0289): will do, done, not now, or back to waiting. On the live list only: the practice site's own
+/** A founder's word on a report (ADR 0290): will do, done, not now, or back to waiting. On the live list only: the practice site's own
  *  list follows it. */
 export async function decide(form: FormData): Promise<void> {
   const me = await requireStaff();

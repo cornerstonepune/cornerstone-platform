@@ -35,7 +35,7 @@ export async function tooMany(reporter: string, perHour: number): Promise<boolea
   return (row?.n ?? 0) >= perHour;
 }
 
-/** Keeps a note with its screenshot, in one statement, and gives it its ticket number (ADR 0289); on the practice site the number comes later, from the live list. */
+/** Keeps a note with its screenshot, in one statement, and gives it its ticket number (ADR 0290); on the practice site the number comes later, from the live list. */
 export async function saveNote(n: Omit<Note, "at">, reporter: string, picture: File | null): Promise<{ id: string; number: number | null }> {
   const practice = practiceSite();
   const bytes = picture ? Buffer.from(await picture.arrayBuffer()) : null;
@@ -84,7 +84,7 @@ export async function sendWaiting(first?: string): Promise<void> {
 }
 
 export type MyReport = { id: string; number: number | null; kind: NoteKind; route: string; title: string; created_at: Date; seen: Seen };
-/** One line of the list of every report (ADR 0289). */
+/** One line of the list of every report (ADR 0290). */
 export type AnyReport = MyReport & { words: string; site: "live" | "practice"; role: string; classes: string; issue: number | null; shot: boolean };
 
 type ListRow = { id: string; number: number | null; kind: NoteKind; route: string; doing: string; happened: string; created_at: Date; issue_number: number | null; state: Seen; site: "live" | "practice"; role: string; classes: string; shot: boolean };
