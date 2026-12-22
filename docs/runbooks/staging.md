@@ -14,7 +14,7 @@ there first (`.github/workflows/staging.yml`); live's migrate and engine deploy 
   chitra) and a parent family (Limaye, Sathaye, Phadke). The jobs to try are the event "Try the console"; the sample papers to upload are on
   the job and in School setup › Documents. A reseed wipes what they did, so ask before reseeding while they are trying it.
 - Repository secrets it reads: STAGING_HOST (IP; unset = staging skipped, live as before), LIGHTSAIL_SSH_KEY (shared with
-  live: the Mumbai default key), STAGING_PASSWORD, ANTHROPIC_API_KEY / GEMINI_API_KEY / SARVAM_API_KEY (optional; without the last a recording gives no words).
+  live: the Mumbai default key), STAGING_PASSWORD, ANTHROPIC_API_KEY / GEMINI_API_KEY (optional). The speech key is copied from the live server's .env on every deploy (ADR 0289).
 - Never give it WHATSAPP_*, CHATWOOT_*, ALERTS_GMAIL_*, GOOGLE_SERVICE_ACCOUNT_JSON, VAPID_* or SMTP_*:
   packages/engine/tests/test_deploy.py fails if deploy/staging or staging.yml names them.
 - On the box (ssh ubuntu@<ip> with the Mumbai key): `cd ~/staging && sudo docker compose -f app/deploy/staging/compose.yml

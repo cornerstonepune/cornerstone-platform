@@ -9,8 +9,8 @@
 #
 # Secrets: STAGING_HOST (the server's IP; while it is unset this run says so and succeeds, so live goes on as before),
 # LIGHTSAIL_SSH_KEY (the Mumbai default key, as live's server), STAGING_PASSWORD (the demo staff's password, used on a
-# reseed), ANTHROPIC_API_KEY, GEMINI_API_KEY and SARVAM_API_KEY (optional: the AI features and speech to words on staging spend
-# the same accounts as live).
+# reseed), ANTHROPIC_API_KEY and GEMINI_API_KEY (optional: the AI features on staging spend the same account as live), LIGHTSAIL_HOST
+# (the live server: its speech key is copied, nothing there is changed).
 #
 # The server holds two schools side by side (ADR 0278): the made-up one with its story, and the masked copy of live. Run it by
 # hand (Actions, staging, Run workflow) and "school" picks the one the site shows from then on; "reseed" builds that one
@@ -72,6 +72,7 @@ jobs:
         env:
           KEY: "${{ secrets.LIGHTSAIL_SSH_KEY }}"
           HOST: "${{ secrets.STAGING_HOST }}"
+          LIVE: "${{ secrets.LIGHTSAIL_HOST }}"
         run: |
           install -m 700 -d ~/.ssh
           printf '%s\n' "$KEY" > ~/.ssh/server && chmod 600 ~/.ssh/server
@@ -86,8 +87,13 @@ jobs:
           # the model keys go over ssh on stdin, never on a command line (as deploy engine does for live)
           printf '%s' "${{ secrets.ANTHROPIC_API_KEY }}" | $S 'umask 077; cat > ~/staging/anthropic_key'
           printf '%s' "${{ secrets.GEMINI_API_KEY }}" | $S 'umask 077; cat > ~/staging/gemini_key'
-          # speech to words (ADR 0289): without it a recording is kept and gives no words
-          printf '%s' "${{ secrets.SARVAM_API_KEY }}" | $S 'umask 077; cat > ~/staging/sarvam_key'
+          # Speech to words uses live's own key (ADR 0289; Nimish, 22 Dec: "use the same key there"), which lives only in the live
+          # server's .env. That one line is read, never written, and goes from ssh to ssh, so its value is in no log and no command
+          # line. Without it a recording gives no words; staging still deploys, and the server keeps the key it had.
+          ssh-keyscan -T 15 "$LIVE" >> ~/.ssh/known_hosts 2>/dev/null || true
+          ssh -i ~/.ssh/server -o ConnectTimeout=15 "ubuntu@$LIVE" 'sed -n "s/^SARVAM_API_KEY=//p" ~/assessment-engine/.env | tail -n 1' |
+            tr -d "\"'\r\n" | $S 'umask 077; cd ~/staging; cat > sarvam_key.new; if [ -s sarvam_key.new ]; then mv sarvam_key.new sarvam_key; else rm sarvam_key.new; fi' || true
+          $S 'test -s ~/staging/sarvam_key' && echo "speech to words: the key is on the server" || echo "::warning::speech to words: no key on the live server, so recordings on staging give no words"
       - name: reseed asked for, or the server has no school yet
         id: seed
         if: steps.host.outputs.go == 'yes'
