@@ -20,9 +20,8 @@ import { assessmentCard, standing } from "@/lib/queries-card";
 import { readAs, reading, waits } from "@/lib/reading-words";
 import { sql } from "@/lib/db";
 import { childNames } from "@/lib/queries-children";
-import { misconceptionNames, setSkills } from "@/lib/queries";
+import { assessmentSkillPage, misconceptionNames, setSkills } from "@/lib/queries";
 import { assessmentHref, openIdOf, paperHref } from "@/lib/assessment-ui";
-import { assessmentSkillHref } from "@/lib/skill-set-href";
 import { assessmentPanel } from "../../assessment-panel";
 import { dateWords, weekWords } from "@/lib/week";
 import { Tag } from "./tag";
@@ -80,7 +79,6 @@ export default async function PaperPage({ params, searchParams }: Props) {
   // the set can hold a "~" of its own (a paper made from chosen areas), so it is the rest of the key
   const [kind, section, week, ...rest] = key.split("~");
   const set = rest.join("~");
-  const skillHref = assessmentSkillHref(set);
   const all = await deadline(paperList({ kind, class: section || undefined, week: week || undefined, set: set || undefined }, me.email, me, "roll"));
   const mine = all.rows.filter((p) => p.roll_no === roll && !p.spare && !p.extra);
   // one child can hold two copies of one assessment (an earlier paper done twice), and both then share this address: the copy that holds the
@@ -88,7 +86,7 @@ export default async function PaperPage({ params, searchParams }: Props) {
   const [named] = mine.length > 1 && UUID.test(q.answer ?? "") ? await sql<{ id: string }[]>`select c.sheet_instance_id as id from item_result r join capture c on c.id = r.capture_id where r.id = ${q.answer!}::uuid` : [];
   const sheet = mine.find((p) => p.id === named?.id) ?? mine.find((p) => p.qr === q.copy) ?? mine.find((p) => p.stage !== "replaced") ?? mine[0];
   if (!sheet || !(await sees(me, [{ sheet: sheet.id }]))) notFound();
-  const [header, answers, g] = await deadline(Promise.all([paperHeader(sheet.id, me.email), paperAnswers(sheet.id), grades()]));
+  const [header, answers, g, skillHref] = await deadline(Promise.all([paperHeader(sheet.id, me.email), paperAnswers(sheet.id), grades(), assessmentSkillPage(set)]));
   // a copy before it prints has no answers yet, and its questions are the page: a home assessment's, and a class copy drawn for its child
   const editing = (kind === "focus" || (sheet.drawn && (kind === "practice" || kind === "assessment" || kind === "evaluation"))) && (sheet.stage === "made" || sheet.stage === "printed") && answers.length === 0;
   if (answers.length === 0 && !header && !editing) notFound();

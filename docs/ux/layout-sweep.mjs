@@ -21,8 +21,8 @@ const out = path.resolve(arg("--out", "layout-out"));
 const widths = arg("--widths", "1440,390").split(",").map(Number);
 // live: the school's own database (Supabase, disk IO budget): nothing but page reads, spaced out (button-sweep note, 11 Dec)
 const live = process.argv.includes("--live");
-// --patient: the small staging box only (layout.yml). Its 2 GB server stalls for about two minutes in each sweep, on whichever page
-// is open then (22 Dec 2026). A page that could not load is opened again, three times at most, 45 s apart: one that then loads
+// --patient: the small staging box only (layout.yml). Everything shares its 2 GB: the Question bank's pictures, drawn ten at once,
+// stalled it for two minutes in each sweep (22 Dec 2026, now one at a time). A page that could not load is opened again, three times at most, 45 s apart: one that then loads
 // is said in the log as slow and is not a break; one that still fails is. The pull request walk and live never pass it.
 const patient = process.argv.includes("--patient");
 const check = readFileSync(path.join(here, "layout-check.js"), "utf8");

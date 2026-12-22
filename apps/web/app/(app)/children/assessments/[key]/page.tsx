@@ -15,13 +15,12 @@ import { requireStaff } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { deadline } from "@/lib/deadline";
 import { levels } from "@/lib/levels";
-import { grades, RULE_WORDS } from "@/lib/queries";
+import { assessmentSkillPage, grades, RULE_WORDS } from "@/lib/queries";
 import { assessmentList, paperList } from "@/lib/queries-papers";
 import { chosenNames, fileLinks } from "@/lib/queries-assessment-extras";
 import { topicNamesOf } from "@/lib/queries-by-topic";
 import { STEP_WORDS, stepCells, type Counts } from "@/lib/assessment-steps";
 import { assessmentHref, openIdOf, paperHref, waitsFor } from "@/lib/assessment-ui";
-import { assessmentSkillHref } from "@/lib/skill-set-href";
 import { dateWords, weekWords } from "@/lib/week";
 import { assessmentCard, standing } from "@/lib/queries-card";
 import { spareSheets, unplanned, weekPlan } from "@/lib/queries-approve";
@@ -70,18 +69,18 @@ export default async function AssessmentPage({ params, searchParams }: Props) {
   // the set can hold a "~" of its own (a paper made from chosen areas), so it is the rest of the key
   const [kind, section, week, ...rest] = key.split("~");
   const set = rest.join("~");
-  const skillHref = assessmentSkillHref(set);
   if (!kind || key.split("~").length < 4) notFound();
   const filter = { kind, class: section || undefined, week: week || undefined, set: set || undefined };
   // a class's week: each child on the plan handed no paper (and why), each child on the roll with no plan, and the spares with no name on them
   // (a home assessment has no plan of its own: its papers come from each child's own proposal, so it has no list of children without one)
   // asked beside the assessment's own reads, not after them: each step waited in turn made the page (and every Approve, which redraws it) seconds slower
   const planning = section && week && (kind === "practice" || kind === "assessment" || kind === "evaluation") ? Promise.all([weekPlan(section, week, kind, me.email), unplanned(section, week, kind, me.email), spareSheets(section, week, kind)]) : null;
-  const [{ rows: found }, copiesAll, g, order, topicNames, chosen, card, planned] = await deadline(
+  const [{ rows: found }, copiesAll, g, order, topicNames, chosen, card, planned, skillHref] = await deadline(
     Promise.all([
       assessmentList(filter, me), paperList(filter, me.email, me, "roll"), grades(), levels(), topicNamesOf(), chosenNames([key]),
       assessmentCard({ class: section, week, kind, set: set || undefined }, me.email, me),
       planning,
+      assessmentSkillPage(set),
     ]),
   );
   // the educator's word on the card: the day it was given, and the children who were away (held for later, not missing)
