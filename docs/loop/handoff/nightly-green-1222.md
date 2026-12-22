@@ -33,3 +33,6 @@ Screens: SO-nightly-green
   /mnt/project-files/nightly-green/live-backup-2026-12-22.json; 21 levels' min_items set to the seed's; 32 prerequisite
   links added (282 -> 314); curriculum run shapes_live (50948284516) filled the 21 levels (e.g. GEO.ANG.COMPARE
   Advance 3 -> 89).
+- u264:89 failed again in the first branch run: some other spec's invented staff name carries a tag like U264xxON.
+  Real fix in the engine (work/ask.py `Names._split`): a word with a digit in it is not a name word, so its letters
+  ("on") no longer hide that word in every answer. test_work_ask's two local failures predate this (stale local data).
