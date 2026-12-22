@@ -2,6 +2,10 @@
 **Updated:** 2026-12-22 · **By:** demo story thread, 1:1 log thread, staging walk thread, feedback loops thread, tell-the-school thread, re-upload papers thread, transport and charges thread, paper variety thread, counts and parent Home thread, and earlier: menu-by-role thread, parent notes thread, assessment cleanup thread, layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
+## 22 Dec: the staging sweep waits for the box (thread "Fix breaks the nightly staging sweep found")
+- layout.yml waits for a running staging deploy and sweeps again if one started mid-sweep (a school swapped mid-sweep gave false not-founds).
+- It passes --patient: a page that could not load is reopened up to 3 times, 45 s apart; one that still fails is a break. The PR walk and the
+  live sweep stay strict. Why: the 2 GB staging box stalls ~2 min in every sweep (cause not proven).
 ## 22 Dec: what the nightly staging sweep found (thread "Fix breaks the nightly staging sweep found")
 - "The skill" on every assessment opened /setup/skills/<skill set code> = not found (0 of 178 set codes are registry skills on live). Now
   `assessmentSkillHref` (lib/skill-set-href.ts) -> /setup/skill-sets/<code>, none for a worksheet or chosen areas. Not timeouts: a slow page shows "could not load".
@@ -9,7 +13,6 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 - Focus paper and /growth not-founds: the school on staging was swapped mid-sweep (reseed 02:37-02:47 UTC), not a bug.
 - Staff's 500s: the 2 GB staging box stalls ~2 min, ~5 min into every sweep. Its database log: no crash, one statement cancelled at the time
   limit; the same pages take 0.3 s locally and pass on live. Cause not proven (box CPU or memory).
-- NOT in this PR (loop-guard: only a plan/ branch may change a workflow): layout.yml waiting out a staging deploy and reopening a stalled page.
 
 ## 22 Dec: the demo site tells a story (thread "Show the console's full power in the demo", ADR 0278)
 - deploy/staging/seed_story.py after seed_demo.py: Sports Day, chats into tasks, tickets, papers, notes, 1:1s, all dated from the seed's day.
