@@ -5,6 +5,7 @@ import { seesSheet, type Who } from "./reach";
 import { skillTaughtFor, skillTaughtIn } from "./taught";
 import { paperName } from "./queries-papers";
 import { ownBox } from "./own-box";
+import { assessmentSkillHref } from "./skill-set-href";
 
 /** A level's name, a row of `difficulty` (lib/levels.ts). */
 export type Difficulty = string;
@@ -156,6 +157,14 @@ export async function setSkills(): Promise<Skill[]> {
     where exists (select 1 from skill ss where ss.tenant_id = k.tenant_id and k.code = any(ss.registry_codes))
     group by k.code, k.name, k.description
     order by k.code`;
+}
+
+/** The page of the skill set an assessment is on, or null: an old paper can carry the code of a skill set since retired, which has none. */
+export async function assessmentSkillPage(set: string): Promise<string | null> {
+  const href = assessmentSkillHref(set);
+  if (!href) return null;
+  const [there] = await sql`select 1 from skill where code = ${set} limit 1`;
+  return there ? href : null;
 }
 
 // Every mistake's name for each operation, for each operation's skill, and for neither, by the database's one rule

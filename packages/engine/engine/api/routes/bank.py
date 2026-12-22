@@ -1,6 +1,8 @@
 """W1/N2 — top up the question bank for one skill set × difficulty, over HTTP; and one question on
 its own: how it prints, and a person's correction to it."""
 
+from contextlib import contextmanager
+
 from fastapi import APIRouter, Depends, Header, HTTPException, Response
 
 from engine.api.deps import get_conn, get_tenant_id, require_engine_key
@@ -92,12 +94,14 @@ def fill(
 
 
 @router.get("/bank/item/{item_key}/printed.png")
-def printed_question(item_key: str, conn=Depends(get_conn, scope="function")) -> Response:
-    """One question exactly as a paper prints it, for the question page."""
-    png = question.printed(conn, item_key)
-    if png is None:
+def printed_question(item_key: str) -> Response:
+    """One question exactly as a paper prints it, for the question page. The connection is given back before the
+    drawing starts: pictures waiting to be drawn must not hold the pool's eight."""
+    with contextmanager(get_conn)() as conn:
+        page = question.printed_page(conn, item_key)
+    if page is None:
         raise HTTPException(status_code=404, detail="no such question in the bank")
-    return Response(content=png, media_type="image/png")
+    return Response(content=question.drawn(page), media_type="image/png")
 
 
 @router.post("/bank/item/{item_key}/correct", response_model=BankCorrectResponse)
