@@ -217,6 +217,7 @@ export function NewTalk({ withStaff, withName, heldName, open, today }: { withSt
 
       {draft ? (
         <section aria-label="Summary and actions" className="grid gap-[var(--space-2)]" data-talk-draft>
+          {said ? <Said said={said} /> : null}
           <h2 className={LABEL}>Summary</h2>
           <textarea value={draft.summary} onChange={(e) => setDraft({ ...draft, summary: e.target.value.slice(0, 3000) })} rows={5} className={FIELD} placeholder="What is going well, what is hard, what was agreed." data-talk-summary />
           {draft.unclear.length ? (
@@ -253,12 +254,17 @@ export function NewTalk({ withStaff, withName, heldName, open, today }: { withSt
         </section>
       ) : null}
 
-      {said ? (
-        <p role={said.ok ? "status" : "alert"} className={`m-0 ${said.ok ? "text-[var(--state-ok)]" : "text-[var(--state-late)]"}`} data-talk-said>
-          {said.text}
-        </p>
-      ) : null}
+      {said && !draft ? <Said said={said} /> : null}
     </div>
+  );
+}
+
+/** What the last step said, beside the part it is about (a "write it yourself" lands above the empty draft, not under the phone's menu). */
+function Said({ said }: { said: { ok: boolean; text: string } }) {
+  return (
+    <p role={said.ok ? "status" : "alert"} className={`m-0 ${said.ok ? "text-[var(--state-ok)]" : "text-[var(--state-late)]"}`} data-talk-said>
+      {said.text}
+    </p>
   );
 }
 
