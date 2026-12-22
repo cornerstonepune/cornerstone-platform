@@ -143,10 +143,6 @@ export async function familyList(q: string, next: Next | null, plans: Plan[], ti
                    where p2.family_id = f.id and (strpos(lower(q2.first_name || ' ' || q2.last_name), lower(${want})) > 0
                      or (length(${digits}) >= 3 and strpos(regexp_replace(coalesce(q2.phone, ''), '\\D', '', 'g'), ${digits}) > 0)))
         or exists (select 1 from family_child fc where fc.family_id = f.id and fc.child_id in (select c from found)))
-      -- the made-up family kept on live for walkthroughs (its children sit in the 'Demo' classes) stays out of the list; a search still finds it
-      and (${want} <> '' or ${one ?? null}::uuid is not null or not exists (
-        select 1 from family_child fc join enrolment e on e.child_id = fc.child_id and (e.to_date is null or e.to_date >= ${today()})
-        join school_class sc on sc.id = e.class_id where fc.family_id = f.id and sc.section ilike 'demo%'))
     order by f.id, p.created_at, p.id`;
   const ids = [...new Set(parents.map((p) => p.family))];
   if (!ids.length) return [];

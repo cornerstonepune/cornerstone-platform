@@ -114,6 +114,19 @@ def test_beside_other_payments_every_rupee_is_counted_once(owing):
     assert got["steps"] == got["account"] == got["parts"] == 66500
 
 
+@pytest.mark.parametrize(("covers", "care_paid", "school_paid"), [("care", 6000, 0), (None, 0, 6000)])
+def test_the_founders_books_put_it_in_the_same_business(owing, covers, care_paid, school_paid):
+    c, s = owing
+    made = pay(c, s, 6000, date(2026, 12, 22), covers)
+    got = c.execute(
+        "select coalesce(sum(s.amount) filter (where c.care_booking_id is not null), 0) as care,"
+        " coalesce(sum(s.amount) filter (where c.care_booking_id is null), 0) as school"
+        " from pii.finance_split s join fee_charge c on c.id = s.charge_id where s.payment_id = %s",
+        (made["id"],),
+    ).fetchone()
+    assert (got["care"], got["school"]) == (care_paid, school_paid)
+
+
 def test_reversed_it_counts_for_nothing(owing):
     c, s = owing
     made = pay(c, s, 6000, date(2026, 12, 22), "care")

@@ -19,6 +19,7 @@ _Domain terms, one line each. Agents use these words exactly in code, tickets an
 | office | the staff who see Setup's names (coordinators, heads, ops); they keep the family record | educator |
 | legal entity | a company or trust the school runs through (`pii.legal_entity`); it signs the contract, is named on the bill or owns the bank account (ADR 0281) | a campus; a business |
 | business | one of the five heads of the school's profit and loss: school, daycare, clubs, transport, shared (`pii.finance_business`); each belongs to one legal entity (ADR 0281) | a legal entity |
+| split (of a payment) | what a payment paid for, charge by charge, kept when it is recorded (`pii.finance_split`); money no charge takes yet waits (ADR 0282) | the due steps (what a family owes) |
 | finance switch | PF, ESI, professional tax, labour welfare fund, TDS or GST, on or off for one legal entity from a month; set by a founder, never changed once written (ADR 0281) | a config setting |
 | fee plan | one school year's fees as the fee sheets give them: fee bands, heads, the three payments and their dates, one-time fees, benefits and their cap; seeded rows | a payment plan of one family |
 | agreed fee | a child's fee for a year as the school agreed it at admission, with its own instalments; replaces the plan's instalments and sibling line for that child; the parent sees school's fee, concession and agreed fee, never the reason (ADR 0228) | a correction of one line (ADR 0185) |

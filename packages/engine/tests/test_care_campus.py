@@ -14,7 +14,7 @@ from tests import fee_rows
 
 pytestmark = pytest.mark.skipif(not os.getenv("DATABASE_URL"), reason="needs DATABASE_URL (see .env.example)")
 
-MIGRATION = Path(__file__).parents[3] / "supabase/migrations/20270531090000_care_campus.sql"
+MIGRATION = Path(__file__).parents[3] / "supabase/migrations/20270604090000_care_campus.sql"
 DEC, JAN, FEB = date(2026, 12, 1), date(2027, 1, 1), date(2027, 2, 1)
 WEEK = [{"weekday": d, "starts_at": "13:00", "ends_at": "16:00"} for d in (1, 3, 5)]
 
