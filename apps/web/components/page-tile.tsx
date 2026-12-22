@@ -32,9 +32,9 @@ export function PageTile({ icon }: { icon?: IconName }) {
   const own = sectionOf(usePathname() ?? "");
   const key = own?.key ?? lit;
   const drawn = icon ?? own?.icon ?? sections.find((d) => d.key === lit)?.icon;
-  if (!key || !drawn) return null;
+  if (!drawn) return null;
   return (
-    <span data-block="PageTile" data-area={AREA_OF[key]} className="b-cue" data-big="" aria-hidden="true">
+    <span data-block="PageTile" data-area={key ? AREA_OF[key] : "run"} className="b-cue" data-big="" aria-hidden="true">
       <Icon name={drawn} size={24} />
     </span>
   );

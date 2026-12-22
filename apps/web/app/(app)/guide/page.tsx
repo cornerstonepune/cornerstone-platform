@@ -7,7 +7,8 @@ import { OpenSection } from "@/components/open-section";
 import { Section } from "@/components/section";
 import { Stepper } from "@/components/stepper";
 import { Tip } from "@/components/tip";
-import { ICON_SIZE, Icon } from "@/lib/icons";
+import { Icon, type IconName } from "@/lib/icons";
+import type { Area } from "@/components/cue";
 import { requireStaff } from "@/lib/auth";
 import { isBuilt, screenHref } from "@/lib/built";
 import { sectionFor } from "@/lib/guide-path";
@@ -15,6 +16,15 @@ import help from "../../../design-system/help.json";
 
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
 const SECTIONS = help.sections;
+// each page's own drawing in the colour of its part of school life (ADR 0279); a page added to the inventory gets its group's until it is named here
+const GROUP: Record<string, readonly [Area, IconName]> = { Today: ["teach", "today"], Children: ["care", "child"], Timetable: ["teach", "week"], Setup: ["run", "setup"] };
+const LOOK: Record<string, readonly [Area, IconName]> = {
+  period: ["teach", "period"], confirm: ["teach", "audio"], notes: ["teach", "note"], fortnight: ["teach", "fortnight"], draft: ["teach", "from-draft"], rules: ["teach", "checklist"], materials: ["teach", "materials"], time: ["teach", "time"],
+  picture: ["care", "class"], assessments: ["papers", "assessment"], assessment: ["papers", "assessment"], paper: ["papers", "act-check"], reports: ["papers", "form"],
+  activity: ["teach", "activity"], objective: ["teach", "objective"], skill: ["teach", "skill"], skillset: ["teach", "tree"], across: ["care", "class"], curriculum: ["teach", "board"], "skills-approve": ["teach", "act-sign"], bank: ["papers", "assessment"], question: ["papers", "help"],
+  staff: ["run", "educator"], classes: ["care", "class"], map: ["run", "help"], login: ["run", "sign-out"], help: ["run", "help"], feedback: ["run", "alerts"],
+};
+const lookOf = (id: string, group: string) => LOOK[id] ?? GROUP[group] ?? (["run", "help"] as const);
 const STAGES = ["1 · The bank: skills and questions made and checked", "2 · Assemble and print the papers", "3 · Read, mark and update each child's picture", "4 · The daily round: periods, notes, the fortnight"];
 
 // The school's words a first-time educator meets in the guide, explained where they stand (ADR 0213, P10), in GLOSSARY.md's meaning.
@@ -60,6 +70,7 @@ export default async function Guide({ searchParams }: Props) {
   return (
     <Screen
       stage="Start here"
+      icon="help"
       title="Start here"
       purpose="What each page is for and the usual jobs. The ? on every page opens its own section here."
       action={
@@ -85,7 +96,9 @@ export default async function Guide({ searchParams }: Props) {
                 {SECTIONS.filter((s) => s.group === g).map((s) => (
                   <Card as="details" flush key={s.id} id={s.id} data-block="Details" className="b-details">
                     <summary data-section>
-                      <Icon name="details" size={ICON_SIZE.table} />
+                      <span data-area={lookOf(s.id, s.group)[0]} className="b-cue" aria-hidden="true">
+                        <Icon name={lookOf(s.id, s.group)[1]} size={16} />
+                      </span>
                       {s.title}
                       {isJob.has(s.id) ? (
                         <a href={screenHref(s.id)!} data-job className="ml-auto inline-flex min-h-[var(--space-6)] items-center px-[var(--space-2)] font-normal">

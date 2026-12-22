@@ -665,6 +665,7 @@ table.grid.steady tr.under td {
   }
   /* a row opened under its row (a topic's skills) is the full width, not a labelled cell */
   table.grid.list tr.under > td {
+    height: auto !important; /* a group's name and its Show them can take two lines on a phone */
     display: block;
     padding: var(--space-0) 0;
   }
