@@ -197,7 +197,13 @@ export function DueToday({
           <>
             <StatusChip state={due.late ? "overdue" : t.reply_due && dayOf(t.reply_due, zone) === today ? "waiting" : "blank"} words={due.late ? `${due.words.replace("late ", "")} late` : due.words} compact />
             {t.class_label ? <GradeChip grade={classWords(t.class_label).split(" ")[0]} label={classWords(t.class_label)} /> : null}
-            {who ? <Fact icon="parent">{who}</Fact> : null}
+            {who ? (
+              <Fact icon="parent">
+                <EntityLink kind="ticket" id={t.id} inside>
+                  {who}
+                </EntityLink>
+              </Fact>
+            ) : null}
             {replier(t, roles, leader)}
           </>
         ),
