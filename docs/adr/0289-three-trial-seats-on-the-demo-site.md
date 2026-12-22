@@ -1,7 +1,7 @@
 # 0289 · Three trial seats on the demo site
 
 Date: 2026-12-22 · Status: accepted (Nimish, 22 Dec 2026: coordinators try everything themselves, as educator, coordinator and parent)
-Goal: none. Proved by signing in to each seat on the staging site after a reseed
+Goal: none — proved by signing in to each seat on the staging site after a reseed
 
 ## Why
 The coordinators should try the console before the school uses it. The story school (ADR 0278) was deep in Grade 2 only, had one
