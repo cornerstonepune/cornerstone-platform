@@ -74,11 +74,14 @@ end $$;
 drop trigger if exists finance_invoice_kept on pii.finance_invoice;
 create trigger finance_invoice_kept before update or delete on pii.finance_invoice for each row execute function internal.finance_invoice_kept();
 
--- A charge with a standing invoice stays with the business and entity that issued it. It waits its turn behind an issue under way.
+-- A charge with a standing invoice stays with the business and entity that issued it. While invoices are being issued a move is refused, not kept
+-- waiting: it holds the charge's row, which the issue needs.
 create or replace function internal.finance_tag_invoiced() returns trigger
 language plpgsql security definer set search_path = public, pg_temp as $$
 begin
-  perform pg_advisory_xact_lock(hashtextextended('finance_invoice:' || new.tenant_id, 0));
+  if not pg_try_advisory_xact_lock(hashtextextended('finance_invoice:' || new.tenant_id, 0)) then
+    raise exception 'invoices are being issued just now: try again in a moment';
+  end if;
   if exists (select from pii.finance_invoice i where i.charge_id = new.charge_id and i.kind = 'invoice'
              and not exists (select from pii.finance_invoice c where c.against_id = i.id)
              and (i.business, i.entity_id) is distinct from (new.business, new.entity_id)) then
@@ -105,14 +108,17 @@ language sql stable security definer set search_path = public, pg_temp as $$
   select 'invoice', c.id, null::uuid, c.entity_id, c.family_id, c.child_id, c.business, c.month, c.label, b.gst_sac, b.gst_rate, c.amount - 2 * x.tax, x.tax, c.amount,
          case when b.gst_rate is null then 'rate'
               when e.gst_address is null or e.invoice_prefix is null then 'entity'
+              -- GST starts in a month to come: nothing is dated before it does
+              when c.month > d.now and not internal.finance_on(c.entity_id, 'gst', d.now) then 'early'
               -- a discount is a line of its own, which no invoice takes off yet
-              when exists (select from fee_charge d join lateral (select y.business from pii.finance_tag y where y.charge_id = d.id order by y.seq desc limit 1) dt on dt.business = c.business
-                           where d.kind = 'benefit' and d.plan_id = c.plan_id and d.child_id = c.child_id and not exists (select from fee_charge r where r.reverses = d.id)) then 'discount'
+              when exists (select from fee_charge k join lateral (select y.business from pii.finance_tag y where y.charge_id = k.id order by y.seq desc limit 1) kt on kt.business = c.business
+                           where k.kind = 'benefit' and k.plan_id = c.plan_id and k.child_id = c.child_id and not exists (select from fee_charge r where r.reverses = k.id)) then 'discount'
               -- from Rs 50,000 the rule wants the parent's address, which the school does not hold
               when c.amount - 2 * x.tax >= 50000 then 'address' end
   from charge c
   join pii.finance_business b on b.tenant_id = p_tenant and b.code = c.business and b.gst_taxable
   join pii.legal_entity e on e.id = c.entity_id
+  cross join lateral (select date_trunc('month', coalesce(internal.school_day(p_tenant, now()), current_date))::date as now) d
   cross join lateral (select round(c.amount * b.gst_rate / (200 + 2 * b.gst_rate), 2) as tax) x
   where c.month <= p_month and internal.finance_on(c.entity_id, 'gst', c.month)
     and not exists (select from pii.finance_invoice i where i.charge_id = c.id and i.kind = 'invoice' and not exists (select from pii.finance_invoice n where n.against_id = i.id))
@@ -160,6 +166,14 @@ begin
     'businesses', coalesce((select jsonb_agg(jsonb_build_object('code', b.code, 'taxable', b.gst_taxable, 'sac', b.gst_sac, 'rate', b.gst_rate)
                                              order by array_position(array['school', 'daycare', 'clubs', 'transport', 'shared'], b.code))
                             from pii.finance_business b where b.tenant_id = v_tenant), '[]'),
+    -- taxable fees no entity will invoice: theirs is not said, or its GST is off, in a month another entity's is on
+    'left_out', (select count(*) from fee_charge c
+                 join lateral (select x.business, x.entity_id from pii.finance_tag x where x.charge_id = c.id order by x.seq desc limit 1) t on true
+                 join pii.finance_business b on b.tenant_id = v_tenant and b.code = t.business and b.gst_taxable
+                 cross join lateral (select date_trunc('month', coalesce(c.service_month, c.due_on))::date as month) m
+                 where c.tenant_id = v_tenant and c.amount > 0 and c.reverses is null and m.month <= v_from and not exists (select from fee_charge r where r.reverses = c.id)
+                   and (t.entity_id is null or not internal.finance_on(t.entity_id, 'gst', m.month))
+                   and exists (select from pii.legal_entity e where e.tenant_id = v_tenant and internal.finance_on(e.id, 'gst', m.month))),
     'waiting', coalesce((select jsonb_agg(jsonb_build_object('kind', w.kind, 'charge_id', w.charge_id, 'entity_id', w.entity_id, 'family_id', w.family_id, 'business', w.business,
                                  'for_month', to_char(w.for_month, 'YYYY-MM'), 'what', w.what, 'rate', w.rate, 'taxable', w.taxable, 'tax', 2 * w.tax_each, 'total', w.total, 'problem', w.problem)
                                order by w.kind desc, w.for_month, w.what, w.charge_id)
@@ -180,7 +194,8 @@ declare v_me uuid := internal.finance_founder(); v_tenant uuid := public.my_tena
 begin
   if v_address = '' or length(v_address) > 300 then raise exception 'write the registered address, under 300 letters'; end if;
   if v_prefix !~ '^[A-Z]{1,4}$' then raise exception 'the invoice letters are one to four letters, such as CT'; end if;
-  if exists (select from pii.legal_entity where tenant_id = v_tenant and invoice_prefix = v_prefix and id <> p_entity) then raise exception 'another entity uses those letters'; end if;
+  if exists (select from pii.legal_entity where tenant_id = v_tenant and invoice_prefix = v_prefix and id <> p_entity)
+     or exists (select from pii.finance_invoice where tenant_id = v_tenant and entity_id <> p_entity and split_part(number, '/', 1) = v_prefix) then raise exception 'another entity uses those letters'; end if;
   update pii.legal_entity set gst_address = v_address, invoice_prefix = v_prefix, updated_at = now() where id = p_entity and tenant_id = v_tenant;
   if not found then raise exception 'choose the legal entity'; end if;
   insert into change_log (tenant_id, table_name, row_id, op, after, staff_id, origin)
@@ -208,7 +223,7 @@ end $$;
 -- `p_tax` are what the founder was shown; if they moved, nothing is issued.
 create or replace function public.finance_invoices_issue(p_entity uuid, p_month date, p_count integer, p_tax numeric) returns integer
 language plpgsql security definer set search_path = public, pg_temp as $$
-declare v_me uuid := internal.finance_founder(); v_tenant uuid := public.my_tenant(); v_today date; v_now date; v_fy text; v_gstin text; e pii.legal_entity; w record; v_seq int; v_n int; v_tax numeric;
+declare v_me uuid := internal.finance_founder(); v_tenant uuid := public.my_tenant(); v_today date; v_now date; v_fy text; v_gstin text; e pii.legal_entity; w record; v_seq int; v_n int := 0; v_tax numeric := 0;
 begin
   perform pg_advisory_xact_lock(hashtextextended('finance_invoice:' || v_tenant, 0));
   select * into e from pii.legal_entity where id = p_entity and tenant_id = v_tenant;
@@ -217,19 +232,17 @@ begin
   v_now := date_trunc('month', v_today)::date;
   if p_month is null or date_trunc('month', p_month)::date > v_now + interval '1 month' then raise exception 'an invoice is issued for this month, an earlier one or the next'; end if;
   v_fy := internal.financial_year(v_today);
-  v_gstin := internal.finance_gstin(p_entity, v_now);
-  select count(*), coalesce(sum(case x.kind when 'invoice' then 2 * x.tax_each else -2 * x.tax_each end), 0) into v_n, v_tax
-  from internal.finance_invoice_waiting(v_tenant, date_trunc('month', p_month)::date) x where x.entity_id = p_entity and x.problem is null;
-  if v_n = 0 then raise exception 'nothing is ready to issue'; end if;
-  if (v_n, v_tax) is distinct from (p_count, p_tax) then raise exception 'the list changed since you opened it: look again, then issue'; end if;
   for w in select x.*, x.kind = 'credit' as undoes from internal.finance_invoice_waiting(v_tenant, date_trunc('month', p_month)::date) x
            where x.entity_id = p_entity and x.problem is null order by x.kind desc, x.for_month, x.what, x.charge_id loop
+    v_n := v_n + 1;
+    v_tax := v_tax + case when w.undoes then -2 else 2 end * w.tax_each;
     if w.undoes then
       perform internal.finance_credit(w.against_id, 'The charge was reversed', v_me, v_today);
       continue;
     end if;
-    if v_gstin is null then raise exception 'GST is off for that entity this month: turn it on in Finance setup first'; end if;
-    if v_gstin !~ '^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][0-9A-Z]{3}$' then raise exception 'the GSTIN in Finance setup is not one: fifteen letters and digits, such as 27ABCDE1234F1Z5'; end if;
+    -- today's number, or, once GST is off, the one it had in the fee's month
+    v_gstin := coalesce(internal.finance_gstin(p_entity, v_now), internal.finance_gstin(p_entity, w.for_month));
+    if coalesce(v_gstin, '') !~ '^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][0-9A-Z]{3}$' then raise exception 'the GSTIN in Finance setup is not one: fifteen letters and digits, such as 27ABCDE1234F1Z5'; end if;
     select coalesce(max(i.seq), 0) + 1 into v_seq from pii.finance_invoice i where i.entity_id = p_entity and i.kind = 'invoice' and i.fy = v_fy;
     if v_seq > 9999 then raise exception 'this year''s 9999 invoice numbers are used up'; end if;
     insert into pii.finance_invoice (tenant_id, entity_id, kind, fy, seq, number, issued_on, for_month, charge_id, family_id, child_id, business,
@@ -241,6 +254,9 @@ begin
       (select btrim(k.first_name || ' ' || k.last_name) from pii.child k where k.child_id = w.child_id),
       w.what, w.sac, w.rate, w.taxable, w.tax_each, w.tax_each, w.total, v_me);
   end loop;
+  if v_n = 0 then raise exception 'nothing is ready to issue'; end if;
+  -- counted as they were written, so nothing the founder was not shown is ever numbered
+  if (v_n, v_tax) is distinct from (p_count, p_tax) then raise exception 'the list changed since you opened it: look again, then issue'; end if;
   return v_n;
 end $$;
 

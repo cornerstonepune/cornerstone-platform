@@ -18,14 +18,14 @@ import { gstOf, type GstBusiness, type GstEntity, type Invoice, type Problem, ty
 import { BusinessRate, EntityInvoice, IssueInvoices, UndoInvoice } from "./editors";
 
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
-const PROBLEM: Record<Problem, string> = { rate: "Needs its code and rate", entity: "Needs the entity's address", discount: "Has a discount: ask the CA", address: "₹50,000 or more: ask the CA" };
+const PROBLEM: Record<Problem, string> = { rate: "No rate yet", entity: "No address yet", discount: "Discount: ask CA", address: "Over ₹50,000: ask CA", early: "GST not started" };
 
 // School setup › Finance › GST invoices (SO-finance-gst, ADR 0285): what waits for a tax invoice, what a month issued, and what an invoice says. While
 // GST is off for every entity nothing waits. Nothing is sent to a parent from here.
 export default async function GstPage({ searchParams }: Props) {
   await requireStaff();
   if (!(await requireRight("finance")) || !(await mayFinance())) return <NotYours what="GST invoices" right />;
-  const { month, entities, businesses, waiting, invoices } = await gstOf(aMonth((await searchParams).month));
+  const { month, entities, businesses, waiting, left_out: leftOut, invoices } = await gstOf(aMonth((await searchParams).month));
   const net = (k: "taxable" | "cgst" | "sgst") => rupees(Math.round(invoices.reduce((t, i) => t + (i.kind === "invoice" ? i[k] : -i[k]), 0) * 100) / 100);
   const off = entities.every((e) => !e.gstin);
   const taxed = businesses.filter((b) => b.taxable);
@@ -42,12 +42,11 @@ export default async function GstPage({ searchParams }: Props) {
     { key: "date", label: "Date", width: "8rem", value: (i) => i.issued_on, cell: (i) => <span className="whitespace-nowrap">{DAY(i.issued_on)}</span> },
     { key: "to", label: "For", keep: true, line: true, value: (i) => i.what, cell: (i) => <CueRow cue={BUSINESSES[i.business].cue} title={i.what}>{[i.child_name ?? i.bill_to, MONTH(i.for_month)].join(" · ")}</CueRow> },
     { key: "entity", label: "Legal entity", width: "13rem", line: true, value: (i) => i.entity_name },
-    { key: "taxable", label: "Before tax", width: "8rem", num: true, value: (i) => rupees(i.taxable) },
     { key: "tax", label: "GST", width: "7rem", keep: true, num: true, value: (i) => rupees(i.cgst + i.sgst) },
     { key: "total", label: "Total", width: "8rem", keep: true, num: true, lead: true, value: (i) => rupees(i.total) },
     {
-      key: "act", label: "", width: "13rem", keep: true, value: () => "",
-      cell: (i) => (i.kind === "credit" ? <StatusChip state="stopped" words={`Undoes ${i.against?.number}`} compact /> : i.undone ? <StatusChip state="stopped" words="Undone" compact /> : <UndoInvoice invoice={i} />),
+      key: "act", label: "", width: "9rem", keep: true, value: () => "",
+      cell: (i) => (i.kind === "credit" ? <StatusChip state="stopped" words="Credit note" compact /> : i.undone ? <StatusChip state="stopped" words="Undone" compact /> : <UndoInvoice invoice={i} />),
     },
   ];
   const entityCols: Column<GstEntity>[] = [
@@ -70,6 +69,7 @@ export default async function GstPage({ searchParams }: Props) {
         label="The month's invoices"
         stats={[
           { id: "waiting", line: "Waiting for an invoice", n: waiting.length, icon: "to-confirm", tone: waiting.length ? "wait" : "quiet" },
+          ...(leftOut ? [{ id: "left", line: "Taxable, but their entity has no GST", n: leftOut, icon: "late" as const, tone: "act" as const }] : []),
           { id: "taxable", line: "Issued, before tax", value: net("taxable"), icon: "receipts", tone: "quiet" },
           { id: "cgst", line: "CGST", value: net("cgst"), icon: "money", tone: "quiet" },
           { id: "sgst", line: "SGST", value: net("sgst"), icon: "money", tone: "quiet" },

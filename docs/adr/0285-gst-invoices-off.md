@@ -31,6 +31,8 @@ someone without a GSTIN.
 - The invoice prints a place for a signature; it is not signed by the console.
 
 ## Known limits
+- A discount added after a fee's invoice is not noticed: undo the invoice first. Only the school business has discount lines today.
+- A taxable fee whose entity is not said, or has GST off while another's is on, is counted on the page and not invoiced: move it on Money by business.
 - A taxable fee with a discount line of its own, or of ₹50,000 or more before tax (which needs the parent's address), is shown waiting with that
   reason and is not issued.
 - CGST and SGST only: a parent in another state is not told apart.

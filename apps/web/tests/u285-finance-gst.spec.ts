@@ -66,14 +66,14 @@ test("1. an owner issues the fee waiting, opens its invoice and undoes it", asyn
   await page.goto("/setup/finance/gst");
   const box = page.getByRole("dialog");
   const waits = page.getByRole("row").filter({ hasText: LABEL });
-  await expect(waits).toContainText("Needs its code and rate");
+  await expect(waits).toContainText("No rate yet");
   await page.locator('[data-gst-business="transport"]').click();
   await box.getByLabel("Service code (SAC)").fill("996411");
   await box.getByLabel("GST rate (%)").fill("18");
   await box.getByRole("button", { name: "Save", exact: true }).click();
   await box.getByLabel("Who gave the code and rate").fill("A made-up accountant");
   await box.getByRole("button", { name: "Yes, save it" }).click();
-  await expect(waits).toContainText("Needs the entity's address");
+  await expect(waits).toContainText("No address yet");
   await page.locator(`[data-gst-entity="${ENTITY}"]`).click();
   await box.getByLabel("Address on the GST certificate").fill("1 Made-up Road, Pune");
   await box.getByLabel(/^Letters its invoice numbers/).fill(PREFIX);

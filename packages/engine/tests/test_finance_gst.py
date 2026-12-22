@@ -227,3 +227,42 @@ def test_nobody_but_an_owner_opens_or_writes_any_of_it(c, s, role):
     )
     refused(c, ISSUE, (s["entity"], s["month"], 1, 1), "only a founder", no)
     refused(c, "select public.finance_invoice_undo(%s, 'x')", (s["entity"],), "only a founder", no)
+
+
+def test_after_gst_goes_off_what_it_covered_is_still_invoiced_and_credited(c, s):
+    """The switch goes on last month and off this one: the rows are written as the door would have, since no month over can be set."""
+    ready(c, s)
+    earlier = c.execute("select (%s::date - interval '1 month')::date as m", (s["month"],)).fetchone()["m"]
+    owner = c.execute("select internal.finance_founder() as id").fetchone()["id"]
+    for on, month in ((True, earlier), (False, s["month"])):
+        c.execute(
+            "insert into pii.finance_switch (tenant_id, entity_id, item, is_on, from_month, registration_no, set_by) values (%s, %s, 'gst', %s, %s, %s, %s)",
+            (s["tenant"], s["entity"], on, month, GSTIN, owner),
+        )
+    a = charge(c, s, 1180, month=earlier)
+    charge(c, s, 1180)
+    assert c.execute(ISSUE, (s["entity"], s["month"], 1, 180)).fetchone()["n"] == 1
+    assert gst(c, s)[1][0]["gstin"] == GSTIN
+    charge(c, s, -1180, reverses=a, kind="reversal")
+    charge(c, s, 590, month=earlier)
+    assert c.execute(ISSUE, (s["entity"], s["month"], 2, -90)).fetchone()["n"] == 2
+
+
+def test_a_fee_before_gst_starts_waits_and_one_no_entity_covers_is_counted(c, s):
+    ready(c, s)
+    later = c.execute("select (%s::date + interval '1 month')::date as m", (s["month"],)).fetchone()["m"]
+    left = "select (public.finance_gst_get(%s) ->> 'left_out')::int as n"
+    was = c.execute(left, (s["month"],)).fetchone()["n"]
+    other = c.execute(
+        "select public.finance_entity_save(null, 'Made Up Other Trust', null) as id"
+    ).fetchone()["id"]
+    refused(c, "select public.finance_gst_entity_set(%s, 'x', 'ZZQ')", (other,), "another entity uses")
+    a = charge(c, s, 1180)
+    c.execute("select public.finance_tag_set('charge', %s, 'transport', null, %s, 'a test')", (a, other))
+    assert c.execute(left, (s["month"],)).fetchone()["n"] == was + 1
+    c.execute("select public.finance_switch_set(%s, 'gst', true, %s, %s, 'a test')", (other, later, GSTIN))
+    c.execute("select public.finance_gst_entity_set(%s, 'x', 'ZZR')", (other,))
+    b = charge(c, s, 1180, month=later)
+    c.execute("select public.finance_tag_set('charge', %s, 'transport', null, %s, 'a test')", (b, other))
+    got = c.execute("select public.finance_gst_get(%s) as g", (later,)).fetchone()["g"]["waiting"]
+    assert [w["problem"] for w in got if w["entity_id"] == str(other)] == ["early"]

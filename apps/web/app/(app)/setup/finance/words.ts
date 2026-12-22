@@ -7,7 +7,7 @@ export const ITEMS = {
   pt: { name: "Professional tax (PT)", what: "Maharashtra's monthly tax, kept from pay", number: "PT registration number (PTRC)", cue: "pt" },
   lwf: { name: "Labour welfare fund (LWF)", what: "A small sum every June and December", number: "LWF establishment code", cue: "lwf" },
   tds: { name: "Tax deducted (TDS)", what: "Kept from salaries, rent and some bills", number: "TAN", cue: "tds" },
-  gst: { name: "GST", what: "Added to what is taxable, on a tax invoice", number: "GSTIN", cue: "gst" },
+  gst: { name: "GST", what: "Taken from inside taxable fees; parents pay the same", number: "GSTIN", cue: "gst" },
 } as const satisfies Record<string, { name: string; what: string; number: string; cue: CueName }>;
 export type Item = keyof typeof ITEMS;
 
