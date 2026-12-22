@@ -56,6 +56,30 @@ test("a report with no type is not sent", async ({ page }) => {
   expect(await sql`select 1 from staff_note where happened like ${`%${m}%`}`).toHaveLength(0);
 });
 
+test("a sent report takes its screenshot with it: the next one, refused, does not bring it back", async ({ page }) => {
+  const m = mark();
+  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEElEQVR4nGP4z8AARAwQCgAf7gP9i18U1AAAAABJRU5ErkJggg==", "base64");
+  const shot = page.getByRole("img", { name: "The screenshot that will be sent" });
+  await page.goto("/feedback");
+  await page.getByRole("radio", { name: "Bug" }).check();
+  await page.getByLabel("What went wrong?").fill(`Call 98765 43210 ${m}`);
+  await page.getByLabel("Screenshot (optional)").setInputFiles({ name: "a.png", mimeType: "image/png", buffer: png });
+  await expect(shot).toBeVisible();
+  await page.getByRole("button", { name: "Send" }).click();
+  await expect(page.getByRole("status")).toHaveText(/take it out/);
+  await expect(shot).toBeVisible(); // refused: it stays, and so does the type
+  await expect(page.getByRole("radio", { name: "Bug" })).toBeChecked();
+  await page.getByLabel("What went wrong?").fill(`Nothing saved ${m}`);
+  await page.getByRole("button", { name: "Send" }).click();
+  await expect(page.getByRole("status")).toHaveText(/It is ticket/);
+  await expect(shot).toHaveCount(0);
+  await page.getByRole("radio", { name: "Change" }).check();
+  await page.getByLabel("What should change?").fill("Call 98765 43210");
+  await page.getByRole("button", { name: "Send" }).click();
+  await expect(page.getByRole("status")).toHaveText(/take it out/);
+  await expect(shot).toHaveCount(0);
+});
+
 test("the list holds every report in ticket order, with its site, and only a founder decides on one", async ({ page }) => {
   const m = mark();
   await sql`
@@ -104,12 +128,18 @@ test("a founder's word on a ticket moves it and reaches its issue; a closed issu
     // opened again by a founder after it was closed: the later word wins
     await page.goto("/setup/reports?state=done");
     await page.getByRole("row").filter({ hasText: m }).getByRole("button", { name: /^Reopen/ }).click();
-    await expect.poll(async () => (await row()).state).toBe("received");
+    await expect.poll(async () => (await row()).state).toBe("takenUp");
     await sync();
     expect(issue().state).toBe("open");
-    await sql`update staff_note set state = 'notNow' where id = ${id}`;
+    await sql`update staff_note set state = 'notNow', decided_at = now() where id = ${id}`;
     await sync();
     expect(issue()).toMatchObject({ state: "closed", state_reason: "not_planned" });
+    expect(issue().labels).not.toContain("scope-locked");
+    // opened again on GitHub after the founder's word: the ticket follows, it is not closed again
+    changeIssue(issue_number, { state: "open", state_reason: "reopened", closed_at: null, updated_at: new Date(Date.now() + 1000).toISOString() });
+    await sync();
+    expect((await row()).state).toBe("received");
+    expect(issue().state).toBe("open");
   } finally {
     await sql`delete from staff_role_grant where id = ${grant.id}`;
   }

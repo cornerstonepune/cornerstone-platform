@@ -54,10 +54,12 @@ async function captureTab(): Promise<Blob | null> {
 const noChange = () => () => {};
 
 export function ReportForm({ from, maxChars }: { from: string; maxChars?: number }) {
-  const [said, action, pending] = useActionState<Said, FormData>(submitNote, null);
-  const [chosen, setShot] = useState<{ blob: Blob; url: string; after: Said } | null>(null);
-  // a report that was sent took its screenshot with it; a refused one keeps it, as the boxes keep their words
-  const shot = chosen && (chosen.after === said || !said?.ok) ? chosen : null;
+  const [said, action, pending] = useActionState<Said, FormData>(async (before, fd) => {
+    const answer = await submitNote(before, fd);
+    if (answer?.ok) setShot(null); // a report that was sent took its screenshot with it; a refused one keeps it, as the boxes keep their words
+    return answer;
+  }, null);
+  const [shot, setShot] = useState<{ blob: Blob; url: string } | null>(null);
   const [shotSaid, setShotSaid] = useState("");
   const kept = said?.kept ?? {};
   const [picked, setPicked] = useState<{ kind: AskKind; after: Said } | null>(null);
@@ -67,8 +69,8 @@ export function ReportForm({ from, maxChars }: { from: string; maxChars?: number
   const canCapture = useSyncExternalStore(noChange, () => !!navigator.mediaDevices?.getDisplayMedia, () => false);
 
   const take = (blob: Blob | null) => {
-    if (chosen) URL.revokeObjectURL(chosen.url);
-    setShot(blob ? { blob, url: URL.createObjectURL(blob), after: said } : null);
+    if (shot) URL.revokeObjectURL(shot.url);
+    setShot(blob ? { blob, url: URL.createObjectURL(blob) } : null);
     setShotSaid(blob ? "" : "That is not a picture. Please choose a screenshot.");
   };
   const onPaste = (e: ClipboardEvent) => {

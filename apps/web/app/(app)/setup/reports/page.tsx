@@ -24,7 +24,7 @@ const SHOWS: Record<string, readonly Seen[]> = { open: ["received", "takenUp"], 
 const NEXT: Record<Seen, readonly [Seen, string][]> = {
   received: [["takenUp", "Do it"], ["notNow", "Not now"]],
   takenUp: [["done", "Done"], ["notNow", "Not now"]],
-  done: [["received", "Reopen"]],
+  done: [["takenUp", "Reopen"]],
   notNow: [["received", "Reopen"]],
 };
 

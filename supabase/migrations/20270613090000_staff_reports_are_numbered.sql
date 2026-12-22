@@ -4,14 +4,16 @@
 -- `kind` gains `change` (it works, but should be different). `site` says where the report was written: the school's own console, or the
 -- practice site where staff try things out (staging, ADR 0250). `number` is the ticket's number, one run of numbers for both sites: the live
 -- database gives it, at once for a report written there and when the report is brought over for one from the practice site (bin/sync-reports), so
--- it is null on the practice site until then. `state` is where the ticket stands: GitHub's issue moves it, or a founder does on the list.
+-- it is null on the practice site until then. `state` is where the ticket stands: GitHub's issue moves it, or a founder does on the list, and `decided_at` is when a founder last did, so the later
+-- of the two wins.
 -- The words stay as they were written, and so do the site and, once given, the number.
 create sequence if not exists staff_note_number;
 
 alter table staff_note
   add column if not exists site text not null default 'live' check (site in ('live', 'practice')),
   add column if not exists number integer unique,
-  add column if not exists state text not null default 'received' check (state in ('received', 'takenUp', 'done', 'notNow'));
+  add column if not exists state text not null default 'received' check (state in ('received', 'takenUp', 'done', 'notNow')),
+  add column if not exists decided_at timestamptz;
 
 alter table staff_note drop constraint if exists staff_note_kind_check;
 alter table staff_note add constraint staff_note_kind_check check (kind in ('bug', 'change', 'feature', 'question'));
@@ -38,7 +40,7 @@ end $$;
 do $$ begin
   if exists (select from pg_roles where rolname = 'app_web') then
     grant usage on sequence staff_note_number to app_web;
-    grant update (state) on staff_note to app_web;
+    grant update (state, decided_at) on staff_note to app_web;
   end if;
 end $$;
 

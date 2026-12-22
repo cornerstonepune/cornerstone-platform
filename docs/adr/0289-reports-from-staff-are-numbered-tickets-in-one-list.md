@@ -20,7 +20,8 @@ database, which is built again before each demo, so a report kept only there wou
    founder (owner) says Do it, Done, Not now or Reopen.
 4. **The sync.** `bin/sync-reports` runs every half hour from GitHub Actions: practice reports and their screenshots join the live list; what waits
    becomes a GitHub issue; a closed issue closes its ticket and a founder's word reaches the issue (the later of the two wins); each number and
-   state goes back to the practice site. It also runs before the practice school is built again.
+   state goes back to the practice site. It also runs before a practice school
+   is built again, with the site stopped, and the rebuild does not go on unless every report written there is on the live list.
 5. **GitHub's own token.** The issues are filed by the workflow, so nobody makes a personal token. Their author is `github-actions[bot]`, which only a
    workflow of this repository can be. The hourly pickup of ADR 0242 trusts that author, not the label. A token in Vercel still works, and is not needed.
 6. **More an hour.** 30 reports a person an hour, not 5.

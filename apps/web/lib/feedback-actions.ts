@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { requireStaff } from "./auth";
-import { keepShot, limits, practiceSite, reporterMark, saveNote, sendWaiting, shotRefusal, tooMany } from "./feedback";
+import { limits, practiceSite, reporterMark, saveNote, sendWaiting, shotRefusal, tooMany } from "./feedback";
 import { ASKS, browserOf, isAsk, refusal, routeOnly } from "./feedback-words";
 
 // "Report a problem or suggest something" (goals/feed_report_from_the_tool.yaml): staff only, checked here again as
@@ -42,8 +42,8 @@ export async function submitNote(_: Said, form: FormData): Promise<Said> {
   const { id, number } = await saveNote(
     { kind, doing: `Written on ${from}`, happened: words, howOften: null, route: from, role: me.role, classes: me.role === "coordinator" ? "" : (me.classes ?? []).join(", "), browser: browserOf(head.get("user-agent") ?? "") },
     reporter,
+    picture,
   );
-  if (picture) await keepShot(id, picture);
   after(() => sendWaiting(id));
   revalidatePath("/feedback");
   if (practiceSite()) return { ok: true, words: "Thanks, it reached the team. Its ticket number shows under Your reports within the hour." };

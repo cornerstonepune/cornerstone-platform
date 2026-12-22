@@ -35,15 +35,22 @@ export async function tooMany(reporter: string, perHour: number): Promise<boolea
   return (row?.n ?? 0) >= perHour;
 }
 
-/** Keeps a note and gives it its ticket number (ADR 0289); on the practice site the number comes later, from the live list. */
-export async function saveNote(n: Omit<Note, "at">, reporter: string): Promise<{ id: string; number: number | null }> {
+/** Keeps a note with its screenshot, in one statement, and gives it its ticket number (ADR 0289); on the practice site the number comes later, from the live list. */
+export async function saveNote(n: Omit<Note, "at">, reporter: string, picture: File | null): Promise<{ id: string; number: number | null }> {
   const practice = practiceSite();
+  const bytes = picture ? Buffer.from(await picture.arrayBuffer()) : null;
   const [row] = await sql<{ id: string; number: number | null }[]>`
+    with note as (
     insert into staff_note (tenant_id, kind, doing, happened, how_often, route, role, classes, browser, reporter, site, number)
     select id, ${n.kind}, ${n.doing}, ${n.happened}, ${n.howOften}, ${n.route}, ${n.role}, ${n.classes}, ${n.browser},
            ${reporter}, ${practice ? "practice" : "live"}, case when ${practice} then null else nextval('staff_note_number') end
     from tenant where slug = ${TENANT_SLUG}
-    returning id, number`;
+    returning id, number, tenant_id
+    ), shot as (
+      insert into staff_note_shot (note_id, tenant_id, type, bytes)
+      select id, tenant_id, ${picture?.type ?? null}, ${bytes} from note where ${bytes !== null}
+    )
+    select id, number from note`;
   return row;
 }
 
@@ -57,13 +64,6 @@ export function shotRefusal(f: File): string | null {
   if (!SHOT_TYPES.includes(f.type)) return "The screenshot must be a picture (PNG, JPEG or WebP).";
   if (f.size > SHOT_MAX) return "The screenshot is too large. Please send a smaller one.";
   return null;
-}
-
-export async function keepShot(note: string, f: File): Promise<void> {
-  const bytes = Buffer.from(await f.arrayBuffer());
-  await sql`
-    insert into staff_note_shot (note_id, tenant_id, type, bytes)
-    select ${note}, tenant_id, ${f.type}, ${bytes} from staff_note where id = ${note}`;
 }
 
 /** The screenshot of a note, for the route that opens it to School setup. */
@@ -126,5 +126,5 @@ export async function allReports(): Promise<AnyReport[]> {
 
 /** A founder's word on a report. The action checks who they are; the issue follows at the next sync. */
 export async function setSeen(id: string, seen: Seen): Promise<void> {
-  await sql`update staff_note set state = ${seen} where id = ${id}::uuid`;
+  await sql`update staff_note set state = ${seen}, decided_at = now() where id = ${id}::uuid`;
 }
