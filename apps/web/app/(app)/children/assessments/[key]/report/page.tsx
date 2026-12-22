@@ -196,7 +196,7 @@ export default async function ClassReportPage({ params, searchParams }: { params
                 { key: "child", label: "Child", value: (c) => `Sr. No. ${c.roll}${c.name ? ` · ${c.name}` : ""}`, cell: (c) => <Link href={`${base}/report/${encodeURIComponent(c.roll)}`}>Sr. No. {c.roll}{c.name ? ` · ${c.name}` : ""}</Link> },
                 ...kindCols.map((k) => ({ key: `k-${k.code}`, label: k.words, num: true, width: "9rem", value: (c: ReportCopy) => { const x = c.parts.flatMap((p) => p.kinds).find((y) => y.code === k.code); return x ? `${x.right} of ${x.of}` : null; } })),
                 { key: "right", label: "Right", num: true, width: "6rem", value: (c) => `${tally(c.answers).right} of ${tally(c.answers).scored}` },
-                { key: "verdict", label: "On this paper", status: true, width: "12rem", value: (c) => worst(c) ?? "", cell: (c) => { const v = worst(c); return v ? <StatusChip state={VERDICT_STATE[v]} compact /> : null; } },
+                { key: "verdict", label: "On this paper", status: true, width: "12rem", value: (c) => worst(c) ?? "", cell: (c) => { const v = worst(c); return v ? <StatusChip state={VERDICT_STATE[v]} words={v === "got-it" ? "Got it" : undefined} compact /> : null; } },
                 { key: "mistake", label: "Main mistake", value: (c) => c.errors[0] ? `${c.errors[0].name} (${c.errors[0].count})` : null },
               ]}
             />
