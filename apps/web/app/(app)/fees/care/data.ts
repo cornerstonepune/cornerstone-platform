@@ -39,7 +39,7 @@ export type Booking = {
   notEnlisted: boolean; // unpaid after the 10th (ADR 0174)
   by: "parent" | "office"; // who made the standing version (care_booking.by_office), ADR 0248 item 4
   on: string; // the school day the standing version was made, ISO
-  changed: boolean; // the standing version replaced an earlier one this month
+  changed: boolean; // the standing version replaced an earlier answer this month (last month's hours shown to the parent are not one, ADR 0284)
 };
 
 /** One child's club place that covers the month (ADR 0248 item 5): who joined, when, and until when. */
@@ -187,13 +187,14 @@ export async function bookings(month: string, actor: string): Promise<{ rows: Bo
   // who made each standing version and when: the office sees a parent's new or changed booking at a glance
   const made = new Map<string, { by: Booking["by"]; on: string; changed: boolean }>();
   if (kept.length) {
-    const found = await sql<{ child: string; office: boolean; on: string; version: number }[]>`
-      select b.child_id::text as child, b.by_office as office, (b.created_at at time zone ${ZONE()})::date::text as "on", b.version
+    const found = await sql<{ child: string; office: boolean; on: string; changed: boolean }[]>`
+      select b.child_id::text as child, b.by_office as office, (b.created_at at time zone ${ZONE()})::date::text as "on",
+             exists (select 1 from care_booking o where o.id = b.supersedes and o.status <> 'proposed') as changed
       from care_booking b
       where b.tenant_id = ${school()} and b.month = ${month + "-01"}::date and b.status = 'booked'
         and b.child_id in ${sql(kept.map((r) => r.child_id))}
         and not exists (select 1 from care_booking n where n.supersedes = b.id)`;
-    for (const f of found) made.set(f.child, { by: f.office ? "office" : "parent", on: f.on, changed: f.version > 1 });
+    for (const f of found) made.set(f.child, { by: f.office ? "office" : "parent", on: f.on, changed: f.changed });
   }
   return {
     rows: kept.map((r) => ({ ...(made.get(r.child_id) ?? { by: "office" as const, on: "", changed: false }), childId: r.child_id, name: names.get(r.child_id)!, campus: r.campus, week: r.week, hoursADay: String(r.hours_a_day), fee: String(r.fee), slots: slots.get(r.child_id)?.slots ?? [], fromOn: slots.get(r.child_id)?.fromOn ?? null, payment: r.payment, bookingId: r.booking_id, lateFee: String(r.late_fee), notEnlisted: r.not_enlisted })),

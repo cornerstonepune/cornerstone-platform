@@ -214,7 +214,7 @@ def one_campus(conn: db.Conn, t) -> None:
 
 
 def daycare(conn: db.Conn, t) -> None:
-    """This month's and next month's daycare for six children of K1 to G2, through `care_book` as the office books it."""
+    """This month's daycare for six children of K1 to G2, through `care_book`; next month waits for each parent (ADR 0284)."""
     this = date.today().replace(day=1)
     kids = conn.execute(
         "select c.id as child_id, k.campus_id from child_now c join school_class k on k.id = c.class_id"
@@ -223,12 +223,11 @@ def daycare(conn: db.Conn, t) -> None:
     for i, k in enumerate(kids):
         ends = ("17:30", "16:00", "18:00")[i % 3]
         slots = [{"weekday": d, "starts_at": "13:30", "ends_at": ends} for d in range(1, 6)]
-        for month in (this, (this + timedelta(days=32)).replace(day=1)):
-            conn.execute(
-                "select care_book(%s, %s, %s, %s, %s::jsonb, 'demo.office@example.test', true)",
-                (t, k["child_id"], k["campus_id"], month, json.dumps(slots)),
-            )
-    print(f"daycare: {len(kids)} children booked for {this:%b %Y} and the month after")
+        conn.execute(
+            "select care_book(%s, %s, %s, %s, %s::jsonb, 'demo.office@example.test', true)",
+            (t, k["child_id"], k["campus_id"], this, json.dumps(slots)),
+        )
+    print(f"daycare: {len(kids)} children booked for {this:%b %Y}")
 
 
 # (name, youngest age in months, rupees a month, places or None, [(weekday, starts, ends)]) — made up, for the parent's
