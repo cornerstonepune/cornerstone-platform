@@ -103,7 +103,8 @@ export async function untaughtTopics(scope: Scope = EVERY_CLASS): Promise<{ code
   const classes = await classesOf(scope);
   return sql<{ code: string; name: string; subject: string; sections: string[] }[]>`
     with cls as (${classWords()}),
-    k as (
+    -- materialized: each class's grade is worked out once, not once per topic (22 Dec 2026: ~35 calls, most of My day's time)
+    k as materialized (
       select tn.tenant_id, c.section, class_band(tn.tenant_id, c.section) as band
       from (select distinct tenant_id from topic) tn, unnest(${classes}::text[]) as c(section))
     select t.code, t.name, t.subject_code as subject, array_agg(k.section order by k.section) as sections

@@ -57,15 +57,22 @@ export default async function MyDay({ searchParams }: { searchParams: Promise<Re
   const workAsked = q.show === "work" || (q.show !== "lessons" && q.show !== "onme" && (["kind", "group", "subject", "class", "lane", "all"].some((k) => q[k]) || q.open?.startsWith("wait:")));
   // My jobs (On me, ADR 0260) exists while Work is open to the person (myRights is read once per request, by the frame too). Today is the
   // page's default (ADR 0263): its jobs show on the Today scroll, and the full list is the My jobs tab
-  const workOn = (await myRights()).includes("work");
+  // read side by side, not one after another (22 Dec 2026: My day's reads queued on CI's three connections, u65)
+  const [rights, today, school] = await Promise.all([myRights(), schoolToday(), schoolVersion(me)]);
+  const workOn = rights.includes("work");
   const onMeNear = workOn && q.show === "onme";
   const tag = TAGS.find((t) => t === q.tag) ?? "all";
-  const today = await schoolToday();
   const nowMs = new Date().getTime();
   // a day in the address that is not a date is no day: the page opens on today rather than on "not found"
   const day = isDay(q.day) ? q.day : today;
   const period = periodOf(q.period);
-  const school = await schoolVersion(me);
+  // what was finished, the subject names and whether Notes opens are asked beside the rest, not after them
+  const finishedP = finishedIn(me, windowOf(day, period), school).catch(() => []);
+  const labelsP = subjectLabels();
+  // the Notes tab only where the Notes page opens for this person (as notes/page.tsx decides): a coordinator while voice notes
+  // are on, an educator with a voice class or a note of hers (walk, 21 Dec: a G1 class educator's tab led to "not found")
+  const notesOpenP = me.role === "coordinator" ? voiceOn() : myVoice(me).then(Boolean, () => false);
+  for (const p of [finishedP, labelsP, notesOpenP]) p.catch(() => {});
   const [lessons, work, looks, names, counts, notes, mine, asked, people, owned] = await Promise.all([
     myLessons(me, day), myWork(me), subjectLooks(), grades(), school ? schoolCounts(me) : null, todayBadge(me),
     workOn ? onMe().catch(() => null) : null,
@@ -73,9 +80,7 @@ export default async function MyDay({ searchParams }: { searchParams: Promise<Re
     onMeNear ? staffNames().catch(() => []) : [],
     onMeNear ? workEvents().catch(() => []) : [],
   ]);
-  // the Notes tab only where the Notes page opens for this person (as notes/page.tsx decides): a coordinator while voice notes
-  // are on, an educator with a voice class or a note of hers (walk, 21 Dec: a G1 class educator's tab led to "not found")
-  const notesOpen = me.role === "coordinator" ? await voiceOn() : !!(await myVoice(me).catch(() => null));
+  const notesOpen = await notesOpenP;
   const show: "lessons" | "work" | "onme" = workOn && mine && q.show === "onme" ? "onme" : workAsked ? "work" : "lessons";
   const parentTickets = show === "onme" ? ((await myOpenTickets().catch(() => null)) ?? []) : [];
   const parentNames = await ticketNames(parentTickets);
@@ -87,7 +92,7 @@ export default async function MyDay({ searchParams }: { searchParams: Promise<Re
   // the clash card opens the timetable on the class and fortnight of the first clash, read only when there is one
   const clashAt = schoolRows.some((w) => w.key === "clash" && w.n > 0) ? await firstOpenClash(today).catch(() => null) : null;
   const cards = waitingCards(narrowTasks(tasks ?? [], f), schoolRows, (w) => door(w.key === "clash" ? DOORS.moves(clashAt ?? undefined) : DOOR[w.key]()), (k) => todayAt(q, { open: `wait:${k}` }));
-  const finished = await finishedIn(me, windowOf(day, period), school).catch(() => []);
+  const finished = await finishedP;
   const board = lanes(cards, doneCards(narrowDone(finished, { section: f.section, kinds: kinds ?? undefined })));
   const chosen = parseOpen(q.open);
   // a card opens its own kind and class; an address that names a whole group of work (`wait:group-answers`: the links in lib/todo.ts, old bookmarks) opens that group
@@ -99,7 +104,7 @@ export default async function MyDay({ searchParams }: { searchParams: Promise<Re
   // the day itself is said once, by the day switch beside the title (17 Dec audit: it was said twice)
   const stage = scope === "school" || school ? "Every class" : "";
   // the day as it runs (ADR 0239): the steps around the lessons are today's alone; another day is its lessons
-  const labels = await subjectLabels();
+  const labels = await labelsP;
   // Today reads its parts whether or not the timetable answers: what is due, the class and the jobs stand on their own (ADR 0263)
   const flow = show === "lessons" && day === today ? await dayFlow(me, list, today) : null;
   const lessonWords = lessons.ok ? null : lessons.down ? `Your lessons could not be read just now. ${lessons.words}` : lessons.words;
