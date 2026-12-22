@@ -1,0 +1,19 @@
+# Temporary (Nimish OK'd one read, 22 Dec): staging's memory use and this morning's error, slow-query and request lines. Deleted right after.
+name: tmp-staging-logs
+on: { push: { branches: ["claude/project-thread-l5by76"], paths: [".github/workflows/tmp-staging-logs.yml"] } }
+jobs:
+  logs:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: { contents: read }
+    steps:
+      - env: { KEY: "${{ secrets.LIGHTSAIL_SSH_KEY }}", HOST: "${{ secrets.STAGING_HOST }}" }
+        run: |
+          install -m 700 -d ~/.ssh; printf '%s\n' "$KEY" > ~/.ssh/server; chmod 600 ~/.ssh/server
+          ssh-keyscan -T 15 "$HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          ssh -i ~/.ssh/server -o ConnectTimeout=15 "ubuntu@$HOST" 'free -m; uptime; cd ~/staging
+            dc() { sudo docker compose -f app/deploy/staging/compose.yml --project-directory . -p staging "$@"; }
+            sudo docker stats --no-stream --format "{{.Name}} {{.CPUPerc}} {{.MemUsage}}"
+            echo "== web"; dc logs web -t --since 2026-12-22T03:03:00Z --until 2026-12-22T03:11:00Z 2>&1 | grep -iE "slow|error|digest|code:|timeout" | cut -c1-260 | tail -80
+            echo "== engine"; dc logs engine -t --since 2026-12-22T03:03:50Z --until 2026-12-22T03:06:00Z 2>&1 | grep "engine.request" | cut -c1-240 | tail -50
+            echo "== db"; dc logs db -t --since 2026-12-22T03:03:00Z --until 2026-12-22T03:11:00Z 2>&1 | grep -E "ERROR|FATAL|checkpoint" | cut -c1-200 | tail -40'
