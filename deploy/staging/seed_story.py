@@ -98,6 +98,11 @@ class Story:
     def child(self, first: str, last: str = FAMILY[0]) -> Any:
         return self.one("select child_id from pii.child where first_name = %s and last_name = %s", first, last)
 
+    def kid(self, label: str, first: str) -> Any:
+        """The child of this class with this first name, or its first child when nobody has it."""
+        kids = self.kids[label]
+        return next((k for k in kids if k["first_name"] == first and len(k["last_name"]) < 11), kids[0])["id"]
+
     @contextmanager
     def past(self) -> Iterator[None]:
         """Rows of these lines are given a day in the past: the append-only rules are off for them."""
@@ -556,7 +561,6 @@ OLD = [  # what a term of tickets looks like: (type, what the parent wrote, what
 
 def parents_ask(s: Story) -> None:
     meher, kian = s.child("Meher"), s.child("Kian")
-    g2 = [k for k in s.kids["G2 Gurukul"] if k["last_name"] != FAMILY[0]]
     # eight weeks answered: most well inside the time, a few late
     n = 0
     for label, who in (("G1 Gurukul", ASHA), ("G2 Gurukul", BINA), ("G3 Gurukul", CHITRA), ("G4 Gurukul", DEEPA), ("G5 Gurukul", DEEPA), ("K2 Gurukul", ESHA), ("K1 Gurukul", FARAH)):
@@ -570,18 +574,18 @@ def parents_ask(s: Story) -> None:
     ticket(s, "", meher, "academics", "Meher says the maths paper was hard. What should we do at home?", at(-12, "19:10"), "She is adding well. When the ones are not enough she forgets to open a ten. Play shop with ten rupee notes and coins for ten minutes. I will tell you how the next paper goes.", BINA, 790)  # fmt: skip
     # Bina's six open today
     ticket(s, "", meher, "health", "Meher has a slight cold. The syrup is in her bag, please give it after lunch.", ago(42))
-    ticket(s, "", g2[2]["id"], "pickup", "Her grandfather will pick her up at 2:30 today, not the bus.", ago(24))
-    ticket(s, "", g2[5]["id"], "academics", "He is stuck on take away sums and gets upset at homework time. Can you show us how you teach it in class?", at(-3, "09:05"), steps=2)
-    ticket(s, "", g2[8]["id"], "belongings", "Her water bottle with the yellow lid did not come home on Friday.", at(-1, "08:50"))
-    ticket(s, "", g2[11]["id"], "absence", "We are travelling for a wedding. He will be away for three days.", at(-1, "20:15"), away=(school_day(4), school_day(6)))
-    ticket(s, "", g2[14]["id"], "food", "He says he does not get time to finish his tiffin. Please check.", at(-1, "14:40"))
+    ticket(s, "", s.kid("G2 Gurukul", "Ishita"), "pickup", "Her grandfather will pick her up at 2:30 today, not the bus.", ago(24))
+    ticket(s, "", s.kid("G2 Gurukul", "Ayaan"), "academics", "He is stuck on take away sums and gets upset at homework time. Can you show us how you teach it in class?", at(-3, "09:05"), steps=2)
+    ticket(s, "", s.kid("G2 Gurukul", "Kiara"), "belongings", "Her water bottle with the yellow lid did not come home on Friday.", at(-1, "08:50"))
+    ticket(s, "", s.kid("G2 Gurukul", "Neel"), "absence", "We are travelling for a wedding. He will be away for three days.", at(-1, "20:15"), away=(school_day(4), school_day(6)))
+    ticket(s, "", s.kid("G2 Gurukul", "Rudra"), "food", "He says he does not get time to finish his tiffin. Please check.", at(-1, "14:40"))
     # the rest of the school, each to whoever owns that kind of question
-    ticket(s, "", s.kids["G4 Gurukul"][3]["id"], "injury", "He came home with a swollen finger after football. What happened?", ago(38))
-    ticket(s, "", s.kids["G3 Gurukul"][4]["id"], "meeting", "Can we meet the educator this week? We would like to talk about his reading.", at(-1, "15:30"))
-    ticket(s, "", s.kids["K1 Gurukul"][2]["id"], "upset", "She cried on the way to school two days in a row and will not say why.", at(-1, "11:20"), steps=1)
-    ticket(s, "", s.kids["G1 Gurukul"][6]["id"], "transport", "Can the evening bus drop us at the next corner? The road is dug up.", at(-1, "17:05"))
-    ticket(s, "", s.kids["G5 Gurukul"][2]["id"], "uniform", "Is the house T-shirt needed for Sports Day or is the white one fine?", ago(130))
-    ticket(s, "", s.kids["K2 Gurukul"][5]["id"], "events", "Can grandparents come for Sports Day?", at(-1, "10:05"))
+    ticket(s, "", s.kid("G4 Gurukul", "Dhruv"), "injury", "He came home with a swollen finger after football. What happened?", ago(38))
+    ticket(s, "", s.kid("G3 Gurukul", "Arjun"), "meeting", "Can we meet the educator this week? We would like to talk about his reading.", at(-1, "15:30"))
+    ticket(s, "", s.kid("K1 Gurukul", "Avni"), "upset", "She cried on the way to school two days in a row and will not say why.", at(-1, "11:20"), steps=1)
+    ticket(s, "", s.kid("G1 Gurukul", "Rohan"), "transport", "Can the evening bus drop us at the next corner? The road is dug up.", at(-1, "17:05"))
+    ticket(s, "", s.kid("G5 Gurukul", "Anaya"), "uniform", "Is the house T-shirt needed for Sports Day or is the white one fine?", ago(130))
+    ticket(s, "", s.kid("K2 Gurukul", "Zoya"), "events", "Can grandparents come for Sports Day?", at(-1, "10:05"))
     ticket(s, "", kian, "daycare", "Kian needs daycare till 6 on Thursday. Is there a place?", at(-1, "12:15"), "Yes, there is a place. He is booked till 6.", SURESH, 95)
     s.as_(MEENAL)
     for title, body, on, until, grades in (
@@ -650,7 +654,7 @@ def papers(s: Story) -> None:
                     sure = 0.5
                 state = "correct" if roll < sure or not wrong else "blank" if roll > 0.96 else "wrong"
                 # the class's own mistake first: the exchange
-                mistake, wrote = (None, r["answer"]) if state == "correct" else (None, "") if state == "blank" else R.choice([x for x in wrong if "FACT" not in x[0]] or wrong)
+                mistake, wrote = (None, r["answer"]) if state == "correct" else (None, "") if state == "blank" else R.choice([x for x in wrong if k["id"] == meher and "SMALL_FROM" in x[0]] or [x for x in wrong if "FACT" not in x[0]] or wrong)
                 if waits and i in (2, 4):
                     state = "needs_teacher"
                 res = s.one(

@@ -263,7 +263,7 @@ export function Thread({ thread, lines, people, staff, mayPost, label, focus, ea
       {mayPost ? (
         <form
           aria-label="Send a message"
-          className="relative grid gap-[var(--space-1)]"
+          className="relative grid grid-cols-1 gap-[var(--space-1)]"
           onSubmit={(e) => {
             e.preventDefault();
             send();
