@@ -17,7 +17,8 @@ coordinator sign-in, and nothing told a newcomer what to try. A scan could not b
    (`deploy/staging/seed_trial.py`). No separate guide to keep.
 4. Each class has a sample pack: six papers the console printed, filled in with digits and made to look scanned. It is read by the
    box reader on the server, with no outside account. `deploy/staging/aws-config` names a region and holds no key.
-5. Staging takes SARVAM_API_KEY, so speech becomes words there too.
+5. Staging uses live's own speech key, so speech becomes words there too (Nimish, 22 Dec: "use the same key there"). It exists only in the
+   live server's `.env`; each staging deploy reads that one line and passes it straight to the staging server.
 6. The repository is public: seats are numbered, and who sits where is told outside it.
 
 ## Not chosen
