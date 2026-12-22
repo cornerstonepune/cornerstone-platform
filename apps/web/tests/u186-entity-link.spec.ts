@@ -72,5 +72,5 @@ test("4. the part draws no look of its own: no class, style or colour", () => {
 
 test("5. the app frame hands every page the viewer's rights", () => {
   const frame = readFileSync(path.resolve(__dirname, "../components/app-frame.tsx"), "utf8");
-  expect(frame).toMatch(/<EntityRights rights=\{rights\}>/);
+  expect(frame).toMatch(/<EntityRights rights=\{rights\}[\s>]/); // with the school's grades beside them (22ae8d7)
 });

@@ -42,6 +42,11 @@ test.afterAll(async () => {
  *  opened by an action's redirect, or by a link that exists only where rows the test database does not hold exist (a
  *  period in a timetable, a recorded note, a printed paper), or it is four clicks deep (a child's report). The screens
  *  that replace them (docs/frontend/screens.json) are each reached by the inventory test once built. */
+// The founders' finance pages (ADR 0281-0288): Setup draws their card only for a person with the finance right (an owner), and
+// every page under it is a tab of that part. The walk's tester is an owner only when an earlier spec in its shard made her one,
+// so which of them the walk reaches varies by shard. Their own specs (u281 onwards) open them.
+const OWNER_ONLY = "/setup/finance";
+
 const NOT_BY_CLICK: Record<string, string> = {
   "/children/[class]": "the Children table lists children and opens their peek; the class picture is its toggle, drawn only for a person with a class",
   "/children/[class]/[roll]": "a child's page, opened from the peek of a child in the table",
@@ -52,8 +57,6 @@ const NOT_BY_CLICK: Record<string, string> = {
   "/attendance": "Attendance (ADR 0190): today's register, the overview and every child's attendance, in the Teaching group. tests/u190-attendance.spec.ts opens it",
   "/fees/receipts": "Receipts (SO-receipt, ADR 0165), in the Money section by its address; the fee desk's link to it comes once the desk moves to /fees (#1104). tests/u180-receipts-office.spec.ts opens it",
   "/fees/receipts/print": "one receipt for printing, opened by the Print link of a receipt on /fees/receipts (tests/u180-receipts-office.spec.ts opens it)",
-  "/setup/finance": "the founders' finance setup (ADR 0281): its card on Setup is drawn only for a person with the finance right (an owner; the walk's tester is one only when an earlier spec in its shard made her one); tests/u281-finance-setup.spec.ts opens it",
-  "/setup/finance/books": "Money by business (ADR 0282), a tab of the founders' finance setup, so reached only by an owner; tests/u282-finance-books.spec.ts opens it",
   "/money/pay": "its tab is drawn only for a person who may pay a claim (a founder); tests/u121-money-approve-pay.spec.ts opens it",
   "/children/assessments/[key]": "a link on an assessment's row, which needs an assessment of the class (tests/u73-assessments.spec.ts opens it with rows)",
   "/children/assessments/[key]/[roll]": "a child's copy on that assessment (tests/u73-assessments.spec.ts opens it with rows)",
@@ -134,7 +137,7 @@ test("5. each route is reached by clicking from the bar in at most three clicks"
   }
   const all = routes();
   const lost = all.filter((r) => ![...reached].some((h) => pattern(r).test(h)));
-  const missed = lost.filter((r) => !(r in NOT_BY_CLICK));
+  const missed = lost.filter((r) => !(r in NOT_BY_CLICK) && r !== OWNER_ONLY && !r.startsWith(`${OWNER_ONLY}/`));
   expect(missed, `routes no three clicks from the bar reach (class ${SECTION}, children ${Object.keys(rows.children).length})`).toEqual([]);
   expect(Object.keys(NOT_BY_CLICK).filter((r) => !all.includes(r)), "a route that is not in the app").toEqual([]);
 });
