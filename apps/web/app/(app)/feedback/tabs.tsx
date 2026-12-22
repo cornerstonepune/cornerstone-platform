@@ -8,7 +8,7 @@ export function ReportTabs() {
       label="Reports"
       tabs={[
         { href: "/feedback", label: "Report something", icon: "act-make" },
-        { href: "/feedback/all", label: "All reports", icon: "checklist" },
+        { href: "/setup/reports", label: "All reports", icon: "checklist" },
       ]}
     />
   );

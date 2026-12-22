@@ -11,8 +11,8 @@ import { needRight } from "@/lib/rights";
 import type { Column } from "@/lib/ux-rules";
 import { dateWords } from "@/lib/week";
 import { isOwner } from "../../messages/data";
-import { KindMark, Stands, STANDS } from "../state";
-import { ReportTabs } from "../tabs";
+import { KindMark, Stands, STANDS } from "../../feedback/state";
+import { ReportTabs } from "../../feedback/tabs";
 import { decide } from "./actions";
 
 // Every report from staff, in ticket order (ADR 0289; Nimish, 22 Dec 2026: "that gets logged as a ticket ... easier for us to start taking in
@@ -56,7 +56,7 @@ export default async function AllReportsPage({ searchParams }: Props) {
     <Screen stage="To the team" icon="checklist" title="All reports" purpose="Every bug, change and feature request from staff, in the order they came in. Bugs are looked at by themselves; a change or a feature waits for a founder to say Do it.">
       <ReportTabs />
       <FilterBar
-        action="/feedback/all"
+        action="/setup/reports"
         filters={[]}
         segments={[
           { name: "state", label: "State", all: { value: "open", label: "Open", count: all.filter((r) => SHOWS.open.includes(r.seen)).length }, options: (Object.keys(STANDS) as Seen[]).map((s) => ({ value: s, label: STANDS[s][1][0].toUpperCase() + STANDS[s][1].slice(1), count: all.filter((r) => r.seen === s).length })), value: state },

@@ -16,7 +16,7 @@ database, which is built again before each demo, so a report kept only there wou
    ADR 0242 made it. `question` is no longer offered.
 2. **A number.** Each report is a ticket with the next number of one run for both sites. The live database gives it: at once on live, and when the
    report is brought over for one from the practice site.
-3. **One list.** /feedback/all on the live console shows every report in ticket order, with its site. Whoever holds School setup reads it. Only a
+3. **One list.** /setup/reports on the live console shows every report in ticket order, with its site. Whoever holds School setup reads it. Only a
    founder (owner) says Do it, Done, Not now or Reopen.
 4. **The sync.** `bin/sync-reports` runs every half hour from GitHub Actions: practice reports and their screenshots join the live list; what waits
    becomes a GitHub issue; a closed issue closes its ticket and a founder's word reaches the issue (the later of the two wins); each number and

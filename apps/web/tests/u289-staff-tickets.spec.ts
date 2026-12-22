@@ -62,7 +62,7 @@ test("the list holds every report in ticket order, with its site, and only a fou
     insert into staff_note (tenant_id, kind, doing, happened, route, role, classes, reporter, site, number)
     select id, k, 'Written on /stock', ${m} || ' ' || k, '/stock', 'educator', 'G2', ${m}, 'practice', nextval('staff_note_number')
     from tenant, unnest(array['feature', 'bug']) with ordinality as x(k, o) where slug = 'cornerstone-pune' order by o`;
-  await page.goto("/feedback/all");
+  await page.goto("/setup/reports");
   const mine = page.getByRole("row").filter({ hasText: m });
   await expect(mine).toHaveCount(2);
   const numbers = await page.locator("tr[data-ticket]").evaluateAll((all) => all.map((r) => Number((r as HTMLElement).dataset.ticket)).filter(Boolean));
@@ -71,7 +71,7 @@ test("the list holds every report in ticket order, with its site, and only a fou
   await expect(mine.first()).toContainText("an educator of G2");
   // the run's coordinator holds School setup and is no founder: they read the list and cannot decide
   await expect(mine.first().getByRole("button")).toHaveCount(0);
-  await page.goto("/feedback/all?kind=feature");
+  await page.goto("/setup/reports?kind=feature");
   await expect(mine).toHaveCount(1);
 });
 
@@ -92,7 +92,7 @@ test("a founder's word on a ticket moves it and reaches its issue; a closed issu
     insert into staff_role_grant (tenant_id, staff_id, role_code, valid_from, granted_by)
     select tenant_id, id, 'owner', current_date - 1, 'u289' from staff where id = (select staff_id from pii.staff where email = 'e2e@cornerstone.test') returning id`;
   try {
-    await page.goto("/feedback/all");
+    await page.goto("/setup/reports");
     const line = page.getByRole("row").filter({ hasText: m });
     await line.getByRole("button", { name: /^Do it/ }).click();
     await expect(line).toHaveAttribute("data-report", "takenUp");
@@ -102,7 +102,7 @@ test("a founder's word on a ticket moves it and reaches its issue; a closed issu
     await sync();
     expect((await row()).state).toBe("done");
     // opened again by a founder after it was closed: the later word wins
-    await page.goto("/feedback/all?state=done");
+    await page.goto("/setup/reports?state=done");
     await page.getByRole("row").filter({ hasText: m }).getByRole("button", { name: /^Reopen/ }).click();
     await expect.poll(async () => (await row()).state).toBe("received");
     await sync();

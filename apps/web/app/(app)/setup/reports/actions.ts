@@ -16,5 +16,5 @@ export async function decide(form: FormData): Promise<void> {
   const [id, seen] = [String(form.get("id") ?? ""), String(form.get("seen") ?? "")];
   if (!/^[0-9a-f-]{36}$/i.test(id) || !isSeen(seen)) throw new Error("Nothing was changed.");
   await setSeen(id, seen);
-  revalidatePath("/feedback/all");
+  revalidatePath("/setup/reports");
 }
