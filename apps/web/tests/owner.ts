@@ -4,11 +4,15 @@ import { createHmac } from "node:crypto";
 import type { Browser } from "@playwright/test";
 import type { Sql } from "postgres";
 import { aPerson } from "./rows";
-import { FAKE_STAFF } from "./fake-names";
+
+/** The invented owner's name: one plain word after "Owner", never the run's random tag. The assistant masks every word of a
+ *  staff name in what it keeps, so a tag such as U229ON5 masked "on" in other people's answers (u264, 22 Dec 2026); and not a
+ *  fixture name either, which u187 expects inside a link on every page. */
+export const OWNER_NAME = "Owner Quillon";
 
 export async function anOwner(sql: Sql, browser: Browser, tag: string) {
   const email = `owner-${tag.toLowerCase()}@cornerstone.test`;
-  const { id } = await aPerson(sql, { email, name: FAKE_STAFF[6], role: "owner" });
+  const { id } = await aPerson(sql, { email, name: OWNER_NAME, role: "owner" });
   await sql`
     insert into staff_role_grant (tenant_id, staff_id, role_code, valid_from, granted_by)
     select s.tenant_id, s.id, 'owner', current_date - 1, 'a browser test' from staff s where s.id = ${id}::uuid

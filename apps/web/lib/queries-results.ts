@@ -223,7 +223,10 @@ export type TopicPaper = Signals & {
  *  the pages of the scan they were read from. Only papers the person sees. */
 export async function childTopicPapers(id: string, me: Who): Promise<TopicPaper[]> {
   return sql<TopicPaper[]>`
-    with a as (${answers(sql`a.child_id = ${id}::uuid`)})
+    -- materialized: the child's own answers first, then their papers. Inlined, the planner could test the reach rule
+    -- (staff_sees_sheet) on every paper of the school before keeping this child's: past the 7 s statement limit in CI
+    -- for a person whose reach is per paper (22 Dec 2026, u2-children after m1-09 in one shard)
+    with a as materialized (${answers(sql`a.child_id = ${id}::uuid`)})
     select a.capture_id, si.qr_code, si.kind, ${paperName("t")} as title, max(a.observed_at)::date::text as date,
            ss.topic_code, ${signals()},
            (select array_agg(distinct coalesce((r.raw_read::jsonb ->> 'file_page')::int, (r.raw_read::jsonb ->> 'page')::int, 1))

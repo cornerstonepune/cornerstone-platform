@@ -18,4 +18,18 @@ Screens: SO-nightly-green
   - engine test_data_register: `pii.parent_request.type_code` (ADR 0273) is described.
 - u2-children:175 (child page statement timeout): same shard ran u184:142 just before, which failed for a minute twice;
   the log shows pool waits of 1.5 s on trivial queries. Expected to clear with u184 fixed; not proven until the full run.
-- Still waits on Nimish: the live shapes_live refill (21 widened levels, 32 prerequisite links).
+- Live shapes refill: done, see the second pass below.
+
+## Second pass (first full run on the branch, run 50947980561)
+- u2-children:175 failed again with u184 passing, so the first guess was wrong. Both failures were in the shard that runs
+  m1-09 first, which leaves the tester reaching papers one by one. `childTopicPapers` now materializes the child's answers
+  before the reach rule (`staff_sees_sheet`) is asked, so it is asked of this child's papers only, not every paper.
+- owner.ts used FAKE_STAFF[6] (Gopal Ginger), which u187 expects inside a link on every page, and u258 expected
+  `Owner <tag>`. The invented owner is now `OWNER_NAME` ("Owner Quillon"); the subject educator is "Subject Quillon".
+- u86:221 ran out of Tab presses a few stops short on CI (stops that appear only on focus, such as the search's own
+  list, are not counted at load): the loop allows twice the count. u95:78 failed only because u86 failed before it in
+  the shard and its serial tests were skipped (a G9 period at 13:34 was left, offered first, and refused).
+- Live, done 22 Dec ~01:55 UTC with Nimish's go (01:14 UTC "fix all per recommendation"): backup in
+  /mnt/project-files/nightly-green/live-backup-2026-12-22.json; 21 levels' min_items set to the seed's; 32 prerequisite
+  links added (282 -> 314); curriculum run shapes_live (50948284516) filled the 21 levels (e.g. GEO.ANG.COMPARE
+  Advance 3 -> 89).
