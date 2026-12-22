@@ -96,7 +96,7 @@ export default async function StaffPage({ searchParams }: Props) {
         const r = reach.get(p.id);
         return (
           <span className="flex flex-wrap gap-[var(--space-1)]">
-            <StatusChip state={r?.phone_saved && r.phone_ok ? "done" : "waiting"} words={r?.phone_saved ? (r.phone_ok ? "WhatsApp" : "WhatsApp not confirmed") : "No WhatsApp number"} compact />
+            <StatusChip state={r?.phone_saved && r.phone_ok ? "done" : "waiting"} words={r?.phone_saved ? (r.phone_ok ? "WhatsApp yes" : "WhatsApp not confirmed") : "No WhatsApp number"} compact />
             {r?.devices ? <StatusChip state={r.confirmed ? "done" : "waiting"} words={`${r.devices} ${r.devices === 1 ? "phone" : "phones"} on, ${r.confirmed ? "test confirmed" : "test not confirmed"}`} compact /> : null}
           </span>
         );
