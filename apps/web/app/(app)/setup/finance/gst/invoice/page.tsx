@@ -11,7 +11,7 @@ import { gstOf } from "../data";
 
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
 
-// One tax invoice or credit note (SO-finance-gst, ADR 0285), alone, as it prints or saves as a PDF. A founder hands it over; nothing is sent from here.
+// One tax invoice or credit note (SO-finance-gst, ADR 0287), alone, as it prints or saves as a PDF. A founder hands it over; nothing is sent from here.
 export default async function InvoicePage({ searchParams }: Props) {
   await requireStaff();
   if (!(await requireRight("finance")) || !(await mayFinance())) return <NotYours what="An invoice" right />;

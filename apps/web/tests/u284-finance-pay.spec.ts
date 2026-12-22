@@ -1,5 +1,5 @@
 /**
- * U284 — salaries and the monthly pay run (ADR 0284; Nimish, 22 Dec 2026: "each month there will be a compensation of salary + reibursement").
+ * U284 — salaries and the monthly pay run (ADR 0286; Nimish, 22 Dec 2026: "each month there will be a compensation of salary + reibursement").
  * Checks, never layout:
  *   1 an owner adds a salary with a why, opens the month's pay, closes it as paid, and the payslip says so
  *   2 the coordinator is told neither page is theirs, and no pay is shown
@@ -15,6 +15,7 @@ test.describe.configure({ mode: "serial" });
 const sql = postgres(process.env.DATABASE_URL!, { max: 2 });
 const OWNER = { email: "u284-owner@cornerstone.test", name: FAKE_STAFF[4], role: "owner", classes: [], subjects: [] };
 const PAID = { email: "u284-educator@cornerstone.test", name: "Placeholder Paid Educator", role: "educator", classes: [], subjects: [] };
+const ENTITY = `Made-up Employers ${Date.now()}`;
 const MONTH = "2026-02";
 let staff = "";
 let slip = "";
@@ -36,10 +37,12 @@ test.beforeAll(async () => {
   await forget();
   await aPerson(sql, OWNER);
   await aPerson(sql, PAID);
+  await sql`insert into pii.legal_entity (tenant_id, name) select id, ${ENTITY} from tenant where slug = 'cornerstone-pune'`;
   [{ id: staff }] = await sql<{ id: string }[]>`select staff_id::text as id from pii.staff where email = ${PAID.email}`;
 });
 test.afterAll(async () => {
   await forget();
+  await sql`delete from pii.legal_entity where name = ${ENTITY}`;
   await forgetPerson(sql, PAID.email);
   await forgetPerson(sql, OWNER.email);
   await sql.end();
@@ -51,7 +54,7 @@ test("1. an owner adds a salary, opens the month and closes it as paid", async (
   await page.locator(`[data-salary="${staff}"]`).click();
   const box = page.getByRole("dialog");
   await box.getByLabel(/^Salary a month/).fill("28000");
-  await box.getByLabel("Employed by").selectOption({ index: 1 });
+  await box.getByLabel("Employed by").selectOption({ label: ENTITY });
   await box.getByRole("button", { name: "Save", exact: true }).click();
   await expect(box.getByRole("button", { name: "Yes, save it" })).toBeDisabled();
   await box.getByLabel(/^Why/).fill("Offer letter");

@@ -1,6 +1,6 @@
 "use client";
 
-// The windows of Salaries and pay (SO-finance-pay, ADR 0284): a salary from a month, opening a month, one payslip, and closing an entity's month.
+// The windows of Salaries and pay (SO-finance-pay, ADR 0286): a salary from a month, opening a month, one payslip, and closing an entity's month.
 import { useState } from "react";
 import { EditWindow, FIELD, LABEL } from "@/components/edit-window";
 import { Button } from "@/components/ui/button";

@@ -7,6 +7,7 @@ import { DetailPanel } from "@/components/detail-panel";
 import { Tip } from "@/components/tip";
 import { requireStaff } from "@/lib/auth";
 import { deadline } from "@/lib/deadline";
+import { StatusChip } from "@/components/status-chip";
 import { type Held, type TaxonomyCase, standing, taxonomyMap, worksheetsOutsideTaxonomy } from "@/lib/queries-taxonomy";
 import { needRight } from "@/lib/rights";
 import type { Column } from "@/lib/ux-rules";
@@ -28,8 +29,8 @@ const CHAPTERS: Record<string, string> = {
   "11": "Finding the mistake",
 };
 
-// a case's standing as a tinted cell (Column.tone): on its level is right, across levels says nothing is wrong, the rest wait on the team
-const TONE = { "on its level": "ok", "across levels": null, "away from its level": "wait", "on no worksheet": "act" } as const;
+// a case's standing as a chip (ADR 0279): on its level is right, across levels says nothing is wrong, the rest wait on the team
+const STANDS = { "on its level": "right", "across levels": "notYet", "away from its level": "waiting", "on no worksheet": "toCheck" } as const;
 
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
 const HERE = "/worksheets/taxonomy";
@@ -65,7 +66,7 @@ export default async function WorksheetsByTaxonomy({ searchParams }: Props) {
         </div>
       ),
     },
-    { key: "standing", label: "Standing", width: "11rem", value: (c) => standing(c), tone: (c) => TONE[standing(c)] },
+    { key: "standing", label: "Standing", width: "11rem", status: true, value: (c) => standing(c), cell: (c) => <StatusChip state={STANDS[standing(c)]} words={standing(c)} compact wrap /> },
     {
       key: "set",
       label: "Set at",

@@ -1,6 +1,6 @@
 "use client";
 
-// The windows of the Tally files (SO-finance-tally, ADR 0286): close a month, say whose bank takes the fees, and the accountant's name for a ledger.
+// The windows of the Tally files (SO-finance-tally, ADR 0288): close a month, say whose bank takes the fees, and the accountant's name for a ledger.
 import { useState } from "react";
 import { EditWindow, FIELD, LABEL } from "@/components/edit-window";
 import { Button } from "@/components/ui/button";

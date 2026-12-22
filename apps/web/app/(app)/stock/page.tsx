@@ -34,7 +34,7 @@ export default async function OnHand({ searchParams }: { searchParams: Promise<Q
   const got = await onHand(k.me.email, k.campus);
   if (!got.ok)
     return (
-      <Screen stage="Stock" title="Stock" purpose={PURPOSE} next={{ href: "/stock/buy", label: "Buy list" }}>
+      <Screen stage="" title="Stock" purpose={PURPOSE} next={{ href: "/stock/buy", label: "Buy list" }}>
         <EmptyState>{got.words}</EmptyState>
       </Screen>
     );
@@ -63,7 +63,7 @@ export default async function OnHand({ searchParams }: { searchParams: Promise<Q
   const claimOptions = (claims ?? []).filter((c) => c.status !== "withdrawn" && c.status !== "voided").slice(0, 25).map((c) => ({ id: c.id, label: `${c.vendor} · ${rupees(c.amount)} · ${dayWords(c.spent_on)}` }));
   return (
     <Screen
-      stage="Stock"
+      stage=""
       title="Stock"
       purpose={PURPOSE}
       next={{ href: "/stock/buy", label: "Buy list" }}

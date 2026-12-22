@@ -147,8 +147,11 @@ WEB_CALLS = {
     "message_approve",
     "message_stop",
     "fee_due_steps",  # a family's payments split over its fee years, oldest charge first; reads only (ADR 0161)
+    "fee_due_parts",  # the same split with daycare and clubs beside the rest, which the two read; reads only (ADR 0283)
+    "fee_lines_left",  # what is left of each of a family's charges, from the same split; reads only (ADR 0283)
     # daycare and payment claims (ADR 0159): one rule each, called by the parent's page and the office's desk alike
     "care_book",
+    "club_place_set",  # the office joins a club for a parent who said yes (ADR 0284)
     "parent_book_care",
     "parent_care",  # the parent reads their own children's daycare month (ticket #1135, ADR 0159 items 3, 6)
     "parent_care_status",  # the parent home's light read of that month: no birthday, no log (ticket #1162)
@@ -265,26 +268,26 @@ WEB_CALLS = {
     "finance_books_get",
     "finance_lines_get",
     "finance_tag_set",
-    # bills and rent, and the profit and loss (ADR 0283)
+    # bills and rent, and the profit and loss (ADR 0285)
     "finance_bills_get",
     "finance_bill_add",
     "finance_bill_pay",
     "finance_bill_cancel",
     "finance_pnl_get",
-    # salaries and the monthly pay run (ADR 0284)
+    # salaries and the monthly pay run (ADR 0286)
     "finance_pay_get",
     "finance_salary_set",
     "finance_pay_start",
     "finance_pay_drop",
     "finance_slip_set",
     "finance_pay_close",
-    # GST invoices (ADR 0285)
+    # GST invoices (ADR 0287)
     "finance_gst_get",
     "finance_gst_entity_set",
     "finance_gst_business_set",
     "finance_invoices_issue",
     "finance_invoice_undo",
-    # the Tally files (ADR 0286)
+    # the Tally files (ADR 0288)
     "finance_file_get",
     "finance_file_close",
     "finance_file_bank_set",

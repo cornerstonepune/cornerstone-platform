@@ -50,7 +50,7 @@ export default async function BuildPage({ searchParams }: Props) {
     const first = home.ok ? home.data.classes.find((c) => c.has_day && c.state !== "done") : undefined;
     return (
       <Screen
-        stage="Timetable"
+        stage=""
         title="Build the timetable"
         purpose="One pattern per class; each fortnight follows it."
         action={first ? <Link href={`/timetable/build?class=${first.class_id}`} className="btn">Continue {first.name}</Link> : undefined}
@@ -85,7 +85,7 @@ export default async function BuildPage({ searchParams }: Props) {
   const name = pattern.ok ? `${pattern.data.class.grade} ${pattern.data.class.section}` : "this class";
   return (
     <Screen
-      stage="Timetable"
+      stage=""
       title={`Build ${name}`}
       purpose="The two-week pattern: each fortnight is made from it."
       next={{ href: "/timetable/build", label: "All classes" }}

@@ -1,6 +1,6 @@
 "use client";
 
-// The windows of GST invoices (SO-finance-gst, ADR 0285): an entity's address and letters, a business's code and rate, issue what waits, undo one.
+// The windows of GST invoices (SO-finance-gst, ADR 0287): an entity's address and letters, a business's code and rate, issue what waits, undo one.
 import { useState } from "react";
 import { EditWindow, FIELD, LABEL } from "@/components/edit-window";
 import { Button } from "@/components/ui/button";

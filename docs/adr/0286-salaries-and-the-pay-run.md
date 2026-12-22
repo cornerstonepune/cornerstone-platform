@@ -1,4 +1,4 @@
-# 0284 · Salaries, and a month's pay with the claims in it
+# 0286 · Salaries, and a month's pay with the claims in it
 
 Date: 2026-12-22 · Status: accepted (Nimish, 22 Dec 2026: "we might also need a proper salary table ... and then each month there will be a
 compensation of salary + reibursement from the expenses module etc. ensure that all of this is super well wired"; step 4 of the plan he approved

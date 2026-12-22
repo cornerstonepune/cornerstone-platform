@@ -55,7 +55,7 @@ export default async function Leave({ searchParams }: { searchParams: Promise<Q>
   const me = await requireStaff();
   if (!(await requireRight("leave"))) return <NotYours what="Leave" right />;
   const q = await searchParams;
-  if (!me.id) return <Screen stage="My day" title="Leave" purpose="Ask for leave and see the answer." next={null}><EmptyState>Leave is asked by a member of staff signed in with their own account.</EmptyState></Screen>;
+  if (!me.id) return <Screen stage="" title="Leave" purpose="Ask for leave and see the answer." next={null}><EmptyState>Leave is asked by a member of staff signed in with their own account.</EmptyState></Screen>;
   const decides = await mayDecide(me.id);
   const r = decides && UUID.test(q.r ?? "") ? q.r! : null;
   const on = realDay(q.on) ? q.on : null;
@@ -78,7 +78,7 @@ export default async function Leave({ searchParams }: { searchParams: Promise<Q>
     </Section>
   );
   return (
-    <Screen stage="My day" title="Leave" purpose={decides ? "Decide leave, then name who covers the gaps." : "Ask for leave and see the answer."} next={null} panel={panel}>
+    <Screen stage="" title="Leave" purpose={decides ? "Decide leave, then name who covers the gaps." : "Ask for leave and see the answer."} next={null} panel={panel}>
       {takeaway ? <p className="m-0 mb-[var(--space-3)] text-body">{takeaway}</p> : null}
       {outcomeNotice}
       {decide ? decide.node : null}

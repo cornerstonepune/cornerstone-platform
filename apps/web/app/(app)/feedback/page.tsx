@@ -41,6 +41,7 @@ export default async function ReportPage({ searchParams }: Props) {
   return (
     <Screen
       stage="To the team"
+      icon="alerts"
       title="Report a problem or suggest something"
       purpose="Tell the team what is broken or what you would like. They decide what is built."
       next={{ href: routeOnly(q.from ?? "/my-day"), label: "Back to the page you came from" }}

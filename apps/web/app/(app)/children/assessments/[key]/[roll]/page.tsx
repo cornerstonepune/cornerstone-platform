@@ -325,7 +325,9 @@ export default async function PaperPage({ params, searchParams }: Props) {
       next={nextAt ? { href: nextAt.href, label: "The next paper to check" } : { href: assessmentHref(key), label: "Back to the assessment" }}
     >
       {q.said ? <p role="status" className="mb-3 p-3">{q.said}</p> : null}
-      <DetailPanel inline open={opened} summary={{ title: "", stats: [] }} />
+      <div data-titled="">
+        <DetailPanel inline open={opened} summary={{ title: "", stats: [] }} />
+      </div>
     </Screen>
   );
 }

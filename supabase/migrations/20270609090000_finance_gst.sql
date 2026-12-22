@@ -1,4 +1,4 @@
--- GST invoices and credit notes, off until a founder turns GST on (ADR 0285; Nimish, 22 Dec 2026: "build a fully compliant stuff with all these
+-- GST invoices and credit notes, off until a founder turns GST on (ADR 0287; Nimish, 22 Dec 2026: "build a fully compliant stuff with all these
 -- things as switch on/off - incl. gst etc."; the plan's step 5).
 --
 --   * `pii.finance_invoice`: one tax invoice for one charge, or the credit note that undoes one, exactly as it was issued: names, address, GSTIN,
@@ -272,7 +272,7 @@ begin
   perform internal.finance_credit(p_id, btrim(p_why), v_me, coalesce(internal.school_day(v_tenant, now()), current_date));
 end $$;
 
--- The profit and loss as step 4 left it (20270605090000), with the tax inside an invoiced fee taken out of income.
+-- The profit and loss as step 4 left it (20270608090000), with the tax inside an invoiced fee taken out of income.
 create or replace function public.finance_pnl_get(p_from date, p_to date, p_entity uuid) returns jsonb
 language plpgsql stable security definer set search_path = public, pg_temp as $$
 declare v_tenant uuid := public.my_tenant(); v_from date; v_to date;

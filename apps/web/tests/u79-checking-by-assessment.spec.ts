@@ -92,7 +92,8 @@ test("an assessment opens into its papers in roll order, and finishing a paper o
   ]);
   expect([...(await sql`select state, confirmed_by from item_result where id = any(${alpha.asha})`)]).toEqual(Array(2).fill({ state: "confirmed", confirmed_by: "e2e@cornerstone.test" }));
   await expect(page.getByRole("heading", { name: "Check the answers" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: /Roll 2\)?'s paper$/ })).toBeVisible();
+  // whose paper it is: the panel's own title is read by a screen reader, under the page's (ADR 0279)
+  await expect(page.getByRole("heading", { name: /Roll 2\)?'s paper$/ })).toBeAttached();
 });
 
 test("the three signals stay three on the paper: a wrong and a blank the engine held are said apart", async ({ page }) => {

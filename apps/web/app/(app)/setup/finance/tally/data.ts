@@ -1,7 +1,7 @@
 import { sql } from "@/lib/db";
 import type { Business } from "../words";
 
-// The Tally files (ADR 0286), through the owners' doors: each entity's month as balanced debits (+) and credits (-).
+// The Tally files (ADR 0288), through the owners' doors: each entity's month as balanced debits (+) and credits (-).
 export type Wait = "early" | "running" | "order" | "bank" | "unsaid" | "pay";
 export type Entry = { key: string; dated: string; ledger: string; grp: string; business: Business | null; amount: number; about: string };
 export type EntityFile = {

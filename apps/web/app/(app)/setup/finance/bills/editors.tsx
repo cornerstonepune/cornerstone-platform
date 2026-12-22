@@ -1,6 +1,6 @@
 "use client";
 
-// The windows of Bills and rent (SO-finance-bills, ADR 0283): add a bill (new, or next month's of one like rent), mark it paid, cancel it.
+// The windows of Bills and rent (SO-finance-bills, ADR 0285): add a bill (new, or next month's of one like rent), mark it paid, cancel it.
 import { useState } from "react";
 import { EditWindow, FIELD, LABEL } from "@/components/edit-window";
 import { Button } from "@/components/ui/button";

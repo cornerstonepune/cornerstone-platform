@@ -100,7 +100,7 @@ test("6 · a name opens the peek, 'Open the child' lands on the child, the toggl
   await expect(page.locator("[data-block=ChildPeek]")).toBeVisible();
   await page.getByRole("link", { name: "Open the child" }).click();
   await expect(page).toHaveURL(new RegExp(`/children/${classA}/1$`));
-  await expect(page.locator("h1")).toHaveText("Where this child is");
+  await expect(page.locator("h1")).toHaveText(NAMES_A[0]); // the page is the child's: their name is its title (ADR 0279)
   await page.goto(`/children?cls=${classA}`);
   await page.getByRole("link", { name: "Class picture grid" }).click();
   await expect(page.locator("h1")).toHaveText("Class picture");
@@ -159,9 +159,10 @@ test("10 · the tiles equal the rows by state; a row with no state is 'not seen 
 // 11 and 12 (grouping the squares by state, and the clusters) were retired by the page charter's B5 (docs/frontend/page-charter.md): the
 // class is one grid in Sr. No. order and the panel's four tiles count it (tests/u87-class-picture.spec.ts).
 
-test("13 · the header names the child beside the Sr. No.; the address carries no name; no photo", async ({ page }) => {
+test("13 · the title names the child, their Sr. No. under it; the address carries no name; no photo", async ({ page }) => {
   await page.goto(`/children/${classA}/1`);
-  await expect(page.getByTestId("stage").first()).toContainText(`Sr. No. 1 · ${NAMES_A[0]}`);
+  await expect(page.getByTestId("stage").first()).toContainText("Sr. No. 1");
+  await expect(page.locator("h1")).toHaveText(NAMES_A[0]);
   expect(page.url()).not.toContain(NAMES_A[0].split(" ")[0]);
   await expect(page.locator("main img")).toHaveCount(0);
 });
@@ -205,7 +206,11 @@ test("16 · Tab reaches the nodes in the table's order, each 44 px; at 400 the g
   const table = await page.locator('table[aria-label="Where this child is on each skill"] tbody tr td:first-child a').evaluateAll((els) => els.map((e) => e.getAttribute("href")));
   expect(hrefs).toEqual(table); // Tab order is document order: the table's rows, domain then skill
   const reached: string[] = [];
-  await page.locator("h1").click();
+  // the child's name in the title is a link to the child, so the walk starts at the page itself, not from a press on the name
+  await page.locator("main").evaluate((m) => {
+    m.tabIndex = -1;
+    m.focus();
+  });
   for (let i = 0; i < 60 && reached.length < hrefs.length; i++) {
     await page.keyboard.press("Tab");
     const at = await page.evaluate(() => (document.activeElement?.hasAttribute("data-node") ? document.activeElement.getAttribute("href") : null));

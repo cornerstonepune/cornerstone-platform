@@ -4,6 +4,7 @@
 // that no parent has told us of with a WhatsApp link (the site sends nothing), and the classes; a class opens to change
 // its marks, past days included. Built only from the kit (docs/frontend/DESIGN.md §0).
 import type { ReactNode } from "react";
+import { Who } from "@/components/cue";
 import { DataTable } from "@/components/data-table";
 import { EmptyState } from "@/components/empty-state";
 import { FilterBar } from "@/components/filter-bar";
@@ -74,7 +75,7 @@ export async function Today({ me, q }: { me: { email: string }; q: Q }) {
             }}
           />
         ) : null}
-        {day ? <><p><strong>{day.takenAt ? <>{name}: register taken at {day.takenAt} by <EntityLink kind="staff" id={day.takenById}>{day.takenBy}</EntityLink>.</> : `${name}: register not taken yet.`}</strong></p>{marks(day, pick, today)}</> : <EmptyState>{name} has no child on its roll today.</EmptyState>}
+        {day ? <>{taking(day, name)}{marks(day, pick, today)}</> : <EmptyState>{name} has no child on its roll today.</EmptyState>}
       </>
     );
   }
@@ -85,6 +86,15 @@ export async function Today({ me, q }: { me: { email: string }; q: Q }) {
     </>
   );
 }
+
+/** Whether a class's register is taken: its chip, with who took it. */
+const taking = (d: ClassDay, name?: string) => (
+  <div className="flex flex-wrap items-center gap-[var(--space-2)]" data-register-state="">
+    {name ? <ClassLink id={d.id} name={name} inside /> : null}
+    <StatusChip state={d.takenAt ? "done" : "waiting"} words={d.takenAt ? `Taken ${d.takenAt}` : "Not taken yet"} />
+    {d.takenAt && d.takenBy ? <Who id={d.takenById} name={d.takenBy} /> : null}
+  </div>
+);
 
 /** One class's choices: each child's mark, else Away when a parent told us, else Here. */
 function marks(day: ClassDay, classId: string, on: string) {
@@ -127,26 +137,17 @@ async function officeView(days: ClassDay[], gate: Map<string, { in: number; abse
   const classCols: Column<ClassDay>[] = [
     { key: "class", label: "Class", keep: true, width: "12rem", value: (d) => d.name, cell: (d) => <Link href={at({ class: d.id })}><ClassLink id={d.id} name={d.name} inside /></Link> },
     { key: "taken", label: "Register", keep: true, status: true, width: "9rem", value: (d) => (taken(d) ? "taken" : "not taken"), cell: (d) => <StatusChip state={taken(d) ? "done" : "waiting"} words={taken(d) ? "taken" : "not taken"} compact /> },
-    { key: "here", label: "Here", keep: true, num: true, width: "5rem", value: (d) => (taken(d) ? count(d, "here") : "—") },
-    { key: "away", label: "Away", keep: true, num: true, width: "5rem", value: (d) => (taken(d) ? count(d, "away") : "—") },
-    { key: "late", label: "Late", keep: true, num: true, width: "5rem", value: (d) => (taken(d) ? count(d, "late") : "—") },
-    { key: "gate-in", label: "In at the gate", keep: true, num: true, width: "8rem", value: (d) => gate.get(d.id)?.in ?? "—" },
-    { key: "gate-absent", label: "Absent on the gate report", keep: true, num: true, width: "9rem", value: (d) => gate.get(d.id)?.absent ?? "—" },
+    { key: "here", label: "Here", keep: true, num: true, width: "5rem", value: (d) => (taken(d) ? count(d, "here") : null) },
+    { key: "away", label: "Away", keep: true, num: true, width: "5rem", value: (d) => (taken(d) ? count(d, "away") : null) },
+    { key: "late", label: "Late", keep: true, num: true, width: "5rem", value: (d) => (taken(d) ? count(d, "late") : null) },
+    { key: "gate-in", label: "In at the gate", keep: true, num: true, width: "8rem", value: (d) => gate.get(d.id)?.in ?? null },
+    { key: "gate-absent", label: "Absent on the gate report", keep: true, num: true, width: "9rem", value: (d) => gate.get(d.id)?.absent ?? null },
   ];
   const day = open ? days.find((d) => d.id === open) : null;
-  const untaken = days.filter((d) => !taken(d));
-  const missing = untaken.length;
-  const gateIn = untaken.reduce((n, d) => n + (gate.get(d.id)?.in ?? 0), 0);
-  const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
-  const takeaway = [
-    silent.length ? `${plural(silent.length, "child is", "children are")} away and no parent has told us.` : "",
-    missing ? `${plural(missing, "class has", "classes have")} not taken the register${gateIn ? `; the gate report shows ${gateIn} came in` : ""}.` : "",
-  ].filter(Boolean).join(" ") || "Every class has taken the register.";
   // the school's own order within each group (data.ts orders by grade; sort is stable)
   const ordered = [...days].sort((a, b) => Number(taken(a)) - Number(taken(b)));
   return (
     <>
-      <p><strong>{takeaway}</strong></p>
       <form method="get" action={HERE} className="flex flex-wrap items-end gap-[var(--space-2)]">
         <DayPick id="on" name="on" label="Day" max={today} value={on} />
       </form>
@@ -159,7 +160,7 @@ async function officeView(days: ClassDay[], gate: Map<string, { in: number; abse
             <DataTable label="Away, not told" columns={silentCols} rows={silent} rowKey={(r) => r.kid.id} limit={Math.max(1, silent.length)} tone={() => undefined} more={{ page: 1, href: () => at({}) }} select={showOnly<Silent>("away-pick", (r) => r.kid.id, (r) => r.kid.name, "Show their days")} />
           </>
         ) : (
-          <p className="text-[var(--ink-muted)]">No child is away without a word from home.</p>
+          <StatusChip state="done" words="Every absence told" />
         )}
       </section>
       <section aria-label="Classes" className="grid gap-[var(--space-2)]">
@@ -188,7 +189,7 @@ async function officeView(days: ClassDay[], gate: Map<string, { in: number; abse
             tableClass="words"
             wide
             // the register opens in place, under its class's row (ADR 0213: no page jump)
-            extras={{ expand: (d) => (d.id === day?.id ? <div id="register" aria-label={`${d.name} register`} className="scroll-mt-[var(--space-4)] grid gap-[var(--space-2)] py-[var(--space-2)]"><h3>{d.name} register</h3><p>{d.takenAt ? <>Register taken at {d.takenAt} by <EntityLink kind="staff" id={d.takenById}>{d.takenBy}</EntityLink>.</> : "Register not taken yet."}</p>{marks(d, d.id, on)}</div> : null) }}
+            extras={{ expand: (d) => (d.id === day?.id ? <div id="register" aria-label={`${d.name} register`} className="scroll-mt-[var(--space-4)] grid gap-[var(--space-2)] py-[var(--space-2)]"><h3>{d.name} register</h3>{taking(d)}{marks(d, d.id, on)}</div> : null) }}
           />
         ) : (
           <EmptyState>No class has a child on its roll this day.</EmptyState>

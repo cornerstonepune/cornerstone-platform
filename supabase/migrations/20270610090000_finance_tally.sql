@@ -1,4 +1,4 @@
--- One Tally file per legal entity (ADR 0286), step 6 of Nimish's finance plan (22 Dec 2026: "ensure the right files are generated", "map income,
+-- One Tally file per legal entity (ADR 0288), step 6 of Nimish's finance plan (22 Dec 2026: "ensure the right files are generated", "map income,
 -- expenses etc. to the right entities"). Every fee, receipt, bill, claim and closed payslip read as balanced debits and credits. A founder closes a
 -- month for an entity: its file is kept as it is, and whatever changes later comes in the next file as a correction. Nothing is sent anywhere.
 -- Nothing can be closed before May 2027: the books start on 1 April 2027 (books_from).

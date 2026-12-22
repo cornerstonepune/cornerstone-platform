@@ -1,4 +1,4 @@
-"""One Tally file per legal entity (supabase/migrations/20270607090000_finance_tally.sql, ADR 0286): every entry adds to zero and an entity's file says
+"""One Tally file per legal entity (supabase/migrations/20270610090000_finance_tally.sql, ADR 0288): every entry adds to zero and an entity's file says
 what its profit and loss says; money in one entity's bank for another's fee is a current account between the two; a closed month is never changed and
 what moves later comes once, in the next file; nobody is named; only an owner opens any of it. Rows are made up and rolled back."""
 

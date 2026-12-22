@@ -1,6 +1,6 @@
 import { rupees } from "@/lib/money-format";
 
-// A GST tax invoice or credit note (SO-finance-gst, ADR 0285), in the receipt's letter (receipt.tsx). It says what rules 46 and 53 of the CGST Rules
+// A GST tax invoice or credit note (SO-finance-gst, ADR 0287), in the receipt's letter (receipt.tsx). It says what rules 46 and 53 of the CGST Rules
 // ask of a service sold inside the state to someone without a GSTIN. Every word and figure is the row's own, as issued.
 export type InvoiceRows = {
   credit: boolean; number: string; date: string; entity: string; address: string; gstin: string; billTo: string; child: string | null; what: string; month: string;

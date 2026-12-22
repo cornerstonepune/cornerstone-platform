@@ -45,7 +45,10 @@ test("Workspace, left: the list of every child's report; right, with none chosen
   await expect(list.locator(`tr[data-child="${first}"]`)).toContainText(NAMES[0].split(" ")[0]);
   await expect(panel(page)).toHaveAttribute("data-panel", "summary");
   await expect(panel(page).locator("[data-stat=waiting]")).toBeVisible();
-  await expect(panel(page).locator("[data-stat=sent]")).toBeVisible();
+  // nothing sent yet is no tile (ADR 0279)
+  const sent = panel(page).locator("[data-stat=sent]");
+  if ((await sent.locator(".b-stat-n").textContent()) === "0") await expect(sent).toBeHidden();
+  else await expect(sent).toBeVisible();
   // the same page never draws the old board or strip beside the list
   await expect(page.locator("[data-lane], [data-block=AttentionStrip]")).toHaveCount(0);
 });

@@ -1,4 +1,4 @@
-// One entity's month as an Excel file for Tally (`?month=2027-04&entity=<id>`, ADR 0286). Owners only: the page's gates, then the database's own.
+// One entity's month as an Excel file for Tally (`?month=2027-04&entity=<id>`, ADR 0288). Owners only: the page's gates, then the database's own.
 import { requireStaff } from "@/lib/auth";
 import { requireRight } from "@/lib/rights";
 import { mayFinance } from "../../data";

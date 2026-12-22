@@ -1,5 +1,5 @@
 /**
- * U286 — Tally files (ADR 0286; Nimish, 22 Dec 2026: "ensure the right files are generated", "map income, expenses etc. to the right entities").
+ * U286 — Tally files (ADR 0288; Nimish, 22 Dec 2026: "ensure the right files are generated", "map income, expenses etc. to the right entities").
  * Checks, never layout:
  *   1 an owner says whose bank takes the fees, gives a ledger the accountant's name, closes the month, and downloads an Excel file that says both
  *   2 the coordinator is told the page is not theirs, and the file is refused

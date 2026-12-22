@@ -4,6 +4,8 @@ import { EmptyState } from "@/components/empty-state";
 import { MachineIf } from "@/components/origin";
 import type { Origin } from "@/lib/origin";
 import { objectives, options, PAGE, type ObjRow } from "@/lib/curriculum-objectives";
+import { SubjectTag } from "@/components/subject-tag";
+import { subjectLook, subjectLooks } from "@/lib/subject-looks";
 import type { Column } from "@/lib/ux-rules";
 
 const HERE = "/setup/curriculum";
@@ -46,11 +48,11 @@ export async function ObjectivesList({ page, narrow }: { page: number; narrow: N
 }
 
 export async function TopicsList() {
-  const { topics, subjects } = await options();
+  const [{ topics, subjects }, looks] = await Promise.all([options(), subjectLooks()]);
   const name = new Map(subjects.map((s) => [s.code, s.name]));
   const columns: Column<(typeof topics)[number]>[] = [
     { key: "topic", label: "Topic", width: "16rem", value: (t) => t.name },
-    { key: "subject", label: "Subject", width: "12rem", value: (t) => name.get(t.subject) ?? t.subject },
+    { key: "subject", label: "Subject", width: "12rem", value: (t) => name.get(t.subject) ?? t.subject, cell: (t) => <SubjectTag look={subjectLook(looks, t.subject)} words={name.get(t.subject) ?? t.subject} /> },
   ];
   return topics.length ? <DataTable label="Topics" columns={columns} rows={topics} rowKey={(t) => t.code} more={{ page: 1, href: () => `${HERE}?view=appendix&part=topics` }} /> : <EmptyState>No topic yet.</EmptyState>;
 }

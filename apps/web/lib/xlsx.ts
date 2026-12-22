@@ -1,4 +1,4 @@
-// An Excel workbook from plain rows, for a file another program reads (the Tally file, ADR 0286): text, numbers and days, no formulas and no looks.
+// An Excel workbook from plain rows, for a file another program reads (the Tally file, ADR 0288): text, numbers and days, no formulas and no looks.
 // An .xlsx is a zip of a few XML files; node:zlib packs it, so no library is needed. Pure: no I/O.
 import { crc32, deflateRawSync } from "node:zlib";
 

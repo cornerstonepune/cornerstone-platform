@@ -37,7 +37,7 @@ function ledgers(e: EntityFile): Row[] {
   });
 }
 
-// School setup › Finance › Tally files (SO-finance-tally, ADR 0286): one file per legal entity per month, in Tally's own Excel layout. A draft until a
+// School setup › Finance › Tally files (SO-finance-tally, ADR 0288): one file per legal entity per month, in Tally's own Excel layout. A draft until a
 // founder closes the month; closed, it never changes. Nothing is sent from here.
 export default async function TallyPage({ searchParams }: Props) {
   await requireStaff();

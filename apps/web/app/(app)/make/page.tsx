@@ -131,7 +131,7 @@ export default async function MakePapers({ searchParams }: Props) {
             </>
           }
           count={shown.length}
-          why={`${week_}. Open a class to approve, or to choose a different paper for any child.`}
+          why={<>{week_}</>}
           label="Home assessments this week"
         >
           <ClassesTable rows={shown} />

@@ -1,3 +1,7 @@
+import { GradeChip } from "@/components/grade-chip";
+import { LevelTags } from "@/components/level-tag";
+import { PaperType } from "@/components/paper-way";
+import { Fact } from "@/components/cue";
 import { notFound, redirect } from "next/navigation";
 import Link from "@/components/link";
 import { Screen } from "@/components/app-frame";
@@ -148,6 +152,9 @@ export default async function AssessmentPage({ params, searchParams }: Props) {
   const ordered = GROUPS.flatMap((grp) => copies.filter((p) => groupOf(p) === grp.key).map((p) => ({ p, grp })).sort((x, y) => (grp.key === "made" ? Number(mayEdit(kind, x.p)) - Number(mayEdit(kind, y.p)) : 0)));
   const shown = ordered.slice((page - 1) * PAGE, page * PAGE);
   const later = ordered.length > page * PAGE;
+  // the title is what the paper is about: its own name, else its skill; the rest is chips under it (ADR 0279)
+  const title = chosen.get(key) ?? (a.skills.join(", ") || named.name);
+  const levelsOn = order.order.filter((l) => live.some((p) => p.level === l));
   const mainId = toApprove ? "approve" : printed && qrs.length ? "print" : shown.find((s) => s.grp.key === "judge" || s.grp.key === "check" || s.grp.key === "signoff")?.p.id;
 
   // a child can hold two copies of one assessment (the pack made twice): their addresses name the copy
@@ -205,10 +212,9 @@ export default async function AssessmentPage({ params, searchParams }: Props) {
           ) : null}
         </Card>
       ) : null}
-      <nav aria-label="Where this assessment leads" className="flex flex-wrap gap-x-[var(--space-3)] gap-y-1" data-part="leads">
-        <Link href="/children/assessments">All assessments</Link>
+      <nav aria-label="Where this assessment leads" className="flex flex-wrap gap-[var(--space-1)] [&>a]:inline-flex [&>a]:min-h-[var(--tap)] [&>a]:items-center [&>a]:pr-[var(--space-2)]" data-part="leads">
         {printHref ? <a href={printHref} target="_blank" rel="noreferrer">The printed pack</a> : null}
-        {settled ? <Link href={`${assessmentHref(key)}/report`}>The class report</Link> : null}
+        {settled && mainId ? <Link href={`${assessmentHref(key)}/report`}>The class report</Link> : null}
         {skillHref ? <Link href={skillHref}>The skills</Link> : null}
         {classId ? <Link href={`/children/${classId}`}>The class picture</Link> : null}
         {firstPaper ? <Link href={paperHref(key, firstPaper.p.roll_no!)}>A child&rsquo;s paper</Link> : null}
@@ -237,7 +243,6 @@ export default async function AssessmentPage({ params, searchParams }: Props) {
               { state: "notYet", n: notBack, words: "not back" },
             ]}
           />
-          <p className="b-caption">{settled} + {toCheck} + {notBack} = the {live.length} copies. A copy replaced by a newer one is not counted.</p>
           {where.n > 0 ? (
             <p data-testid="in" className="b-caption">
               {where.inn} of {where.n} in{where.out.length ? ` · missing: ${rollsSaid(where.out)}` : ""}
@@ -253,11 +258,10 @@ export default async function AssessmentPage({ params, searchParams }: Props) {
         </Card>
         <Card as="section" className="b-card" data-kind="skill" aria-label="What it asks">
           <h2 className="b-card-h"><KindTile kind="skill" /> What it asks</h2>
-          <span><b>{a.skills.join(", ") || a.title}</b></span>
+          <b>{a.skills.join(", ") || a.title}</b>
           <span className="b-muted">{a.topics.map((t) => topicNames.find((x) => x.code === t)?.name ?? t).join(" · ")}</span>
           <span className="b-muted">{levelsSaid}</span>
           {a.set ? <Link href={`/setup/skill-sets/${a.set}`}>Open the skill</Link> : null}
-          {a.week ? <span className="b-muted">{weekWords(a.week)}</span> : null}
           <RenameForm assessmentKey={key} name={named.name} back={assessmentHref(key)} />
         </Card>
       </div>
@@ -280,9 +284,7 @@ export default async function AssessmentPage({ params, searchParams }: Props) {
               </section>
             );
           })}
-          <p className="b-caption">
-            Copies {(page - 1) * PAGE + 1} to {Math.min(page * PAGE, ordered.length)} of {ordered.length}, grouped by where each stands.
-          </p>
+          {ordered.length > PAGE ? <p className="b-caption">{(page - 1) * PAGE + 1} to {Math.min(page * PAGE, ordered.length)} of {ordered.length}</p> : null}
           {later ? (
             <nav aria-label="Copies pages">
               <Link href={`${assessmentHref(key)}?page=${page + 1}`} className="chip">Later →</Link>
@@ -304,12 +306,21 @@ export default async function AssessmentPage({ params, searchParams }: Props) {
 
   return (
     <Screen
-      stage={`${a.band ? g.name(a.band) : "Assessment"} · ${live.length} papers`}
-      title={named.name}
+      stage=""
+      stageChip={
+        <span className="flex flex-wrap items-center gap-[var(--space-1)] whitespace-normal" data-paper-facts="">
+          {a.band || section ? <GradeChip grade={a.band ?? ""} label={section || g.name(a.band ?? "")} /> : null}
+          <LevelTags levels={levelsOn} />
+          <PaperType kind={kind} />
+          <Fact icon="week">{a.week ? weekWords(a.week) : dateWords(a.day!)}</Fact>
+          <Fact icon="class">{live.length} papers</Fact>
+        </span>
+      }
+      title={title}
       purpose="One assessment: each child's copy, the scans, the answers to check and the results."
       next={{ href: "/children", label: "Children" }}
-      // with nothing of its own to press, the one main action is the way back to the board, the assessment open on it
-      action={mainId ? undefined : <Link href="/children/assessments" className="btn">Every assessment</Link>}
+      // with nothing of its own to press, the one main action is the class's results, or the way back to the board before there are any
+      action={mainId ? undefined : settled ? <Link href={`${assessmentHref(key)}/report`} className="btn">See the class report</Link> : <Link href="/children/assessments" className="btn">Every assessment</Link>}
     >
       {q.said ? (
         <p role="status" className="mb-3 p-3">
@@ -318,7 +329,9 @@ export default async function AssessmentPage({ params, searchParams }: Props) {
           {whose ? <> <Link href={`${paperHref(key, whose[1])}?answer=${whose[2]}&more=1#more-${whose[2]}`}>Say whose page it is</Link></> : null}
         </p>
       ) : null}
-      <DetailPanel inline open={opened} summary={{ title: "", stats: [] }} />
+      <div data-titled="">
+        <DetailPanel inline open={opened} summary={{ title: "", stats: [] }} />
+      </div>
     </Screen>
   );
 }

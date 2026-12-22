@@ -58,10 +58,3 @@ export function Trail({ thing, title }: { thing: ReactNode; /** the plain words 
     </div>
   );
 }
-
-/** The lit section's icon before a page's eyebrow, as the wireframes draw it (the page names none of its own). */
-export function DoorIcon() {
-  const { sections, lit } = useWalk();
-  const door = sections.find((d) => d.key === lit);
-  return door ? <Icon name={door.icon} size={16} /> : null;
-}

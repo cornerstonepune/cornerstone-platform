@@ -1,4 +1,4 @@
-# 0285 · GST invoices and credit notes, off until a founder turns GST on
+# 0287 · GST invoices and credit notes, off until a founder turns GST on
 
 Date: 2026-12-22 · Status: accepted (Nimish, 22 Dec 2026: "i want you to build a fully compliant stuff with all these things as switch on/off -
 incl. gst etc. - possible ?"; step 5 of the plan he approved the same day, ADR 0281)

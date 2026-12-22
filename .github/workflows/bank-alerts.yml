@@ -10,7 +10,7 @@ on:
 
 permissions: { contents: read }
 
-# the engine server's group, as care-carry.yml: a deploy replaces the engine and would kill the run
+# the engine server's group, as month-charges.yml: a deploy replaces the engine and would kill the run
 concurrency: { group: engine-server, cancel-in-progress: false }
 
 jobs:

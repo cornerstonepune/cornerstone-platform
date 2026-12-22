@@ -1,4 +1,4 @@
-"""GST invoices and credit notes (supabase/migrations/20270606090000_finance_gst.sql, ADR 0285): nothing waits until the business is taxable and its
+"""GST invoices and credit notes (supabase/migrations/20270609090000_finance_gst.sql, ADR 0287): nothing waits until the business is taxable and its
 entity's switch is on for the charge's month; the tax is inside the fee and adds up to the paisa; numbers have no gap; an invoice is never changed
 and is undone once; the tax leaves income; only an owner opens any of it. Rows are made up and rolled back."""
 

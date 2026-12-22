@@ -1,4 +1,4 @@
-# 0286 · One Tally file per legal entity, each month
+# 0288 · One Tally file per legal entity, each month
 
 Date: 2026-12-22 · Status: accepted (Nimish, 22 Dec 2026: "our system should generate the right format", "ensure the right files are generated",
 "map income, expenses etc. to the right entities"; step 6 of the plan he approved the same day, ADR 0281)
@@ -10,7 +10,7 @@ Goal: none — proved by packages/engine/tests/test_finance_tally.py, apps/web/t
    Default Template", help.tallysolutions.com, read 22 Dec 2026), and its "Cost Allocation for" columns. Three sheets: Accounting Voucher, Ledger,
    Cost Centre. Excel, not XML, because the accountant can read it before importing it.
 3. **The entries are worked out from the rows the console keeps already**, so no one posts anything. Income and cost are in the month the profit and
-   loss has them (ADR 0283); money is on the day it moved. Each entry adds to zero. Each business is a cost centre.
+   loss has them (ADR 0285); money is on the day it moved. Each entry adds to zero. Each business is a cost centre.
 4. **Whose bank.** Parents pay into one entity's account, whichever entity earned the fee. That entity's file owes the other its share, through a
    "Current account" ledger on both sides. A founder says whose account it is before the first month is closed, and it stays. A claim one entity
    bears and the other pays with a salary goes the same way.
@@ -29,7 +29,7 @@ Goal: none — proved by packages/engine/tests/test_finance_tally.py, apps/web/t
 - A bill for March entered in April has only its payment in the file, so its cost belongs in March's books.
 
 ## Known limits
-- GST the school pays on bills is inside the cost (ADR 0285), and GST in fees is a line of its own, not taken off each fee's ledger.
+- GST the school pays on bills is inside the cost (ADR 0287), and GST in fees is a line of its own, not taken off each fee's ledger.
 - Each entity closes by itself, so the two current accounts can differ until both have closed the same month.
 - Campus is not in the file.
 - Money moved between the two entities to settle up is not in the console: the accountant enters it in Tally.
