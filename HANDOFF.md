@@ -1,6 +1,13 @@
 # HANDOFF
-**Updated:** 2026-12-21 · **By:** staging walk thread, feedback loops thread, tell-the-school thread, re-upload papers thread, transport and charges thread, paper variety thread, counts and parent Home thread, and earlier: menu-by-role thread, parent notes thread, assessment cleanup thread, layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
+**Updated:** 2026-12-22 · **By:** demo story thread, staging walk thread, feedback loops thread, tell-the-school thread, re-upload papers thread, transport and charges thread, paper variety thread, counts and parent Home thread, and earlier: menu-by-role thread, parent notes thread, assessment cleanup thread, layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
+
+## 22 Dec: the demo site tells a story (thread "Show the console's full power in the demo", ADR 0278)
+- deploy/staging/seed_story.py after seed_demo.py: Sports Day, chats into tasks, tickets, papers, notes, 1:1s, all dated from the seed's day.
+  staging.yml input `school` (demo default, masked); mask-live.yml no longer reseeds the site. 1:1s are seeded once pii.one_to_one exists (PR 1781).
+- Web: chat list no longer spills over the open chat on a laptop (grid-cols-1); a waiting parent form's row names the parent, child and words
+  (pii.ticket_form, so each read is logged); class labels said as "G2 Gurukul", not "class-g2-gurukul", in My jobs and Chat; a school with no
+  WhatsApp desk sees no "not set up" notice above its forms.
 
 ## 21 Dec: page breaks the first masked-live walks found (thread "Fix page breaks the staging walk found")
 - /across 1440 "could not load" on the walk only: bin/ci-walk restored the masked dump without planner statistics (live runs the query in

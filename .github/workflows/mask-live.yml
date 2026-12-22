@@ -4,7 +4,7 @@
 # Live is only read (one pg_dump, as `rehearse update-live` does). On this runner the copy takes main's migrations live has
 # not had yet, then deploy/staging/mask_live.py masks it and checks that no word of any real name is left; one found and
 # the run stops before anything is dumped. The masked dump goes to the staging server (~/staging/masked), where each PR walk
-# fetches it, and staging is rebuilt from it. Nothing unmasked leaves this runner, and nothing is kept as an artifact.
+# fetches it. The staging site itself keeps the made-up school with its story (ADR 0278). Nothing unmasked leaves this runner, and nothing is kept as an artifact.
 #
 # Weekly, at night (live's database is small and its disk budget is shared: the dump runs when no one works), and by hand.
 # Secrets: LIVE_DATABASE_URL (as migrate live), STAGING_HOST, LIGHTSAIL_SSH_KEY. No staging password goes into the dump:
@@ -110,7 +110,3 @@ jobs:
           tar -C "$RUNNER_TEMP/masked" -c db.dump roles.sql made | $S 'set -e; rm -rf ~/staging/masked.new; mkdir -p ~/staging/masked.new
             tar -x -C ~/staging/masked.new; chmod 700 ~/staging/masked.new; rm -rf ~/staging/masked; mv ~/staging/masked.new ~/staging/masked'
           rm -rf "$RUNNER_TEMP/masked"
-      # staging rebuilt from it (staging.yml with reseed takes the masked copy when the server has one)
-      - name: staging, reseeded
-        env: { GH_TOKEN: "${{ github.token }}" }
-        run: gh workflow run staging.yml --ref main -f reseed=true

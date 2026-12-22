@@ -19,6 +19,7 @@ import tempfile
 from datetime import date, timedelta
 from pathlib import Path
 
+import seed_story
 from engine.core import db, settings
 from engine.core.staff import NODE_DEFAULT_N, add, give_role, staff_hash
 
@@ -127,6 +128,16 @@ def children_file(path: Path) -> int:
             "Jaswinderpal Kohli", f"{long_last} (parent)", "jaswinderpal.long@example.test", "5555509992", "Father",
             "", "", "", "", "",
         ])
+    # the family the story is told on (seed_story.py): a child in Grade 2 and her brother in K2, after the random ones too
+    last, mum, dad, children = seed_story.FAMILY
+    for first, word in children:
+        born = date(today.year - GRADE_AGE[word.split(",")[0]] - 1, 7, 12)
+        rows.append([
+            first, last, born.strftime("%d-%b-%Y"), word, date(2025, 6, 15).strftime("%d-%b-%Y"),
+            mum, last, "rhea.sathaye@example.test", "5555509981", "Mother",
+            dad, last, "nikhil.sathaye@example.test", "5555509982", "Father",
+            "", "", "", "", "",
+        ])
     with path.open("w", newline="") as f:
         w = csv.writer(f)
         for line in HEAD:
@@ -136,27 +147,28 @@ def children_file(path: Path) -> int:
     return len(rows)
 
 
-STAFF = [  # name, role on the list, a role granted beside it, classes (as child_now.section names them), campus
-    ("Demo Founder", "coordinator", "owner", [], "Gurukul"),
-    ("Demo Coordinator", "coordinator", "coordinator", [], "Gurukul"),  # the grant makes her a desk reader (desk_reader): every class's parent questions
-    ("Demo Office", "educator", "office", [], "Gurukul"),
-    ("Asha Educator", "educator", None, ["G1 Gurukul"], "Gurukul"),
-    ("Bina Educator", "educator", None, ["G2 Gurukul"], "Gurukul"),
-    ("Chitra Educator", "educator", None, ["G3 Gurukul"], "Gurukul"),
-    ("Deepa Educator", "educator", None, ["G4 Gurukul", "G5 Gurukul"], "Gurukul"),
-    ("Esha Educator", "educator", None, ["K2 Gurukul"], "Gurukul"),
-    ("Farah Educator", "educator", None, ["K1 Gurukul", "N Gurukul"], "Neev"),
+STAFF = [  # name, sign-in, role on the list, a role granted beside it, classes (as child_now.section names them), campus
+    ("Demo Founder", "demo.founder", "coordinator", "owner", [], "Gurukul"),
+    # the grant makes her a desk reader (desk_reader): every class's parent questions
+    ("Meenal Apte", "demo.coordinator", "coordinator", "coordinator", [], "Gurukul"),
+    ("Suresh Pawar", "demo.office", "educator", "office", [], "Gurukul"),
+    ("Asha Rane", "asha.educator", "educator", None, ["G1 Gurukul"], "Gurukul"),
+    ("Bina Kulkarni", "bina.educator", "educator", None, ["G2 Gurukul"], "Gurukul"),
+    ("Chitra Menon", "chitra.educator", "educator", None, ["G3 Gurukul"], "Gurukul"),
+    ("Deepa Joshi", "deepa.educator", "educator", None, ["G4 Gurukul", "G5 Gurukul"], "Gurukul"),
+    ("Esha Naik", "esha.educator", "educator", None, ["K2 Gurukul"], "Gurukul"),
+    ("Farah Shaikh", "farah.educator", "educator", None, ["K1 Gurukul", "N Gurukul"], "Neev"),
     # names as long as the school's real ones, for the staff lists, timetables and "who wrote it" cells
-    ("Venkatalakshmi Ramachandran", "educator", None, [], "Gurukul"),  # no class: G1 has its class educator
-    ("Shubhangi Deshpande-Kulkarni", "coordinator", None, [], "Neev"),
+    ("Venkatalakshmi Ramachandran", "venkatalakshmi.ramachandran", "educator", None, [], "Gurukul"),  # no class: G1 has its class educator
+    ("Shubhangi Deshpande-Kulkarni", "shubhangi.deshpande-kulkarni", "coordinator", None, [], "Neev"),
 ]
 
 
 def people(conn: db.Conn, password: str) -> None:
     n = int(settings.threshold(conn, "password.scrypt_n", NODE_DEFAULT_N))
     founder = "demo.founder@example.test"
-    for name, role, grant, classes, campus in STAFF:
-        email = name.lower().replace(" ", ".") + "@example.test"
+    for name, sign_in, role, grant, classes, campus in STAFF:
+        email = f"{sign_in}@example.test"
         if conn.execute("select 1 from pii.staff where email = %s", (email,)).fetchone():
             continue
         add(conn, email, name, role, staff_hash(password, os.urandom(16).hex(), n), classes, campus)
@@ -262,42 +274,6 @@ def attendance(conn: db.Conn, t) -> None:
     print(f"attendance: {len(rows)} marks over {len(days)} school days")
 
 
-def lessons(conn: db.Conn, t) -> None:
-    """A lesson a class for today and the last 5 school days (Monday to Friday), 09:00-09:45, so a lesson's page, My day and the
-    feedback loops (ADR 0274) have something to open. An early-years class's lesson names one of its grade's activities."""
-    day, days = date.today(), []
-    while len(days) < 6:
-        if day.weekday() < 5:
-            days.append(day)
-        day -= timedelta(days=1)
-    classes = conn.execute("select id, grade_code, campus_id from school_class where tenant_id = %s", (t,)).fetchall()
-    n = 0
-    for k in classes:
-        period = conn.execute(
-            "insert into period (tenant_id, grade_code, ord, starts_at, ends_at, label, fixed)"
-            " values (%s, %s, 1, '09:00', '09:45', 'Period 1', false)"
-            " on conflict (tenant_id, grade_code, starts_at, valid_from) do update set label = excluded.label returning id",
-            (t, k["grade_code"]),
-        ).fetchone()["id"]
-        acts = [r["code"] for r in conn.execute(
-            "select code from activity where tenant_id = %s and band = %s order by code limit 6", (t, k["grade_code"])
-        ).fetchall()]
-        for i, d in enumerate(days):
-            school_day = conn.execute(
-                "insert into school_day (tenant_id, campus_id, on_date, kind) values (%s, %s, %s, 'teaching')"
-                " on conflict (tenant_id, campus_id, on_date) do update set kind = 'teaching' returning id",
-                (t, k["campus_id"], d),
-            ).fetchone()["id"]
-            conn.execute(
-                "insert into session (tenant_id, school_class_id, school_day_id, period_id, subject_code, kind, state, planned, text,"
-                " activity_code) values (%s, %s, %s, %s, 'NUM', 'subject', 'planned', true, 'Numbers: counting and place value', %s)"
-                " on conflict (school_class_id, school_day_id, period_id) do nothing",
-                (t, k["id"], school_day, period, acts[i % len(acts)] if acts else None),
-            )
-            n += 1
-    print(f"lessons: {n} over {len(days)} school days")
-
-
 def main() -> None:
     password = os.environ.get("STAGING_PASSWORD", "")
     if len(password) < 10:
@@ -328,8 +304,8 @@ def main() -> None:
         daycare(conn, t)
         clubs(conn, t)
         attendance(conn, t)
-        lessons(conn, t)
         conn.commit()
+        seed_story.tell(conn, t)
 
 
 if __name__ == "__main__":

@@ -11,7 +11,8 @@
 # LIGHTSAIL_SSH_KEY (the Mumbai default key, as live's server), STAGING_PASSWORD (the demo staff's password, used on a
 # reseed), ANTHROPIC_API_KEY and GEMINI_API_KEY (optional: the AI features on staging spend the same account as live).
 #
-# Run it by hand (Actions, staging, Run workflow) with "reseed" to wipe the demo school and build it again.
+# Run it by hand (Actions, staging, Run workflow) with "reseed" to wipe the demo school and build it again: the made-up school
+# with its story (ADR 0278), or the masked copy of live when "school" says so.
 name: staging
 on:
   workflow_run:
@@ -21,6 +22,7 @@ on:
   workflow_dispatch:
     inputs:
       reseed: { description: "wipe the demo school and build it again", type: boolean, default: false }
+      school: { description: "which school a reseed builds: the made-up one with its story, or the masked copy of live", type: choice, options: [demo, masked], default: demo }
 
 # every uv call takes the engine's Python, not the runner image's (packages/engine/tests/test_python_pin.py)
 env:
@@ -85,13 +87,15 @@ jobs:
       - name: reseed asked for, or the server has no school yet
         id: seed
         if: steps.host.outputs.go == 'yes'
-        env: { HOST: "${{ secrets.STAGING_HOST }}", RESEED: "${{ inputs.reseed }}" }
+        env: { HOST: "${{ secrets.STAGING_HOST }}", RESEED: "${{ inputs.reseed }}", SCHOOL: "${{ inputs.school }}" }
         run: |
           S="ssh -i $HOME/.ssh/server -o ConnectTimeout=15 ubuntu@$HOST"
           has=$($S 'cd ~/staging 2>/dev/null && [ -f migrations.applied ] && echo yes || echo no')
           if [ "$RESEED" = true ] || [ "$has" = no ]; then echo "go=yes" >> "$GITHUB_OUTPUT"; else echo "go=no" >> "$GITHUB_OUTPUT"; fi
-          # the masked copy of live (mask-live.yml, ADR 0276) is the school when the server has one; the made-up school otherwise
-          masked=$($S '[ -s ~/staging/masked/db.dump ] && echo yes || echo no')
+          # the made-up school with its story (seed_demo.py, seed_story.py; ADR 0278) is what people are shown; the masked copy
+          # of live (mask-live.yml, ADR 0276) is put here only when asked for, and pull request walks fetch it either way
+          masked=no
+          if [ "$SCHOOL" = masked ]; then masked=$($S '[ -s ~/staging/masked/db.dump ] && echo yes || echo no'); fi
           echo "masked=$masked" >> "$GITHUB_OUTPUT"
       - uses: astral-sh/setup-uv@v6
         if: steps.seed.outputs.go == 'yes' && steps.seed.outputs.masked != 'yes'
