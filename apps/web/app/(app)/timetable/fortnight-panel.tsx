@@ -10,11 +10,12 @@ import type { Draft } from "@/lib/timetable-draft";
 import { dateWords } from "@/lib/week";
 import { shortDate } from "@/lib/educator/clock";
 import { GoLive } from "./go-live";
+import { MoveDialog } from "./move-dialog";
 
 // The fortnight's right side (page charter C, "Fortnight (plan, freeze, move)"): the page's own panel, never closed. At its top the
 // fortnight's state as the engine names it, as a stepper, with the coordinator's next step (Freeze, Align, Approve) and Go live; below,
 // in tabs, the rules in conflict, the moves by hand, the draft from the rules and the rules the draft reads. Every write is the form post it
-// was on the page before (the engine decides each and says why when it refuses); nothing is checked here.
+// was on the page before (the engine decides each and says why when it refuses); a move asks its reason in a window over the page (move-dialog.tsx).
 const STEP_BUTTON: Record<string, string> = { frozen: "Freeze", aligned: "Align", approved: "Approve" };
 const TAP = "inline-flex min-h-[var(--tap)] items-center";
 
@@ -48,6 +49,7 @@ const hidden = (k: string, v: string | number | undefined) => <input type="hidde
 export function fortnightPanel(x: FortnightPanelIn): Opened {
   const { fn, klass, coordinator, started } = x;
   const next = nextState(fn.state);
+  const frozen = fn.state !== "planning"; // past planning the engine asks why a lesson moves
   const year = (
     <>
       {hidden("grade", klass.grade)}
@@ -118,22 +120,27 @@ export function fortnightPanel(x: FortnightPanelIn): Opened {
       ) : null}
       {coordinator && !x.chosen ? <p className="tt-note">Choose a lesson in the grid to move it, then the lesson or free slot to swap it with.</p> : null}
       {coordinator && x.chosen && x.to ? (
-        <form action="/api/timetable/move" method="post" className="tt-form" aria-label="Make this move" data-move-form>
-          {hidden("back", x.stay({ tab: "moves" }))}
-          {year}
-          {hidden("from_date", x.chosen.day)}
-          {hidden("from_period", x.ords.get(x.chosen.periodId))}
-          {hidden("to_date", x.to.day)}
-          {hidden("to_period", x.ords.get(x.to.periodId))}
-          <label>
-            Reason
-            <input name="reason" />
-          </label>
-          <button className="btn" data-ux="action">
-            Move {x.lessonWords(x.chosen.day, x.chosen.periodId)} ({shortDate(x.chosen.day)}) to {shortDate(x.to.day)}
-          </button>
-          <Link href={x.stay({ tab: "moves" })} className={TAP}>Cancel</Link>
-        </form>
+        <MoveDialog leave={x.stay({ tab: "moves" })}>
+          <form action="/api/timetable/move" method="post" className="tt-form" aria-label="Make this move" data-move-form>
+            {hidden("back", x.stay({ tab: "moves" }))}
+            {year}
+            {hidden("from_date", x.chosen.day)}
+            {hidden("from_period", x.ords.get(x.chosen.periodId))}
+            {hidden("to_date", x.to.day)}
+            {hidden("to_period", x.ords.get(x.to.periodId))}
+            <p>
+              <strong>{x.lessonWords(x.chosen.day, x.chosen.periodId)}</strong>, {shortDate(x.chosen.day)}, changes places with <strong>{x.lessonWords(x.to.day, x.to.periodId)}</strong>, {shortDate(x.to.day)}.
+            </p>
+            <label>
+              Reason
+              <input name="reason" required={frozen} />
+            </label>
+            <button className="btn" data-ux="action">
+              Move {x.lessonWords(x.chosen.day, x.chosen.periodId)} ({shortDate(x.chosen.day)}) to {shortDate(x.to.day)}
+            </button>
+            <Link href={x.stay({ tab: "moves" })} className={TAP}>Cancel</Link>
+          </form>
+        </MoveDialog>
       ) : null}
       {coordinator && last && !last.undo ? (
         <form action="/api/timetable/move" method="post" className="tt-form" aria-label="Undo the last move">

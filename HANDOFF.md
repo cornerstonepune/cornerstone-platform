@@ -12,6 +12,7 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 ## 22 Dec: three trial seats on the demo site (ADR 0289, thread "Set up demo site for coordinators to try")
 - deploy/staging/seed_classes.py (Grades 1 to 3 filled) and seed_trial.py (seats, the "Try the console" jobs, sample papers to upload).
   Reseeded 22 Dec. Speech to words: each staging deploy copies live's SARVAM_API_KEY from the live server; a run by hand tests it and the scan reader (both passed 22 Dec). Runbook: docs/runbooks/staging.md.
+- Moving a lesson asks for its reason in a window over the timetable (move-dialog.tsx), required once the fortnight is past planning.
 
 ## Daycare payments count towards daycare (ADR 0283, 22 Dec 2026)
 - Follow-up (Nimish 22 Dec: "a direct send on whatsapp"): the parent's message in one press also on the family's page ("Send daycare booking link") and beside each

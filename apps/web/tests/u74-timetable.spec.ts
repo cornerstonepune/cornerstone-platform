@@ -217,6 +217,20 @@ test("Fortnight, moving: choose a lesson, then the lesson to swap it with, say w
   expect(await moves()).toBe(before + 2); // an undo is a new row
 });
 
+test("Fortnight, moving on a phone: the second lesson chosen, the reason is asked at once, in view, and closing it moves nothing", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 760 });
+  await page.goto(`${FN(AHEAD)}&class=${f.klass}`);
+  await chooseToMove(page);
+  await expect(page).toHaveURL(/from=/);
+  await page.locator("[data-block=FortnightGrid] a[data-pick][aria-pressed=false]").nth(3).click();
+  const ask = page.getByRole("dialog", { name: "Move this lesson" });
+  await expect(ask.getByLabel("Reason")).toBeInViewport();
+  await expect(ask.getByRole("button", { name: /^Move .+ to / })).toBeInViewport();
+  await ask.getByRole("button", { name: "Close" }).click();
+  await expect(page).not.toHaveURL(/from=/);
+  await expect(page.locator("[data-move-form]")).toHaveCount(0);
+});
+
 test("Fortnight, moving: while a lesson is chosen every free slot offers itself as a place to move it to, and none shows before", async ({ page }) => {
   // a lesson period of the class's grade with no lesson on any day: a free slot on each of the fortnight's ten days
   const [p] = await sql<{ id: string }[]>`
