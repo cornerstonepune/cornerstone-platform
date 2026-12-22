@@ -2,6 +2,10 @@
 **Updated:** 2026-12-22 · **By:** finance setup thread, demo story thread, 1:1 log thread, staging walk thread, feedback loops thread, tell-the-school thread, re-upload papers thread, transport and charges thread, paper variety thread, counts and parent Home thread, and earlier: menu-by-role thread, parent notes thread, assessment cleanup thread, layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
+## 22 Dec: three trial seats on the demo site (ADR 0289, thread "Set up demo site for coordinators to try")
+- deploy/staging/seed_classes.py (Grades 1 to 3 filled) and seed_trial.py (seats, the "Try the console" jobs, sample papers to upload).
+  Needs a reseed of `demo` after merge. Speech to words needs the repository secret SARVAM_API_KEY. Runbook: docs/runbooks/staging.md.
+
 ## Daycare payments count towards daycare (ADR 0283, 22 Dec 2026)
 - Follow-up (Nimish 22 Dec: "a direct send on whatsapp"): the parent's message in one press also on the family's page ("Send daycare booking link") and beside each
   child waiting in Bookings, while the month's booking is open. Same route (/fees/care/invite/<parent>). u285.

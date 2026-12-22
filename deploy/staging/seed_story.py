@@ -14,6 +14,8 @@ from contextlib import contextmanager
 from typing import Any
 from zoneinfo import ZoneInfo
 
+import seed_classes
+import seed_trial
 from psycopg.types.json import Jsonb
 
 from engine.core import db, stock
@@ -155,6 +157,7 @@ ITEMS = [
     ("BEAN-SEEDS", "Bean seeds", "packets", 6, 4), ("COTTON-WOOL", "Cotton wool", "rolls", 5, 3), ("CLEAR-CUPS", "Clear plastic cups", "pieces", 75, 40),
     ("STORY-CARDS", "Story picture cards", "sets", 8, 4), ("RELAY-BATONS", "Relay batons", "pieces", 6, 8),
     ("CONES", "Marking cones", "pieces", 30, 24), ("CLOTH-FLAGS", "Plain cloth flags", "pieces", 15, 20), ("FABRIC-MARKERS", "Fabric markers", "sets", 4, 4),
+    ("TEN-FRAMES", "Ten frames", "pieces", 30, 20), ("COUNTERS", "Counters", "pieces", 900, 500), ("BASE-TEN-BLOCKS", "Base ten blocks", "sets", 6, 5),
     ("RULERS-30CM", "Rulers, 30 cm", "pieces", 48, 40), ("A4-PAPER", "A4 paper", "sheets", 1500, 1000), ("SACKS", "Jute sacks", "pieces", 10, 12),
 ]  # fmt: skip
 CATEGORY = {"A4-PAPER": "Stationery & art supplies", "CHART-PAPER": "Stationery & art supplies", "GLUE-STICKS": "Stationery & art supplies",
@@ -200,6 +203,8 @@ ACTIVITIES = [
     ("MAR-1", "MAR", "Marathi", "ओळख आणि संवाद", "मुले स्वतःची ओळख करून देतात.", ["वर्तुळात बसा.", "नाव आणि आवड सांगा.", "मित्राची ओळख करून द्या."], ["नाव सांगतो", "एक वाक्य", "तीन वाक्ये", "मित्राची ओळख करून देतो"], []),
 ]  # fmt: skip
 
+CLASS_ACTIVITIES = {"G1": seed_classes.GRADE_1, "G2": ACTIVITIES, "G3": seed_classes.GRADE_3}
+
 
 def day_and_materials(s: Story) -> None:
     c, t = s.c, s.t
@@ -207,15 +212,17 @@ def day_and_materials(s: Story) -> None:
         "insert into material_item (tenant_id, code, name, unit, home, category) values (%s, %s, %s, %s, 'school', %s) on conflict do nothing",
         [(t, code, name, unit, CATEGORY.get(code, "Teaching & activity materials (TLM)")) for code, name, unit, _, _ in ITEMS],
     )
-    mine: dict[str, list[str]] = {}
-    for code, subject, strand, name, objective, steps, levels, uses in ACTIVITIES:
-        code = f"DEMO-G2-{code}"
-        mine.setdefault(subject, []).append(code)
+    mine: dict[tuple[str, str], list[str]] = {}
+    for band, (short, subject, strand, name, objective, steps, levels, uses) in [(b, a) for b, acts in CLASS_ACTIVITIES.items() for a in acts]:
+        code = f"DEMO-{band}-{short}"
+        mine.setdefault((band, subject), []).append(code)
+        idea, slips = seed_classes.WATCH.get(f"{band}-{short}", ("", []))
+        watch = Jsonb({"idea": idea, "slips": [{"keyword": k, "spot": x} for k, x in slips]}) if idea else None
         s.run(
-            "insert into activity (tenant_id, code, band, strand, name, objective, level_0, level_1, level_2, level_3, steps, steps_list, materials, subject_code)"
-            " values (%s, %s, 'G2', %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) on conflict do nothing",
-            t, code, strand, name, objective, *levels, "\n".join(f"{i}. {x}" for i, x in enumerate(steps, 1)), Jsonb(steps),
-            ", ".join(next(n for k, n, *_ in ITEMS if k == u) for u, _ in uses), subject,
+            "insert into activity (tenant_id, code, band, strand, name, objective, level_0, level_1, level_2, level_3, steps, steps_list, materials, subject_code, thinking, thinking_doc)"
+            " values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) on conflict do nothing",
+            t, code, band, strand, name, objective, *levels, "\n".join(f"{i}. {x}" for i, x in enumerate(steps, 1)), Jsonb(steps),
+            ", ".join(next(n for k, n, *_ in ITEMS if k == u) for u, _ in uses), subject, idea, watch,
         )  # fmt: skip
         for i, (item, n) in enumerate(uses, 1):
             s.run(
@@ -276,8 +283,8 @@ def day_and_materials(s: Story) -> None:
                 continue
             i = nth - first_of.get(subject, 0)
             code, text = None, ""
-            if g == "G2":
-                code = mine[subject][i % len(mine[subject])]
+            if (g, subject) in mine:
+                code = mine[(g, subject)][i % len(mine[(g, subject)])]
             elif band_acts.get((g, subject)):
                 code, text = band_acts[(g, subject)][i % len(band_acts[(g, subject)])]
             else:
@@ -295,9 +302,9 @@ def day_and_materials(s: Story) -> None:
     for i in range(4):
         lo = first + dt.timedelta(days=14 * i)
         s.run("insert into fortnight (tenant_id, academic_year_id, number, kind, starts_on, ends_on, state) values (%s, %s, %s, 'teaching', %s, %s, 'list_sent') on conflict do nothing", s.t, year, 12 + i, lo, lo + dt.timedelta(days=11))  # fmt: skip
-    g2 = s.klass["G2 Gurukul"]
-    for span, lo, hi in (("day", TODAY, TODAY), ("week", monday, monday + dt.timedelta(days=4)), ("fortnight", monday, monday + dt.timedelta(days=11))):
-        materials_list.build(c, g2["id"], span, lo, hi)
+    for label in ("G1 Gurukul", "G2 Gurukul", "G3 Gurukul"):
+        for span, lo, hi in (("day", TODAY, TODAY), ("week", monday, monday + dt.timedelta(days=4)), ("fortnight", monday, monday + dt.timedelta(days=11))):
+            materials_list.build(c, s.klass[label]["id"], span, lo, hi)
     # the store: what came in a fortnight ago, what each class took since, one item counted and one written off
     keeper, moves = s.who[MEENAL], []
     for code, _, _, left, least in ITEMS:
@@ -584,6 +591,11 @@ def parents_ask(s: Story) -> None:
     ticket(s, "", s.kid("G3 Gurukul", "Arjun"), "meeting", "Can we meet the educator this week? We would like to talk about his reading.", at(-1, "15:30"))
     ticket(s, "", s.kid("K1 Gurukul", "Avni"), "upset", "She cried on the way to school two days in a row and will not say why.", at(-1, "11:20"), steps=1)
     ticket(s, "", s.kid("G1 Gurukul", "Rohan"), "transport", "Can the evening bus drop us at the next corner? The road is dug up.", at(-1, "17:05"))
+    ticket(s, "", s.child("Tara", "Limaye"), "academics", "Tara counts on her fingers for every sum. Should we stop her?", at(-1, "18:20"))
+    ticket(s, "", s.kid("G1 Gurukul", "Aarav"), "belongings", "His lunch box went home with someone else. Ours is the blue one.", ago(64))
+    ticket(s, "", s.kid("G1 Gurukul", "Siya"), "health", "She has a dentist visit and will come at 10 tomorrow.", ago(33))
+    ticket(s, "", s.child("Ishaan", "Phadke"), "academics", "Ishaan finishes his homework in five minutes. Can he have something harder?", at(-1, "19:05"))
+    ticket(s, "", s.kid("G3 Gurukul", "Kavya"), "peer", "Two girls told her she cannot sit with them at lunch. She did not want to come today.", ago(51))
     ticket(s, "", s.kid("G5 Gurukul", "Anaya"), "uniform", "Is the house T-shirt needed for Sports Day or is the white one fine?", ago(130))
     ticket(s, "", s.kid("K2 Gurukul", "Zoya"), "events", "Can grandparents come for Sports Day?", at(-1, "10:05"))
     ticket(s, "", kian, "daycare", "Kian needs daycare till 6 on Thursday. Is there a place?", at(-1, "12:15"), "Yes, there is a place. He is booked till 6.", SURESH, 95)
@@ -613,15 +625,29 @@ SAYS = {  # Meher's notes for her parents, in her educator's words: ([child] is 
 
 
 def papers(s: Story) -> None:
-    c, by = s.c, f"{BINA}@example.test"
-    kids, label = s.kids["G2 Gurukul"], "G2 Gurukul"
-    meher = s.child("Meher")
+    """Each class's papers this term and, for the one child its story follows, the notes to her parents: signed ones, and three more
+    children's written and waiting for the educator to read."""
+    followed = {"G2": ("Meher", FAMILY[0], BINA, PAPERS, SLIPS, SAYS)}
+    for (last, _, _, children), band, who in zip(seed_classes.FAMILIES, ("G1", "G3"), (ASHA, CHITRA), strict=True):
+        followed[band] = (children[0][0], last, who, seed_classes.PAPERS[band], seed_classes.SLIPS[band], seed_classes.SAYS[band])
+    for band, (first, last, who, sets, slips, says) in followed.items():
+        class_papers(s, band, s.child(first, last), who, sets, slips, says)
+    kian = s.child("Kian")
+    s.run("insert into consent (tenant_id, child_id, decision, given_by, how, recorded_by) values (%s, %s, 'given', 'mother', 'joining form', 'staging demo seed')", s.t, kian)
+    s.c.commit()
+    print(f"papers: {s.one('select count(*) from capture')} marked, {s.one('select count(*) from parent_note')} notes to parents")
+
+
+def class_papers(s: Story, band: str, meher: Any, educator: str, sets: Any, slips: Any, says: Any) -> None:
+    c, by = s.c, f"{educator}@example.test"
+    label = f"{band} Gurukul"
+    kids = s.kids[label]
     better = {k["id"]: R.uniform(0.74, 0.99) for k in kids}
-    qr = iter(range(1, 9999))
+    qr = iter(range(1000 * int(band[1]) + 1, 1000 * int(band[1]) + 999))
     keys = {}
-    for n, (skill, level, back) in enumerate(PAPERS):
+    for n, (skill, level, back) in enumerate(sets):
         w = c.execute(
-            "select id, item_ids from sheet_template where source = 'library' and retired_at is null and band = 'G2' and skill_set_code = %s and difficulty = %s order by code limit 1", (skill, level)
+            "select id, item_ids from sheet_template where source = 'library' and retired_at is null and band = %s and skill_set_code = %s and difficulty = %s order by code limit 1", (band, skill, level)
         ).fetchone()
         if not w:
             print(f"  no worksheet for {skill} {level}")
@@ -629,7 +655,7 @@ def papers(s: Story) -> None:
         items = [c.execute("select id, spec, responses from item where id = %s", (i,)).fetchone() for i in w["item_ids"]]
         sat = school_day(-back)
         week = sat - dt.timedelta(days=sat.weekday())
-        newest = n == len(PAPERS) - 1
+        newest = n == len(sets) - 1
         for k in kids:
             code = f"DEMO{next(qr):04d}"
             sheet = s.one(
@@ -650,7 +676,7 @@ def papers(s: Story) -> None:
                 wrong = [(m, v) for m, v in (r.get("misconceptions") or {}).items() if m != "M_WRONG_OP" and str(v) != str(r["answer"])]
                 roll = R.random()
                 if k["id"] == meher:  # her own story: the ten left behind, then found; last, the smaller digit from the bigger one, twice
-                    roll = 0.9 if i in SLIPS[n] else 0.0
+                    roll = 0.9 if i in slips[n] else 0.0
                     sure = 0.5
                 state = "correct" if roll < sure or not wrong else "blank" if roll > 0.96 else "wrong"
                 # the class's own mistake first: the exchange
@@ -672,17 +698,15 @@ def papers(s: Story) -> None:
     for k in kids[:16] + [x for x in kids if x["id"] == meher]:
         if not s.one("select 1 from consent where child_id = %s", k["id"]):
             s.run("insert into consent (tenant_id, child_id, decision, given_by, how, recorded_by) values (%s, %s, 'given', 'mother', 'joining form', 'staging demo seed')", s.t, k["id"])
-    kian = s.child("Kian")
-    s.run("insert into consent (tenant_id, child_id, decision, given_by, how, recorded_by) values (%s, %s, 'given', 'mother', 'joining form', 'staging demo seed')", s.t, kian)
     c.commit()
-    for n, parts in SAYS.items():
-        note(s, meher, keys[n], parts, PAPERS[n][2], sign=True)
+    for n, parts in says.items():
+        note(s, meher, keys[n], parts, sets[n][2], by, sign=True)
+    last = len(sets) - 1
     for k in [x for x in kids if x["id"] != meher and x["roll_no"] not in ("7", "15", "18", "20")][:3]:
-        note(s, k["id"], keys[3], (["[child] lines up the tens and the ones and starts with the ones."], ["Opening a ten when the ones are not enough still needs practice."], ["Make 42 with ten rupee notes and coins, and take 17 away together."]), 3, sign=False)
-    print(f"papers: {s.one('select count(*) from capture')} marked, {s.one('select count(*) from parent_note')} notes to parents")
+        note(s, k["id"], keys[last], seed_classes.DRAFT[band], sets[last][2], by, sign=False)
 
 
-def note(s: Story, child: Any, key: str, parts: tuple, back: int, *, sign: bool) -> None:
+def note(s: Story, child: Any, key: str, parts: tuple, back: int, by: str, *, sign: bool) -> None:
     facts = assessment_note.facts(s.c, child, key)
     if not facts:
         print("  no facts for a note")
@@ -692,7 +716,7 @@ def note(s: Story, child: Any, key: str, parts: tuple, back: int, *, sign: bool)
     nid = s.one("insert into parent_note (tenant_id, child_id, week, body, prompt_version, assessment_key, created_at) values (%s, %s, %s, %s, 1, %s, %s) returning id", s.t, child, day - dt.timedelta(days=day.weekday()), body, key, at(-back + 1, "15:30"))  # fmt: skip
     s.c.commit()  # a signature is its own transaction (ADR 0196)
     if sign:
-        s.run("update parent_note set approved_by = %s, approved_sha = encode(sha256(convert_to(body, 'UTF8')), 'hex') where id = %s", f"{BINA}@example.test", nid)
+        s.run("update parent_note set approved_by = %s, approved_sha = encode(sha256(convert_to(body, 'UTF8')), 'hex') where id = %s", by, nid)
         s.c.commit()
         with s.past():
             s.run("update parent_note set approved_at = %s where id = %s", at(-back + 2, "15:40"), nid)
@@ -723,6 +747,10 @@ def noticed(s: Story) -> None:
             s.t, child, s.klass[label]["id"], school_day(-back), area, theme, colour, words, how, s.who[who], at(-back, "14:40"),
         )  # fmt: skip
 
+    for (last, _, _, children), label, who in zip(seed_classes.FAMILIES, ("G1 Gurukul", "G3 Gurukul"), (ASHA, CHITRA), strict=True):
+        first = children[0][0]
+        for back, *rest in seed_classes.SEEN[first]:
+            put(s.child(first, last), label, back, *rest, who)
     meher = s.child("Meher")
     for back, *rest in SEEN:
         row = put(meher, "G2 Gurukul", back, *rest)
@@ -807,7 +835,7 @@ def tell(conn: db.Conn, tenant: Any) -> None:
     s = Story(conn, tenant)
     day_and_materials(s)
     conn.commit()
-    for part in (events, chats, parents_ask, papers, noticed, one_to_ones, the_rest):
+    for part in (events, chats, parents_ask, papers, noticed, one_to_ones, the_rest, seed_trial.seats):
         part(s)
         conn.commit()
     s.run("update chat_thread h set last_at = m.at from (select thread_id, max(created_at) as at from chat_message group by 1) m where m.thread_id = h.id")

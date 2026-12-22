@@ -29,6 +29,7 @@ services:
       - ./app/docs/spine:/app/docs/spine:ro
       - ./data:/app/data
       - ./assessments:/root/cornerstone/assessments
+      - ./app/deploy/staging/aws-config:/root/.aws/config:ro
     restart: unless-stopped
 
   web:
