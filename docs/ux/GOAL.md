@@ -15,7 +15,7 @@ Read this first in any thread that touches a screen. Update the log at the botto
 
 | # | Principle | Measured rule (what the probe fails) |
 |---|---|---|
-| P1 | Explains itself | exactly one h1; a purpose line of 20 words or fewer; at most one primary button |
+| P1 | Explains itself | exactly one h1; a purpose line of 20 words or fewer, or a `Band` of chips (ADR 0279); at most one primary button |
 | P2 | Typed actions | every school-verb button (upload, check, sign, send, print, make, pay, take…) sits in `[data-action=<kind>]`: one icon + colour per kind, everywhere |
 | P3 | Real grids | lists of like things are tables, not card piles; every cell visibly bordered on 4 sides; numbers right-aligned; rows ≤ 44 px; sticky header past 12 rows; no tinted empty cells; no columns cut off sideways. On a phone (DataTable `table.list` as cards) the card rules apply instead: no card cut off sideways, every link/button in a card ≥ 44 px tall (ticks ≥ 24 px), values on the card's columns (≤ 2 left edges). Numbers, dates and headings never wrap and never spill out of their column; a group or summary row keeps its values in the table's columns, never as text across the table; a table never wraps its words while leaving empty room beside it |
 | P4 | Act on many | any table of 6+ rows whose first column is a child, family, paper or staff member has row checkboxes and a select bar |

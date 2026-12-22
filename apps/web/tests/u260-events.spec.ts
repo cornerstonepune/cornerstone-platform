@@ -94,6 +94,7 @@ test("3. Done leaves a task with a document that must be sent", async ({ page })
 
 test("4. a task added from the event's page is on the event, for the owner chosen", async ({ page }) => {
   await page.goto(`/work/events/${event}`);
+  await page.getByRole("button", { name: "Add a task", exact: true }).click();
   const add = page.getByRole("form", { name: "Add a task" });
   await add.getByLabel("New task").fill(`${TAG} Hire the sound system`);
   await add.getByLabel("Owner").selectOption(who);

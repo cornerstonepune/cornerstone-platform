@@ -4,6 +4,7 @@
 // Phone first: one column, every control 44 px. A spoken question is sent as the recording; what the engine heard is shown above the answer.
 import { useRef, useState, useTransition } from "react";
 import Link from "@/components/link";
+import { Icon } from "@/lib/icons";
 import { Button } from "@/components/ui/button";
 import { askByVoice, askQuestion, rateAnswer, type Asked } from "./actions";
 
@@ -42,7 +43,8 @@ export function Answer({ a, thumbs = true }: { a: Extract<Asked, { ok: true }>; 
   );
 }
 
-export function AskBox() {
+/** `quiet`: on a page with its own main action, Ask is an outline. */
+export function AskBox({ quiet }: { quiet?: boolean }) {
   const [text, setText] = useState("");
   const [got, setGot] = useState<Asked | null>(null);
   const [busy, go] = useTransition();
@@ -103,9 +105,10 @@ export function AskBox() {
           Ask about your day, a lesson, a child, your tasks or an event
           <input id="ask-q" name="question" className="input" autoComplete="off" maxLength={500} value={text} onChange={(e) => setText(e.target.value)} placeholder="What do I teach tomorrow?" />
         </label>
-        <Button type="submit" disabled={busy || on || !text.trim()} data-ask-send>Ask</Button>
+        <Button type="submit" variant={quiet ? "outline" : undefined} disabled={busy || on || !text.trim()} data-ask-send>Ask</Button>
         <Button type="button" variant="outline" disabled={busy} onClick={on ? stop : start} aria-pressed={on} aria-label={on ? "Stop and ask" : "Ask by voice"} data-ask-mic>
-          {on ? "■ Stop and ask" : "🎤 Voice"}
+          <Icon name="record" size={18} />
+          {on ? "Stop and ask" : "Voice"}
         </Button>
       </form>
       {why ? <p role="status" className="b-caption">{why}</p> : null}

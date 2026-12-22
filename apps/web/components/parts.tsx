@@ -30,7 +30,7 @@ export function PageHeader({ stage, stageName, title, heading, sub, icon, inColu
         <div className="mb-1">{chip}</div>
       ) : null}
       <h1 className="text-title-page leading-tight md:text-title-page">{heading ?? title}</h1>
-      <p data-purpose="" className="mt-1 max-w-[62ch] text-[length:var(--text-body)] leading-[1.5] text-[var(--ink-muted)] md:text-body">{sub}</p>
+      {sub ? <p data-purpose="" className="mt-1 max-w-[62ch] text-[length:var(--text-body)] leading-[1.5] text-[var(--ink-muted)] md:text-body">{sub}</p> : null}
     </header>
   );
 }

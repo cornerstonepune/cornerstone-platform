@@ -1,6 +1,8 @@
 "use client";
 
-import { useActionState, useEffect, useId, useRef } from "react";
+import { useActionState, useEffect, useId, useRef, useState } from "react";
+import { Dialog } from "@/components/dialog";
+import { ActionButton } from "@/components/ui/action";
 import { addTask } from "./on-me-actions";
 
 /** One line to make a task: what, for whom, by when (ADR 0260). The owner is chosen in the list, never read out of the words. */
@@ -40,5 +42,20 @@ export function QuickAdd({ people, me }: { people: readonly { id: string; name: 
         </p>
       ) : null}
     </form>
+  );
+}
+
+/** "Add a job": one button on the list; the form opens over the page, so the list itself is the first thing on a phone. */
+export function AddJob({ people, me }: { people: readonly { id: string; name: string }[]; me: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <ActionButton kind="make" primary type="button" onClick={() => setOpen(true)} data-add-job>
+        Add a job
+      </ActionButton>
+      <Dialog open={open} onClose={() => setOpen(false)} title="Add a job">
+        <QuickAdd people={people} me={me} />
+      </Dialog>
+    </>
   );
 }

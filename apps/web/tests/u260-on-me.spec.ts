@@ -49,7 +49,7 @@ test("1. a task made for the coordinator shows under On me with its event, and t
   await page.goto("/my-day?show=onme");
   const tab = page.getByRole("link", { name: /^My jobs/ }); // On me reads My jobs (ADR 0263)
   await expect(tab).toBeVisible();
-  const table = page.getByRole("table", { name: "On me" });
+  const table = page.getByRole("table", { name: "Late", exact: true });
   const row = table.getByRole("row", { name: new RegExp(`${TAG} Send Grade 2 race list`) });
   await expect(row).toContainText(`${TAG} Sports Day`);
   await expect(row.getByRole("link", { name: `${TAG} Sports Day` })).toHaveAttribute("href", `/work/events/${event}`);
@@ -62,16 +62,10 @@ test("2. a late task is under Late, a later one under Later, and a done one is n
   await page.goto("/my-day?show=onme");
   const first = page.locator("[data-group=late]");
   await expect(first).toBeVisible();
-  const rows = page.getByRole("table", { name: "On me" }).locator("tbody");
-  await expect(rows.getByText(`${TAG} Send Grade 2 race list`)).toBeVisible();
-  await expect(rows.getByText(`${TAG} Draft stall plan`)).toBeVisible();
+  // each group is its own list (ADR 0279)
+  await expect(page.getByRole("table", { name: "Late", exact: true }).getByText(`${TAG} Send Grade 2 race list`)).toBeVisible();
+  await expect(page.getByRole("table", { name: "Later", exact: true }).getByText(`${TAG} Draft stall plan`)).toBeVisible();
   await expect(page.getByText(`${TAG} Already finished`)).toHaveCount(0);
-  // the late one is read under the Late heading, the later one under Later
-  const order = await rows.locator("[data-group], tr td:first-child a").allTextContents();
-  const at = (s: string) => order.findIndex((t) => t.includes(s));
-  expect(at("Late")).toBeLessThan(at("Send Grade 2 race list"));
-  expect(at("Send Grade 2 race list")).toBeLessThan(at("Later"));
-  expect(at("Later")).toBeLessThan(at("Draft stall plan"));
   // the Late tag keeps the late one only
   await page.goto("/my-day?show=onme&tag=late");
   await expect(page.getByText(`${TAG} Send Grade 2 race list`)).toBeVisible();
@@ -80,6 +74,7 @@ test("2. a late task is under Late, a later one under Later, and a done one is n
 
 test("3. the quick add line makes a task in the database", async ({ page }) => {
   await page.goto("/my-day?show=onme");
+  await page.getByRole("button", { name: "Add a job" }).click();
   const form = page.getByRole("form", { name: "Add a task" });
   await form.getByLabel("Add a task").fill(`${TAG} Share Neev photo list`);
   await form.getByLabel("By", { exact: true }).fill(await school(1));

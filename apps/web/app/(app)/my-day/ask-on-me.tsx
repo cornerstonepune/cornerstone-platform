@@ -7,7 +7,7 @@ export async function AskOnMe() {
   if (!(await askOpen())) return null;
   return (
     <>
-      <AskBox />
+      <AskBox quiet />
       <p className="b-caption"><Link href="/work/ask">Your earlier questions</Link></p>
     </>
   );

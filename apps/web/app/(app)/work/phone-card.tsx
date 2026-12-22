@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Icon } from "@/lib/icons";
 import { alertArrived, testAlert } from "@/app/push-actions";
 import { ALERT_WORDS, usePhoneAlerts } from "@/lib/use-phone-alerts";
 
@@ -28,40 +29,37 @@ export function PhoneCard() {
     else setSaid("This phone is not saved yet. Turn alerts on again.");
   };
   return (
-    <section aria-label="Get alerts on this phone" data-phone-card={state} data-step={step} className="mb-[var(--space-3)] grid gap-[var(--space-2)] rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--panel)] p-[var(--space-3)]">
-      <h2 className="text-[length:var(--text-title-section)] font-semibold">Get alerts on this phone</h2>
+    <section aria-label="Get alerts on this phone" data-phone-card={state} data-step={step} className="b-nudge">
+      <Icon name="alerts" size={20} />
       {state === "install-first" || state === "blocked" ? <p>{ALERT_WORDS[state]}</p> : null}
       {state === "off" || state === "failed" ? (
         <>
-          <p>{state === "failed" ? ALERT_WORDS.failed : "Urgent tasks, your morning list and new chat messages reach this phone, as they do on WhatsApp."}</p>
-          <button type="button" className="b-btn self-start min-h-[var(--tap)]" onClick={on}>Allow alerts</button>
+          <p>{state === "failed" ? ALERT_WORDS.failed : "Get alerts on this phone"}</p>
+          <button type="button" className="b-btn" onClick={on}>Allow alerts</button>
         </>
       ) : null}
       {state === "on" && step === "ask" ? (
         <>
-          <p>Alerts are on for this phone. Check that one arrives.</p>
-          <button type="button" className="b-btn self-start min-h-[var(--tap)]" disabled={busy} onClick={test}>Send me a test alert</button>
+          <p>Alerts are on</p>
+          <button type="button" className="b-btn" disabled={busy} onClick={test}>Send me a test alert</button>
         </>
       ) : null}
       {state === "on" && step === "sent" ? (
         <>
           <p role="status">{said} Did it arrive?</p>
-          <div className="flex flex-wrap gap-[var(--space-2)]">
-            <button type="button" className="b-btn min-h-[var(--tap)]" onClick={arrived}>It arrived</button>
-            <button type="button" className="b-btn min-h-[var(--tap)]" onClick={() => setStep("no")}>It didn&apos;t arrive</button>
-          </div>
+          <button type="button" className="b-btn" onClick={arrived}>Yes</button>
+          <button type="button" className="b-btn" onClick={() => setStep("no")}>No</button>
         </>
       ) : null}
       {state === "on" && step === "no" ? (
         <div data-fixes="">
           {said ? <p role="status">{said}</p> : null}
-          <p>If it did not arrive:</p>
           <ul className="list-disc pl-[var(--space-4)]">
-            <li>Turn on notifications for Cornerstone (or for your browser) in the phone&apos;s settings.</li>
-            <li>On an iPhone, open Cornerstone from the Home Screen icon, not from the browser.</li>
-            <li>Turn off Focus or Do Not Disturb, then try again.</li>
+            <li>Turn on notifications for Cornerstone in the phone&apos;s settings.</li>
+            <li>On an iPhone, open Cornerstone from the Home Screen icon.</li>
+            <li>Turn off Focus or Do Not Disturb.</li>
           </ul>
-          <button type="button" className="b-btn min-h-[var(--tap)]" disabled={busy} onClick={test}>Send me a test alert again</button>
+          <button type="button" className="b-btn" disabled={busy} onClick={test}>Test again</button>
         </div>
       ) : null}
     </section>

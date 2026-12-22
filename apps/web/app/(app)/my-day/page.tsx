@@ -37,7 +37,7 @@ import { Section } from "@/components/section";
 import { KnowNote, todayAt, workPanel } from "./waiting-work";
 import { DayTabs } from "./day-tabs";
 import { events as workEvents, onMe, staffNames, tasks as workTasks } from "@/lib/work";
-import { OnMe, TAGS, waitingOnMe, type Tag } from "./on-me";
+import { OnMe, TAGS, TYPES, waitingOnMe, type Tag } from "./on-me";
 import { AskOnMe } from "./ask-on-me";
 
 // My day (CP-69, specs/CP-69/spec.md; the page that was Today, one address `/my-day`, the old `/my-day` answers 308 here with its query).
@@ -59,6 +59,7 @@ export default async function MyDay({ searchParams }: { searchParams: Promise<Re
   const onMeNear = workOn && q.show === "onme";
   const tag = TAGS.find((t) => t === q.tag) ?? "all";
   const today = await schoolToday();
+  const nowMs = new Date().getTime();
   // a day in the address that is not a date is no day: the page opens on today rather than on "not found"
   const day = isDay(q.day) ? q.day : today;
   const period = periodOf(q.period);
@@ -74,6 +75,8 @@ export default async function MyDay({ searchParams }: { searchParams: Promise<Re
   // are on, an educator with a voice class or a note of hers (walk, 21 Dec: a G1 class educator's tab led to "not found")
   const notesOpen = me.role === "coordinator" ? await voiceOn() : !!(await myVoice(me).catch(() => null));
   const show: "lessons" | "work" | "onme" = workOn && mine && q.show === "onme" ? "onme" : workAsked ? "work" : "lessons";
+  const parentTickets = show === "onme" ? ((await myOpenTickets().catch(() => null)) ?? []) : [];
+  const parentNames = await ticketNames(parentTickets);
   const tasks = work?.tasks ?? null;
   const { f, classes } = workFilters(q, tasks ?? [], work?.subjects ?? []);
   const kinds = f.kind ? [f.kind] : f.group ? WORK_GROUPS.find((g) => g.key === f.group)!.kinds : null;
@@ -104,14 +107,14 @@ export default async function MyDay({ searchParams }: { searchParams: Promise<Re
     <Screen
       stage={stage}
       title="My day"
-      purpose={show === "onme" ? "Your jobs across classes and events, most urgent first. A job opens on its own page." : show === "work" ? "What is waiting on you, most urgent first. A row opens its work on the right." : "Your day in order: the lesson now, what is due from you, your class, your jobs."}
+      purpose={show === "onme" ? "" : show === "work" ? "What is waiting on you, most urgent first. A row opens its work on the right." : "Your day in order: the lesson now, what is due from you, your class, your jobs."}
       action={<DaySwitch words={dateWords(day)} prev={todayAt(q, { day: addDays(day, -1), open: undefined })} next={todayAt(q, { day: addDays(day, 1), open: undefined })} today={todayAt(q, { day: undefined, open: undefined })} isToday={day === today} at={todayAt(q, { day: undefined, open: undefined })} day={day} />}
       next={null}
       panel={
         <DetailPanel
           open={opened}
           // "waiting on you" left the stats: the Waiting on you tab already carries the count (17 Dec audit: said twice)
-          summary={{ title: "My day", stats: [{ id: "lessons", n: list.length, line: list.length === 1 ? "lesson" : "lessons" }, { id: "notes", n: notes, line: notes === 1 ? "note to confirm" : "notes to confirm" }, { id: "done", n: board[3].count, line: "finished" }] }}
+          summary={{ title: "My day", stats: show === "onme" ? [] : [{ id: "lessons", n: list.length, line: list.length === 1 ? "lesson" : "lessons" }, { id: "notes", n: notes, line: notes === 1 ? "note to confirm" : "notes to confirm" }, { id: "done", n: board[3].count, line: "finished" }] }}
         />
       }
     >
@@ -149,8 +152,23 @@ export default async function MyDay({ searchParams }: { searchParams: Promise<Re
           ) : null}
         </>
       ) : null}
+      {show === "onme" && mine ? (
+        <OnMe
+          rows={mine}
+          asked={asked}
+          tag={tag as Tag}
+          type={TYPES.find((y) => y === q.type) ?? null}
+          today={today}
+          me={me.id ?? ""}
+          people={people}
+          events={owned.filter((e) => e.owner_id === me.id && e.state === "planning")}
+          tickets={parentTickets}
+          names={parentNames}
+          looks={new Map([...labels].flatMap(([code, words]) => (looks[code] ? [[words, looks[code]] as const] : [])))}
+          now={nowMs}
+        />
+      ) : null}
       {show === "onme" && mine ? <AskOnMe /> : null}
-      {show === "onme" && mine ? <OnMe rows={mine} asked={asked} tag={tag as Tag} today={today} me={me.id ?? ""} people={people} events={owned.filter((e) => e.owner_id === me.id && e.state === "planning")} /> : null}
       {show !== "work" ? null : tasks ? <MyBoard lanes={board} q={q} day={day} period={period} f={f} classes={classes} subjects={work?.subjects ?? []} /> : <p className="b-muted" data-unread="tasks">What waits on you could not be read just now.</p>}
       {show === "work" && tasks ? <KnowNote me={me} f={f} subjects={work?.subjects ?? []} /> : null}
     </Screen>
