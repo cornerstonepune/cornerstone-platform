@@ -58,6 +58,8 @@ export default async function ProfitPage({ searchParams }: Props) {
       value: (r) => rs(r.by[b] ?? 0), cell: (r) => (r.total ? <strong>{rs(r.by[b] ?? 0)}</strong> : r.by[b] ? rs(r.by[b]) : ""),
     })),
   ];
+  // the console holds whole records only from the 2027-28 school year (ADR 0283, known limits)
+  const partial = from < "2027-06";
   const when = year ? `${MONTH(from)} to ${MONTH(to)}` : MONTH(month);
   return (
     <Screen stage="School setup" title={`Profit and loss · ${when}`} purpose="Founders only. Tuition is spread evenly over the school year. Salaries are not in yet, so what is left over is too high.">
@@ -89,6 +91,7 @@ export default async function ProfitPage({ searchParams }: Props) {
           ...(entity ? [] : [{ id: "unsaid", line: "On lines with no legal entity", value: rs(unsaid), icon: "to-confirm" as const, tone: unsaid ? ("wait" as const) : ("quiet" as const) }]),
         ]}
       />
+      {partial ? <p className="m-0">Before June 2027 this is incomplete: some daycare, after-school and transport fees were never loaded, and there is no tuition before June 2026.</p> : null}
       <Section title={entity ? entity.name : "By business"} label="Profit and loss">
         {lines.length ? <DataTable label="Profit and loss by business" columns={table} rows={rows} rowKey={(r) => r.id} limit={rows.length} wide /> : <EmptyState>Nothing earned or spent in {when}{entity ? ` under ${entity.name}. Choose each business's entity in Setup` : ""}.</EmptyState>}
       </Section>

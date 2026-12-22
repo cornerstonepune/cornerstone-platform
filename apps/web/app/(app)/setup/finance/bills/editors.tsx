@@ -60,6 +60,7 @@ export function AddBill({ like, month, today, kinds, campuses, entities, busines
         {like ? <span className="sr-only">: {like.vendor}</span> : null}
       </Button>
       <EditWindow {...w.window} title={like ? `${like.vendor}, ${MONTH(shiftMonth(like.for_month, 1))}` : "Add a bill"} changes={changes} confirmLabel="Yes, add it">
+        <p className="m-0">Not what a member of staff paid and claimed: that is counted already.</p>
         {text("Vendor or landlord", "vendor", "text", { maxLength: 120 })}
         {choice("What it is for", "kind", kinds.map((k) => ({ id: k, name: k })), "Choose one")}
         {text("Total on the bill (₹)", "amount", "number", money)}

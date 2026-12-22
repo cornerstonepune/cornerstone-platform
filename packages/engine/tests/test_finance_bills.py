@@ -74,6 +74,17 @@ def test_a_bill_is_paid_once_or_cancelled_and_never_changed(c, s):
     assert bill(c, b)["state"] == "paid"
     assert bill(c, b, "2026-01-01") is None
     refused(c, pay, (b, s["tenant"], 0, 5), "TDS is off")
+    refused(c, "select public.finance_bill_cancel(%s, 'a slip')", (b,), "already paid")
+    # rent has no number: the same one twice for a month is refused, until the first is cancelled
+    twice = add(c, s, vendor="Made-up Hall", amount=700)
+    refused(
+        c,
+        ADD,
+        ("Made-up Hall", "Rent", None, 700, 0, "school", s["entity"]),
+        "already entered for that month",
+    )
+    c.execute("select public.finance_bill_cancel(%s, 'typed twice')", (twice,))
+    add(c, s, vendor="Made-up Hall", amount=700)
     refused(c, "select public.finance_bill_pay(%s, '2026-12-01', 'UTR 2', 0)", (b,), "already paid")
 
 

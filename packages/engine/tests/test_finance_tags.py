@@ -275,6 +275,33 @@ def test_a_founder_moves_a_charge_with_a_why_and_its_money_moves_with_it(c, ours
     assert next(x for x in got if x["id"] == str(line))["why"] == "it was a daycare month"
 
 
+def test_a_claim_sent_back_no_longer_counts_so_filing_it_again_counts_once(c, ours):
+    who = rows.a_person(c, "fintag-claimant@cornerstone.test", role="educator")
+
+    def claimed():
+        return sum(Decimal(str(r["claimed"])) for r in books(c))
+
+    before = claimed()
+    staff = c.execute(
+        "select staff_id from pii.staff where email = %s", ("fintag-claimant@cornerstone.test",)
+    ).fetchone()
+    assert who and staff
+    first, _ = (
+        c.execute(
+            "insert into expense (tenant_id, campus_id, claimant_id, spent_on, amount, vendor, category, rule_version)"
+            " values (%s, %s, %s, '2027-06-04', 500, 'Made-up shop', 'Stationery & art supplies', 1) returning id",
+            (ours["tenant"], ours["neev"], staff["staff_id"]),
+        ).fetchone()["id"]
+        for _ in range(2)
+    )
+    assert claimed() - before == 1000
+    c.execute(
+        "insert into approval (tenant_id, kind, target, decision, reason, by) values (%s, 'expense', %s, 'sent_back', 'no bill', 'a test')",
+        (ours["tenant"], str(first)),
+    )
+    assert claimed() - before == 500
+
+
 @pytest.mark.parametrize("role", ["founder", "coordinator", "office"])
 def test_nobody_but_an_owner_reads_or_moves_a_line(c, ours, role):
     rows.asking_as(c, rows.a_person(c, f"fintag-{role}@cornerstone.test", role=role))

@@ -41,8 +41,8 @@ create table if not exists pii.finance_bill (
 );
 create index if not exists finance_bill_month on pii.finance_bill (tenant_id, for_month);
 create index if not exists finance_bill_open on pii.finance_bill (tenant_id, due_on) where paid_on is null and cancelled_at is null;
--- one vendor's bill number is entered once
-create unique index if not exists finance_bill_once on pii.finance_bill (tenant_id, lower(btrim(vendor)), lower(btrim(bill_no)))
+-- one vendor's bill number is entered once in an accounting year (April to March): many vendors begin again at 1 each April
+create unique index if not exists finance_bill_once on pii.finance_bill (tenant_id, lower(btrim(vendor)), lower(btrim(bill_no)), (extract(year from billed_on - interval '3 months')))
   where bill_no is not null and cancelled_at is null;
 
 -- What a bill says never changes; it may only be paid, once, or cancelled, once.
@@ -56,6 +56,7 @@ begin
   end if;
   if to_jsonb(new) - v_marks <> to_jsonb(old) - v_marks then raise exception 'a bill is never changed: cancel it, saying why, and enter it again'; end if;
   if old.cancelled_at is not null then raise exception 'that bill is cancelled'; end if;
+  if old.paid_on is not null and new.cancelled_at is not null then raise exception 'that bill is already paid: it can no longer be cancelled'; end if;
   if old.paid_on is not null and (new.paid_on, new.paid_ref, new.paid_by, new.tds_amount) is distinct from (old.paid_on, old.paid_ref, old.paid_by, old.tds_amount) then
     raise exception 'that bill is already paid';
   end if;
@@ -109,16 +110,24 @@ language plpgsql security definer set search_path = public, pg_temp as $$
 declare v_me uuid := internal.finance_founder(); v_tenant uuid := public.my_tenant(); v uuid;
 begin
   if btrim(coalesce(p_vendor, '')) = '' then raise exception 'say who the bill is from'; end if;
-  if p_amount is null or p_amount <= 0 then raise exception 'the bill needs an amount above zero'; end if;
-  if coalesce(p_gst, 0) < 0 or coalesce(p_gst, 0) >= p_amount then raise exception 'the GST in a bill is less than its total'; end if;
+  if p_amount is null or p_amount <= 0 or p_amount = 'NaN' then raise exception 'the bill needs an amount above zero'; end if;
+  if coalesce(p_gst, 0) < 0 or p_gst = 'NaN' or coalesce(p_gst, 0) >= p_amount then raise exception 'the GST in a bill is less than its total'; end if;
   if p_billed is null or p_due is null or p_month is null then raise exception 'the bill needs its date, the day it is due and the month it is for'; end if;
-  if not exists (select from config where tenant_id = v_tenant and key = 'finance.bill_kinds' and value ? p_kind) then raise exception 'choose what the bill is for'; end if;
+  if not coalesce((select value from config where tenant_id = v_tenant and key = 'finance.bill_kinds'), '["Other"]') ? coalesce(p_kind, '') then raise exception 'choose what the bill is for'; end if;
   if coalesce(p_business, '') not in ('school', 'daycare', 'clubs', 'transport', 'shared') then raise exception 'that is not one of the school''s businesses'; end if;
   if p_campus is not null and not exists (select from campus where id = p_campus and tenant_id = v_tenant) then raise exception 'choose the campus'; end if;
   if p_entity is null or not exists (select from pii.legal_entity where id = p_entity and tenant_id = v_tenant) then raise exception 'choose the legal entity the bill is made out to'; end if;
   if btrim(coalesce(p_bill_no, '')) <> '' and exists (select from pii.finance_bill b where b.tenant_id = v_tenant and lower(btrim(b.vendor)) = lower(btrim(p_vendor))
-      and lower(btrim(b.bill_no)) = lower(btrim(p_bill_no)) and b.cancelled_at is null) then
+      and lower(btrim(b.bill_no)) = lower(btrim(p_bill_no)) and b.cancelled_at is null
+      and extract(year from b.billed_on - interval '3 months') = extract(year from p_billed - interval '3 months')) then
     raise exception 'that vendor''s bill number is already entered';
+  end if;
+  -- a bill with no number, such as rent: the same one twice for a month is a slip
+  perform pg_advisory_xact_lock(hashtextextended('finance_bill:' || v_tenant, 0));
+  if btrim(coalesce(p_bill_no, '')) = '' and exists (select from pii.finance_bill b where b.tenant_id = v_tenant and b.bill_no is null and b.cancelled_at is null
+      and lower(btrim(b.vendor)) = lower(btrim(p_vendor)) and b.kind = p_kind and b.for_month = date_trunc('month', p_month)::date and b.amount = p_amount
+      and b.business = p_business and (b.campus_id, b.entity_id) is not distinct from (p_campus, p_entity)) then
+    raise exception 'the same bill is already entered for that month: if it is another one, give it a bill number';
   end if;
   insert into pii.finance_bill (tenant_id, vendor, kind, bill_no, billed_on, due_on, for_month, amount, gst_amount, business, campus_id, entity_id, note, entered_by)
   values (v_tenant, btrim(p_vendor), p_kind, nullif(btrim(coalesce(p_bill_no, '')), ''), p_billed, p_due, date_trunc('month', p_month)::date, p_amount, coalesce(p_gst, 0),
@@ -136,7 +145,7 @@ begin
   if not found then raise exception 'that bill was not found'; end if;
   if p_on is null or p_on > coalesce(internal.school_day(v_tenant, now()), current_date) then raise exception 'say the day it was paid: today or before'; end if;
   if btrim(coalesce(p_ref, '')) = '' then raise exception 'say the bank reference, or cash'; end if;
-  if coalesce(p_tds, 0) < 0 or coalesce(p_tds, 0) >= b.amount then raise exception 'the tax kept back is less than the bill'; end if;
+  if coalesce(p_tds, 0) < 0 or p_tds = 'NaN' or coalesce(p_tds, 0) >= b.amount then raise exception 'the tax kept back is less than the bill'; end if;
   if coalesce(p_tds, 0) > 0 and not internal.finance_on(b.entity_id, 'tds', date_trunc('month', p_on)::date) then
     raise exception 'TDS is off for that entity: turn it on in Finance setup first';
   end if;
@@ -188,8 +197,8 @@ begin
       select 'cost', b.kind, b.business, b.entity_id, b.amount from pii.finance_bill b
       where b.tenant_id = v_tenant and b.cancelled_at is null and b.for_month between v_from and v_to
       union all
-      select 'cost', 'Staff claims', t.business, t.entity_id, e.amount from expense e join tag t on t.expense_id = e.id
-      where e.tenant_id = v_tenant and e.status not in ('withdrawn', 'voided') and date_trunc('month', e.spent_on)::date between v_from and v_to
+      select 'cost', 'Claims: ' || e.category, t.business, t.entity_id, e.amount from expense e join tag t on t.expense_id = e.id
+      where e.tenant_id = v_tenant and internal.finance_claim_stands(e) and date_trunc('month', e.spent_on)::date between v_from and v_to
     ), total as (
       select side, what, business, sum(amount) as amount, coalesce(sum(amount) filter (where entity_id is null), 0) as unsaid
       from line where p_entity is null or entity_id = p_entity group by side, what, business having sum(amount) <> 0
