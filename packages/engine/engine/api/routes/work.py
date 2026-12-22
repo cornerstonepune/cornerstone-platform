@@ -41,7 +41,14 @@ def playbook_draft_ask(body: PlaybookAsk, conn=Depends(get_conn, scope="function
         raise HTTPException(422, "A file could not be read. Choose it again.") from None
 
     def model(vars_: dict, version: int | None) -> dict:
-        return llm.generate(conn, playbook_draft.PURPOSE, vars_, version=version, about="playbook")
+        return llm.generate(
+            conn,
+            playbook_draft.PURPOSE,
+            vars_,
+            version=version,
+            about="playbook",
+            within_s=llm.PERSON_WAITS_S,
+        )
 
     try:
         got = playbook_draft.draft(conn, tenant, model, body.event, files)
@@ -73,7 +80,9 @@ def one_to_one_draft_ask(body: OneToOneAsk, conn=Depends(get_conn, scope="functi
     today = settings.school_today(conn)
 
     def model(vars_: dict, version: int | None) -> dict:
-        return llm.generate(conn, one_to_one.PURPOSE, vars_, version=version, about="one_to_one")
+        return llm.generate(
+            conn, one_to_one.PURPOSE, vars_, version=version, about="one_to_one", within_s=llm.PERSON_WAITS_S
+        )
 
     try:
         got = one_to_one.draft(

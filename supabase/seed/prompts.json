@@ -4359,6 +4359,7 @@
       "purpose": "work_ask",
       "version": 1,
       "model": "claude-sonnet-5-5",
+      "effort": "low",
       "active": true,
       "text_file": "prompts/work_ask.v1.txt",
       "json_schema": {
@@ -4385,6 +4386,7 @@
       "purpose": "one_to_one_draft",
       "version": 1,
       "model": "claude-sonnet-5-5",
+      "effort": "low",
       "active": true,
       "text_file": "prompts/one_to_one_draft.v1.txt",
       "json_schema": {
