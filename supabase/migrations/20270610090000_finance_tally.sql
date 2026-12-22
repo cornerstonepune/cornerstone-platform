@@ -169,7 +169,7 @@ create or replace function internal.finance_file_waits(p_entity uuid, p_month da
 language sql stable security definer set search_path = public, pg_temp as $$
   select array_remove(array[
     case when p_month < e.books_from then 'early' end,
-    case when p_month + interval '1 month' > coalesce(internal.school_day(e.tenant_id, now()), current_date) then 'running' end,
+    case when p_month + interval '1 month' > internal.school_day(e.tenant_id, now()) then 'running' end,
     case when p_month > e.books_from and p_month > coalesce((select max(f.month) from pii.finance_file f where f.entity_id = e.id) + interval '1 month', e.books_from) then 'order' end,
     case when not exists (select from pii.legal_entity r where r.tenant_id = e.tenant_id and r.takes_fees) then 'bank' end,
     case when p_month >= e.books_from and (exists (select from jsonb_to_recordset(public.finance_pnl_get(greatest(e.books_from, (p_month - interval '11 months')::date), p_month, null)) l(unsaid numeric) where l.unsaid <> 0)
@@ -189,7 +189,7 @@ language plpgsql stable security definer set search_path = public, pg_temp as $$
 declare v_tenant uuid := public.my_tenant(); v_today date; v_month date;
 begin
   perform internal.finance_founder();
-  v_today := coalesce(internal.school_day(v_tenant, now()), current_date);
+  v_today := internal.school_day(v_tenant, now());
   v_month := least(coalesce(date_trunc('month', p_month), date_trunc('month', v_today) - interval '1 month'), date_trunc('month', v_today))::date;
   return jsonb_build_object('month', to_char(v_month, 'YYYY-MM'), 'now', to_char(v_today, 'YYYY-MM'), 'entities', (
     select coalesce(jsonb_agg(jsonb_build_object('id', e.id, 'name', e.name, 'takes_fees', e.takes_fees, 'books_from', to_char(e.books_from, 'YYYY-MM'), 'names', e.tally_names,
