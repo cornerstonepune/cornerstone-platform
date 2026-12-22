@@ -37,7 +37,7 @@ create trigger finance_entity_named before update on pii.legal_entity for each r
 
 -- What of a typed bank reference goes into a file: its number, never the words beside it, which may be somebody's name.
 create or replace function internal.finance_ref(p_ref text) returns text
-language sql immutable as $$ select coalesce(', ' || substring(p_ref from '[A-Za-z]{0,6}[0-9][A-Za-z0-9]*'), '') $$;
+language sql immutable set search_path = public, pg_temp as $$ select coalesce(', ' || substring(p_ref from '[A-Za-z]{0,6}[0-9][A-Za-z0-9]*'), '') $$;
 
 -- What an entity's books say from one month to another, worked out from the console's own rows: + is a debit, - a credit, and every key adds to zero.
 -- Money moves on the day it moved; income and cost in the month the profit and loss has them. `key` names the thing behind the lines, so a later
