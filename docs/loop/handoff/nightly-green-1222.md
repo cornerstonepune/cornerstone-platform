@@ -39,3 +39,6 @@ Screens: SO-nightly-green
 - u264:89 again in the second run: the "on" came from gate.spec's staff "Lands on Today" (every word of a staff name is
   hidden from the assistant's answers). Renamed to "Landa Tester"; u12's "Sign In Person" to "Signa Tester" for the same
   reason ("in"). The engine change above stays: a code is still not a name word.
+- Third run: only u78:280. Chitra's older paper (CSB00003) was read right but unchecked, so whether its answers still
+  waited for a spot-check depended on the reader's record across the whole shard (2 waited). The fixture now has a
+  person settle them (`checkedBy`). Not proven locally: the local database lost rows in a crash (fsync off); CI is the proof.
