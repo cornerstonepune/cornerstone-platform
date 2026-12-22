@@ -13,8 +13,10 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 - Step 3 (ADR 0283), migration 20270604090000: pii.finance_bill (never changed; paid once or cancelled) and `finance_pnl_get` (a year's tuition
   earned evenly over the plan's months). Pages Bills and rent (/setup/finance/bills) and Profit and loss (/setup/finance/profit). Salaries are not a
   cost there until step 4. `internal.finance_on(entity, item, month)` answers a switch; the pay run uses it.
-- Next: salaries and the pay run
-  (Frappe HR), GST invoices, a Tally file per entity. Ask Nimish before any switch is turned on or any hosting is paid for.
+- Step 4 (ADR 0284), migration 20270605090000: pii.salary (a new row per raise) and pii.payslip (open, then closed as paid; closing marks the
+  person's approved claims paid too). Page Salaries and pay (/setup/finance/pay), payslip at /setup/finance/pay/slip. What the law keeps back is
+  typed, only while its switch is on; Frappe HR would fill the same columns (`finance_slip_set`) and needs Nimish's yes to its hosting cost.
+- Next: GST invoices, a Tally file per entity. Ask Nimish before any switch is turned on or any hosting is paid for.
 
 ## 22 Dec: why Staff was slow, on live too (thread "Fix breaks the nightly staging sweep found")
 - Not a random stall: opening the Question bank asks the engine for ten pictures, each in a browser of its own, all at once (2.1 GB measured),

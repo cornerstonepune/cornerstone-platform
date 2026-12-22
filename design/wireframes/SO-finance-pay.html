@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>SO-finance-pay · Salaries and pay: a month's payslips, and what everyone is paid</title>
+<link rel="stylesheet" href="../../docs/frontend/wireframes/kit.css"></head>
+<body>
+<!-- 22 Dec 2026, ADR 0284. Existing kit parts only (SectionTabs, StatTiles, DataTable, Face, StatusChip, Dialog; the payslip is the receipt's letter).
+     Names and figures made up. -->
+<main>
+  <nav>Setup · Money by business · Bills and rent · <b>Salaries and pay</b> · Profit and loss</nav>
+  <p>School setup</p>
+  <h1>Salaries and pay · Jan 2027</h1> <button>Open Jan 2027's pay</button> (until it is open)
+  <nav>Previous month · <b>Jan 2027</b> · Next month</nav>
+  <section aria-label="The month"><span>Pay <b>₹70,000</b></span> · <span>Kept back <b>₹200</b></span> · <span>Claims paid with it <b>₹500</b></span> · <span>To the bank <b>₹70,300</b></span> · <span>Without a salary here <b>1</b></span></section>
+  <section>
+    <h2>Creducation School Foundation 2</h2> <button>Close as paid</button>
+    <table>
+      <tr><th>Name</th><th>Business</th><th>Salary</th><th>Pay</th><th>Kept back</th><th>Claims</th><th>To the bank</th><th></th></tr>
+      <tr><td><a>Educator One</a></td><td>School</td><td>₹40,000</td><td>₹40,000</td><td>₹200</td><td>₹500</td><td>₹40,300</td><td><button>Edit</button></td></tr>
+      <tr><td><a>Educator Two</a></td><td>Daycare</td><td>₹30,000</td><td>₹30,000</td><td>₹0</td><td>₹0</td><td>₹30,000</td><td><button>Edit</button></td></tr>
+    </table>
+  </section>
+  <section>
+    <h2>Salaries 3</h2>
+    <table>
+      <tr><th>Name</th><th>Role</th><th>Salary a month</th><th>Since</th><th>Business</th><th>Employed by</th><th></th></tr>
+      <tr><td>Educator One</td><td>Educator</td><td>₹40,000</td><td>Jan 2027</td><td>School</td><td>Creducation School Foundation</td><td><button>Change</button></td></tr>
+      <tr><td>Educator Three</td><td>Educator</td><td>no salary yet</td><td></td><td></td><td></td><td><button>Add salary</button></td></tr>
+    </table>
+  </section>
+  <section aria-label="Dialogs">
+    <p>Salary: a month, from which month, business, campus, employed by → what changes, in words · Why (needed) → <button>Yes, save it</button></p>
+    <p>Payslip: days not paid · extra and what for · one field for each switch that is on → <button>Yes, save it</button></p>
+    <p>Close as paid: paid on · bank reference → how many, the total, the claims in it → <button>Yes, it is paid</button></p>
+  </section>
+  <section aria-label="Payslip">
+    <p>PAYSLIP · Jan 2027 · the employer · name and role · days paid · Earned · Kept back · Paid back to you, not income · Paid to your bank. <button>Print</button></p>
+  </section>
+</main></body></html>
