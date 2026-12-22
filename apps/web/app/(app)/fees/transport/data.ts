@@ -44,9 +44,13 @@ export async function riders(month: string, actor: string): Promise<Rider[]> {
     left join lateral (select c.id, c.amount, c.family_id, c.plan_id, c.due_on from fee_charge c
                        where c.transport_place_id = p.id and c.service_month = ${month + "-01"}::date and c.kind = 'service'
                          and not exists (select 1 from fee_charge x where x.reverses = c.id) limit 1) l on true
-    left join academic_year y on y.tenant_id = p.tenant_id and ${month + "-01"}::date between y.starts_on and y.ends_on
-    left join year_programme yp on yp.child_id = p.child_id and yp.academic_year_id = y.id
-    left join grade g on g.tenant_id = p.tenant_id and g.code = yp.grade_code
+    -- the child's grade in the month's school year: one row a place, even where two years' dates cover the month (a year
+    -- without the child once gave the child one more row each, 22 Dec 2026)
+    left join lateral (select g.code, g.name from academic_year y
+                       join year_programme yp on yp.child_id = p.child_id and yp.academic_year_id = y.id
+                       join grade g on g.tenant_id = p.tenant_id and g.code = yp.grade_code
+                       where y.tenant_id = p.tenant_id and ${month + "-01"}::date between y.starts_on and y.ends_on
+                       order by y.starts_on desc limit 1) g on true
     where p.tenant_id = ${school()} and p.from_month <= ${month + "-01"}::date and (p.to_month is null or p.to_month >= ${month + "-01"}::date)
     order by r.name, p.created_at, p.id`;
   if (!rows.length) return [];

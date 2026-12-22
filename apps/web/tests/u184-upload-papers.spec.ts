@@ -145,8 +145,9 @@ test("files dropped together: the same file is read once, and a waiting page is 
   await page.getByLabel("Choose scans").setInputFiles([scan, path.join(dir, DUP)]);
   const sent = page.getByRole("list", { name: "Scans sent" });
   await expect(sent.getByRole("listitem").filter({ hasText: FILE })).toContainText(`${pages} pages found`, { timeout: 60_000 });
-  await expect(sent.getByRole("listitem").filter({ hasText: DUP })).toContainText(`already read on`, { timeout: 60_000 });
-  await expect(sent.getByRole("listitem").filter({ hasText: DUP })).toContainText("nothing is read twice");
+  // the same bytes under another name are read as the earlier file (PR 1761, Nimish 21 Dec 2026): while that reading goes on, the
+  // second is refused as being read, never read twice
+  await expect(sent.getByRole("listitem").filter({ hasText: DUP })).toContainText("already being read", { timeout: 60_000 });
 
   const [f] = await sql<{ id: string }[]>`select id from flow_run where flow = 'read-scan' and trigger like ${`%${FILE}`}`;
   await expect
