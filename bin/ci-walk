@@ -34,6 +34,10 @@ if [ -n "${WALK_DUMP:-}" ] && [ -s "$WALK_DUMP/db.dump" ]; then
     psql "$DATABASE_URL" -q -v ON_ERROR_STOP=1 -f "$f" >/dev/null
     psql "$DATABASE_URL" -q -c "insert into supabase_migrations.schema_migrations (version) values ('$v')"
   done
+  # pg_restore brings no planner statistics: without them the planner guessed every table tiny, and /across's papers read
+  # ran past the 7 s statement timeout on the founder's walk (21 Dec 2026), a page live serves in 0.2 s. The staging box
+  # analyses after its restore too (deploy/staging/deploy.sh).
+  psql "$DATABASE_URL" -q -c "vacuum analyze"
 else
   echo "school: the made-up school (no masked copy of live given)"
   "$REPO/bin/testdb" cached "$DATABASE_URL" "${TESTDB_CACHE:?the test database cache folder}" >"$out/testdb.log" 2>&1 ||

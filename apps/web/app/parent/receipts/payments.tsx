@@ -20,12 +20,12 @@ export const parentReceipts = (me: string, no?: string) => sql<PaymentRow[]>`
 const HOW: Record<string, string> = { transfer: "Transfer", cheque: "Cheque", cash: "Cash", brought_forward: "School records" };
 
 const COLUMNS: Column<PaymentRow>[] = [
-  { key: "date", label: "Paid on", keep: true, value: (r) => (r.basis ? whenWords(r).replace("Received on or before", "By") : dateWords(r.paidOn)) },
-  { key: "no", label: "Receipt", keep: true, value: (r) => r.no, cell: (r) => <Link href={`/parent/receipts?r=${encodeURIComponent(r.no)}`}>{r.no}</Link> },
-  { key: "how", label: "How", value: (r) => HOW[r.route] ?? r.route },
-  { key: "amount", label: "Amount", keep: true, num: true, value: (r) => rs(r.amount) },
+  { key: "date", label: "Paid on", keep: true, width: "10rem", value: (r) => (r.basis ? whenWords(r).replace("Received on or before", "By") : dateWords(r.paidOn)) },
+  { key: "no", label: "Receipt", keep: true, width: "10rem", value: (r) => r.no, cell: (r) => <Link href={`/parent/receipts?r=${encodeURIComponent(r.no)}`}>{r.no}</Link> },
+  { key: "how", label: "How", width: "9rem", value: (r) => HOW[r.route] ?? r.route },
+  { key: "amount", label: "Amount", keep: true, num: true, width: "8rem", value: (r) => rs(r.amount) },
   {
-    key: "status", label: "Status", status: true, keep: true, value: (r) => r.status,
+    key: "status", label: "Status", status: true, keep: true, width: "9rem", value: (r) => r.status,
     cell: (r) => <StatusChip state={r.status === "issued" ? "done" : r.status === "cancelled" ? "notDone" : "waiting"} words={r.status === "cheque_waiting" ? "cheque waiting" : r.status} compact />,
   },
 ];
