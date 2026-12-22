@@ -2,23 +2,18 @@
 
 // Say it instead of typing it (ADR 0274): tap the microphone, speak, tap Stop, and the words land in the box beside it, to read and
 // change before saving. The recording goes to the page's own `hear` action (speech to text, as a chat voice note's words, ADR 0261) and
-// is not kept anywhere: only the words the person then saves. 28 seconds at most; tap again to add more. Nothing is recorded before the tap, and the microphone
-// is let go the moment it stops (or the page is left).
+// is not kept anywhere: only the words the person then saves. Two minutes at most, sent as pieces of under 30 seconds (lib/voice-pieces.ts,
+// ADR 0277). Nothing is recorded before the tap, and the microphone is let go the moment it stops (or the page is left).
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/lib/icons";
+import { piecesOf, wordsOf } from "@/lib/voice-pieces";
 
 export type Heard = { ok: boolean; words: string; said?: string };
 
-// Sarvam's speech to text takes at most 30 seconds of audio in one call (it refuses longer): stop just before it, until recordings are
-// sent in pieces (the 1:1 log's recorder).
-const MOST_SECS = 28;
+// Sarvam's speech to text takes at most 30 seconds of audio in one call, so the recording is cut into pieces before it goes (ADR 0277).
+const MOST_SECS = 120;
 const TYPES = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"];
-const EXT: [RegExp, string][] = [
-  [/webm/, ".webm"],
-  [/mp4|aac/, ".m4a"],
-  [/ogg/, ".ogg"],
-];
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
 export function SpeakWords({ hear, onWords, onSaid, label = "Say it instead of typing" }: { hear: (f: FormData) => Promise<Heard>; onWords: (w: string) => void; onSaid: (s: string | null) => void; label?: string }) {
@@ -56,7 +51,7 @@ export function SpeakWords({ hear, onWords, onSaid, label = "Say it instead of t
       const s = Math.floor((Date.now() - began) / 1000);
       setSecs(s);
       if (s >= MOST_SECS && r.state !== "inactive") {
-        onSaid("Stopped at 28 seconds. Tap again to add more.");
+        onSaid("Stopped at two minutes. Tap again to add more.");
         r.stop();
       }
     }, 250);
@@ -73,15 +68,15 @@ export function SpeakWords({ hear, onWords, onSaid, label = "Say it instead of t
         return setPhase("idle");
       }
       setPhase("hearing");
-      const form = new FormData();
-      form.set("file", new File([blob], `voice${EXT.find(([re]) => re.test(mime))?.[1] ?? ".webm"}`, { type: mime }));
-      void hear(form)
-        .catch((): Heard => ({ ok: false, words: "", said: "The words could not be heard. Type them instead." }))
+      // speech to text hears 30 seconds a call: the recording goes as pieces cut at the quiet (lib/voice-pieces.ts, ADR 0277)
+      void piecesOf(blob)
+        .then((pieces) => wordsOf(pieces, hear))
         .then((got) => {
-          if (got.words.trim()) onWords(got.words.trim());
-          else onSaid(got.said || "No words were heard. Type them instead.");
-          setPhase("idle");
-        });
+          if (got.words) onWords(got.words);
+          else onSaid("No words were heard. Type them instead.");
+        })
+        .catch(() => onSaid("The words could not be heard. Type them instead."))
+        .finally(() => setPhase("idle"));
     };
     rec.current = r;
     setSecs(0);

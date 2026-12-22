@@ -8,6 +8,8 @@ import { sql } from "@/lib/db";
 import { engineSendWithin } from "@/lib/engine";
 import { mustHold, requireRight } from "@/lib/rights";
 import { refusal } from "@/lib/work";
+import { hearRecording } from "@/lib/hear";
+import type { Heard } from "@/components/speak-words";
 
 export type Said = { ok: boolean; said: string };
 export type Made = Said & { thread?: string; task?: string };
@@ -197,6 +199,26 @@ export async function hearVoice(message: string): Promise<Said> {
     const got = (await r.json().catch(() => null)) as { heard?: string } | null;
     if (!r.ok || !got?.heard?.trim()) return { ok: true, said: "" };
     await sql`select public.chat_heard(${message}::uuid, ${got.heard})`;
+    return { ok: true, said: "Heard." };
+  } catch {
+    return { ok: false, said: "" };
+  }
+}
+
+/** The words of one piece (under 30 seconds) of one's own voice note (ADR 0277): nothing of it is kept here. */
+export async function hearPiece(f: FormData): Promise<Heard> {
+  if (!(await currentStaff())) return { ok: false, words: "" };
+  await mustHold("work");
+  return hearRecording(f);
+}
+
+/** Keep the words of one's own voice note, heard piece by piece in the browser (the database checks it is one's own and has none yet). */
+export async function keepWords(message: string, words: string): Promise<Said> {
+  try {
+    if (!(await currentStaff())) return { ok: false, said: "" };
+    await mustHold("work");
+    if (!UUID.test(message) || !words.trim()) return { ok: false, said: "" };
+    await sql`select public.chat_heard(${message}::uuid, ${words.trim().slice(0, 4000)})`;
     return { ok: true, said: "Heard." };
   } catch {
     return { ok: false, said: "" };

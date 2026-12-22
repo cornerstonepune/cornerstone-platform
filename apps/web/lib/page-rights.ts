@@ -33,6 +33,9 @@ const OWN: readonly (readonly [string, string])[] = [
   // Fees' own tabs with rights of their own (10 Dec 2026: they are tabs of the Fees line, no longer lines of the menu)
   ["/fees/care", "care"],
   ["/fees/receipts", "receipts"],
+  // a person's 1:1s (ADR 0277): every member of staff opens their own (Leave's right, which every role holds); the database's doors decide
+  // whose 1:1s they see and who holds one
+  ["/staff/one-to-one", "leave"],
   ["/work/chat", "work"], // Staff chat, a tab of Messages on the menu (ADR 0266), still opened by Work's right
 ];
 
