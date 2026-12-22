@@ -141,7 +141,7 @@ language plpgsql stable security definer set search_path = public, pg_temp as $$
 declare v_tenant uuid := public.my_tenant(); v_today date; v_month date;
 begin
   perform internal.finance_founder();
-  v_today := coalesce(internal.school_day(v_tenant, now()), current_date);
+  v_today := internal.school_day(v_tenant, now());
   v_month := date_trunc('month', coalesce(p_month, v_today))::date;
   return jsonb_build_object(
     'month', to_char(v_month, 'YYYY-MM'), 'today', v_today,
@@ -198,7 +198,7 @@ language plpgsql security definer set search_path = public, pg_temp as $$
 declare v_tenant uuid := public.my_tenant(); v_month date := date_trunc('month', p_month)::date;
 begin
   perform internal.finance_founder();
-  if v_month is null or v_month > date_trunc('month', coalesce(internal.school_day(v_tenant, now()), current_date)) + interval '1 month' then
+  if v_month is null or v_month > date_trunc('month', internal.school_day(v_tenant, now())) + interval '1 month' then
     raise exception 'choose this month, next month or one before';
   end if;
   perform pg_advisory_xact_lock(hashtextextended('finance_pay:' || v_tenant, 0));
@@ -253,7 +253,7 @@ create or replace function public.finance_pay_close(p_month date, p_entity uuid,
 language plpgsql security definer set search_path = public, pg_temp as $$
 declare v_me uuid := internal.finance_founder(); v_tenant uuid := public.my_tenant(); v_month date := date_trunc('month', p_month)::date; v_total numeric := 0; q pii.payslip; v_ids uuid[]; v_sum numeric;
 begin
-  if p_on is null or p_on > coalesce(internal.school_day(v_tenant, now()), current_date) then raise exception 'say the day it was paid: today or before'; end if;
+  if p_on is null or p_on > internal.school_day(v_tenant, now()) then raise exception 'say the day it was paid: today or before'; end if;
   if btrim(coalesce(p_ref, '')) = '' then raise exception 'say the bank reference'; end if;
   perform pg_advisory_xact_lock(hashtextextended('finance_pay:' || v_tenant, 0));
   perform internal.finance_pay_fill(v_tenant, v_month);
