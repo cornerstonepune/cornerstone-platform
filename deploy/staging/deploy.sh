@@ -60,6 +60,7 @@ key=$(cat engine_key)
   echo "NEXT_PUBLIC_SITE_URL=https://$SITE_HOST"
   echo "TENANT_SLUG=cornerstone-pune"
   echo "DB_POOL_MAX=5"
+  echo "PRACTICE_SITE=1"  # reports written here join the live list (bin/sync-reports, ADR 0289)
 } > web.env
 chmod 600 engine.env web.env
 

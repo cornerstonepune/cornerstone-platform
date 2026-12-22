@@ -9,7 +9,7 @@ import path from "node:path";
 export const GITHUB_DIR = path.join(__dirname, "..", "test-results", "github");
 export const TEST_TOKEN = "test-token-of-this-run-and-no-one-s";
 
-export type Issue = { number: number; title: string; body: string; labels: string[]; state: "open" | "closed"; auth: string };
+export type Issue = { number: number; title: string; body: string; labels: string[]; state: "open" | "closed"; auth: string; state_reason?: string | null; closed_at?: string | null };
 
 export function issuesMade(): Issue[] {
   let names: string[] = [];
@@ -48,6 +48,16 @@ export function startGithubServer(port: number): Server {
       if (readdirSync(GITHUB_DIR).includes("down")) return send(503, { message: "down" });
       if (req.headers.authorization !== `Bearer ${TEST_TOKEN}`) return send(401, { message: "Bad credentials" });
       const url = new URL(req.url ?? "/", "http://github.test");
+      // one issue changed, as bin/sync-reports does it (ADR 0289): a label added, or closed or opened again
+      const one = url.pathname.match(/^\/repos\/cornerstonepune\/cornerstone-platform\/issues\/(\d+)(\/labels)?$/);
+      if (one) {
+        const it = issuesMade().find((i) => i.number === Number(one[1]));
+        if (!it) return send(404, { message: "Not Found" });
+        const asked = JSON.parse(raw) as { labels?: string[]; state?: "open" | "closed"; state_reason?: string };
+        if (one[2]) changeIssue(it.number, { labels: [...new Set([...it.labels, ...(asked.labels ?? [])])] });
+        else changeIssue(it.number, { state: asked.state, state_reason: asked.state_reason ?? null, closed_at: asked.state === "closed" ? new Date().toISOString() : null });
+        return send(200, {});
+      }
       if (url.pathname !== "/repos/cornerstonepune/cornerstone-platform/issues") return send(404, { message: "Not Found" });
       if (req.method === "POST") {
         const { title, body, labels } = JSON.parse(raw) as Issue;
@@ -62,7 +72,7 @@ export function startGithubServer(port: number): Server {
         issuesMade()
           .filter((i) => !label || i.labels.includes(label))
           .reverse()
-          .map((i) => ({ number: i.number, state: i.state, labels: i.labels.map((name) => ({ name })) })),
+          .map((i) => ({ number: i.number, state: i.state, state_reason: i.state_reason ?? null, closed_at: i.closed_at ?? null, labels: i.labels.map((name) => ({ name })) })),
       );
     });
   });

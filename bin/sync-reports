@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Reports from staff, kept in step (ADR 0289): the practice site's join the live list and get their numbers, what waits goes to GitHub, and
+# each one's state comes back (apps/web/scripts/sync-reports.mts). Run by .github/workflows/staff-reports.yml every half hour, and by staging.yml
+# before it builds the practice school again, so nothing written there is lost.
+#   LIVE            the live database (LIVE_DATABASE_URL)
+#   HOST            the practice server's address; without it only the live list is done
+#   GITHUB_FEEDBACK_TOKEN, SITE   GitHub's token, and the live console's address for a screenshot's link
+# The practice server's key is ~/.ssh/server. Prints counts only: this repository's logs are public.
+set -euo pipefail
+cd "$(dirname "$0")/../apps/web"
+[ -n "${LIVE:-}" ] || { echo "LIVE is not set" >&2; exit 1; }
+if [ -n "${HOST:-}" ]; then
+  S=(ssh -i "$HOME/.ssh/server" -o ConnectTimeout=15 "ubuntu@$HOST")
+  # the school the site shows now, its database's address inside docker, and its password
+  if db=$("${S[@]}" 'cat ~/staging/school_db 2>/dev/null || echo postgres') \
+     && at=$("${S[@]}" "docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' staging-db-1 2>/dev/null || sudo docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' staging-db-1") \
+     && pw=$("${S[@]}" 'cat ~/staging/db_password'); then
+    [ "${GITHUB_ACTIONS:-}" != true ] || echo "::add-mask::$pw"
+    "${S[@]}" -N -o ExitOnForwardFailure=yes -L "55432:$at:5432" &
+    tunnel=$!
+    trap 'kill $tunnel 2>/dev/null || true' EXIT
+    for _ in $(seq 20); do (exec 3<>/dev/tcp/127.0.0.1/55432) 2>/dev/null && break; sleep 0.5; done
+    export PRACTICE="postgresql://postgres:$pw@127.0.0.1:55432/$db"
+  else
+    echo "the practice site could not be reached: the live list alone"
+  fi
+fi
+node --disable-warning=ExperimentalWarning scripts/sync-reports.mts

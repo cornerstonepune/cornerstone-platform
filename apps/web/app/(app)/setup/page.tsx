@@ -41,6 +41,7 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
     // live health (17 Dec 2026) opened by the same right as Roles, and linked from nowhere else: an owner found it only by its address
     { title: "Live health", icon: "history", area: "run", holds: "Uptime, page speed and the database", now: "", href: "/setup/health", show: rights.includes("roles") },
     { title: "Tickets", icon: "tickets", area: "parents", holds: "How fast each kind is answered, and who is told", now: "", href: "/setup/tickets", show: rights.includes("setup") },
+    { title: "Reports from staff", icon: "checklist", area: "run", holds: "Bugs, changes and feature requests, in order", now: "", href: "/feedback/all", show: rights.includes("setup") },
     { title: "Timetable rules", icon: "week", area: "teach", holds: "What the timetable keeps to", now: "", href: "/timetable/rules", show: rights.includes("timetable") },
     { title: "Money rules", icon: "claims", area: "run", holds: "Limits, approvals and categories", now: "", href: "/money/rules", show: money },
     { title: "Finance setup", icon: "receipts", area: "run", holds: "Legal entities, and PF, tax and GST for each", now: "", href: "/setup/finance", show: rights.includes("finance") },

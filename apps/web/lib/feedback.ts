@@ -1,15 +1,16 @@
 import { createHmac } from "node:crypto";
 import { sql, TENANT_SLUG } from "./db";
 import { secret as authSecret } from "./session-cookie";
-import { createIssue, FROM_THE_TOOL, toolIssues } from "./github";
-import { issueBody, issueTitle, KINDS, seenAs, type Note, type NoteKind, type HowOften, type Seen } from "./feedback-words";
+import { sendNotes } from "./feedback-send";
+import { toolIssues, type IssueState } from "./github";
+import { issueTitle, seenAs, type Note, type NoteKind, type Seen } from "./feedback-words";
 import { schoolZone } from "./school-clock";
 import { siteUrl } from "./site-url";
 
 // A note from staff, kept first and then sent to GitHub as one issue (goals/feed_report_from_the_tool.yaml). Kept
 // first, so a note is never lost: GitHub not connected leaves it `saved`, GitHub refusing leaves it `failed`, and each
 // later visit to the form tries the waiting ones again, oldest first (`feedback.send_per_try`), while `engine live watch`
-// says how many wait. A try holds its note for a minute (`tried_at`), so two visits at once never make two issues.
+// says how many wait. A try holds its note for a minute (`tried_at`), so two visits at once never make two issues. The sending itself is lib/feedback-send.ts, which bin/sync-reports runs too.
 
 /** Who wrote a note, as the row keeps it: an HMAC of their email under the site's secret. It counts a person's notes
  *  and finds their own, and names nobody. */
@@ -34,14 +35,16 @@ export async function tooMany(reporter: string, perHour: number): Promise<boolea
   return (row?.n ?? 0) >= perHour;
 }
 
-export async function saveNote(n: Omit<Note, "at">, reporter: string): Promise<string> {
-  const [row] = await sql<{ id: string }[]>`
-    insert into staff_note (tenant_id, kind, doing, happened, how_often, route, role, classes, browser, reporter)
+/** Keeps a note and gives it its ticket number (ADR 0289); on the practice site the number comes later, from the live list. */
+export async function saveNote(n: Omit<Note, "at">, reporter: string): Promise<{ id: string; number: number | null }> {
+  const practice = practiceSite();
+  const [row] = await sql<{ id: string; number: number | null }[]>`
+    insert into staff_note (tenant_id, kind, doing, happened, how_often, route, role, classes, browser, reporter, site, number)
     select id, ${n.kind}, ${n.doing}, ${n.happened}, ${n.howOften}, ${n.route}, ${n.role}, ${n.classes}, ${n.browser},
-           ${reporter}
+           ${reporter}, ${practice ? "practice" : "live"}, case when ${practice} then null else nextval('staff_note_number') end
     from tenant where slug = ${TENANT_SLUG}
-    returning id`;
-  return row.id;
+    returning id, number`;
+  return row;
 }
 
 // A screenshot sent with a note (ADR 0242): kept here, never sent to GitHub (the repository is public and a screen of this
@@ -70,67 +73,58 @@ export async function shotOf(note: string): Promise<{ type: string; bytes: Buffe
   return row ?? null;
 }
 
-/** The line the issue carries when the note has a screenshot: where it is opened, never the picture. */
-export function shotLine(note: string): string {
-  return `**Screenshot:** sent with the note and kept in the console, for School setup only: ${siteUrl() ?? ""}/feedback/shot/${note}`;
-}
+/** The practice site (staging, ADR 0250): what is written here is brought to the live list by bin/sync-reports, which gives it its number. */
+export const practiceSite = (): boolean => process.env.PRACTICE_SITE === "1";
 
-type Row = {
-  id: string;
-  kind: NoteKind;
-  doing: string;
-  happened: string;
-  how_often: HowOften | null;
-  route: string;
-  role: string;
-  classes: string;
-  browser: string;
-  created_at: Date;
-  has_shot: boolean;
-};
-
-/** Sends one note if no other try holds it: the claim and the check are one statement, so only one try wins. */
-async function send(id: string): Promise<void> {
-  const [n] = await sql<Row[]>`
-    update staff_note set tried_at = now()
-    where id = ${id} and status <> 'sent' and (tried_at is null or tried_at < now() - interval '1 minute')
-    returning id, kind, doing, happened, how_often, route, role, classes, browser, created_at,
-      exists (select from staff_note_shot s where s.note_id = staff_note.id) as has_shot`;
-  if (!n) return;
-  const note: Note = { ...n, howOften: n.how_often, at: new Date(n.created_at) };
-  const body = issueBody(note, await schoolZone()) + (n.has_shot ? `\n\n${shotLine(n.id)}` : "");
-  const made = await createIssue(issueTitle(note), body, [FROM_THE_TOOL, KINDS[n.kind].label]);
-  if (typeof made === "object") {
-    await sql`update staff_note set status = 'sent', issue_number = ${made.number} where id = ${id}`;
-  } else if (made === "failed") {
-    await sql`update staff_note set status = 'failed' where id = ${id}`;
-  }
-  // "not connected": the note stays `saved`, and the health check says so
-}
-
-/** This note first, then the oldest others still waiting, `feedback.send_per_try` in all. */
+/** This note first, then the oldest others still waiting, `feedback.send_per_try` in all. The practice site sends none itself. */
 export async function sendWaiting(first?: string): Promise<void> {
-  const { perTry } = await limits();
-  const rows = await sql<{ id: string }[]>`
-    select id from staff_note where status <> 'sent' order by (id = ${first ?? null}::uuid) desc nulls last, created_at
-    limit ${perTry}`;
-  for (const r of rows) await send(r.id);
+  if (practiceSite()) return;
+  const [{ perTry }, zone] = await Promise.all([limits(), schoolZone()]);
+  await sendNotes(sql, { first, most: perTry, zone, site: siteUrl() ?? "" });
 }
 
-export type MyReport = { id: string; kind: NoteKind; route: string; title: string; created_at: Date; seen: Seen };
+export type MyReport = { id: string; number: number | null; kind: NoteKind; route: string; title: string; created_at: Date; seen: Seen };
+/** One line of the list of every report (ADR 0289). */
+export type AnyReport = MyReport & { words: string; site: "live" | "practice"; role: string; classes: string; issue: number | null; shot: boolean };
 
-/** This person's own notes, newest first, as received, taken up or done. */
-export async function myReports(reporter: string): Promise<MyReport[]> {
-  const rows = await sql<{ id: string; kind: NoteKind; route: string; doing: string; happened: string; created_at: Date; issue_number: number | null }[]>`
-    select id, kind, route, doing, happened, created_at, issue_number from staff_note
-    where reporter = ${reporter} order by created_at desc limit 50`;
-  const issues = rows.some((r) => r.issue_number) ? await toolIssues() : new Map();
+type ListRow = { id: string; number: number | null; kind: NoteKind; route: string; doing: string; happened: string; created_at: Date; issue_number: number | null; state: Seen; site: "live" | "practice"; role: string; classes: string; shot: boolean };
+
+/** Where each stands: what the row says, or, while it says only "received", what its issue says. */
+async function told(rows: ListRow[]): Promise<AnyReport[]> {
+  const issues = rows.some((r) => r.issue_number && r.state === "received") ? await toolIssues() : new Map<number, IssueState>();
   return rows.map((r) => ({
     id: r.id,
+    number: r.number,
     kind: r.kind,
     route: r.route,
-    title: issueTitle(r).replace(/​/g, ""),
+    title: issueTitle(r).replace(/\u200b/g, ""),
+    words: r.happened,
     created_at: r.created_at,
-    seen: seenAs(r.issue_number ? issues.get(r.issue_number) : undefined),
+    seen: r.state === "received" ? seenAs(r.issue_number ? issues.get(r.issue_number) : undefined) : r.state,
+    site: r.site,
+    role: r.role,
+    classes: r.classes,
+    issue: r.issue_number,
+    shot: r.shot,
   }));
+}
+
+/** This person's own notes, newest first, and where each stands. */
+export async function myReports(reporter: string): Promise<MyReport[]> {
+  return told(await sql<ListRow[]>`
+    select id, number, kind, route, doing, happened, created_at, issue_number, state, site, role, classes, false as shot from staff_note
+    where reporter = ${reporter} order by created_at desc limit 50`);
+}
+
+/** Every report from staff, in the order they came in: the next to look at first. The page checks School setup before it calls this. */
+export async function allReports(): Promise<AnyReport[]> {
+  return told(await sql<ListRow[]>`
+    select id, number, kind, route, doing, happened, created_at, issue_number, state, site, role, classes,
+           exists (select from staff_note_shot s where s.note_id = staff_note.id) as shot
+    from staff_note order by number nulls last, created_at`);
+}
+
+/** A founder's word on a report. The action checks who they are; the issue follows at the next sync. */
+export async function setSeen(id: string, seen: Seen): Promise<void> {
+  await sql`update staff_note set state = ${seen} where id = ${id}::uuid`;
 }

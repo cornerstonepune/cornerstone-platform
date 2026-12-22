@@ -2,7 +2,7 @@ name: feed_report_from_the_tool
 goal: >
   A signed-in member of staff can, from any page, tell us that something is broken, ask for something new, or ask a
   question, in a short form of plain words. The note is saved first and kept for good; then it becomes one GitHub issue
-  in cornerstonepune/assessment-engine, labelled `from-the-tool` and `bug`, `feature` or `question`, that says the
+  in cornerstonepune/assessment-engine, labelled `from-the-tool` and `bug`, `change` or `feature` (ADR 0289), that says the
   person's words, the page (its path, no ids), the person's role and class (never their name or email), the browser and
   the time, and nothing else. A phone number or an email in the words is refused kindly; an @mention or #number cannot
   ping or link anyone. If GitHub is not connected or refuses, the person is still thanked, the note waits as `saved` or
@@ -43,6 +43,7 @@ says:
   - words: "Staff only: a signed-out request is refused."
     proved_by: "apps/web/tests/u70-report-a-problem.spec.ts::a signed-out request cannot send a note"
 manual:
+  - "ADR 0289 (22 Dec 2026): the token below is no longer needed; .github/workflows/staff-reports.yml sends what waits with GitHub's own token."
   - "The GitHub token: Nimish makes a fine-grained personal access token limited to cornerstonepune/assessment-engine with Issues: Read and write, and pastes it into Vercel as GITHUB_FEEDBACK_TOKEN (Production). Until he does, every note is saved, the person is thanked, and `engine live watch` says `feedback is not connected to GitHub: N notes from staff are saved and wait to be sent`."
   - "The repository is public: anyone on the internet can read an issue made from the tool. Nimish decides whether that is acceptable or moves the issues to a private repository."
   - "This migration needs `rehearse-update-live.yml` run on the branch before merge (one new table)."

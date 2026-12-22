@@ -89,6 +89,10 @@ test("the title is the first line of the person's words, at most 80 characters",
   expect(seenAs({ closed: false, labels: ["from-the-tool"] })).toBe("received");
   expect(seenAs({ closed: false, labels: ["from-the-tool", "scope-locked"] })).toBe("takenUp");
   expect(seenAs({ closed: true, labels: [] })).toBe("done");
+  // ADR 0289: closed as not planned is "not now"; a bug somebody has looked at is taken up, a feature is not until it is decided
+  expect(seenAs({ closed: true, labels: [], notPlanned: true })).toBe("notNow");
+  expect(seenAs({ closed: false, labels: ["from-the-tool", "bug", "claude-triaged"] })).toBe("takenUp");
+  expect(seenAs({ closed: false, labels: ["from-the-tool", "feature", "claude-triaged"] })).toBe("received");
 });
 
 test("without the token nothing is sent and no secret is said", async () => {

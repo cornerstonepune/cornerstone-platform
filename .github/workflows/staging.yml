@@ -139,6 +139,17 @@ jobs:
           npx next build
           npm prune --omit=dev --no-audit --no-fund
           rm -rf .next/cache
+      # a report written on the practice site lives in the school about to be built again: it joins the live list first (ADR 0289)
+      - name: the reports written on the practice site, kept before the school is built again
+        if: steps.seed.outputs.go == 'yes'
+        continue-on-error: true
+        timeout-minutes: 5
+        env:
+          LIVE: "${{ secrets.LIVE_DATABASE_URL }}"
+          HOST: "${{ secrets.STAGING_HOST }}"
+          GITHUB_FEEDBACK_TOKEN: "${{ github.token }}"
+          SITE: https://console.cornerstoneschool.in
+        run: bin/sync-reports
       - name: the code and the built website onto the server, then deploy
         if: steps.host.outputs.go == 'yes'
         env:

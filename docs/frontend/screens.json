@@ -5474,18 +5474,32 @@
       "exists": "yes",
       "eyebrow": "To the team",
       "title": "Report a problem or suggest something",
-      "purpose": "Tell us what is broken, what you would like, or ask a question. It reaches the team, who decide what is built.",
+      "purpose": "Tell us about a bug, a change or a feature you would like. It becomes a numbered ticket, and you see where it stands.",
       "blocks": [
         [
           "Form",
-          "what · where (the page you were on, prefilled) · Send"
+          "type (bug, change, feature request) · what · what you expected · screenshot · where (the page you were on, prefilled) · Send"
+        ],
+        [
+          "Your reports",
+          "ticket number · what · type · sent · state"
         ]
       ],
       "elements": [
         {
           "t": "field",
+          "label": "type",
+          "note": "required: bug, change or feature request"
+        },
+        {
+          "t": "field",
           "label": "what",
           "note": "required"
+        },
+        {
+          "t": "field",
+          "label": "what you expected",
+          "note": "optional; its words follow the type"
         },
         {
           "t": "field",
@@ -5495,16 +5509,15 @@
         {
           "t": "upload",
           "label": "capture: a screenshot",
-          "effect": "png/jpg attached to the note",
-          "pending": "needs backend storage (issue #551)"
+          "effect": "kept in the database, opened by School setup, never sent to GitHub"
         },
         {
           "t": "button",
           "label": "Send",
-          "effect": "a staff_note row and a GitHub issue; the page says it reached the team and links back",
+          "effect": "a staff_note row with its ticket number and a GitHub issue; the page says the number",
           "drive": {
             "fill": {
-              "What happened, or what you would like": "Inventory check: the page reached the team"
+              "What went wrong?": "Inventory check: the page reached the team"
             },
             "click": "Send",
             "expect": {

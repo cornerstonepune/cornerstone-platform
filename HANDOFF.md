@@ -1,6 +1,13 @@
 # HANDOFF
-**Updated:** 2026-12-22 · **By:** finance setup thread, demo story thread, 1:1 log thread, staging walk thread, feedback loops thread, tell-the-school thread, re-upload papers thread, transport and charges thread, paper variety thread, counts and parent Home thread, and earlier: menu-by-role thread, parent notes thread, assessment cleanup thread, layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
+**Updated:** 2026-12-22 · **By:** staff tickets thread, finance setup thread, demo story thread, 1:1 log thread, staging walk thread, feedback loops thread, tell-the-school thread, re-upload papers thread, transport and charges thread, paper variety thread, counts and parent Home thread, and earlier: menu-by-role thread, parent notes thread, assessment cleanup thread, layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
+
+## 22 Dec: reports from staff are numbered tickets (thread "Let staff report bugs and request changes", ADR 0289)
+- Report a problem asks Bug, Change or Feature request first. Each report is a ticket with a number; /feedback/all lists them all in order
+  (School setup reads, a founder decides). Migration 20270611090000: staff_note.site, number, state; 30 reports an hour, not 5.
+- `bin/sync-reports` (staff-reports.yml, every half hour; staging.yml before a reseed) brings the practice site's reports to live, files the
+  issues with GitHub's own token (author github-actions[bot]) and carries states back. GITHUB_FEEDBACK_TOKEN in Vercel is not needed.
+- After merge: check the first scheduled run, and send one test report from the practice site.
 
 ## Daycare payments count towards daycare (ADR 0283, 22 Dec 2026)
 - Follow-up (Nimish 22 Dec: "a direct send on whatsapp"): the parent's message in one press also on the family's page ("Send daycare booking link") and beside each

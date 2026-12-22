@@ -55,7 +55,25 @@ export async function createIssue(title: string, body: string, labels: string[])
   }
 }
 
-export type IssueState = { closed: boolean; labels: string[] };
+/** Changes one issue: a label added, or the issue closed or opened again. True when GitHub took it. Used by the sync (scripts/sync-reports.mts), never by a page. */
+export async function changeIssue(number: number, change: { addLabel: string } | { close: "completed" | "not_planned" } | { reopen: true }): Promise<boolean> {
+  const t = token();
+  if (!t) return false;
+  const add = "addLabel" in change;
+  try {
+    const res = await fetch(`${API()}/repos/${REPO}/issues/${number}${add ? "/labels" : ""}`, {
+      method: add ? "POST" : "PATCH",
+      headers: headers(t),
+      body: JSON.stringify(add ? { labels: [change.addLabel] } : "close" in change ? { state: "closed", state_reason: change.close } : { state: "open" }),
+      signal: AbortSignal.timeout(WAIT_MS),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+export type IssueState = { closed: boolean; labels: string[]; notPlanned?: boolean; closedAt?: string | null };
 
 /** The state of every issue made from the tool, by number; empty when GitHub is not connected or does not answer. One
  *  call: a page of a hundred, newest first, which is more than any one person's reports the page shows. */
@@ -70,8 +88,8 @@ export async function toolIssues(): Promise<Map<number, IssueState>> {
       cache: "no-store",
     });
     if (!res.ok) return out;
-    for (const i of (await res.json()) as { number: number; state: string; labels: ({ name: string } | string)[] }[]) {
-      out.set(i.number, { closed: i.state === "closed", labels: i.labels.map((l) => (typeof l === "string" ? l : l.name)) });
+    for (const i of (await res.json()) as { number: number; state: string; state_reason?: string | null; closed_at?: string | null; labels: ({ name: string } | string)[] }[]) {
+      out.set(i.number, { closed: i.state === "closed", labels: i.labels.map((l) => (typeof l === "string" ? l : l.name)), notPlanned: i.state_reason === "not_planned", closedAt: i.closed_at });
     }
   } catch {
     // nothing known: the page says "received", which is true

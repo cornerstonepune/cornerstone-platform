@@ -7,10 +7,23 @@
 
 export const KINDS = {
   bug: { words: "Something is broken", label: "bug" },
+  change: { words: "Something should change", label: "change" },
   feature: { words: "I would like something new", label: "feature" },
   question: { words: "A question", label: "question" },
 } as const;
 export type NoteKind = keyof typeof KINDS;
+
+/** What the form offers (ADR 0289): the short name on the chip, and what the two boxes ask for that kind. `question` is no longer offered;
+ *  notes written before it keep it. */
+export const ASKS = {
+  bug: { name: "Bug", what: "What went wrong?", expected: "What did you expect to happen?" },
+  change: { name: "Change", what: "What should change?", expected: "How should it be instead?" },
+  feature: { name: "Feature request", what: "What would you like to do that you cannot do now?", expected: "How should it work?" },
+} as const satisfies Partial<Record<NoteKind, { name: string; what: string; expected: string }>>;
+export type AskKind = keyof typeof ASKS;
+export const isAsk = (k: string): k is AskKind => Object.hasOwn(ASKS, k);
+/** The short name of any note's kind, for a list. */
+export const kindName = (k: NoteKind): string => (isAsk(k) ? ASKS[k].name : "Question");
 
 export const HOW_OFTEN = ["once", "sometimes", "every time"] as const;
 export type HowOften = (typeof HOW_OFTEN)[number];
@@ -142,10 +155,13 @@ export function issueBody(n: Note, zone: string): string {
 }
 
 /** What a person sees of their report: received until GitHub says more, taken up once Nimish adds `scope-locked`
- *  (the label that says it will be built), done once the issue is closed. */
-export type Seen = "received" | "takenUp" | "done";
-export function seenAs(issue: { closed: boolean; labels: string[] } | undefined): Seen {
+ *  (the label that says it will be built), done once the issue is closed. `notNow` is a founder's answer on the list of reports (ADR 0289). */
+export type Seen = "received" | "takenUp" | "done" | "notNow";
+export const isSeen = (s: string): s is Seen => ["received", "takenUp", "done", "notNow"].includes(s);
+export function seenAs(issue: { closed: boolean; labels: string[]; notPlanned?: boolean } | undefined): Seen {
   if (!issue) return "received";
-  if (issue.closed) return "done";
-  return issue.labels.includes("scope-locked") ? "takenUp" : "received";
+  if (issue.closed) return issue.notPlanned ? "notNow" : "done";
+  // a bug is taken up once it has been looked at (`claude-triaged`); anything else waits for the word that it will be built
+  const looked = issue.labels.includes("claude-triaged") && issue.labels.includes("bug");
+  return looked || issue.labels.includes("scope-locked") ? "takenUp" : "received";
 }

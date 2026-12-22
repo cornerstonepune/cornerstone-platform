@@ -1,0 +1,116 @@
+/**
+ * U289 — every report from staff is a numbered ticket in one list (ADR 0289). Nimish, 22 Dec 2026: "it's a bug or it's a feature request,
+ * right, or a change ... and that gets logged as a ticket ... easier for us to start taking in tickets sequentially."
+ */
+import { expect, test } from "@playwright/test";
+import { execFile } from "node:child_process";
+import { randomBytes } from "node:crypto";
+import path from "node:path";
+import { promisify } from "node:util";
+import postgres from "postgres";
+import { GITHUB_PORT } from "../playwright.config";
+import { changeIssue, issuesMade, TEST_TOKEN } from "./github-server";
+import { aSetting } from "./rows";
+
+const sql = postgres(process.env.DATABASE_URL!, { max: 1 });
+const mark = () => `marker${randomBytes(4).toString("hex")}`;
+let putBack = async () => {};
+test.beforeAll(async () => {
+  putBack = await aSetting(sql, "feedback.max_per_hour", 1000);
+});
+test.afterAll(async () => {
+  await putBack();
+  await sql.end();
+});
+
+/** bin/sync-reports' own script, against this run's database and GitHub. */
+const sync = () =>
+  promisify(execFile)("node", ["scripts/sync-reports.mts"], {
+    cwd: path.join(__dirname, ".."),
+    env: { ...process.env, LIVE: process.env.DATABASE_URL, PRACTICE: "", SITE: "https://console.test", GITHUB_API_URL: `http://127.0.0.1:${GITHUB_PORT}`, GITHUB_FEEDBACK_TOKEN: TEST_TOKEN },
+  });
+
+test("a report says what it is first, and the boxes ask for what that kind needs", async ({ page }) => {
+  const m = mark();
+  await page.goto("/feedback");
+  await page.getByRole("radio", { name: "Bug" }).check();
+  await expect(page.getByLabel("What went wrong?")).toBeVisible();
+  await page.getByRole("radio", { name: "Change" }).check();
+  await page.getByLabel("What should change?").fill(`Show the roll number first ${m}`);
+  await page.getByLabel("How should it be instead?").fill("Roll number, then name");
+  await page.getByRole("button", { name: "Send" }).click();
+  await expect(page.getByRole("status")).toHaveText(/It is ticket \d+\./);
+  const said = Number((await page.getByRole("status").innerText()).match(/ticket (\d+)/)![1]);
+  const [note] = await sql<{ kind: string; number: number; site: string }[]>`select kind, number, site from staff_note where happened like ${`%${m}%`}`;
+  expect(note).toEqual({ kind: "change", number: said, site: "live" });
+  await expect.poll(() => issuesMade().find((i) => i.body.includes(m))?.labels.sort()).toEqual(["change", "from-the-tool"]);
+  expect(issuesMade().find((i) => i.body.includes(m))!.body).toContain(`**Ticket:** ${said}`);
+});
+
+test("a report with no type is not sent", async ({ page }) => {
+  const m = mark();
+  await page.goto("/feedback");
+  await page.getByLabel("What happened, or what you would like").fill(`No type ${m}`);
+  await page.getByRole("button", { name: "Send" }).click();
+  await expect(page.getByRole("radio", { name: "Bug" })).toBeFocused();
+  expect(await sql`select 1 from staff_note where happened like ${`%${m}%`}`).toHaveLength(0);
+});
+
+test("the list holds every report in ticket order, with its site, and only a founder decides on one", async ({ page }) => {
+  const m = mark();
+  await sql`
+    insert into staff_note (tenant_id, kind, doing, happened, route, role, classes, reporter, site, number)
+    select id, k, 'Written on /stock', ${m} || ' ' || k, '/stock', 'educator', 'G2', ${m}, 'practice', nextval('staff_note_number')
+    from tenant, unnest(array['feature', 'bug']) with ordinality as x(k, o) where slug = 'cornerstone-pune' order by o`;
+  await page.goto("/feedback/all");
+  const mine = page.getByRole("row").filter({ hasText: m });
+  await expect(mine).toHaveCount(2);
+  const numbers = await page.locator("tr[data-ticket]").evaluateAll((all) => all.map((r) => Number((r as HTMLElement).dataset.ticket)).filter(Boolean));
+  expect(numbers).toEqual([...numbers].sort((a, b) => a - b));
+  await expect(mine.first()).toContainText("Practice");
+  await expect(mine.first()).toContainText("an educator of G2");
+  // the run's coordinator holds School setup and is no founder: they read the list and cannot decide
+  await expect(mine.first().getByRole("button")).toHaveCount(0);
+  await page.goto("/feedback/all?kind=feature");
+  await expect(mine).toHaveCount(1);
+});
+
+test("a founder's word on a ticket moves it and reaches its issue; a closed issue closes its ticket", async ({ page }) => {
+  const m = mark();
+  await page.goto("/feedback");
+  await page.getByRole("radio", { name: "Feature request" }).check();
+  await page.getByLabel("What would you like to do that you cannot do now?").fill(`Print a term calendar ${m}`);
+  await page.getByRole("button", { name: "Send" }).click();
+  await expect(page.getByRole("status")).toHaveText(/It is ticket \d+\./);
+  const row = async () => (await sql<{ id: string; status: string; state: string; issue_number: number }[]>`select id, status, state, issue_number from staff_note where happened like ${`%${m}%`}`)[0];
+  await expect.poll(async () => (await row()).status).toBe("sent");
+  const { id, issue_number } = await row();
+  const issue = () => issuesMade().find((i) => i.number === issue_number)!;
+
+  // for this test the run's person is an owner as well
+  const [grant] = await sql<{ id: string }[]>`
+    insert into staff_role_grant (tenant_id, staff_id, role_code, valid_from, granted_by)
+    select tenant_id, id, 'owner', current_date - 1, 'u289' from staff where id = (select staff_id from pii.staff where email = 'e2e@cornerstone.test') returning id`;
+  try {
+    await page.goto("/feedback/all");
+    const line = page.getByRole("row").filter({ hasText: m });
+    await line.getByRole("button", { name: /^Do it/ }).click();
+    await expect(line).toHaveAttribute("data-report", "takenUp");
+    await sync();
+    expect(issue().labels).toContain("scope-locked");
+    changeIssue(issue_number, { state: "closed", state_reason: "completed", closed_at: new Date().toISOString() });
+    await sync();
+    expect((await row()).state).toBe("done");
+    // opened again by a founder after it was closed: the later word wins
+    await page.goto("/feedback/all?state=done");
+    await page.getByRole("row").filter({ hasText: m }).getByRole("button", { name: /^Reopen/ }).click();
+    await expect.poll(async () => (await row()).state).toBe("received");
+    await sync();
+    expect(issue().state).toBe("open");
+    await sql`update staff_note set state = 'notNow' where id = ${id}`;
+    await sync();
+    expect(issue()).toMatchObject({ state: "closed", state_reason: "not_planned" });
+  } finally {
+    await sql`delete from staff_role_grant where id = ${grant.id}`;
+  }
+});

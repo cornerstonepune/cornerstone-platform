@@ -19,6 +19,7 @@ const OWN: readonly (readonly [string, string])[] = [
   ["/setup/roles", "roles"], // its own right, beside School setup
   ["/setup/finance", "finance"], // the founders' finance setup (ADR 0281); the database's doors also refuse anyone who is not an owner
   ["/setup/health", "roles"], // live health (17 Dec 2026): uptime, speed and the database's costliest work, for the owners
+  ["/feedback/all", "setup"], // every report from staff in ticket order (ADR 0289); only a founder decides on one
   ["/feedback/shot", "setup"], // a screenshot sent with a note may show anything on a screen (ADR 0242): School setup opens it
   ["/timetable/rules", "timetable"], // listed on Setup, read by every educator (u73 test 13); its save checks `timetable`
   // the school's records of people (ADR 0194: the console is the one list of children, families and staff): whoever keeps Families keeps the

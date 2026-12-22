@@ -30,12 +30,13 @@ test("the top bar's report takes what was expected and a screenshot; the issue s
   await page.goto("/children");
   await page.locator("[data-bar]").getByRole("link", { name: "Report a problem or suggest something" }).click();
   const dialog = page.getByRole("dialog", { name: "Report a problem or suggest something" });
-  await dialog.getByLabel("What happened, or what you would like").fill(`The list did not load ${m}`);
-  await dialog.getByLabel("What did you expect? (if something went wrong)").fill("The class list");
+  await dialog.getByRole("radio", { name: "Bug" }).check();
+  await dialog.getByLabel("What went wrong?").fill(`The list did not load ${m}`);
+  await dialog.getByLabel("What did you expect to happen?").fill("The class list");
   await dialog.getByLabel("Screenshot (optional)").setInputFiles({ name: "shot.png", mimeType: "image/png", buffer: PNG });
   await expect(dialog.getByRole("img", { name: "The screenshot that will be sent" })).toBeVisible();
   await dialog.getByRole("button", { name: "Send" }).click();
-  await expect(dialog.getByRole("status")).toHaveText("Thanks, it reached the team.");
+  await expect(dialog.getByRole("status")).toHaveText(/^Thanks, it reached the team\. It is ticket \d+\.$/);
 
   const [note] = await sql<{ id: string; happened: string }[]>`select id, happened from staff_note where happened like ${`%${m}%`}`;
   expect(note.happened).toBe(`The list did not load ${m}\n\nI expected: The class list`);

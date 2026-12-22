@@ -134,14 +134,15 @@ def problems(conn: db.Conn, free_bytes: int) -> list[str]:
             (mail_window,),
         )
     ]
-    # A note from staff that has not reached GitHub (goals/feed_report_from_the_tool.yaml): `saved` past its first try
-    # means the token is not set in Vercel, `failed` that GitHub refused. Counts only, as the rest.
+    # A note from staff that has not reached GitHub (goals/feed_report_from_the_tool.yaml): bin/sync-reports sends what
+    # waits every half hour (ADR 0289), so one still `saved` after two hours means that run is not working; `failed`
+    # that GitHub refused. The practice site's own notes wait for the live list, not for GitHub. Counts only, as the rest.
     unsent = {
         r["status"]: r["n"]
         for r in conn.execute(
-            "select status, count(*) as n from staff_note where status <> 'sent'"
+            "select status, count(*) as n from staff_note where status <> 'sent' and site = 'live'"
             " and created_at < now() - make_interval(mins => %s) group by status",
-            (stuck,),
+            (4 * stuck,),
         )
     }
     if unsent.get("saved"):
