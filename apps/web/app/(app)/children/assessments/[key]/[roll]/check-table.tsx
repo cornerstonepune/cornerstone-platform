@@ -120,7 +120,7 @@ export function CheckTable({ items, rows, at, focus, off, leave, shapes, onShape
   const cut = (q: Q) => {
     const shape = shapes[pageOf(q)];
     if (q.waits?.words === "not found on the photo") return <span className="b-muted">—<span className="b-vh"> No cut-out: question {q.label} was not found on the photo</span></span>;
-    if (!q.outlined || !q.box || shape?.none) return <span className="b-caption whitespace-nowrap">on the page</span>;
+    if (!q.outlined || !q.box || shape?.none) return <span className="b-caption">on the page</span>;
     return <Cut src={`/api/scan/${pageOf(q)}`} box={q.box} shape={shape} label={`What the child wrote for question ${q.label}, cut from the photograph`} onLoad={(e) => onShape(pageOf(q), e.currentTarget.naturalWidth, e.currentTarget.naturalHeight)} />;
   };
   // one line a row (4 Dec 2026: "looks unclean and chaotic"): nothing in a cell wraps, a number is right-aligned in tabular figures,

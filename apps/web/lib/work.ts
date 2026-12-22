@@ -1,6 +1,7 @@
 // Work (ADR 0260): events, tasks, playbooks and staff chat. The one place the website reads them, always through the database's doors
 // (supabase/migrations/20270510090000_work.sql); it never writes a Work table directly. Pages check the right `work` (lib/page-rights.ts:
 // the menu line's key), which counts only while the pilot switch `work.on` opens Work to the person (lib/rights.ts).
+import { classWords } from "@/lib/ticket-words";
 import { sql } from "./db";
 
 export type TaskState = "todo" | "doing" | "waiting" | "done";
@@ -189,7 +190,8 @@ export async function tasks(scope: "mine" | "asked" | "event" | "all", event: st
 /** Everything on the person: one door, one round trip (ADR 0267). */
 export async function onMe(): Promise<OnMeRow[]> {
   const rows = await sql<OnMeRow[]>`select * from public.on_me()`;
-  return dated(rows, ["on_date"]);
+  // a ticket's detail starts with its class label as the desk keeps it ("class-g2-gurukul"): said as people say it
+  return dated(rows, ["on_date"]).map((r) => ({ ...r, detail: r.detail?.replace(/^class-[a-z0-9-]+/, classWords) ?? null }));
 }
 
 /** The duty rota: every duty still running, by its first weekday and start. */
@@ -221,7 +223,8 @@ export async function preview(from: { playbook?: string | null; event?: string |
 }
 
 export async function chats(): Promise<ChatLine[]> {
-  return sql<ChatLine[]>`select * from public.chats_list()`;
+  const rows = await sql<ChatLine[]>`select * from public.chats_list()`;
+  return rows.map((c) => (c.kind === "class" ? { ...c, title: classWords(c.title) } : c));
 }
 
 /** A thread's messages, newest last; `before` pages back. */
