@@ -1,8 +1,7 @@
 import Link from "@/components/link";
 import { type Column, TABLE_ROW_LIMIT, alignOf, groupRows, pageOf, visibleColumns } from "@/lib/ux-rules";
 import { Card } from "@/components/cards";
-import { GradeChip, stageOf } from "@/components/grade-chip";
-import { gradeSaid } from "@/lib/grade-said";
+import { GradeWords } from "@/components/entity-link";
 import { TableFold } from "@/components/table-fold";
 import { isValidElement } from "react";
 import { StatusChip, rowOf, type Tone } from "@/components/status-chip";
@@ -256,8 +255,7 @@ function Grid<T>({ label, cols, rows, folds, rowKey, extras, sort, dense, tableC
 // `chips`: a class or a grade wears its stage in every table (ADR 0279), several as several chips; a name whose stage is not known stays words.
 const CLASS_COLUMNS = ["Class", "Grade", "Classes"];
 function Value({ v, chips }: { v: string | number | null | undefined; chips?: boolean }) {
-  const each = chips && typeof v === "string" ? v.split(/\s*[,·]\s+/).filter(Boolean) : [];
-  if (each.length && each.every((x) => stageOf(gradeSaid(x)))) return <span className="inline-flex flex-wrap gap-[var(--space-0)]">{each.map((x) => <GradeChip key={x} grade={gradeSaid(x)!} label={x} />)}</span>;
+  if (chips && typeof v === "string" && v) return <GradeWords words={v} />;
   return v == null || v === "" ? <span className="text-[var(--ink-muted)]">—</span> : <>{v}</>;
 }
 
