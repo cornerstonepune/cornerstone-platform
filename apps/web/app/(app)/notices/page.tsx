@@ -57,8 +57,8 @@ function next(r: Row): string {
 }
 
 function State({ r }: { r: Row }) {
-  if (r.stand === "waiting") return <StatusChip state="waiting" words={next(r)} compact />;
-  if (r.stand === "sending") return <StatusChip state="waiting" words={`sending · ${r.message?.queued ?? 0} to go`} compact />;
+  if (r.stand === "waiting") return <StatusChip state="waiting" words={next(r)} compact wrap />;
+  if (r.stand === "sending") return <StatusChip state="waiting" words={`sending · ${r.message?.queued ?? 0} to go`} compact wrap />;
   if (r.stand === "live") return <StatusChip state="approved" words="live" compact />;
   if (r.stand === "stopped") return <StatusChip state="stopped" words="stopped" compact />;
   return <StatusChip state="notYet" words={r.notice?.withdrawn_at ? "withdrawn" : r.message && !r.notice ? "sent" : "past"} compact />;
@@ -100,7 +100,7 @@ export default async function Notices({ searchParams }: { searchParams: Promise<
       key: "for",
       label: "For",
       keep: true,
-      width: "12rem",
+      width: "10rem",
       value: (r) => (r.grades ?? ["Whole school"]).join(" "),
       cell: (r) => (
         <span className="inline-flex flex-wrap items-center gap-[var(--space-1)]">
@@ -113,7 +113,7 @@ export default async function Notices({ searchParams }: { searchParams: Promise<
       key: "how",
       label: "How",
       keep: true,
-      width: "10rem",
+      width: "9rem",
       value: (r) => r.ways.map((w) => WAY[w]).join(" "),
       cell: (r) => (
         <span className="inline-flex flex-wrap gap-[var(--space-1)]" data-ways={r.ways.join(" ")}>
@@ -130,7 +130,7 @@ export default async function Notices({ searchParams }: { searchParams: Promise<
       key: "sent",
       label: "Sent",
       num: true,
-      width: "9rem",
+      width: "8rem",
       value: (r) => (r.emails?.[0] ?? 0) + (r.whatsapp?.[0] ?? 0),
       cell: (r) =>
         r.emails || r.whatsapp ? (
@@ -142,13 +142,13 @@ export default async function Notices({ searchParams }: { searchParams: Promise<
           "—"
         ),
     },
-    { key: "by", label: "By", width: "8rem", phone: false, value: (r) => r.by },
-    { key: "state", label: "State", keep: true, status: true, width: "14rem", value: (r) => r.stand, cell: (r) => <State r={r} /> },
+    { key: "by", label: "By", width: "6rem", phone: false, value: (r) => r.by },
+    { key: "state", label: "State", keep: true, status: true, width: "11rem", value: (r) => r.stand, cell: (r) => <State r={r} /> },
     {
       key: "do",
       label: "Do",
       keep: true,
-      width: "16rem",
+      width: "13rem",
       value: () => "",
       cell: (r) => {
         const m = r.message;

@@ -2,6 +2,12 @@
 **Updated:** 2026-12-21 · **By:** staging walk thread, feedback loops thread, tell-the-school thread, re-upload papers thread, transport and charges thread, paper variety thread, counts and parent Home thread, and earlier: menu-by-role thread, parent notes thread, assessment cleanup thread, layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
+## 21 Dec: page breaks the first masked-live walks found (thread "Fix page breaks the staging walk found")
+- /across 1440 "could not load" on the walk only: bin/ci-walk restored the masked dump without planner statistics (live runs the query in
+  0.2 s, pg_stat_statements); ci-walk now runs `vacuum analyze` after the restore. /across + Check page phone labels: Column `line`.
+- /notices: column widths trimmed to fit 1302 px with Sent shown; waiting chips `wrap`. /parent/receipts: fixed widths (was 5 free x 14rem).
+- docs/ux/layout-check.js: a cell's content cut by a hiding frame inside the cell is not a spill (the answer Cut over its page photo).
+
 ## 21 Dec: staging + PR walks on a masked copy of live (ADR 0276, Nimish's card)
 - .github/workflows/mask-live.yml (weekly Sun 02:00 IST + by hand): live dump -> deploy/staging/mask_live.py (masks, then fails if any
   real name word is left) -> ~/staging/masked on the staging box -> staging reseeded. ci-walk fetches it; made-up school is the fallback.
