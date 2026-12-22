@@ -8,7 +8,7 @@ import { rs } from "@/lib/money-format";
 import type { BusinessRow, Entity } from "../data";
 import { useWindow } from "../use-window";
 import { BUSINESSES, ITEMS, MONTH, monthsFrom, shiftMonth, type Business } from "../words";
-import { closePay, setSalary, setSlip, startPay } from "./actions";
+import { closePay, dropPay, setSalary, setSlip, startPay } from "./actions";
 import type { Kept, Person, Slip } from "./data";
 
 /** What a person is paid from a month: a first salary, a raise, a move, or 0 when they stop. */
@@ -32,7 +32,7 @@ export function SalaryEditor({ person, month, campuses, entities, businesses }: 
         {person.monthly === null ? "Add salary" : "Change"}
         <span className="sr-only">: {person.name}</span>
       </Button>
-      <EditWindow {...w.window} title={`Salary · ${person.name}`} changes={changes} confirmLabel="Yes, save it" whyNeeded="Why: the letter or the review it follows">
+      <EditWindow {...w.window} keeps="This is kept in the salary table, for founders only, with your name." title={`Salary · ${person.name}`} changes={changes} confirmLabel="Yes, save it" whyNeeded="Why: the letter or the review it follows">
         <label className={LABEL}>
           Salary a month, before anything is kept back (₹). 0 when they stop
           <input type="number" min="0" step="0.01" inputMode="decimal" value={s.monthly} onChange={set("monthly")} className={FIELD} autoComplete="off" />
@@ -92,8 +92,23 @@ export function StartPay({ month, people }: { month: string; people: number }) {
       <Button type="button" onClick={w.show} data-start={month}>
         Open {MONTH(month)}&rsquo;s pay
       </Button>
-      <EditWindow {...w.window} title={`Open pay · ${MONTH(month)}`} changes={[`A draft payslip for each of ${people} ${people === 1 ? "person" : "people"} with a salary`, "Nobody is paid or told anything"]} confirmLabel="Yes, open it">
+      <EditWindow {...w.window} keeps="You can drop the drafts again until they are closed." title={`Open pay · ${MONTH(month)}`} changes={[`A draft payslip for each of ${people} ${people === 1 ? "person" : "people"} with a salary`, "Nobody is paid or told anything"]} confirmLabel="Yes, open it">
         <p className="m-0">You check each payslip, pay from the bank, then close the month here.</p>
+      </EditWindow>
+    </>
+  );
+}
+
+/** Drop a month opened by mistake: its drafts go, its closed payslips stay. */
+export function DropPay({ month, drafts }: { month: string; drafts: number }) {
+  const w = useWindow(() => dropPay(month));
+  return (
+    <>
+      <Button type="button" variant="ghost" onClick={w.show} data-drop={month}>
+        Drop the drafts
+      </Button>
+      <EditWindow {...w.window} keeps="Salaries stay as they are." title={`Drop the drafts · ${MONTH(month)}`} changes={[`${drafts} draft ${drafts === 1 ? "payslip goes" : "payslips go"}, with what was typed on ${drafts === 1 ? "it" : "them"}`]} confirmLabel="Yes, drop them">
+        <p className="m-0">For a month opened by mistake. Nothing that is paid changes.</p>
       </EditWindow>
     </>
   );
@@ -120,7 +135,7 @@ export function SlipEditor({ slip, on }: { slip: Slip; on: Kept[] }) {
         Edit
         <span className="sr-only">: {slip.name}</span>
       </Button>
-      <EditWindow {...w.window} title={`${slip.name}, ${rs(slip.monthly)} a month`} changes={changes} confirmLabel="Yes, save it">
+      <EditWindow {...w.window} keeps="You can change it again until the month is closed." title={`${slip.name}, ${rs(slip.monthly)} a month`} changes={changes} confirmLabel="Yes, save it">
         <label className={LABEL}>
           Days not paid, out of {slip.days}
           <input type="number" min="0" max={slip.days} step="0.5" value={s.unpaid} onChange={(e) => setS({ ...s, unpaid: e.target.value })} className={FIELD} />
@@ -159,7 +174,7 @@ export function ClosePay({ month, entity, slips, on, today }: { month: string; e
         Close as paid
         <span className="sr-only">: {entity.name}</span>
       </Button>
-      <EditWindow {...w.window} title={`${MONTH(month)} · ${entity.name}`} changes={changes} confirmLabel="Yes, it is paid">
+      <EditWindow {...w.window} keeps="This is kept on each payslip with your name." title={`${MONTH(month)} · ${entity.name}`} changes={changes} confirmLabel="Yes, it is paid">
         <p className="m-0">Pay the staff from the bank first. This moves no money.</p>
         <label className={LABEL}>
           Paid on

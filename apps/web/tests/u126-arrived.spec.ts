@@ -102,7 +102,7 @@ test.beforeAll(async () => {
 });
 test.afterAll(async () => {
   // the claims are taken back, so no other run's queue (To pay) holds them
-  await sql`update expense set status = 'withdrawn' where id = any(${made}::uuid[])`;
+  await sql`update expense set status = 'withdrawn' where id = any(${made}::uuid[]) and paid_on is null`;
   await sql.end();
 });
 

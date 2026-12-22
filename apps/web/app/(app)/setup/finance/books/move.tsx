@@ -44,7 +44,7 @@ export function MoveLine({ line, campuses, entities, businesses }: { line: Line;
         Move
         <span className="sr-only">: {line.words}</span>
       </Button>
-      <EditWindow {...w.window} title={line.words} changes={changes} confirmLabel="Yes, move it" whyNeeded="Why: the contract, bill or bank account it follows">
+      <EditWindow {...w.window} keeps="This is kept beside the line with your name." title={line.words} changes={changes} confirmLabel="Yes, move it" whyNeeded="Why: the contract, bill or bank account it follows">
         {choice("Business", business, (v) => move(v as Business), Object.entries(BUSINESSES).map(([id, b]) => ({ id, name: b.name })))}
         {choice("Campus", campus, setCampus, campuses, "Not said")}
         {choice("Legal entity", entity, setEntity, entities, "Not said")}

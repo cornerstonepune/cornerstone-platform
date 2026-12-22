@@ -9,12 +9,12 @@ Goal: none — proved by packages/engine/tests/test_finance_pay.py, apps/web/tes
 1. **A salary table of its own** (`pii.salary`), not the staff profile, which other people read. A row says what a person is paid a month, from which
    month, by which business, campus and legal entity, and why. A raise, a move or a leaving (0) is a new row; none is changed.
 2. **A month's pay is opened, checked, paid from the bank, then closed.** Opening makes a draft payslip for each person with a salary. Drafts follow
-   the salary table until they are closed.
+   the salary table until they are closed; a month opened by mistake is dropped, drafts only.
 3. **On a payslip** a founder types days not paid (the salary over the month's calendar days) and an extra with its why, below zero to take back a
    mistake.
 4. **Claims are paid with the salary.** Closing takes every approved, unpaid claim of the person, marks it paid with the same day and reference, and shows
    it in a part of its own: it is money paid back, never income. A claim paid on Money first is not paid again. If the total moved since the page
-   was opened, nothing closes.
+   was opened, nothing closes. A paid claim can no longer be withdrawn, voided or paid again, by any path.
 5. **What the law keeps back** (PF, ESI, PT, LWF, TDS, and the school's share) is a column each, and takes an amount only while that switch is on for the
    entity in that month (ADR 0281). The console works out no rate. With every switch off, pay is salary, extra and claims.
 6. **Who calculates.** While switches are off there is nothing to calculate. When one goes on, Frappe HR (open source) is to fill the same columns

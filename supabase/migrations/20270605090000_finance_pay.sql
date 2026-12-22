@@ -79,11 +79,30 @@ end $$;
 drop trigger if exists payslip_kept on pii.payslip;
 create trigger payslip_kept before update or delete on pii.payslip for each row execute function internal.payslip_kept();
 
+-- A paid claim stays as it was paid: not withdrawn, voided or paid again, by any path (the pay run and Money both pay claims now).
+create or replace function internal.expense_paid_kept() returns trigger
+language plpgsql set search_path = public, pg_temp as $$
+begin
+  raise exception 'that claim is already paid';
+end $$;
+drop trigger if exists expense_paid_kept on expense;
+create trigger expense_paid_kept before update on expense for each row
+  when (old.paid_on is not null and (new.status, new.amount, new.claimant_id, new.paid_on, new.payment_mode, new.payment_ref, new.paid_by)
+        is distinct from (old.status, old.amount, old.claimant_id, old.paid_on, old.payment_mode, old.payment_ref, old.paid_by))
+  execute function internal.expense_paid_kept();
+
 -- The open payslips of a month as the salary table has them now: one for each person paid that month, none for a person no longer paid; what the
 -- founder typed on one stays, and a closed one is never touched. A person moved to another entity starts with nothing kept back.
 create or replace function internal.finance_pay_fill(p_tenant uuid, p_month date) returns void
 language plpgsql security definer set search_path = public, pg_temp as $$
 begin
+  -- a lower salary under what was typed on an open payslip: said in words, with no figure in it
+  if exists (select from pii.payslip p
+             join lateral (select s.monthly, s.entity_id from pii.salary s where s.staff_id = p.staff_id and s.from_month <= p_month order by s.from_month desc, s.seq desc limit 1) n on true
+             where p.tenant_id = p_tenant and p.month = p_month and p.closed_at is null and n.monthly > 0
+               and round(n.monthly * (p.days - p.unpaid_days) / p.days, 2) + p.extra < case when p.entity_id = n.entity_id then p.kept else 0 end) then
+    raise exception 'an open payslip of % would fall below zero: change its extra or what is kept back first', to_char(p_month, 'FMMonth YYYY');
+  end if;
   with now_paid as (
     select distinct on (s.staff_id) s.* from pii.salary s where s.tenant_id = p_tenant and s.from_month <= p_month order by s.staff_id, s.from_month desc, s.seq desc
   ), gone as (
@@ -137,7 +156,7 @@ begin
                        left join lateral (select * from pii.salary y where y.staff_id = s.id and y.from_month > v_month order by y.from_month, y.seq desc limit 1) x on true
                        left join pii.legal_entity e on e.id = n.entity_id
                        where s.tenant_id = v_tenant and (s.active or n.monthly > 0)), '[]'),
-    'slips', coalesce((select jsonb_agg(jsonb_build_object('id', q.id, 'staff_id', q.staff_id, 'name', p.name, 'role', regexp_replace(r.label, ' \(.*\)$', ''), 'entity_id', q.entity_id, 'entity', e.name,
+    'slips', coalesce((select jsonb_agg(jsonb_build_object('id', q.id, 'staff_id', q.staff_id, 'name', p.name, 'active', s.active, 'role', regexp_replace(r.label, ' \(.*\)$', ''), 'entity_id', q.entity_id, 'entity', e.name,
                          'business', q.business, 'campus', k.name, 'monthly', q.monthly, 'days', q.days, 'unpaid_days', q.unpaid_days, 'extra', q.extra, 'extra_why', q.extra_why,
                          'pf', q.pf, 'esi', q.esi, 'pt', q.pt, 'lwf', q.lwf, 'tds', q.tds, 'employer_pf', q.employer_pf, 'employer_esi', q.employer_esi, 'employer_lwf', q.employer_lwf,
                          'pay', q.pay, 'kept', q.kept, 'employer', q.employer, 'claims', q.claims + o.owed, 'net', q.net + o.owed, 'closed', q.closed_at is not null,
@@ -187,6 +206,17 @@ begin
   if not exists (select from pii.payslip where tenant_id = v_tenant and month = v_month) then raise exception 'nobody has a salary in that month yet'; end if;
 end $$;
 
+-- A month opened by mistake: its open payslips go, with what was typed on them. A closed one stays.
+create or replace function public.finance_pay_drop(p_month date) returns void
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare v_tenant uuid := public.my_tenant();
+begin
+  perform internal.finance_founder();
+  perform pg_advisory_xact_lock(hashtextextended('finance_pay:' || v_tenant, 0));
+  delete from pii.payslip where tenant_id = v_tenant and month = date_trunc('month', p_month)::date and closed_at is null;
+  if not found then raise exception 'that month has no open payslip'; end if;
+end $$;
+
 -- What the founder types on one open payslip: days not paid, an extra (or a correction, below zero) with its why, and what the law keeps back.
 create or replace function public.finance_slip_set(p_id uuid, p_unpaid numeric, p_extra numeric, p_extra_why text, p_kept jsonb) returns void
 language plpgsql security definer set search_path = public, pg_temp as $$
@@ -233,6 +263,10 @@ begin
   if exists (select from pii.payslip b join pii.payslip o on o.staff_id = b.staff_id and o.month = v_month and o.entity_id = p_entity and o.closed_at is null
              where b.tenant_id = v_tenant and b.month < v_month and b.closed_at is null) then
     raise exception 'an earlier month is still open: close that one first';
+  end if;
+  if exists (select from pii.payslip p cross join lateral (values ('pf', p.pf + p.employer_pf), ('esi', p.esi + p.employer_esi), ('pt', p.pt), ('lwf', p.lwf + p.employer_lwf), ('tds', p.tds)) i(item, n)
+             where p.tenant_id = v_tenant and p.month = v_month and p.entity_id = p_entity and p.closed_at is null and i.n > 0 and not internal.finance_on(p_entity, i.item, v_month)) then
+    raise exception 'something is kept back for a switch that is off: open that payslip and save it again';
   end if;
   perform set_config('app.changed_by', 'staff:' || v_me, true);
   for q in select * from pii.payslip where tenant_id = v_tenant and month = v_month and entity_id = p_entity and closed_at is null order by id for update loop
@@ -295,7 +329,7 @@ end $$;
 
 -- ------------------------------------------------------------------ grants and access
 
-revoke all on function internal.payslip_kept(), internal.finance_pay_fill(uuid, date), internal.finance_claims_owed(uuid), public.finance_pay_get(date),
+revoke all on function internal.payslip_kept(), internal.expense_paid_kept(), public.finance_pay_drop(date), internal.finance_pay_fill(uuid, date), internal.finance_claims_owed(uuid), public.finance_pay_get(date),
   public.finance_salary_set(uuid, date, numeric, text, uuid, uuid, text), public.finance_pay_start(date), public.finance_slip_set(uuid, numeric, numeric, text, jsonb),
   public.finance_pay_close(date, uuid, date, text, numeric) from public;
 revoke all on pii.salary, pii.payslip from public;
@@ -304,7 +338,7 @@ do $$ declare r text; begin
     if exists (select from pg_roles where rolname = r) then execute format('revoke all on pii.salary, pii.payslip from %I', r); end if;
   end loop;
   if exists (select from pg_roles where rolname = 'app_web') then
-    grant execute on function public.finance_pay_get(date), public.finance_salary_set(uuid, date, numeric, text, uuid, uuid, text), public.finance_pay_start(date),
+    grant execute on function public.finance_pay_get(date), public.finance_salary_set(uuid, date, numeric, text, uuid, uuid, text), public.finance_pay_start(date), public.finance_pay_drop(date),
       public.finance_slip_set(uuid, numeric, numeric, text, jsonb), public.finance_pay_close(date, uuid, date, text, numeric) to app_web;
   end if;
 end $$;

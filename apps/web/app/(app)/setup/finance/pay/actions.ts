@@ -28,6 +28,11 @@ export async function startPay(month: string): Promise<Saved> {
   await mustHold("finance");
   return kept(() => sql`select public.finance_pay_start(${`${month}-01`}::date)`, "The month's pay is open.");
 }
+export async function dropPay(month: string): Promise<Saved> {
+  await requireStaff();
+  await mustHold("finance");
+  return kept(() => sql`select public.finance_pay_drop(${`${month}-01`}::date)`, "The drafts are dropped.");
+}
 export async function setSlip(id: string, unpaid: string, extra: string, extraWhy: string, back: Record<string, string>): Promise<Saved> {
   await requireStaff();
   await mustHold("finance");

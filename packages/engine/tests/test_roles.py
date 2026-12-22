@@ -275,6 +275,7 @@ WEB_CALLS = {
     "finance_pay_get",
     "finance_salary_set",
     "finance_pay_start",
+    "finance_pay_drop",
     "finance_slip_set",
     "finance_pay_close",
     "tasks_list",

@@ -4,7 +4,7 @@ import type { Business } from "../words";
 // Salaries and pay (ADR 0284), through the owners' doors: a month's payslips, everyone's salary that month, and what each entity keeps back.
 export type Kept = "pf" | "esi" | "pt" | "lwf" | "tds";
 export type Slip = {
-  id: string; staff_id: string; name: string; role: string | null; entity_id: string; entity: string; business: Business; campus: string | null;
+  id: string; staff_id: string; name: string; active: boolean; role: string | null; entity_id: string; entity: string; business: Business; campus: string | null;
   monthly: number; days: number; unpaid_days: number; extra: number; extra_why: string | null; pay: number; kept: number; employer: number; claims: number; net: number;
   employer_pf: number; employer_esi: number; employer_lwf: number; closed: boolean; paid_on: string | null; paid_ref: string | null;
 } & Record<Kept, number>;

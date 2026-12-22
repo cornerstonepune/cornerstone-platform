@@ -112,6 +112,9 @@ def test_a_months_pay_is_the_salary_and_the_approved_claims_paid_once(c, s):
         ).fetchall()
     }
     assert paid == {good: "NEFT 1", waiting: None, back: None}
+    # a paid claim stays paid, whichever page asks
+    refused(c, "update expense set status = 'withdrawn' where id = %s", (good,), "already paid")
+    refused(c, "update expense set payment_ref = 'again' where id = %s", (good,), "already paid")
     # a claim approved later waits for the next month, and the closed slip keeps what it paid
     a_claim(c, s, 900)
     assert slip(c, s)["net"] == 31500
@@ -161,6 +164,24 @@ def test_what_the_law_keeps_back_needs_its_switch(c, s):
     c.execute(SLIP, (i, 0, 0, None, '{"pt": 200, "pf": 1800, "employer_pf": 1800}'))
     got = slip(c, s)
     assert (got["pay"], got["kept"], got["employer"], got["net"]) == (31000, 2000, 1800, 29000)
+    # turned off again before the close: the amount typed under it does not go through
+    c.execute(
+        "select public.finance_switch_set(%s, 'pt', false, %s, null, 'a test')", (s["entity"], s["month"])
+    )
+    refused(c, CLOSE, (s["month"], s["entity"], s["tenant"], 49000), "switch that is off")
+    refused(c, SALARY, (s["one"], s["month"], 1500, "school", s["entity"]), "fall below zero")
+
+
+def test_a_month_opened_by_mistake_is_dropped_and_a_late_joiner_is_added(c, s):
+    opened(c, s, two=None)
+    drop = "select public.finance_pay_drop(%s)"
+    c.execute(CLOSE, (s["month"], s["entity"], s["tenant"], 31000))
+    refused(c, drop, (s["month"],), "no open payslip")
+    c.execute(SALARY, (s["two"], s["month"], 20000, "daycare", s["entity"]))
+    c.execute("select public.finance_pay_start(%s)", (s["month"],))
+    assert (slip(c, s)["closed"], slip(c, s, "two")["closed"]) == (True, False)
+    c.execute(drop, (s["month"],))
+    assert (slip(c, s)["closed"], slip(c, s, "two")) == (True, None)
 
 
 def test_a_closed_months_pay_is_a_cost_once_and_no_pay_is_logged(c, s):
