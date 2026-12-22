@@ -24,6 +24,7 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 - Engine: work/one_to_one.py + prompt one_to_one_draft v1 (seeded OFF; switch on after `engine eval one_to_one_draft` meets its bar), route POST /work/one-to-one/draft; names out before the model.
 - Web: /staff/one-to-one (list, new?with=, [id]), person menu "1:1s". lib/voice-pieces.ts cuts any recording into <=28 s WAV pieces at the
   quiet (Sarvam REST = 30 s max); speak-words back to 2 min and chat voice notes heard in pieces too.
+- 22 Dec follow-up: engine-eval can score one_to_one_draft (workflow choice + .github/eval/command.py); a failed write shows above the draft.
 - Tests: u277 (3), test_one_to_one (6), test_one_to_one_draft (13). Mock /mnt/project-files/one-to-one/mock-390x3.png.
 
 ## 21 Dec: page breaks the first masked-live walks found (thread "Fix page breaks the staging walk found")
