@@ -87,7 +87,7 @@ export async function notContinuing(form: FormData): Promise<void> {
   const back = (q: string): never => redirect(`/parent/care/${month}/${child}${q ? `?${q}` : ""}`);
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) back("refused=failed");
   // the precondition, checked here as `bookCare` checks its own: nothing booked this month (a cancelled one is already the
-  // answer: go back quietly), and last month's booking stands or its week waits here to be confirmed (ADR 0282)
+  // answer: go back quietly), and last month's booking stands or its week waits here to be confirmed (ADR 0284)
   const now = (await parentCare(me.id, `${month}-01`)).find((r) => r.child_id === child);
   if (!now) return back("refused=failed");
   if (now.status === "cancelled") return back("");

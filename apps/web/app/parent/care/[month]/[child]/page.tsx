@@ -14,7 +14,7 @@
 //   * Campus: one radio per campus (accessible name = the campus name), the booked campus chosen; one campus only (ADR 0280): its name, no choice;
 //   * the week (a client component beside this page): Monday to Friday, one range a day by default and "Add another time to
 //     a day" for a second; each range is two `<input type="time" step={step*60}>` labelled "<Weekday> from" and "<Weekday> to"
-//     ("Monday from", "Monday to"; a second range "Monday from, 2nd", "Monday to, 2nd"); filled from the live booking, else from last month's week (ADR 0282);
+//     ("Monday from", "Monday to"; a second range "Monday from, 2nd", "Monday to, 2nd"); filled from the live booking, else from last month's week (ADR 0284);
 //     "Same as <last month's name>" (a button, shown when last month has a booked week) fills the week and the campus from it;
 //     "Clear" empties it;
 //   * as the parent types: "<h> hours a day · <w> hours a week" (h = w / 5, at most one decimal: "3.6", "3"), and the fee
@@ -42,6 +42,7 @@ import { WeekStrip } from "@/components/week-strip";
 import { sql } from "@/lib/db";
 import { school } from "@/lib/queries-coordinator";
 import { parentPage } from "@/lib/parent-session";
+import { CareHelp } from "../../care-help";
 import { careCampus, careCampusWords, parentCare } from "../../../data";
 import { notContinuing, type Refusal } from "./actions";
 import { CareWeek } from "./care-week";
@@ -93,7 +94,7 @@ export default async function BookCarePage({ params, searchParams }: Props) {
   const prev = `${pm === 1 ? py - 1 : py}-${String(pm === 1 ? 12 : pm - 1).padStart(2, "0")}`;
   const before = (await parentCare(me.id, `${prev}-01`)).find((r) => r.child_id === child);
   const last = before?.status === "booked" && before.slots.length ? { name: monthOf(prev), campusId: before.campus_id, slots: before.slots } : null;
-  // last month's week, filled in for the parent to check and book: nothing is booked or charged until they do (ADR 0282)
+  // last month's week, filled in for the parent to check and book: nothing is booked or charged until they do (ADR 0284)
   const usual = row.status === "proposed" ? row.slots : row.status === null && last ? last.slots : null;
 
   const rate = row.rate === null ? null : Number(row.rate);
@@ -204,6 +205,7 @@ export default async function BookCarePage({ params, searchParams }: Props) {
           ) : null}
         </>
       )}
+      <CareHelp />
     </ParentFrame>
   );
 }

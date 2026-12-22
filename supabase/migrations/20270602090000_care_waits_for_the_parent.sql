@@ -1,4 +1,4 @@
--- ADR 0282 (Nimish, 22 Dec 2026: "they shouldnt be considred as default bookings, unless prents confirm from their side", and the
+-- ADR 0284 (Nimish, 22 Dec 2026: "they shouldnt be considred as default bookings, unless prents confirm from their side", and the
 -- parents "will see the default selection ... from their last month").
 --
 --   * a daycare version can be `proposed`: last month's week, shown to the parent already filled in. It has no hours, no rate, no fee
@@ -15,12 +15,12 @@ alter table club_place drop constraint if exists club_place_check;
 alter table club_place add constraint club_place_check
   check (to_month is null or to_month >= (from_month - interval '1 month')::date);
 comment on column club_place.to_month is
-  'the last month of the place; null while open. The month before from_month: never started, waiting for the parent to join (ADR 0282)';
+  'the last month of the place; null while open. The month before from_month: never started, waiting for the parent to join (ADR 0284)';
 
 drop function if exists care_carry(uuid, date, text);
 
 do $$
-declare b record; made uuid; p record; whose text := 'migration 20270531090000: waits for the parent'; schools uuid[];
+declare b record; made uuid; p record; whose text := 'migration 20270602090000: waits for the parent'; schools uuid[];
 begin
   -- once for a school: a booking or a place the office makes later, on the parent's word, stands
   schools := array(select t.id from tenant t

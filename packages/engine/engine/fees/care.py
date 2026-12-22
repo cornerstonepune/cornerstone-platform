@@ -119,7 +119,7 @@ def month(conn: db.Conn, tenant: db.Id, first: date, today: date | None = None) 
     and `payment`, worked out for the version's live service line (`fee_charge.care_booking_id` = the version,
     kind 'service', no row reverses it):
       * "Paid" when nothing of the line is left in `fee_lines_left('infinity', family)` (a payment for daycare and
-        clubs to those first, a year's to that year, the rest oldest charge first: ADR 0281);
+        clubs to those first, a year's to that year, the rest oldest charge first: ADR 0283);
         the payments are every one recorded, whatever its date (a payment entered ahead of its day counts as paid);
         only the late fee reads them by their dates;
       * else "Checking" when the family has a `pii.payment_claim` with status 'submitted';
@@ -222,7 +222,7 @@ def check_charged(conn: db.Conn, tenant: db.Id) -> tuple[bool, str]:
     """Every child-month's live daycare charge matches its standing version: for each child and month with a
     `care_booking`, the live service lines (kind 'service', `care_booking_id` any version of that child and month, no
     row reverses them) are exactly one, on the standing version, of its `fee`, when that version is 'booked'; none
-    when it is 'cancelled' or 'proposed' (ADR 0282). → `PASS care-charged: <n> bookings each charged its fee once, <c> cancelled with none` or
+    when it is 'cancelled' or 'proposed' (ADR 0284). → `PASS care-charged: <n> bookings each charged its fee once, <c> cancelled with none` or
     `FAIL care-charged: <k> of <m> child-months charged wrong` (counts only). No booking at the school at all:
     `FAIL care-charged: no daycare booking yet` (an empty database never passes for done)."""
     row = db.one(

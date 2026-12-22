@@ -1,9 +1,9 @@
 # HANDOFF
-**Updated:** 2026-12-22 · **By:** demo story thread, 1:1 log thread, staging walk thread, feedback loops thread, tell-the-school thread, re-upload papers thread, transport and charges thread, paper variety thread, counts and parent Home thread, and earlier: menu-by-role thread, parent notes thread, assessment cleanup thread, layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
+**Updated:** 2026-12-22 · **By:** finance setup thread, demo story thread, 1:1 log thread, staging walk thread, feedback loops thread, tell-the-school thread, re-upload papers thread, transport and charges thread, paper variety thread, counts and parent Home thread, and earlier: menu-by-role thread, parent notes thread, assessment cleanup thread, layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
-## Daycare payments count towards daycare (ADR 0281, 22 Dec 2026)
-- Same PR, ADR 0282 (Nimish 22 Dec): last month's daycare and clubs are shown to the parent, never booked for them. `care_booking.status = 'proposed'` (a week, no fee, no charge); a club place that never started (`to_month` before `from_month`). Migration 20270531090000 turns the loaded January into proposals and reverses its charges; `care_carry`, its command and workflow are gone. Check on live after merge: 0 live January care charges, 35 proposed, 20 club places waiting.
+## Daycare payments count towards daycare (ADR 0283, 22 Dec 2026)
+- Same PR, ADR 0284 (Nimish 22 Dec): last month's daycare and clubs are shown to the parent, never booked for them. `care_booking.status = 'proposed'` (a week, no fee, no charge); a club place that never started (`to_month` before `from_month`). Migration 20270602090000 turns the loaded January into proposals and reverses its charges; `care_carry`, its command and workflow are gone. Check on live after merge: 0 live January care charges, 35 proposed, 20 club places waiting.
 - `fee_payment.covers = 'care'`: the money clears daycare and club charges first. One split `fee_due_parts`; `fee_due_steps` is its sum
   (no family without such a payment changes), `fee_lines_left` is what is left of each charge.
 - The parent says what a payment is for when both are owed; the office sees it on the claim and can choose it on Record and Correct.
@@ -15,6 +15,14 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 - /fees/care › Tell parents: a WhatsApp button a parent, which makes their 48 h link and opens the chat with the words (config `care.invite`).
   The console sends nothing. A claim's screenshot now opens (`POST /fees/claims/screenshot/get`).
 - /parent/pay shows "Coming up" with its total beside what is due. Next, Nimish's yes of 22 Dec: a daycare payment counts to daycare first.
+
+## 22 Dec: the founders' finance setup (thread "Design the school's finance and payroll model", ADR 0281)
+- Step 1 of 6. School setup › Finance setup (/setup/finance), role `owner` only (right `finance` AND the database's `finance_may()`): legal
+  entities (two seeded), the entity and GST answer of each business, and PF, ESI, PT, LWF, TDS, GST on or off per entity from a month.
+- Migration 20270530090000: pii.legal_entity, pii.finance_business, pii.finance_switch (rows only added). Every switch is off and nothing reads
+  one yet. The edit-then-confirm window moved from Setup › Tickets to components/edit-window.tsx.
+- Next: business, campus and entity on every charge and claim, and each payment's split kept. Then bills and P&L, salaries and the pay run
+  (Frappe HR), GST invoices, a Tally file per entity. Ask Nimish before any switch is turned on or any hosting is paid for.
 
 ## 22 Dec: why Staff was slow, on live too (thread "Fix breaks the nightly staging sweep found")
 - Not a random stall: opening the Question bank asks the engine for ten pictures, each in a browser of its own, all at once (2.1 GB measured),

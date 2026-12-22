@@ -17,7 +17,7 @@ export type Claim = {
   amount: string; // what the parent says they paid
   paidOn: string; // ISO
   reference: string;
-  care: boolean; // the parent says it is for daycare and clubs (ADR 0281)
+  care: boolean; // the parent says it is for daycare and clubs (ADR 0283)
   owedNow: string; // what it is for: the family's daycare and clubs up to the end of next month, else pii.parent_account(parent).due_now
   usedBefore: boolean; // the reference is on another claim or a fee_payment of this school
   gap: string; // owedNow - amount, the database's number (negative: claimed more than owed)
@@ -201,7 +201,7 @@ export async function bookings(month: string, actor: string): Promise<{ rows: Bo
   };
 }
 
-/** A child whose last month's week or club waits for the parent to book it (ADR 0282): nothing is booked or charged. */
+/** A child whose last month's week or club waits for the parent to book it (ADR 0284): nothing is booked or charged. */
 export type Waiting = { childId: string; name: string; campus: string; slots: Booking["slots"]; clubs: { id: string; name: string }[] };
 export async function waitingForParents(month: string, actor: string): Promise<Waiting[]> {
   const first = `${month}-01`;

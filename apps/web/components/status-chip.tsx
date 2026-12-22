@@ -74,6 +74,9 @@ export const STATES = {
   next: { tone: "wait", words: "next", icon: STATUS_ICONS.wait },
   notYet: { tone: "quiet", words: "not yet", icon: STATUS_ICONS.quiet },
   inUse: { tone: "ok", words: "in use", icon: STATUS_ICONS.ok },
+  // a finance switch (ADR 0281): on or off for a legal entity
+  switchOn: { tone: "ok", words: "on", icon: STATUS_ICONS.ok },
+  switchOff: { tone: "quiet", words: "off", icon: STATUS_ICONS.quiet },
   stopped: { tone: "quiet", words: "stopped", icon: STATUS_ICONS.quiet },
   // the K2 voice notes (task M1-04): a note to confirm, one with a problem, one about an earlier day, a child not named
   toConfirm: { tone: "wait", words: "to confirm", icon: STATUS_ICONS.wait },

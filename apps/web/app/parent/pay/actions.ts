@@ -61,7 +61,7 @@ export async function claimPayment(input: ClaimInput, token?: string): Promise<C
   const pay = await parentPay(parent);
   if ((pay?.claims ?? []).filter((c) => c.status === "submitted").length >= MOST_WAITING) return { error: WAIT };
 
-  // what the money is for (ADR 0281): the parent says when both are owed; when only daycare and clubs are, it is for them
+  // what the money is for (ADR 0283): the parent says when both are owed; when only daycare and clubs are, it is for them
   const owed = [...(pay?.lines ?? []), ...(pay?.coming ?? [])];
   const mixed = owed.some((l) => l.care) && owed.some((l) => !l.care);
   if (mixed && input.covers !== "care" && input.covers !== "all") return { error: "Not sent. Choose what this payment is for." };

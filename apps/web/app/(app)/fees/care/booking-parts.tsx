@@ -12,7 +12,7 @@ import { rs } from "../data";
 import { changeBooking, chargeLateFee } from "./actions";
 import type { Booking, Waiting } from "./data";
 
-// The desk's Bookings tab, in parts (/fees/care): the month's table, one booking's forms, and who has not answered (ADR 0282).
+// The desk's Bookings tab, in parts (/fees/care): the month's table, one booking's forms, and who has not answered (ADR 0284).
 const MUTED = "text-[length:var(--text-label)] text-[var(--ink-muted)]";
 const hours = (h: string) => String(Number(h));
 
@@ -111,7 +111,7 @@ export function BookingForms({ row: r, waits, month, step, today }: { row: Pick<
   );
 }
 
-// a child whose last month's week waits for the parent's yes (ADR 0282)
+// a child whose last month's week waits for the parent's yes (ADR 0284)
 const WAITING: Column<Waiting>[] = [
   { key: "child", width: "14rem", label: "Child", keep: true, value: (r) => r.name, cell: (r) => <EntityLink kind="child" id={r.childId}>{r.name}</EntityLink> },
   { key: "week", width: "18rem", label: "Last month's week", keep: true, value: (r) => r.slots.map((s) => s.start).join(" "), cell: (r) => <WeekStrip days={[...new Set(r.slots.map((s) => s.weekday))]} words={[...new Set(r.slots.map((s) => `${s.start}–${s.end}`))].join(", ")} /> },

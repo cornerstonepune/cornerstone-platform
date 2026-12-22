@@ -43,6 +43,7 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
     { title: "Tickets", holds: "How long a parent may wait for each level of message, who is told when it is late, and the kinds of ticket", now: "", href: "/setup/tickets", show: rights.includes("setup") },
     { title: "Timetable rules", holds: "The rules the timetable keeps when a lesson is placed", now: "", href: "/timetable/rules", show: rights.includes("timetable") },
     { title: "Money rules", holds: "The limits, approvals and categories the school's money follows", now: "", href: "/money/rules", show: money },
+    { title: "Finance setup", holds: "The legal entities, and PF, ESI, tax and GST on or off for each", now: "", href: "/setup/finance", show: rights.includes("finance") },
     { title: "Documents", holds: "The school's documents: fee structures, policies and forms, each with its earlier versions", now: "", href: "/setup/documents", show: true },
     { title: "Catalogue", holds: "Every material the school uses, and the category each files under", now: "", href: "/setup/catalogue", show: true },
     { title: "How it works", holds: "What the site does for you, and what it leaves to you", now: "", href: "/setup/how-it-works", show: true },

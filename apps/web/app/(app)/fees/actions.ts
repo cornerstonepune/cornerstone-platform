@@ -31,7 +31,7 @@ export async function recordPayment(form: FormData): Promise<void> {
   if (route === "cheque" && !reference) back("refused=cheque");
   if (route === "cash" && !reference) back("refused=cash");
   let planId: string | null = null;
-  const covers = forYear === "care" ? "care" : null; // for daycare and clubs, not a year (ADR 0281)
+  const covers = forYear === "care" ? "care" : null; // for daycare and clubs, not a year (ADR 0283)
   if (forYear && !covers) {
     const [p] = await sql<{ id: string }[]>`select id::text from fee_plan where year_label = ${forYear} and tenant_id = ${school()}`;
     if (!p) back("refused=year");

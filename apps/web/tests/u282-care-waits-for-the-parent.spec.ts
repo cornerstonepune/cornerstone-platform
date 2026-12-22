@@ -1,5 +1,5 @@
 /**
- * U282 — last month's daycare and clubs are shown to the parent, never booked for them (ADR 0282). Never layout.
+ * U282 — last month's daycare and clubs are shown to the parent, never booked for them (ADR 0284). Never layout.
  *   1 before the parent answers: the office sees who it waits for, the message says to confirm, and the family owes nothing for it
  *   2 the parent opens a week already filled in, presses Book, and only then is there a booking and a fee
  *   3 last month's club is marked; pressing Join joins it and charges it
@@ -59,7 +59,7 @@ test("1. until the parent answers, the office sees it waits and nothing is owed"
   const res = await page.request.get((await row.getByRole("link", { name: `WhatsApp Priya${TAG}` }).getAttribute("href"))!, { maxRedirects: 0 });
   const text = new URL(res.headers()["location"]).searchParams.get("text")!;
   expect(text).toMatch(new RegExp(`already shows what (Arjun${TAG} and Riya${TAG}|Riya${TAG} and Arjun${TAG}) had in ${monthName(d.thisMonth)}`));
-  expect(text).toContain("Until you do, nothing is booked and nothing is charged.");
+  expect(text).toContain("Nothing is booked and nothing is charged until you confirm it.");
   expect(text).not.toMatch(/[{}]/);
 });
 
@@ -69,6 +69,7 @@ test("2. the parent finds last month's week filled in and books it with one pres
   await page.goto("/parent");
   await page.getByRole("region", { name: new RegExp(`^Riya${TAG}`) }).getByRole("link", { name: `Book ${next()}` }).click();
   await expect(page.getByText(`Nothing is booked or charged until you press Book ${next()}.`)).toBeVisible();
+  await expect(page.getByRole("link", { name: "Report a problem" })).toHaveAttribute("href", "/parent/send?type=daycare");
   await expect(page.getByLabel("Monday from")).toHaveValue("15:00");
   await expect(page.getByLabel("Friday to")).toHaveValue("17:00");
   await expect(page.getByText("₹4,000 = 2 × ₹2,000")).toBeVisible();

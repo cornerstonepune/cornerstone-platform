@@ -38,9 +38,9 @@ insert into config (tenant_id, key, value, description)
 select t.id, 'care.invite', v.value, v.description
 from tenant t cross join (values (
   jsonb_build_object(
-    'waiting', E'Hello {parent},\n\nDaycare and club bookings for {month} are open till {closes}.\n\nThe page below already shows what {waiting} had in {last}. Please check it, change anything you need, and press Book for daycare or Join for a club. Until you do, nothing is booked and nothing is charged.\n{campus}\nYour family''s page: {link}\n\nThe page shows the fee as you pick the days. Payment for {month} is due by {due}.\n\nThe link is for you only. It opens once and lasts 48 hours. If it stops working, reply here and we will send a new one.\n\nCornerstone School',
-    'new', E'Hello {parent},\n\nDaycare and club bookings for {month} are open till {closes}. If {kids} will need daycare or a club, please book on your family''s page. If not, you don''t need to do anything.\n{campus}\nYour family''s page: {link}\n\nThe page shows the fee as you pick the days. Payment for {month} is due by {due}.\n\nThe link is for you only. It opens once and lasts 48 hours. If it stops working, reply here and we will send a new one.\n\nCornerstone School',
-    'campus', E'\nFrom {from}, daycare and all clubs will be only at our {name} campus.\n'),
+    'waiting', E'Hello {parent},\n\n*{month} daycare and clubs: please confirm by {closes}*\n\nYour page already shows what {waiting} had in {last}. Nothing is booked and nothing is charged until you confirm it.\n\n*What to do*\n• Open your family''s page: {link}\n• Daycare: tap *Book {month}*, check the days and hours, change what you need, and press *Book {month}*\n• Clubs: tap *Clubs* and press *Join* for each one you want\n• Not needed in {month}? You don''t have to do anything\n• The page adds up the fee for you as you go\n• Pay by *{due}*. *Fees* on the same page shows your total and how to pay\n\n*Good to know*\n{campus}• You can change your booking till {closes}\n\n*Need help?*\n• Something not right? Tap *Report a problem* at the bottom of the daycare or clubs page. It goes straight to the school office, and the reply shows in *Messages* on your family''s page\n• If the link doesn''t open, reply to this message and we will send a new one. It is only for you, opens once and lasts 48 hours\n\nCornerstone School',
+    'new', E'Hello {parent},\n\n*{month} daycare and clubs: booking is open till {closes}*\n\nIf {kids} will need daycare or a club in {month}, please book on your family''s page. If not, you don''t have to do anything.\n\n*What to do*\n• Open your family''s page: {link}\n• Daycare: tap *Book {month}*, pick the days and hours, and press *Book {month}*\n• Clubs: tap *Clubs* and press *Join* for each one you want\n• The page adds up the fee for you as you go\n• Pay by *{due}*. *Fees* on the same page shows your total and how to pay\n\n*Good to know*\n{campus}• You can change your booking till {closes}\n\n*Need help?*\n• Something not right? Tap *Report a problem* at the bottom of the daycare or clubs page. It goes straight to the school office, and the reply shows in *Messages* on your family''s page\n• If the link doesn''t open, reply to this message and we will send a new one. It is only for you, opens once and lasts 48 hours\n\nCornerstone School',
+    'campus', E'• From {from}, daycare and all clubs will be only at our {name} campus\n'),
   'The WhatsApp message with a family''s sign-in link (ADR 0280): `waiting` for a family whose child had daycare or a club last month and has not booked yet, `new` for the rest, `campus` the line said while care.campus is set.')
 ) v (value, description)
 on conflict (tenant_id, key) do nothing;
@@ -65,7 +65,7 @@ begin
     perform care_book(b.tenant_id, b.child_id, b.campus, b.month,
       (select jsonb_agg(jsonb_build_object('weekday', s.weekday, 'starts_at', s.starts_at, 'ends_at', s.ends_at, 'from_on', s.from_on)
                         order by s.weekday, s.starts_at)
-       from care_booking_slot s where s.booking_id = b.id), 'migration 20270529090000', true);
+       from care_booking_slot s where s.booking_id = b.id), 'migration 20270531090000', true);
     moved := moved + 1;
   end loop;
   raise notice 'care.campus: % booking(s) moved', moved;

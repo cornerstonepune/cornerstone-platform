@@ -12,6 +12,7 @@ import { parentPage } from "@/lib/parent-session";
 import { schoolToday } from "@/lib/school-clock";
 import type { Column } from "@/lib/ux-rules";
 import { careCampus, careCampusWords } from "../../data";
+import { CareHelp } from "../care-help";
 import { setClub } from "./actions";
 import { ClubButton } from "./club-button";
 
@@ -31,7 +32,7 @@ type ClubRow = {
   place_id: string | null;
   to_month: string | null;
   stop_month: string | null;
-  /** the child had it last month and nobody has joined it for this one (ADR 0282) */
+  /** the child had it last month and nobody has joined it for this one (ADR 0284) */
   suggested: boolean;
 };
 
@@ -177,6 +178,7 @@ export default async function ParentClubsPage({ searchParams }: Props) {
           more={{ page: 1, href: () => "/parent/care/clubs" }}
         />
       )}
+      <CareHelp />
     </ParentFrame>
   );
 }
