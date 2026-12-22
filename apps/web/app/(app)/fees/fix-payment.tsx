@@ -13,6 +13,7 @@ const dmy = (iso: string) => {
   return `${d}-${MONTHS[Number(m) - 1] ?? m}-${y}`;
 };
 const WORD: Record<string, string> = { transfer: "Transfer", cheque: "Cheque", cash: "Cash" };
+const FOR = (y: string | null) => (y === "care" ? "daycare and clubs" : y || "oldest charge first"); // "care": daycare and clubs, not a year (ADR 0281)
 const MUTED = "text-[length:var(--text-label)] text-[var(--ink-muted)]";
 
 /** A wrong payment fixed in place, never deleted (ADR 0185 item 14). Fix → Reverse (why) or Correct (what it should have been, and why),
@@ -66,7 +67,7 @@ export function FixPayment({ p, family, from, families, years, reverse, correct 
     if (route !== p.route) changes.push(`${WORD[p.route] ?? p.route} → ${WORD[route]}`);
     if (reference.trim() !== (p.reference ?? "")) changes.push(`Reference ${p.reference || "none"} → ${reference.trim() || "none"}`);
     if (bank.trim() !== (p.bank ?? "")) changes.push(`Bank ${p.bank || "none"} → ${bank.trim() || "none"}`);
-    if (year !== (p.forYear ?? "")) changes.push(`For ${p.forYear ?? "oldest charge first"} → ${year || "oldest charge first"}`);
+    if (year !== (p.forYear ?? "")) changes.push(`For ${FOR(p.forYear)} → ${FOR(year)}`);
   }
   const unchanged = mode === "correct" && changes.length === 1 && Number(clean) === p.amount;
 
@@ -144,6 +145,7 @@ export function FixPayment({ p, family, from, families, years, reverse, correct 
                 For year
                 <select value={year} onChange={(e) => setYear(e.target.value)}>
                   <option value="">Oldest charge first</option>
+                  <option value="care">Daycare and clubs</option>
                   {years.map((y) => <option key={y} value={y}>{y}</option>)}
                 </select>
               </label>

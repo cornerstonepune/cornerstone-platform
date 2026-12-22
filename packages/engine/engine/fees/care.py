@@ -118,8 +118,8 @@ def month(conn: db.Conn, tenant: db.Id, first: date, today: date | None = None) 
     A row: `campus.name`, `week_text()` of the version's `care_booking_slot` rows, the version's `hours_a_day` and `fee`,
     and `payment`, worked out for the version's live service line (`fee_charge.care_booking_id` = the version,
     kind 'service', no row reverses it):
-      * "Paid" when the line's step in `fee_due_steps('infinity', family)` (oldest charge
-        first, a year's payments to that year: the rule `care_late_fee` uses, ADR 0174 item 5) has `paid >= amount`;
+      * "Paid" when nothing of the line is left in `fee_lines_left('infinity', family)` (a payment for daycare and
+        clubs to those first, a year's to that year, the rest oldest charge first: ADR 0281);
         the payments are every one recorded, whatever its date (a payment entered ahead of its day counts as paid);
         only the late fee reads them by their dates;
       * else "Checking" when the family has a `pii.payment_claim` with status 'submitted';
@@ -137,21 +137,21 @@ def month(conn: db.Conn, tenant: db.Id, first: date, today: date | None = None) 
     lines = {
         r["care_booking_id"]: r
         for r in conn.execute(
-            "select c.care_booking_id, c.family_id, c.plan_id, c.due_on from fee_charge c"
+            "select c.id, c.care_booking_id, c.family_id, c.plan_id, c.due_on from fee_charge c"
             " where c.care_booking_id = any(%s) and c.kind = 'service'"
             " and not exists (select 1 from fee_charge x where x.reverses = c.id)",
             (ids,),
         )
     }
     families = sorted({str(r["family_id"]) for r in lines.values()})
-    steps: dict[tuple[str, str, date], bool] = {
-        (str(r["family_id"]), str(r["plan_id"]), r["due_on"]): r["paid"] >= r["amount"]
+    settled = {
+        r["charge_id"]
         for r in conn.execute(
-            "select f.family_id, s.plan_id, s.due_on, s.amount, s.paid"
-            " from unnest(%s::uuid[]) as f(family_id), lateral fee_due_steps('infinity', f.family_id) s",
+            "select l.charge_id from unnest(%s::uuid[]) as f(family_id), lateral fee_lines_left('infinity', f.family_id) l"
+            " where l.left_to_pay <= 0",
             (families,),
         )
-    }  # per family, year and due date: paid in full by the recorded payments
+    }  # the charges paid in full by the recorded payments
     weeks: dict[object, list[Slot]] = {}
     for x in conn.execute(
         "select booking_id, weekday, starts_at, ends_at from care_booking_slot where booking_id = any(%s)",
@@ -180,7 +180,7 @@ def month(conn: db.Conn, tenant: db.Id, first: date, today: date | None = None) 
         whole = line is not None and line["due_on"] == first - timedelta(days=1)
         pay: Payment = (
             "Paid"
-            if line and steps.get((str(line["family_id"]), str(line["plan_id"]), line["due_on"]), False)
+            if line and line["id"] in settled
             else "Checking"
             if b["family_id"] in checking
             else "Not paid"

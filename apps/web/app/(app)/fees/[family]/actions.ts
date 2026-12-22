@@ -78,7 +78,8 @@ export async function correctPayment(form: FormData): Promise<void> {
   const [there] = await sql`select 1 from family where id = ${target} and tenant_id = ${school()}`;
   if (!there) redirect(to(back, "refused=gone"));
   let plan: string | null = null;
-  if (forYear) {
+  const covers = forYear === "care" ? "care" : null; // for daycare and clubs, not a year (ADR 0281)
+  if (forYear && !covers) {
     const [p] = await sql<{ id: string }[]>`select id::text from fee_plan where year_label = ${forYear} and tenant_id = ${school()}`;
     if (!p) redirect(to(back, "refused=payment"));
     plan = p.id;
@@ -94,9 +95,9 @@ export async function correctPayment(form: FormData): Promise<void> {
           returning (select o.paid_on::text from fee_payment o where o.id = ${id}) as on`;
         if (!old) return { count: 0 };
         const added = await tx`
-          insert into fee_payment (tenant_id, family_id, amount, paid_on, route, reference, bank, note, recorded_by, plan_id)
+          insert into fee_payment (tenant_id, family_id, amount, paid_on, route, reference, bank, note, recorded_by, plan_id, covers)
           select ${school()}, f.id, ${amount}, ${paidOn}, ${route}, ${reference || null}, ${bank || null},
-                 ${`Corrects the payment of ${old.on}: ${note}`}::text, ${me.email}::text, ${plan}::uuid
+                 ${`Corrects the payment of ${old.on}: ${note}`}::text, ${me.email}::text, ${plan}::uuid, ${covers}::text
           from family f where f.id = ${target} and f.tenant_id = ${school()}`;
         // a family that is not this school's: nothing of the two is kept
         if (added.count === 0) throw Object.assign(new Error("not this school's family"), { code: "P0001" });

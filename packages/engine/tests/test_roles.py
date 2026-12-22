@@ -147,6 +147,8 @@ WEB_CALLS = {
     "message_approve",
     "message_stop",
     "fee_due_steps",  # a family's payments split over its fee years, oldest charge first; reads only (ADR 0161)
+    "fee_due_parts",  # the same split with daycare and clubs beside the rest, which the two read; reads only (ADR 0281)
+    "fee_lines_left",  # what is left of each of a family's charges, from the same split; reads only (ADR 0281)
     # daycare and payment claims (ADR 0159): one rule each, called by the parent's page and the office's desk alike
     "care_book",
     "parent_book_care",

@@ -78,6 +78,7 @@ export type DueLine = {
   service: "school" | "daycare" | "after_school" | "transport";
   label: string;
   child_first_name: string | null;
+  care: boolean; // daycare or a club: a payment can be for these alone (ADR 0281)
   due_on: string;
   amount: number;
   state: "checking" | "not_paid";
@@ -94,7 +95,7 @@ export type PayClaim = {
 };
 /** config `fees.pay_to`, as the office keeps it. */
 export type PayTo = { upi: string; account_name: string; account_number: string; ifsc: string };
-export type ParentPay = { pay_to: PayTo | null; family_ref: string; lines: DueLine[]; claims: PayClaim[] };
+export type ParentPay = { pay_to: PayTo | null; family_ref: string; lines: DueLine[]; coming: DueLine[]; claims: PayClaim[] };
 
 /** The Pay page's one read: `pii.parent_pay(parent)`, passed `parent` = `requireParent()`'s id. Null only for an id that
  *  names no parent. */
