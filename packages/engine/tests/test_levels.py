@@ -94,9 +94,8 @@ def test_no_database_function_names_a_level(conn):
     rows = conn.execute(
         "select n.nspname || '.' || p.proname as f from pg_proc p join pg_namespace n on n.oid = p.pronamespace"
         " where n.nspname in ('public', 'internal') and p.prosrc ~ %s"
-        " and (n.nspname, p.proname) not in (
-            ('internal', 'school_vocabulary'), ('internal', 'receipt_applied'), ('internal', 'receipt_applied_left')
-        )",
+        " and (n.nspname, p.proname) not in (('internal', 'school_vocabulary'), ('internal', 'receipt_applied'),"
+        " ('internal', 'receipt_applied_left'))",
         (r"\m(" + "|".join(LEVELS) + r")\M",),
     ).fetchall()
     assert [r["f"] for r in rows] == []
