@@ -39,7 +39,7 @@ SYSTEM = "('pg_catalog', 'information_schema', 'pg_toast', 'supabase_migrations'
 # The school's own content: curriculum, bank, lessons, settings, fees' rules. No row is about a person, so its words are
 # kept (a question's "Riya has 5 apples" is not a child's record); live's emails and phones are still masked and checked.
 CONTENT = re.compile(
-    r"^(academic_year|access_(group|kind|reach|role_group|table)|activity(_material|_objective|_part_source|_skill)?|"
+    r"^(academic_year|access_(group|kind|reach|role_group|table)|activity(_material|_objective|_part_source|_skill)?|child_state|data_register|"
     r"approval_(kind|state)|assessment_name|blueprint|campus|case_dimension|club(_session)?|config|curriculum_\w+|"
     r"difficulty|domain|evidence_(kind|scale)|fee_(band|band_grade|head|plan|example)|framework(_statement)?|grade|"
     r"item(_objective_tag|_registry_skill|_key_change)?|learning_objective(_skill)?|lesson|level_rule|link_(status|strength)|"
@@ -74,6 +74,7 @@ NOT_NAMES = set(
     "father guardian parent teacher sir madam mrs miss the and for founder head principal accounts staff".split()
 )
 CODE = re.compile(r"[A-Za-z0-9_.:/+-]{1,40}")
+LABEL = re.compile(r"[A-Za-z0-9_.:/+()& -]{1,40}")
 DATE_SHAPE = re.compile(r"\d{1,4}[/.-]\d{1,2}[/.-]\d{1,4}")  # 12/03/2015, 2015-03-12: never a code, and moved when kept
 
 
@@ -218,17 +219,38 @@ def mask(conn) -> tuple[set[str], set[str], set[str], set[str]]:
     cols = columns(conn)
     is_content = content_test(cols)
     pii_text = [c for c in cols if c["s"] == "pii" and c["d"] in TEXT]
-    # codes: a key, or a check on this one column alone that lists its values (IN, = ANY (ARRAY[…]))
+    # codes: a key; or a column every one of whose values a CHECK on it spells out as a literal (`kind in ('a', 'b')`, or a
+    # rule over several columns such as eval_case's kind/source): a value the schema itself lists is no one's words
     coded = {
         (r["s"], r["t"], r["c"])
         for r in conn.execute(
             "select n.nspname as s, t.relname as t, a.attname as c from pg_constraint k"
             " join pg_class t on t.oid = k.conrelid join pg_namespace n on n.oid = t.relnamespace"
-            " join pg_attribute a on a.attrelid = t.oid and a.attnum = any (k.conkey)"
-            " where k.contype = 'f' or (k.contype = 'c' and cardinality(k.conkey) = 1"
-            " and pg_get_constraintdef(k.oid) ~ '( IN \\(|= ANY \\(ARRAY\\[)' and pg_get_constraintdef(k.oid) !~ '(length|btrim|trim|~)')"
+            " join pg_attribute a on a.attrelid = t.oid and a.attnum = any (k.conkey) where k.contype = 'f'"
         )
     }
+    listed: dict[tuple, set[str]] = {}
+    for r in conn.execute(
+        "select n.nspname as s, t.relname as t, a.attname as c, pg_get_constraintdef(k.oid) as d from pg_constraint k"
+        " join pg_class t on t.oid = k.conrelid join pg_namespace n on n.oid = t.relnamespace"
+        " join pg_attribute a on a.attrelid = t.oid and a.attnum = any (k.conkey) where k.contype = 'c'"
+    ):
+        listed.setdefault((r["s"], r["t"], r["c"]), set()).update(re.findall(r"'((?:[^']|'')*)'", r["d"]))
+    for (sch, t, c), lits in listed.items():
+        if not lits or not any(x["s"] == sch and x["t"] == t and x["c"] == c and x["d"] in TEXT for x in cols):
+            continue
+        values = [
+            v["v"]
+            for v in conn.execute(f'select distinct "{c}"::text as v from "{sch}"."{t}" where "{c}" is not null limit 201')
+        ]
+        if len(values) <= 200 and all(v in lits for v in values):
+            coded.add((sch, t, c))
+    # the school's own words (in its checks and its content) are not taken for a person's, however a staff row is named
+    # ("Maths Teacher"): every value would otherwise read as a name and codes like `maths` be scrambled
+    vocab: set[str] = set()
+    for lits in listed.values():
+        for x in lits:
+            vocab |= words_of(x)
 
     # 1. people
     masks: dict[str, str] = {}
@@ -247,6 +269,11 @@ def mask(conn) -> tuple[set[str], set[str], set[str], set[str]]:
             names |= words_of(r["v"])
             if len(w := words_of(r["v"])) >= 2:
                 full.add(" ".join(re.findall(LETTERS + "+", r["v"].lower())))
+    for c in cols:
+        if is_content(c) and c["d"] in TEXT:
+            for r in conn.execute(f'select distinct "{c["c"]}" as v from {q(c)} where "{c["c"]}" is not null limit 20000'):
+                vocab |= words_of(r["v"])
+    names -= vocab
     if pattern := name_pattern(names):
         AVOID.append(pattern)
     phones: set[str] = set()
@@ -282,12 +309,22 @@ def mask(conn) -> tuple[set[str], set[str], set[str], set[str]]:
     )
     has_name = AVOID[0] if AVOID else None
 
-    def text(v: str, keep: bool) -> str:
+    def text(v: str, keep: bool, lits: frozenset = frozenset()) -> str:
         if v in masks:
             return masks[v]
         if v.lower() in masks:
             return masks[v.lower()]
-        return v if keep else scramble(v)
+        # a value the column's own check spells out (eval_case: source in ('pedagogy_review', …) for one kind of row)
+        if keep or v in lits:
+            return v
+        # JSON kept as text (a page reads it back with ::jsonb): masked leaf by leaf, so it still parses (first run, 21 Dec:
+        # a scrambled "02" broke /children)
+        if v[:1] in "{[":
+            try:
+                return json.dumps(leaf(json.loads(v)), ensure_ascii=False)
+            except ValueError:
+                pass
+        return scramble(v)
 
     def leaf(x, key: str = "", keep: bool = False):
         if isinstance(x, list):
@@ -322,15 +359,24 @@ def mask(conn) -> tuple[set[str], set[str], set[str], set[str]]:
         """Every value short and code-shaped, none a name word: a status, a kind, a grade (at most 40 of them), or any
         number of them in a column named as a code or key (a worksheet's code, unique: scrambled, two could clash)."""
         many = bool(re.search(r"(^|_)(code|key|slug)$", col["c"]))
+        # an array's elements, not its arrays (misconception_codes: a few codes in many combinations)
+        each = f'unnest("{col["c"]}")' if col["d"] == "ARRAY" else f'"{col["c"]}"'
         values = [
             r["v"]
             for r in conn.execute(
-                f'select distinct "{col["c"]}"::text as v from {q(col)} where "{col["c"]}" is not null'
+                f"select distinct v from (select {each}::text as v from {q(col)}) x where v is not null"
                 + ("" if many else " limit 41")
             )
         ]
+        def label(v: str) -> bool:  # a few words of a list ("Nursery (Gurukul)", "Grade 5"), never a whole person's name
+            return (
+                bool(LABEL.fullmatch(v))
+                and not DATE_SHAPE.search(v)
+                and " ".join(re.findall(LETTERS + "+", v.lower())) not in full
+            )
+
         return (many or len(values) <= 40) and all(
-            code_shaped(v) and not (has_name and has_name.search(v)) for v in values
+            (code_shaped(v) or label(v)) and not (has_name and has_name.search(v)) for v in values
         )
 
     for t in EMPTIED:
@@ -344,14 +390,23 @@ def mask(conn) -> tuple[set[str], set[str], set[str], set[str]]:
         where = f"{col['s']}.{col['t']}.{col['c']}"
         AT[0] = where
         if col["d"] == "bytea":
+            # a file's size column beside it (a check holds octet_length(body) = size_bytes) takes the grey pixel's size
+            sizes = [
+                c["c"]
+                for c in cols
+                if (c["s"], c["t"]) == (col["s"], col["t"])
+                and c["d"] in ("integer", "bigint")
+                and re.search(r"(^|_)(size|bytes|byte_count|length)(_bytes)?$", c["c"])
+            ]
+            also = "".join(f', "{c}" = {len(GREY)}' for c in sizes)
             conn.execute(
-                f'update {q(col)} set "{col["c"]}" = %s where "{col["c"]}" is not null',
+                f'update {q(col)} set "{col["c"]}" = %s{also} where "{col["c"]}" is not null',
                 (GREY,),
             )
             continue
         if re.search(r"hash|secret|token|password", col["c"]) and col["d"] in TEXT:
             conn.execute(
-                f'update {q(col)} set "{col["c"]}" = {"null" if col["n"] else "md5(random()::text)"}'
+                f'update {q(col)} set "{col["c"]}" = {"null" if col["n"] else "encode(sha256(gen_random_uuid()::text::bytea), 'hex')"}'
             )
             continue
         if col["d"] == "date":
@@ -363,16 +418,17 @@ def mask(conn) -> tuple[set[str], set[str], set[str], set[str]]:
         content = is_content(col)
         keep = content or (col["s"], col["t"], col["c"]) in coded
         changed = []
+        lits = frozenset(listed.get((col["s"], col["t"], col["c"]), ()))
         if col["d"] in TEXT:
             keep = keep or a_code(col)
             for r in rows(conn, col):
-                new = text(r["v"], keep)
+                new = text(r["v"], keep, lits)
                 if new != r["v"]:
                     changed.append((new, r["ctid"]))
         elif col["d"] == "ARRAY" and col["u"] in TEXTS:
             keep = keep or a_code(col)
             for r in rows(conn, col):
-                new = [None if x is None else text(x, keep) for x in r["v"]]
+                new = [None if x is None else text(x, keep, lits) for x in r["v"]]
                 if new != r["v"]:
                     changed.append((new, r["ctid"]))
         elif col["d"] in ("jsonb", "json"):
@@ -439,6 +495,7 @@ def main() -> None:
     ) as e:  # never a row in the log: the kind of error and its code only
         print(
             f"::error::masking stopped at {AT[0] or 'the start'}: {type(e).__name__} {getattr(getattr(e, 'diag', None), 'sqlstate', '') or ''}"
+            f" {getattr(getattr(e, 'diag', None), 'constraint_name', '') or ''}"
         )
         sys.exit(1)
     if found:

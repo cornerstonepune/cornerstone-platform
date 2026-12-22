@@ -9,6 +9,8 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 - docs/ux/layout-check.js: a cell's content cut by a hiding frame inside the cell is not a spill (the answer Cut over its page photo).
 
 ## 21 Dec: staging + PR walks on a masked copy of live (ADR 0276, Nimish's card)
+- mask-live.yml could not start (`shell:` may not name runner.temp: 422 on dispatch); `rowless` now lives in /usr/local/bin.
+- First masked copy made 21 Dec 18:17 UTC (run 50864769550, 52 MB, 487 name words / 260 emails / 279 phones checked absent); staging reseeded from it. Runs 1-6 stopped on the runner on live-only rules (append-only TRUNCATE, file size check, eval_case kind rule, 64-hex token hash); a stop prints only column + constraint name.
 - .github/workflows/mask-live.yml (weekly Sun 02:00 IST + by hand): live dump -> deploy/staging/mask_live.py (masks, then fails if any
   real name word is left) -> ~/staging/masked on the staging box -> staging reseeded. ci-walk fetches it; made-up school is the fallback.
 - mask_live.py v2 after an independent privacy review: scrambles every text/array/jsonb in every schema unless content, FK, CHECK-listed
