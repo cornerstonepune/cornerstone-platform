@@ -31,7 +31,8 @@ export async function recordPayment(form: FormData): Promise<void> {
   if (route === "cheque" && !reference) back("refused=cheque");
   if (route === "cash" && !reference) back("refused=cash");
   let planId: string | null = null;
-  if (forYear) {
+  const covers = forYear === "care" ? "care" : null; // for daycare and clubs, not a year (ADR 0283)
+  if (forYear && !covers) {
     const [p] = await sql<{ id: string }[]>`select id::text from fee_plan where year_label = ${forYear} and tenant_id = ${school()}`;
     if (!p) back("refused=year");
     planId = p.id;
@@ -39,8 +40,8 @@ export async function recordPayment(form: FormData): Promise<void> {
   let id: string;
   try {
     const [r] = await sql<{ id: string }[]>`
-      insert into fee_payment (tenant_id, family_id, amount, paid_on, route, reference, bank, recorded_by, plan_id)
-      select ${school()}, f.id, ${amount}, ${paidOn}, ${route}, ${reference || null}, ${bank || null}, ${me.email}, ${planId}
+      insert into fee_payment (tenant_id, family_id, amount, paid_on, route, reference, bank, recorded_by, plan_id, covers)
+      select ${school()}, f.id, ${amount}, ${paidOn}, ${route}, ${reference || null}, ${bank || null}, ${me.email}, ${planId}, ${covers}
       from family f where f.id = ${family} and f.tenant_id = ${school()}
       returning id::text`;
     if (!r) return back("refused=family");

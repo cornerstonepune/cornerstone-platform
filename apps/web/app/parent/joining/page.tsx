@@ -36,7 +36,7 @@ export default async function JoiningFormPage({ searchParams }: Props) {
   if (!child || !f || !f.asked) {
     return (
       <ParentFrame me={me} child={q.child} trail={[["Onboarding form"]]}>
-        <ParentHead title="Onboarding form" line="There is no onboarding form waiting for your family." />
+        <ParentHead title="Onboarding form" cue="document" line="There is no onboarding form waiting for your family." />
         <Link href="/parent" className="underline">Back to Home</Link>
       </ParentFrame>
     );
@@ -54,7 +54,7 @@ export default async function JoiningFormPage({ searchParams }: Props) {
     const whens = part.questions.map((x) => x.when).filter((w): w is string => !!w && /^[a-z_]+$/.test(w));
     return (
       <ParentFrame me={me} child={child} trail={trail}>
-        <ParentHead title={named(part.title, name)} line={`Part ${at + 1} of ${parts.length}${part.optional ? ", if you like" : ""}. ${part.hint ? named(part.hint, name) : "Your answers are kept when you press Next."}`} />
+        <ParentHead title={named(part.title, name)} cue="document" line={`Part ${at + 1} of ${parts.length}${part.optional ? ", if you like" : ""}. ${part.hint ? named(part.hint, name) : "Your answers are kept when you press Next."}`} />
         <div className="jf-steps mb-[var(--space-3)] max-w-180" aria-hidden="true">
           {parts.map((p, i) => <i key={p.code} data-done={done(p) || undefined} data-here={i === at || undefined} />)}
         </div>
@@ -85,7 +85,7 @@ export default async function JoiningFormPage({ searchParams }: Props) {
   if (q.part === "done") {
     return (
       <ParentFrame me={me} child={child} trail={trail}>
-        <ParentHead title="Thank you" line={`${name}'s onboarding form is with the school. You can change an answer here at any time; the school sees every change.`} />
+        <ParentHead title="Thank you" cue="document" line={`${name}'s onboarding form is with the school. You can change an answer here at any time; the school sees every change.`} />
         <Link href="/parent" className="underline">Back to Home</Link>
       </ParentFrame>
     );
@@ -97,6 +97,7 @@ export default async function JoiningFormPage({ searchParams }: Props) {
     <ParentFrame me={me} child={child} trail={trail}>
       <ParentHead
         title={`${name}'s onboarding form`}
+        cue="document"
         line={f.signedAt ? `Signed by ${f.signedName}. You can still change an answer; the school sees every change.` : `Health, emergency contacts and a little about ${name}, so the school is ready for ${name}. About 10 minutes; you can stop and come back.`}
       />
       {refused}
@@ -115,7 +116,7 @@ export default async function JoiningFormPage({ searchParams }: Props) {
           {!signing && left.length ? <ActionLink kind="sign" primary href={`/parent/joining?child=${child}&part=${left[0].code}`}>{Object.keys(f.parts).length ? "Continue" : "Start"}</ActionLink> : null}
         </ParentCard>
         {left.length === 0 && !f.signedAt ? (
-          <ParentCard title="Sign">
+          <ParentCard title="Sign" cue="notes">
             <form data-block="Form" className="b-form" action={signForm}>
               <input type="hidden" name="child" value={child} />
               <p>{named(f.questions.declaration, name)}</p>

@@ -1,5 +1,5 @@
 /**
- * U283 — bills, rent and the profit and loss (ADR 0283; Nimish, 22 Dec 2026: "reshaping everything on finance from an accounting point of view").
+ * U283 — bills, rent and the profit and loss (ADR 0285; Nimish, 22 Dec 2026: "reshaping everything on finance from an accounting point of view").
  * Checks, never layout:
  *   1 an owner adds a rent bill, sees it as a cost of Daycare on Profit and loss, marks it paid, and Repeat next month opens the same bill filled in
  *   2 the coordinator is told neither page is theirs, and no bill is shown
@@ -15,6 +15,7 @@ test.describe.configure({ mode: "serial" });
 const sql = postgres(process.env.DATABASE_URL!, { max: 2 });
 const OWNER = { email: "u283-owner@cornerstone.test", name: FAKE_STAFF[4], role: "owner", classes: [], subjects: [] };
 const VENDOR = `Made-up Landlord ${Date.now()}`;
+const ENTITY = `Made-up Estates ${Date.now()}`;
 
 const as = async (browser: Browser, email: string) => {
   const context = await browser.newContext({ baseURL: "http://localhost:3100" });
@@ -24,12 +25,14 @@ const as = async (browser: Browser, email: string) => {
 
 test.beforeAll(async () => {
   await aPerson(sql, OWNER);
+  await sql`insert into pii.legal_entity (tenant_id, name) select id, ${ENTITY} from tenant where slug = 'cornerstone-pune'`;
 });
 test.afterAll(async () => {
   // a bill is never deleted: the made-up one goes with its keeper asleep, in the test database only
   await sql.begin(async (tx) => {
     await tx`set local session_replication_role = replica`;
     await tx`delete from pii.finance_bill where vendor = ${VENDOR}`;
+    await tx`delete from pii.legal_entity where name = ${ENTITY}`;
   });
   await forgetPerson(sql, OWNER.email);
   await sql.end();
@@ -44,7 +47,7 @@ test("1. an owner adds a rent bill, sees it in the profit and loss, and marks it
   await box.getByLabel("What it is for").selectOption("Rent");
   await box.getByLabel(/^Total on the bill/).fill("43210");
   await box.getByLabel("Business").selectOption("daycare");
-  await box.getByLabel("Legal entity on the bill").selectOption({ index: 1 });
+  await box.getByLabel("Legal entity on the bill").selectOption({ label: ENTITY });
   await box.getByRole("button", { name: "Save", exact: true }).click();
   await box.getByRole("button", { name: "Yes, add it" }).click();
   const row = page.getByRole("row").filter({ hasText: VENDOR });

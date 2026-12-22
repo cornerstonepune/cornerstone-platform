@@ -1,7 +1,7 @@
 import { sql } from "@/lib/db";
 import type { Business } from "../words";
 
-// Bills and rent (ADR 0283), through the owners' doors: a month's bills with every unpaid one, what a bill can be for, and the entities whose TDS is on.
+// Bills and rent (ADR 0285), through the owners' doors: a month's bills with every unpaid one, what a bill can be for, and the entities whose TDS is on.
 export type Bill = {
   id: string; vendor: string; kind: string; bill_no: string | null; billed_on: string; due_on: string; for_month: string; amount: number; gst_amount: number;
   business: Business; campus_id: string | null; campus: string | null; entity_id: string; entity: string; note: string | null;

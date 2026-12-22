@@ -183,7 +183,8 @@ export default async function Period({ params, searchParams }: { params: Promise
       <Screen
         stage={`Period · ${s.starts_at}${s.ends_at ? `–${s.ends_at}` : ""} · ${klass}${period?.name || s.subject ? ` · ${period?.name || s.subject}` : ""}`}
         title={a?.name ?? (s.text || "A fixed part of the day")}
-        purpose={objective?.text ? objective.text.slice(0, 140) : full?.outcome ? full.outcome.slice(0, 140) : a ? "What this activity is for is not written yet." : s.kind === "fixed" ? "A fixed part of the day." : "No activity for this lesson yet."}
+        purpose="One lesson: what to do, for whom, and what you saw."
+        lead={objective?.text || full?.outcome || undefined}
         action={
           a && mine && recording ? (
             <Recorder classId={s.class_id} sessionId={id} say="Say what happened and who, by Sr. number." opens="/notes" typed={<TypeMarks classId={s.class_id} sessionId={id} main />} />

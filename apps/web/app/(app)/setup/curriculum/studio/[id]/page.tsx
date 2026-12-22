@@ -49,7 +49,7 @@ export default async function StudioRunPage({ params, searchParams }: { params: 
   view.runnable = cost != null;
   return (
     <Screen
-      stage="Curriculum"
+      stage=""
       title={title}
       trail={<Crumbs parts={[{ label: "Curriculum", href: "/setup/curriculum" }, { label: "Studio", href: STUDIO }]} here={title} />}
       purpose={`The machine does every step first; you fix what it made. Source: ${said.source.get(found.source_ref) ?? found.source_ref}.`}

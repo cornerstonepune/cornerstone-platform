@@ -1,5 +1,6 @@
 import { cache } from "react";
 import { sql } from "@/lib/db";
+import { school } from "@/lib/queries-coordinator";
 import { engineGet, EngineDown } from "@/lib/engine";
 
 // What SO-parent-home reads (ADR 0145 item 3, ADR 0147): only through the `pii` doors that take the signed-in parent's
@@ -13,6 +14,8 @@ export type ParentAccount = { owed: string; paid: string; balance: string; due_n
 export type SentRequest = {
   id: string;
   kind: "absence" | "concern" | "grievance";
+  /** What it is about, as the school files it (`ticket_type`, ADR 0263); the kind when it has no ticket. */
+  type: string;
   child_first_name: string | null;
   body: string;
   absent_from: string | null;
@@ -67,7 +70,9 @@ export async function parentHome(parent: string): Promise<ParentHome> {
     sql<SentRequest[]>`select id, kind, child_first_name, body, absent_from::text, absent_to::text, created_at::text, answer, answered_at::text from pii.parent_requests(${parent})`,
     parentFamilyName(parent),
   ]);
-  return { children: [...children], account: accounts[0] ?? null, sent: [...sent], family };
+  const typed = sent.length ? await sql<{ id: string; type: string }[]>`select request_id as id, type_code as type from ticket where request_id = any(${sent.map((r) => r.id)}::uuid[])` : [];
+  const typeOf = new Map(typed.map((t) => [t.id, t.type]));
+  return { children: [...children], account: accounts[0] ?? null, sent: sent.map((r) => ({ ...r, type: typeOf.get(r.id) ?? r.kind })), family };
 }
 
 /** One line of what is due now on SO-care frame 6 (`pii.parent_pay`): what is still to pay on it after the family's
@@ -77,6 +82,7 @@ export type DueLine = {
   service: "school" | "daycare" | "after_school" | "transport";
   label: string;
   child_first_name: string | null;
+  care: boolean; // daycare or a club: a payment can be for these alone (ADR 0283)
   due_on: string;
   amount: number;
   state: "checking" | "not_paid";
@@ -93,7 +99,7 @@ export type PayClaim = {
 };
 /** config `fees.pay_to`, as the office keeps it. */
 export type PayTo = { upi: string; account_name: string; account_number: string; ifsc: string };
-export type ParentPay = { pay_to: PayTo | null; family_ref: string; lines: DueLine[]; claims: PayClaim[] };
+export type ParentPay = { pay_to: PayTo | null; family_ref: string; lines: DueLine[]; coming: DueLine[]; claims: PayClaim[] };
 
 /** The Pay page's one read: `pii.parent_pay(parent)`, passed `parent` = `requireParent()`'s id. Null only for an id that
  *  names no parent. */
@@ -119,7 +125,7 @@ export type CareMonth = {
   rate_from_months: number | null;
   rate_to_months: number | null;
   booking_id: string | null;
-  status: "booked" | "cancelled" | null;
+  status: "booked" | "cancelled" | "proposed" | null; // proposed: last month's week, waiting for the parent to book (ADR 0284)
   campus_id: string | null;
   hours_a_day: string | null;
   fee: string | null;
@@ -139,6 +145,23 @@ export async function parentCare(parent: string, month: string): Promise<CareMon
   return [...rows];
 }
 
+/** The one campus daycare and clubs run at (config `care.campus`, ADR 0280) and the month it starts from ("YYYY-MM-01"); null for a
+ *  school that runs them at any campus. */
+export type CareCampus = { id: string; name: string; from: string };
+export async function careCampus(): Promise<CareCampus | null> {
+  const [row] = await sql<CareCampus[]>`
+    select c.id::text, c.name, g.value ->> 'from' as "from" from config g join campus c on c.id = (g.value ->> 'campus_id')::uuid
+    where g.tenant_id = ${school()} and g.key = 'care.campus'`;
+  return row ?? null;
+}
+
+/** What the parent's daycare and clubs pages say about it: from a month still to come, or as it is now. */
+export function careCampusWords(at: CareCampus, today: string): string {
+  if (today >= at.from) return `Daycare and clubs run only at our ${at.name} campus.`;
+  const month = new Date(`${at.from}T00:00:00Z`).toLocaleDateString("en-GB", { month: "long", timeZone: "UTC" });
+  return `From ${month}, daycare and clubs will run only at our ${at.name} campus.`;
+}
+
 /** One row of `pii.parent_care_status(parent, month)` (supabase/migrations/20270306110000_parent_care_status.sql), one per
  *  active child of the parent's own family: the child's grade name (null for a daycare-only child, who has no band), the
  *  month's window (`open`, `closes_on` "YYYY-MM-DD"), the live booking (nulls when none: campus by name, hours a day and
@@ -149,7 +172,7 @@ export type CareStatus = {
   grade: string | null;
   open: boolean;
   closes_on: string;
-  status: "booked" | "cancelled" | null;
+  status: "booked" | "cancelled" | "proposed" | null; // proposed: last month's week, waiting for the parent to book (ADR 0284)
   campus: string | null;
   hours_a_day: string | null;
   fee: string | null;

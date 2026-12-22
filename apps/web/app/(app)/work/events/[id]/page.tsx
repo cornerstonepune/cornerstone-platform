@@ -103,7 +103,7 @@ export default async function EventPage({ params, searchParams }: { params: Prom
 
   return (
     <Screen
-      stage="Work"
+      stage=""
       stageName={<Link href="/work">Events</Link>}
       title={ev.name}
       purpose=""

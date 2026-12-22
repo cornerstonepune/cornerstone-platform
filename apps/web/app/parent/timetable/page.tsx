@@ -34,7 +34,8 @@ export default async function ParentTimetablePage({ searchParams }: Props) {
     <ParentFrame me={me} child={q.child} trail={[["Timetable"]]}>
       <ParentHead
         title="Timetable"
-        line={day ? [shown?.first_name, grade, `${weekdayName(day, "long")} ${dayWords(day)}`].filter(Boolean).join(" · ") : "Your child's class, day by day, as the school runs it."}
+        cue="lesson"
+        line={day ? [shown?.first_name, grade, `${weekdayName(day, "long")} ${dayWords(day)}`].filter(Boolean).join(" · ") : undefined}
       />
       {day ? (
         <div className="grid max-w-180 gap-[var(--space-3)]">

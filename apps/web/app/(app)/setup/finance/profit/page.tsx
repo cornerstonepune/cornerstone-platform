@@ -19,7 +19,7 @@ type Line = { side: "income" | "cost"; what: string; business: Business; amount:
 type Row = { id: string; what: string; total?: true; by: Record<string, number> };
 const HERE = "/setup/finance/profit";
 
-// School setup › Finance › Profit and loss (SO-finance-profit, ADR 0283): what each business earned and cost in a month or an accounting year (April to
+// School setup › Finance › Profit and loss (SO-finance-profit, ADR 0285): what each business earned and cost in a month or an accounting year (April to
 // March), for the school or one legal entity. Tuition is earned across the school year's months, not on the day an instalment falls due.
 export default async function ProfitPage({ searchParams }: Props) {
   await requireStaff();
@@ -58,7 +58,7 @@ export default async function ProfitPage({ searchParams }: Props) {
       value: (r) => rs(r.by[b] ?? 0), cell: (r) => (r.total ? <strong>{rs(r.by[b] ?? 0)}</strong> : r.by[b] ? rs(r.by[b]) : ""),
     })),
   ];
-  // the console holds whole records only from the 2027-28 school year (ADR 0283, known limits)
+  // the console holds whole records only from the 2027-28 school year (ADR 0285, known limits)
   const partial = from < "2027-06";
   const when = year ? `${MONTH(from)} to ${MONTH(to)}` : MONTH(month);
   return (

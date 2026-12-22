@@ -7,8 +7,12 @@ import { ServiceChip, TicketChip, type TicketKind } from "@/components/service-c
 import { ShareBar, shareTone } from "@/components/share-bar";
 import { ActionAnchor } from "@/components/ui/action";
 import { rs } from "@/app/(app)/fees/data";
+import { nextMonth } from "@/app/(app)/fees/care/data";
+import { inviteCard } from "@/app/(app)/fees/care/tell";
+import { TellButton } from "@/app/(app)/fees/care/tell-button";
 import { formStatus } from "@/lib/joining-form";
 import { myRights } from "@/lib/rights";
+import { schoolToday } from "@/lib/school-clock";
 import { FamilyMessages } from "../../../messages/family-log";
 import { EntityLink } from "@/components/entity-link";
 import { DataTable } from "@/components/data-table";
@@ -42,6 +46,11 @@ export async function FamilyView({ id, family, next, tab, me }: { id: string; fa
   const [options, plans, joining, rights, tickets] = await Promise.all([choices(), feePlans(), formStatus(), myRights(), openTickets(me)]);
   // the same line as the family's row on Families: money, daycare, clubs and open questions, read once
   const [line] = await familyList("", next, plans, tickets.filter((t) => t.family === id), me, id);
+  // the parent's daycare and clubs message in one press, while next month's booking is open (ADR 0280)
+  const month = rights.includes("care") ? await nextMonth() : null;
+  const card = month ? await inviteCard(month) : null;
+  const today = await schoolToday();
+  const booking = card && today >= card.opens && today <= card.closes ? month : null;
   const label = next?.label ?? "Next year";
   const placed = family.children.filter((c) => c.xg || c.xd).length;
   const toFix = family.children.length - placed;
@@ -135,6 +144,7 @@ export async function FamilyView({ id, family, next, tab, me }: { id: string; fa
                 See {p.first}&rsquo;s app
               </button>
             </form>
+            {booking ? <TellButton href={`/fees/care/invite/${p.id}?month=${booking}`} parent={p.first} words="Send daycare booking link" /> : null}
             <SignInLink family={id} parent={p.id} first={p.first} />
           </div>
         ) : (

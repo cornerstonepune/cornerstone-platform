@@ -11,7 +11,7 @@
  *     and no place and no charge
  * Made-up rows only (tests/club-rows.ts); the parent's cookie is signed as the site signs it.
  */
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import postgres from "postgres";
 import { aClubs, clubMoney, forgetClubs, holdWindow, monthName, officeJoins, type ClubRows } from "./club-rows";
 import { parentSignedIn } from "./parent-desk-rows";
@@ -31,6 +31,9 @@ test.afterAll(async () => {
   await sql.end();
 });
 
+/** A child's line for one club, in that child's own card. */
+const clubOf = (page: Page, child: string, club: string) => page.getByRole("region", { name: `${child}${TAG}'s clubs` }).getByRole("listitem").filter({ hasText: `${club}${TAG}` });
+
 test("1. a parent sees each child's clubs with their monthly fee and the child's places", async ({ browser }) => {
   const next = monthName(d.nextMonth);
   const context = await parentSignedIn(browser, d.mother, d.phone);
@@ -41,23 +44,23 @@ test("1. a parent sees each child's clubs with their monthly fee and the child's
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("After-school clubs");
 
   // one list for the family: a row names its child, then its club
-  const taekwondo = page.getByRole("row", { name: new RegExp(`Riya${TAG}.*Taekwondo${TAG}`) });
+  const taekwondo = clubOf(page, "Riya", "Taekwondo");
   // the days are a week strip named in full (u180); the times stay in words
   await expect(taekwondo.getByRole("img", { name: /Tuesday, Thursday/ })).toBeVisible();
   await expect(taekwondo).toContainText("3:00–4:00");
   await expect(taekwondo).toContainText("₹1,500");
   await expect(taekwondo).toContainText("In it");
   await expect(taekwondo.getByRole("button", { name: `Stop after ${next}` })).toBeVisible();
-  const skating = page.getByRole("row", { name: new RegExp(`Riya${TAG}.*Skating${TAG}`) });
+  const skating = clubOf(page, "Riya", "Skating");
   await expect(skating).toContainText("₹1,500");
   await expect(skating.getByRole("button", { name: `Join from ${next}` })).toBeVisible();
-  const chess = page.getByRole("row", { name: new RegExp(`Riya${TAG}.*Chess${TAG}`) });
+  const chess = clubOf(page, "Riya", "Chess");
   await expect(chess).toContainText("₹1,800");
   await expect(chess).toContainText("From age 5");
   await expect(chess.getByRole("button", { name: /Join/ })).toHaveCount(0);
 
   // Arjun is seven: Chess is open to him
-  await expect(page.getByRole("row", { name: new RegExp(`Arjun${TAG}.*Chess${TAG}`) }).getByRole("button", { name: `Join from ${next}` })).toBeVisible();
+  await expect(clubOf(page, "Arjun", "Chess").getByRole("button", { name: `Join from ${next}` })).toBeVisible();
   await context.close();
 });
 
@@ -66,7 +69,7 @@ test("2. joining charges the club's fee once for the month, in the database", as
   const context = await parentSignedIn(browser, d.mother, d.phone);
   const page = await context.newPage();
   await page.goto("/parent/care/clubs");
-  const skating = page.getByRole("row", { name: new RegExp(`Riya${TAG}.*Skating${TAG}`) });
+  const skating = clubOf(page, "Riya", "Skating");
   await skating.getByRole("button", { name: `Join from ${next}` }).click();
   await expect(skating).toContainText("In it");
   const held = await clubMoney(sql, d.riya, d.skating);
@@ -80,7 +83,7 @@ test("3. after the window closes, joining is refused in words that send the pare
   const context = await parentSignedIn(browser, d.mother, d.phone);
   const page = await context.newPage();
   await page.goto("/parent/care/clubs");
-  const chess = page.getByRole("row", { name: new RegExp(`Arjun${TAG}.*Chess${TAG}`) });
+  const chess = clubOf(page, "Arjun", "Chess");
   const join = chess.getByRole("button", { name: `Join from ${next}` });
   await expect(join).toBeVisible();
   await holdWindow(sql, d.tenant, 0);

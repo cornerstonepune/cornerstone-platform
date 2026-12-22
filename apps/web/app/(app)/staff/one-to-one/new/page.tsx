@@ -18,7 +18,7 @@ export default async function NewOneToOne({ searchParams }: { searchParams: Prom
   const back = <Link href="/staff/one-to-one" className="text-[var(--link)] underline">‹ 1:1s</Link>;
   if (!(await mayHold()))
     return (
-      <Screen stage="Staff · 1:1s" title="New 1:1" purpose="A coordinator, head or founder records a 1:1 with a member of staff." trail={back} next={null}>
+      <Screen stage="" title="New 1:1" purpose="A coordinator, head or founder records a 1:1 with a member of staff." trail={back} next={null}>
         <EmptyState next={{ href: "/staff/one-to-one", label: "See your 1:1s" }}>Only a coordinator, head or founder holds a 1:1.</EmptyState>
       </Screen>
     );
@@ -31,7 +31,7 @@ export default async function NewOneToOne({ searchParams }: { searchParams: Prom
   const name = person.name ?? "This person";
   return (
     <Screen
-      stage="Staff · 1:1s"
+      stage=""
       title={`New 1:1 · ${name}`}
       purpose={open.length ? "Start with what was agreed last time, then record or paste the talk. The summary and actions are written from its words for you to check and sign." : "Record or paste the talk. The summary and actions are written from its words for you to check and sign."}
       trail={back}

@@ -1,3 +1,4 @@
+import { StatusChip } from "@/components/status-chip";
 import Link from "@/components/link";
 import { EntityLink, EntityText } from "@/components/entity-link";
 import { Screen } from "@/components/app-frame";
@@ -78,18 +79,28 @@ export default async function StaffPage({ searchParams }: Props) {
       ),
     },
     { key: "role", label: "Role", width: "15rem", keep: true, value: (p) => p.roleLabel },
-    { key: "class", label: "Class", keep: true, value: (p) => (p.classes ? p.classes.join(", ") : "Every class"), cell: (p) => (p.classes && p.classes.length > 2 ? <span title={p.classes.join(", ")} className="whitespace-nowrap">{p.classes.slice(0, 2).join(", ")} <span className="b-muted">+{p.classes.length - 2} more</span></span> : <span className="whitespace-nowrap">{p.classes ? p.classes.join(", ") : "Every class"}</span>) },
+    { key: "class", label: "Class", keep: true, value: (p) => (p.classes ? p.classes.join(", ") : "Every class"), cell: (p) => (p.classes ? <span className="flex flex-wrap gap-[var(--space-1)]">{p.classes.map((c) => <EntityLink key={c} kind="class" id={null}>{c}</EntityLink>)}</span> : "Every class") },
     {
       key: "reach",
       label: "Reach",
       width: "17rem",
+      line: true,
       value: (p) => {
         const r = reach.get(p.id);
         if (!r) return "Not reachable";
         const bits = [r.phone_saved ? (r.phone_ok ? "WhatsApp yes" : "WhatsApp number, not confirmed") : "No WhatsApp number", r.devices ? `${r.devices} ${r.devices === 1 ? "phone" : "phones"} on` : "No phone alerts", r.confirmed ? "test confirmed" : r.devices ? "test not confirmed" : null];
         return bits.filter(Boolean).join(" · ");
       },
-      tone: (p) => (reachable(reach.get(p.id)) ? null : "act"),
+      // a phone we can reach is a green chip; one we cannot is amber: work for the office, not an alarm on every row
+      cell: (p) => {
+        const r = reach.get(p.id);
+        return (
+          <span className="flex flex-wrap gap-[var(--space-1)]">
+            <StatusChip state={r?.phone_saved && r.phone_ok ? "done" : "waiting"} words={r?.phone_saved ? (r.phone_ok ? "WhatsApp yes" : "WhatsApp not confirmed") : "No WhatsApp number"} compact />
+            {r?.devices ? <StatusChip state={r.confirmed ? "done" : "waiting"} words={`${r.devices} ${r.devices === 1 ? "phone" : "phones"} on, ${r.confirmed ? "test confirmed" : "test not confirmed"}`} compact /> : null}
+          </span>
+        );
+      },
     },
     { key: "sessions", label: "Sessions done", width: "8.5rem", num: true, value: (p) => (p.planned ? `${p.done} of ${p.planned}` : null) },
     { key: "confirmed", label: "Notes confirmed", width: "9.5rem", num: true, value: (p) => p.notesConfirmed },
@@ -107,7 +118,7 @@ export default async function StaffPage({ searchParams }: Props) {
   const byRole = [...Map.groupBy([...all].sort((a, b) => a.roleOrd - b.roleOrd), (p) => p.roleLabel)];
   return (
     <Screen
-      stage={`This fortnight${facts.now ? ` · Fortnight ${facts.now.number ?? ""}, ${shortDate(facts.now.from)} to ${shortDate(facts.now.to)}` : ""} · ${all.length} staff`}
+      stage={facts.now ? `Fortnight ${facts.now.number ?? ""}, ${shortDate(facts.now.from)} to ${shortDate(facts.now.to)}` : ""}
       title="Staff and classes"
       purpose="Who teaches which class."
       action={<div className="flex flex-wrap gap-[var(--space-2)]"><AddPerson roles={held} /><LoadNumbers /></div>}

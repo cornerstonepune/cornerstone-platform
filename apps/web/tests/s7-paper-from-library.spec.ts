@@ -94,7 +94,7 @@ test("a spare is listed with the week it was printed for", async ({ page }) => {
   expect(spares.length).toBeGreaterThan(0);
   // spares are rows of the pack's own table of spare copies, on the screen of the week's pack, which says its week
   await openPack(page);
-  await expect(page.getByRole("region", { name: "What it asks" })).toContainText(weekWords(WEEK));
+  await expect(page.locator("[data-paper-facts]")).toContainText(weekWords(WEEK));
   await expect(spareRows(page)).toHaveCount(spares.length); // the table streams in after the page's head: read it once it is there
   const seen = (await spareRows(page).allInnerTexts()).join("\n");
   for (const s of spares) expect(seen).toContain(s.qr_code);

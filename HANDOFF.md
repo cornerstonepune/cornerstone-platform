@@ -2,6 +2,22 @@
 **Updated:** 2026-12-22 · **By:** finance setup thread, demo story thread, 1:1 log thread, staging walk thread, feedback loops thread, tell-the-school thread, re-upload papers thread, transport and charges thread, paper variety thread, counts and parent Home thread, and earlier: menu-by-role thread, parent notes thread, assessment cleanup thread, layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
+## Daycare payments count towards daycare (ADR 0283, 22 Dec 2026)
+- Follow-up (Nimish 22 Dec: "a direct send on whatsapp"): the parent's message in one press also on the family's page ("Send daycare booking link") and beside each
+  child waiting in Bookings, while the month's booking is open. Same route (/fees/care/invite/<parent>). u285.
+- Same PR, ADR 0284 (Nimish 22 Dec): last month's daycare and clubs are shown to the parent, never booked for them. `care_booking.status = 'proposed'` (a week, no fee, no charge); a club place that never started (`to_month` before `from_month`). Migration 20270606090000 turns the loaded January into proposals and reverses its charges; `care_carry`, its command and workflow are gone. Check on live after merge: 0 live January care charges, 35 proposed, 20 club places waiting.
+- `fee_payment.covers = 'care'`: the money clears daycare and club charges first. One split `fee_due_parts`; `fee_due_steps` is its sum
+  (no family without such a payment changes), `fee_lines_left` is what is left of each charge.
+- The parent says what a payment is for when both are owed; the office sees it on the claim and can choose it on Record and Correct.
+- Tests: engine test_care_payment.py; browser u281. Needed live before the first daycare payment is accepted (dues fall on 31 Dec).
+
+## 22 Dec: daycare and clubs at Neev, and Tell parents (thread "Get daycare booking ready for launch", ADR 0280)
+- Config `care.campus` (Neev from Jan 2027 on live): one trigger writes every daycare version there; the migration moves the clubs and the standing
+  January bookings. A school without the row picks any campus (tests, fresh databases).
+- /fees/care › Tell parents: a WhatsApp button a parent, which makes their 48 h link and opens the chat with the words (config `care.invite`).
+  The console sends nothing. A claim's screenshot now opens (`POST /fees/claims/screenshot/get`).
+- /parent/pay shows "Coming up" with its total beside what is due. Next, Nimish's yes of 22 Dec: a daycare payment counts to daycare first.
+
 ## 22 Dec: the founders' finance setup (thread "Design the school's finance and payroll model", ADR 0281)
 - Step 1 of 6. School setup › Finance setup (/setup/finance), role `owner` only (right `finance` AND the database's `finance_may()`): legal
   entities (two seeded), the entity and GST answer of each business, and PF, ESI, PT, LWF, TDS, GST on or off per entity from a month.
@@ -10,7 +26,7 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 - Step 2 (ADR 0282), migration 20270603090000: pii.finance_tag (business, campus, entity of each charge and claim, written by the database as the
   line is made) and pii.finance_split (what each payment paid for; `internal.finance_settle` is the one rule, by triggers on fee_charge and
   fee_payment). Page Money by business (/setup/finance/books). fee_due_steps and every parent page are untouched.
-- Step 3 (ADR 0283), migration 20270604090000: pii.finance_bill (never changed; paid once or cancelled) and `finance_pnl_get` (a year's tuition
+- Step 3 (ADR 0285), migration 20270607090000: pii.finance_bill (never changed; paid once or cancelled) and `finance_pnl_get` (a year's tuition
   earned evenly over the plan's months). Pages Bills and rent (/setup/finance/bills) and Profit and loss (/setup/finance/profit). Salaries are not a
   cost there until step 4. `internal.finance_on(entity, item, month)` answers a switch; the pay run uses it.
 - Next: salaries and the pay run

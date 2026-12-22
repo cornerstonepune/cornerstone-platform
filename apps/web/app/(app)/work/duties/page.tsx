@@ -62,7 +62,7 @@ export default async function DutiesPage() {
     </span>
   );
   return (
-    <Screen stage="Work" title="Duties" purpose="" action={may ? <DutyDialog staff={staff} primary /> : undefined} next={null}>
+    <Screen stage="" title="Duties" purpose="" action={may ? <DutyDialog staff={staff} primary /> : undefined} next={null}>
       <WorkTabs />
       <Section title="Duty rota" count={rows.length} label="Duty rota">
         {rows.length ? (

@@ -9,7 +9,7 @@ export default async function OldRegister() {
   await needRight("register");
   await requireStaff();
   return (
-    <Screen stage="Teaching" title="Attendance" purpose="The Register is now the Attendance page." next={null}>
+    <Screen stage="" title="Attendance" purpose="The Register is now the Attendance page." next={null}>
       <p>
         <Link href="/attendance">Open Attendance</Link>
       </p>

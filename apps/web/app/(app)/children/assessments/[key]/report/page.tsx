@@ -1,3 +1,4 @@
+import { Share } from "@/components/paper-way";
 import { notFound } from "next/navigation";
 import Link from "@/components/link";
 import { Screen } from "@/components/app-frame";
@@ -132,7 +133,7 @@ export default async function ClassReportPage({ params, searchParams }: { params
   const unexplained = read.flatMap((c) => c.answers).filter((a) => (a.mark === "wrong" || a.mark === "working") && !a.code && !a.none).length;
   return (
     <Screen
-      stage="Class report"
+      stage=""
       title={`Class report: ${report.title}`}
       purpose="Signed-off papers only: which questions the class missed, the mistake behind it, and who needs a skill again."
       next={{ href: base, label: "The assessment" }}
@@ -159,27 +160,27 @@ export default async function ClassReportPage({ params, searchParams }: { params
               <h3>Teach next · small groups</h3>
               {groups.length ? groups.map((g) => (
                 <div key={g.key} className="ar-obj" data-teach={g.key} {...(g.key.startsWith("mistake:") ? { "data-again": "" } : {})}>
-                  <div className="ar-mh"><b>{g.title}</b><span className="b-muted">{g.who.length} {g.who.length === 1 ? "child" : "children"}</span></div>
+                  <div className="ar-mh"><b>{g.title}</b> <span className="b-muted">{g.who.length} {g.who.length === 1 ? "child" : "children"}</span></div>
                   <span className="b-muted">{g.why}</span>
                   <span><Rolls base={base} rs={g.who} /></span>
                 </div>
               )) : <p className="b-muted">Every child got it on this paper: nothing to teach again from it.</p>}
             </Card>
-            <Card as="section" tone="quiet" className="ar-box" data-box="checks" aria-label="Check first">
+            {checks.length || unexplained ? <Card as="section" tone="quiet" className="ar-box" data-box="checks" aria-label="Check first">
               <h3>Check these papers before reading them</h3>
               {checks.length ? (
                 <div className="ar-obj" data-check-papers>
                   <b>{checks.map((c) => `Sr. No. ${c.roll}`).join(", ")}: mostly blank</b>
                   <span className="b-muted">More than {Math.round(BLANK_SHARE * 100)}% of the answers are blank. That may be a scan or reading gap, not the child: open the paper and confirm. These papers get no verdict until then.</span>
                 </div>
-              ) : <p className="b-muted">No paper is mostly blank.</p>}
+              ) : null}
               {unexplained ? (
                 <div className="ar-obj" data-unexplained={unexplained}>
                   <b>Wrong answers no pattern explains yet: {unexplained} of {wrongs}</b>
                   <span className="b-muted">They match no known mistake when worked back. An educator can look at the working on the child&apos;s page.</span>
                 </div>
               ) : null}
-            </Card>
+            </Card> : null}
           </div>
         ) : null}
         {read.length ? (
@@ -195,7 +196,7 @@ export default async function ClassReportPage({ params, searchParams }: { params
               columns={[
                 { key: "child", label: "Child", value: (c) => `Sr. No. ${c.roll}${c.name ? ` · ${c.name}` : ""}`, cell: (c) => <Link href={`${base}/report/${encodeURIComponent(c.roll)}`}>Sr. No. {c.roll}{c.name ? ` · ${c.name}` : ""}</Link> },
                 ...kindCols.map((k) => ({ key: `k-${k.code}`, label: k.words, num: true, width: "9rem", value: (c: ReportCopy) => { const x = c.parts.flatMap((p) => p.kinds).find((y) => y.code === k.code); return x ? `${x.right} of ${x.of}` : null; } })),
-                { key: "right", label: "Right", num: true, width: "6rem", value: (c) => `${tally(c.answers).right} of ${tally(c.answers).scored}` },
+                { key: "right", label: "Right", num: true, width: "7rem", value: (c) => `${tally(c.answers).right} of ${tally(c.answers).scored}`, cell: (c) => <Share n={tally(c.answers).right} of={tally(c.answers).scored} /> },
                 { key: "verdict", label: "On this paper", status: true, width: "12rem", value: (c) => worst(c) ?? "", cell: (c) => { const v = worst(c); return v ? <StatusChip state={VERDICT_STATE[v]} words={v === "got-it" ? "Got it" : undefined} compact /> : null; } },
                 { key: "mistake", label: "Main mistake", value: (c) => c.errors[0] ? `${c.errors[0].name} (${c.errors[0].count})` : null },
               ]}

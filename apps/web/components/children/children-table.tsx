@@ -77,14 +77,17 @@ function columns(showClass: boolean, today: string): Column<Row>[] {
   ];
 }
 
-/** A class's header counts, in whole numbers and words: answers waiting for a person and parent reports waiting. No score, no rank. */
+/** A class's header counts, in whole numbers and words: answers waiting for a person and parent reports waiting, each only when there is one. No score, no rank. */
 export function ClassCountsLine({ section, counts, reportsHref }: { section?: string; counts: { answers: number; reports: number }; reportsHref?: string }) {
-  const n = (c: number, one: string, many: string) => (c === 0 ? `No ${many} waiting` : `${c} ${c === 1 ? one : many} waiting`);
+  if (!counts.answers && !counts.reports) return null;
+  const n = (c: number, one: string, many: string) => `${c} ${c === 1 ? one : many} waiting`;
+  const reports = <StatusChip state="waiting" words={n(counts.reports, "parent report", "parent reports")} />;
   return (
-    <p className="b-caption" data-class-counts={section ?? ""}>
-      {section ? <strong>{section}: </strong> : null}
-      {counts.answers > 0 ? <Link href="/children/assessments?status=check">{n(counts.answers, "answer", "answers")}</Link> : n(0, "answer", "answers")} · {counts.reports > 0 && reportsHref ? <Link href={reportsHref}>{n(counts.reports, "parent report", "parent reports")}</Link> : n(counts.reports, "parent report", "parent reports")}
-    </p>
+    <div className="flex flex-wrap items-center gap-[var(--space-2)]" data-class-counts={section ?? ""}>
+      {section ? <strong className="text-[length:var(--text-label)]">{section}</strong> : null}
+      {counts.answers ? <Link href="/children/assessments?status=check" className="inline-flex min-h-[var(--tap)] items-center no-underline"><StatusChip state="toCheck" words={n(counts.answers, "answer", "answers")} /></Link> : null}
+      {counts.reports ? reportsHref ? <Link href={reportsHref} className="inline-flex min-h-[var(--tap)] items-center no-underline">{reports}</Link> : reports : null}
+    </div>
   );
 }
 

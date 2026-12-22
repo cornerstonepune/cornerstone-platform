@@ -326,6 +326,7 @@ export async function FeeDrawer({ id, early, plan, families, years, actor, keep,
           For year
           <select name="for_year" aria-label="For year" defaultValue="">
             <option value="">Oldest charge first</option>
+            <option value="care">Daycare and clubs</option>
             {years.map((y) => (
               <option key={y} value={y}>{y}</option>
             ))}

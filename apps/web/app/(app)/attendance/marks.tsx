@@ -9,10 +9,11 @@ import { DataTable } from "@/components/data-table";
 import { EntityLink } from "@/components/entity-link";
 import { ActionButton } from "@/components/ui/action";
 import { Button } from "@/components/ui/button";
+import { ICON_SIZE, Icon, type IconName } from "@/lib/icons";
 import type { Column } from "@/lib/ux-rules";
 import type { Mark } from "./data";
 
-const CHOICES: [Mark, string][] = [["here", "Here"], ["away", "Away"], ["late", "Late"]];
+const CHOICES: [Mark, string, IconName][] = [["here", "Here", "done"], ["away", "Away", "absent"], ["late", "Late", "late"]];
 export type Row = { id: string; name: string; start: Mark; words: string | null };
 
 export function Marks({ rows, action, classId, on }: { rows: Row[]; action: (form: FormData) => Promise<void>; classId: string; on: string }) {
@@ -30,7 +31,7 @@ export function Marks({ rows, action, classId, on }: { rows: Row[]; action: (for
     });
   };
   const columns: Column<Row>[] = [
-    { key: "child", label: "Child", keep: true, width: "14rem", value: (r) => r.name, cell: (r) => <b id={`name-${r.id}`}><EntityLink kind="child" id={r.id}>{r.name}</EntityLink></b> },
+    { key: "child", label: "Child", keep: true, width: "14rem", value: (r) => r.name, cell: (r) => <EntityLink kind="child" id={r.id}>{r.name}</EntityLink> },
     {
       key: "mark",
       label: "Today",
@@ -40,11 +41,12 @@ export function Marks({ rows, action, classId, on }: { rows: Row[]; action: (for
       width: "15rem",
       value: (r) => marks[r.id],
       cell: (r) => (
-        <span className="b-seg" role="group" aria-labelledby={`name-${r.id}`}>
-          {CHOICES.map(([m, label]) => (
+        <span className="b-seg" role="group" aria-label={r.name}>
+          {CHOICES.map(([m, label, icon]) => (
             <label key={m} className="inline-flex">
               <input type="radio" form={save} className="peer sr-only" name={`mark-${r.id}`} value={m} checked={marks[r.id] === m} onChange={() => setMarks({ ...marks, [r.id]: m })} />
-              <span className="inline-flex min-h-[var(--tap)] min-w-[var(--tap)] cursor-pointer items-center justify-center rounded-[var(--radius-control)] px-[var(--space-2)] text-[length:var(--text-secondary)] text-[color:var(--ink-muted)] peer-checked:bg-[var(--panel)] peer-checked:font-semibold peer-checked:text-[color:var(--ink)] peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-[var(--focus)] md:min-h-7">
+              <span className="b-regmark" data-mark={m}>
+                <Icon name={icon} size={ICON_SIZE.table} />
                 {label}
               </span>
             </label>
@@ -60,7 +62,6 @@ export function Marks({ rows, action, classId, on }: { rows: Row[]; action: (for
         <Button type="button" variant="outline" onClick={() => setMarks(Object.fromEntries(rows.map((r) => [r.id, "here" as Mark])))}>
           Everyone here
         </Button>
-        <span className="b-muted text-[length:var(--text-secondary)]">or tick children to mark them together</span>
       </div>
       <DataTable<Row>
         label="Register"

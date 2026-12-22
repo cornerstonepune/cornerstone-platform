@@ -58,7 +58,7 @@ export default async function TicketSetup() {
   ];
 
   return (
-    <Screen stage="School setup" title="Ticket levels and types" purpose="A level sets how long a parent waits and who hears when late; a type sets the level, the owner and whether the class sees it.">
+    <Screen stage="" title="Ticket levels and types" purpose="A level sets how long a parent waits and who hears when late; a type sets the level, the owner and whether the class sees it.">
       <Section title="Levels" count={lv.length} why="Level 4 is the most urgent. A change applies to tickets opened from then on." label="Levels">
         {lv.length ? <DataTable label="Ticket levels" columns={levelCols} rows={lv} rowKey={(l) => String(l.level)} limit={lv.length} wide /> : <EmptyState>This school has no ticket levels yet.</EmptyState>}
       </Section>

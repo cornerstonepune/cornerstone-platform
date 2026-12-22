@@ -27,6 +27,7 @@ import { actingAsEducator } from "@/lib/acting-view";
 import { stockCampuses } from "@/lib/stock-access";
 import { namesMayShow } from "@/lib/queries-coordinator";
 import { askOpen, myRights } from "@/lib/rights";
+import { grades } from "@/lib/queries";
 import { EntityRights } from "./entity-link";
 
 // AppFrame (docs/frontend/SPEC.md §5, UI-13; ADR 0171): the one frame of every signed-in page. A left rail at the side holds the school's logo (a link to My day),
@@ -49,7 +50,7 @@ function sectionsOf(job: Job): FrameSection[] {
 }
 
 export async function AppFrame({ me, waiting, tickets, work, children }: { me: Session; waiting: Promise<number>; tickets?: Promise<Waiting>; work?: Promise<Badge>; children: ReactNode }) {
-  const [acting, kept, office, rights, jar, ask] = await Promise.all([actingAsEducator(me), stockCampuses(me.email), namesMayShow(), myRights(), cookies(), askOpen()]);
+  const [acting, kept, office, rights, jar, ask, gradeRows] = await Promise.all([actingAsEducator(me), stockCampuses(me.email), namesMayShow(), myRights(), cookies(), askOpen(), grades()]);
   const coordinator = me.role === "coordinator";
   const job: Job = { rights, keepsStore: !!kept?.length, teaches: coordinator || !!me.classes?.length || office, office };
   const sections = sectionsOf(job);
@@ -100,7 +101,7 @@ export async function AppFrame({ me, waiting, tickets, work, children }: { me: S
             <Suspense fallback={null}>
               <DocTitle />
             </Suspense>
-            <EntityRights rights={rights}>{children}</EntityRights>
+            <EntityRights rights={rights} grades={gradeRows.list.map(({ code, name }) => ({ code, name }))}>{children}</EntityRights>
           </main>
           {mayUse(me, "the_map") ? (
             <footer className="w-full px-[var(--space-3)] py-[var(--space-3)] text-[length:var(--text-label)] md:px-[var(--space-4)] print:hidden">
@@ -251,6 +252,7 @@ export function Screen({
   title,
   heading,
   purpose,
+  lead,
   action,
   next,
   details,
@@ -272,6 +274,8 @@ export function Screen({
   /** The title as drawn, when it is a name that links (EntityLink); `title` stays the plain words. */
   heading?: ReactNode;
   purpose: string;
+  /** what this one thing is, in its own words: always seen (the purpose waits behind the ⓘ) */
+  lead?: ReactNode;
   /** The one main action; a screen whose main action is one of its own controls marks that control `data-ux="action"` and passes none. */
   action?: ReactNode;
   next?: To | null;
@@ -299,7 +303,7 @@ export function Screen({
   if (closed) panel = undefined;
   const head = (
     <>
-      <PageHeader stage={stage} stageName={stageName} icon={icon} title={title} heading={heading} sub={purpose} inColumn chip={stageChip} trail={trail} />
+      <PageHeader stage={stage} stageName={stageName} icon={icon} title={title} heading={heading} sub={purpose} lead={lead} inColumn chip={stageChip} trail={trail} />
       <div className={action !== undefined || details || band ? "b-actionrow flex flex-wrap items-center gap-[var(--space-2)]" : "b-actionrow"} data-ux={action !== undefined ? "action" : undefined}>
         {action}
         {band}

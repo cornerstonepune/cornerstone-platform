@@ -15,7 +15,7 @@ export default async function HowItWorks({ searchParams }: { searchParams: Promi
   const workflow = WORKFLOWS.some((x) => x.code === w) ? w : undefined;
   return (
     <Screen
-      stage="School setup"
+      stage=""
       title="How it works"
       purpose="The twelve steps agreed with the school: what each does, hands on and has made so far."
       action={

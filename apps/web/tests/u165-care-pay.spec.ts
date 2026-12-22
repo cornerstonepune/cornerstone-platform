@@ -45,8 +45,8 @@ test("1. the page shows what is due now, line by line, and where to pay @core", 
   const arjun = main.getByRole("listitem").filter({ hasText: `Arjun${TAG}` });
   await expect(arjun).toContainText("Seat confirmation");
   await expect(arjun).toContainText("₹15,000");
-  await expect(main.getByRole("listitem").filter({ hasText: `Riya${TAG}` })).toContainText("₹25,000");
-  await expect(main.getByText("1st instalment")).toHaveCount(0);
+  await expect(main.getByRole("listitem").filter({ hasText: `Riya${TAG}` }).filter({ hasText: "Seat confirmation" })).toContainText("₹25,000");
+  await expect(main.getByText(/School · 1st instalment/)).toHaveCount(0); // not due yet: never a due line, only "Coming up" (ADR 0280)
   await expect(main.getByText(/Due now\s*₹40,000/)).toBeVisible();
   for (const words of [to.upi, to.account_name, to.account_number, to.ifsc]) await expect(main.getByText(words, { exact: false }).first()).toBeVisible();
   await expect(main.getByText("Not paid").first()).toBeVisible();

@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@/lib/icons";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Card } from "@/components/cards";
@@ -129,6 +130,9 @@ export function UploadScans({ reading, hint }: { reading: boolean; hint?: string
         }}
         className={`relative text-center text-[length:var(--text-label)] ${over ? "border-bamboo bg-chalk" : ""}`}
       >
+        <span className="b-cue mx-auto mb-[var(--space-1)]" data-area="papers" data-big="" aria-hidden="true">
+          <Icon name="upload" size={24} />
+        </span>
         <span className="font-semibold">Choose scans or drop them here</span>
         <span className="block text-[length:var(--text-label)] text-ink-soft">{hint ?? "A PDF, or photos of one paper's pages (JPG, PNG or HEIC), taken in page order."}</span>
         <input

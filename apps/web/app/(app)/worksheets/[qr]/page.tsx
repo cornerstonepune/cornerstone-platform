@@ -55,7 +55,8 @@ export default async function PaperPage({ params }: Props) {
       <PageHeader
         stage="Assessments · a printed paper"
         title={paperTitle(p)}
-        sub={`Printed code ${p.qr_code}: the printed page, how it was made, and its answer key.`}
+        sub="The printed page, how it was made, and its answer key."
+        lead={`Printed code ${p.qr_code}`}
       />
       <Body>
         <Link href={back} className="mb-4 inline-block text-[length:var(--text-label)]">

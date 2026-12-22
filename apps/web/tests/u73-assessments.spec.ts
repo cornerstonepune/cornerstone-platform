@@ -113,8 +113,7 @@ test("the papers bar's three counts sum to the copies, and the stepper's amber s
   await page.goto(assessmentHref(KEY()));
   const label = (await page.locator("[data-block=StackBar] [role=img]").getAttribute("aria-label")) ?? "";
   const n = [...label.matchAll(/(\d+) /g)].map((m) => Number(m[1])).reduce((a, b) => a + b, 0);
-  const eyebrow = await page.getByTestId("stage").first().innerText();
-  expect(String(n)).toBe(eyebrow.match(/(\d+) papers/i)![1]);
+  await expect(page.locator("[data-paper-facts] [data-block=Fact]").filter({ hasText: "papers" })).toHaveText(`${n} papers`);
   await page.goto(assessmentHref(HOME()));
   await expect(page.locator("[data-block=Stepper] [data-state=wait]").first()).toContainText("Approved");
   await expect(page.getByText("Waits for approval").first()).toBeVisible();
@@ -184,5 +183,7 @@ test("Make from the Assessments screen makes the papers at Created, approved by 
   const made = await sql<{ approved_by: string | null; print_status: string }[]>`select approved_by, print_status from sheet_instance where section = ${MAKE}`;
   expect(made).toHaveLength(2);
   for (const m of made) expect(m).toEqual({ approved_by: null, print_status: "new" });
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("Class assessment · Grade 2 · U73-MAKE");
+  // the title is what the paper asks; its type and class are chips under it (ADR 0279)
+  await expect(page.locator("[data-paper-facts]")).toContainText("Class assessment");
+  await expect(page.locator("[data-paper-facts]")).toContainText("U73-MAKE");
 });
