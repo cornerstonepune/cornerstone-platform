@@ -124,7 +124,7 @@ test("3. the coordinator's Care tab shows the allergy first, the contacts, growi
 
 test("4. a subject educator sees no growing up or home; another family's parent cannot open the form", async ({ browser }) => {
   const email = `subject-${TAG.toLowerCase()}@cornerstone.test`;
-  await aPerson(sql, { email, name: `Subject ${TAG}`, role: "subject_educator", classes: [TAG], subjects: ["NUM"] });
+  await aPerson(sql, { email, name: "Subject Quillon", role: "subject_educator", classes: [TAG], subjects: ["NUM"] });
   const educator = await signedIn(browser, email);
   const p = await educator.newPage();
   await p.goto(`/children/${klass}/1?tab=care`);

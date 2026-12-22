@@ -113,6 +113,21 @@ test("Fill the quantities, the page's one main action, opens the first line stil
 });
 
 test("the coordinator's school list is a tab of the same page, and the old address opens this page", async ({ page }) => {
+  // the school's list is built for a coordinator or head grant (`materials.consolidate_roles`): the tester holds one only when a spec
+  // before this one in its shard gave it (22 Dec 2026: none did, and the list said it was the coordinator's), so she is given her own
+  const { staff } = await k2Class(sql);
+  const end = () => sql`update staff_role_grant set valid_to = valid_from where staff_id = ${staff} and granted_by = 'u99 test' and valid_to is null`;
+  await end();
+  await sql`insert into staff_role_grant (tenant_id, staff_id, role_code, valid_from, granted_by)
+            select s.tenant_id, s.id, 'coordinator', current_date - 1, 'u99 test' from staff s where s.id = ${staff}`;
+  try {
+    await schoolList(page);
+  } finally {
+    await end();
+  }
+});
+
+async function schoolList(page: Page) {
   await page.goto(HERE());
   const tabs = page.getByRole("navigation", { name: "View" });
   await tabs.getByRole("link", { name: "School list" }).click();
@@ -123,4 +138,4 @@ test("the coordinator's school list is a tab of the same page, and the old addre
   await page.goto(`/educator/materials?class=${klass}&day=${TUESDAY}&span=week`);
   await expect(page).toHaveURL(new RegExp(`/timetable/materials\\?class=${klass}&day=${TUESDAY}&span=week$`));
   await expect(page.locator("li[data-line]").first()).toBeVisible();
-});
+}
