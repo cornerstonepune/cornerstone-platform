@@ -10,6 +10,7 @@ import type { Column } from "@/lib/ux-rules";
 import { rs } from "../data";
 import { changeBooking, chargeLateFee } from "./actions";
 import type { Booking, Waiting } from "./data";
+import { TellButton } from "./tell-button";
 
 // The desk's Bookings tab, in parts (/fees/care): the month's table, one booking's forms, and who has not answered (ADR 0284).
 const MUTED = "text-[length:var(--text-label)] text-[var(--ink-muted)]";
@@ -117,15 +118,25 @@ const WAITING: Column<Waiting>[] = [
   { key: "state", width: "11rem", label: "Booking", keep: true, status: true, value: () => "Not booked yet", cell: () => <StatusChip state="waiting" words="Not booked yet" compact /> },
 ];
 
+/** The parent's WhatsApp in one press, with the message and their own link written in (ADR 0280), beside the child who waits. */
+const tellColumn = (month: string): Column<Waiting> => ({
+  key: "tell", width: "18rem", label: "Remind", keep: true, value: (r) => r.parents.map((p) => p.first).join(", "),
+  cell: (r) => (
+    <span className="flex flex-wrap gap-[var(--space-2)]">
+      {r.parents.length ? r.parents.map((p) => <TellButton key={p.id} href={`/fees/care/invite/${p.id}?month=${month}`} parent={p.first} />) : <StatusChip state="fixThis" words="No phone on record" compact />}
+    </span>
+  ),
+});
+
 /** Each child whose last month's week waits for the parent's yes. */
-export function WaitingTable({ rows, href, selected, back }: { rows: Waiting[]; href: (child: string) => string; selected?: string; back: string }) {
+export function WaitingTable({ rows, href, selected, back, tell }: { rows: Waiting[]; href: (child: string) => string; selected?: string; back: string; /** the month to message about; null: this person may not make a parent's link */ tell: string | null }) {
   return (
     <div className="mt-[var(--space-4)]">
       <h2 className="mb-[var(--space-2)] text-body font-semibold">Waiting for the parent</h2>
       <p className="mb-[var(--space-2)]">Last month&apos;s hours, shown to the parent to check. Nothing is booked or charged until the parent presses Book. Press Book here only when the parent has said yes to you.</p>
       <DataTable
         label="Waiting for the parent"
-        columns={WAITING}
+        columns={tell ? [...WAITING, tellColumn(tell)] : WAITING}
         tone={() => "wait"}
         rows={rows}
         rowKey={(r) => r.childId}

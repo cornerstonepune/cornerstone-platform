@@ -20,7 +20,7 @@ comment on column club_place.to_month is
 drop function if exists care_carry(uuid, date, text);
 
 do $$
-declare b record; made uuid; p record; whose text := 'migration 20270602090000: waits for the parent'; schools uuid[];
+declare b record; made uuid; p record; whose text := 'migration 20270606090000: waits for the parent'; schools uuid[];
 begin
   -- once for a school: a booking or a place the office makes later, on the parent's word, stands
   schools := array(select t.id from tenant t

@@ -65,7 +65,7 @@ begin
     perform care_book(b.tenant_id, b.child_id, b.campus, b.month,
       (select jsonb_agg(jsonb_build_object('weekday', s.weekday, 'starts_at', s.starts_at, 'ends_at', s.ends_at, 'from_on', s.from_on)
                         order by s.weekday, s.starts_at)
-       from care_booking_slot s where s.booking_id = b.id), 'migration 20270531090000', true);
+       from care_booking_slot s where s.booking_id = b.id), 'migration 20270604090000', true);
     moved := moved + 1;
   end loop;
   raise notice 'care.campus: % booking(s) moved', moved;

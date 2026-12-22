@@ -22,6 +22,7 @@ parent who paid January daycare would have read "Not paid", been charged the lat
    payments, so a payment marked for next year lowered what a parent saw as due this year.
 6. The split is worked out afresh each time, as it always was. Money a daycare payment left over on a school fee moves to a daycare month
    booked later; the totals stay right.
+7. The founders' split (ADR 0282) places a daycare payment by the same rule, on daycare and clubs first.
 
 ## Rejected
 - Guessing from the amount: two children's months can add up to an instalment.

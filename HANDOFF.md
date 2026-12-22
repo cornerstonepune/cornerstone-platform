@@ -3,7 +3,9 @@
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
 ## Daycare payments count towards daycare (ADR 0283, 22 Dec 2026)
-- Same PR, ADR 0284 (Nimish 22 Dec): last month's daycare and clubs are shown to the parent, never booked for them. `care_booking.status = 'proposed'` (a week, no fee, no charge); a club place that never started (`to_month` before `from_month`). Migration 20270602090000 turns the loaded January into proposals and reverses its charges; `care_carry`, its command and workflow are gone. Check on live after merge: 0 live January care charges, 35 proposed, 20 club places waiting.
+- Follow-up (Nimish 22 Dec: "a direct send on whatsapp"): the parent's message in one press also on the family's page ("Send daycare booking link") and beside each
+  child waiting in Bookings, while the month's booking is open. Same route (/fees/care/invite/<parent>). u285.
+- Same PR, ADR 0284 (Nimish 22 Dec): last month's daycare and clubs are shown to the parent, never booked for them. `care_booking.status = 'proposed'` (a week, no fee, no charge); a club place that never started (`to_month` before `from_month`). Migration 20270606090000 turns the loaded January into proposals and reverses its charges; `care_carry`, its command and workflow are gone. Check on live after merge: 0 live January care charges, 35 proposed, 20 club places waiting.
 - `fee_payment.covers = 'care'`: the money clears daycare and club charges first. One split `fee_due_parts`; `fee_due_steps` is its sum
   (no family without such a payment changes), `fee_lines_left` is what is left of each charge.
 - The parent says what a payment is for when both are owed; the office sees it on the claim and can choose it on Record and Correct.
