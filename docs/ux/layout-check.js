@@ -126,9 +126,17 @@
         if (cell && !(e.closest("[role=dialog], dialog, [data-popover]") && !cell.contains(e.closest("[role=dialog], dialog, [data-popover]")))) {
           const p = s.position;
           if (p === "absolute" || p === "fixed") continue;
-          const r = e.getBoundingClientRect();
+          const r = { ...e.getBoundingClientRect().toJSON() };
           const c = cell.getBoundingClientRect();
-          if (r.width && (r.right > c.right + SLACK || r.left < c.left - SLACK)) {
+          // what a box inside the cell cuts off is not drawn, so it cannot stick out: a child's answer is cut out of its page's
+          // photograph by a frame that hides the rest of the page (components Cut, .b-cut), and the page is far wider than the cell
+          for (let a = e.parentElement; a && a !== cell; a = a.parentElement) {
+            if (css(a).overflowX === "visible") continue;
+            const q = a.getBoundingClientRect();
+            r.left = Math.max(r.left, q.left);
+            r.right = Math.min(r.right, q.right);
+          }
+          if (r.right - r.left > 0 && (r.right > c.right + SLACK || r.left < c.left - SLACK)) {
             // report the outermost element that leaves the cell, not every child of it
             const parentOut = e.parentElement !== cell && (() => { const q = e.parentElement.getBoundingClientRect(); return q.right > c.right + SLACK || q.left < c.left - SLACK; })();
             if (!parentOut) add("spills", e, `${Math.round(Math.max(r.right - c.right, c.left - r.left))}px out of its cell: ${textOf(e)}`);

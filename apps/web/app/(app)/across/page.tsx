@@ -104,7 +104,7 @@ export default async function AcrossPage({ searchParams }: { searchParams: Promi
               { key: "follow", label: "To follow up", num: true, keep: true, width: "7.5rem", lead: true, tone: (c) => (c.follow ? c.tone ?? null : null) as "act" | "wait" | "ok" | null, value: (c) => c.follow },
               { key: "overdue", label: "Overdue checks", num: true, keep: true, width: "9rem", value: (c) => c.overdue?.papers ?? 0, cell: (c) => <Link href={href(c, "overdue")} data-cell="overdue">{c.overdue?.papers ?? 0}</Link> },
               { key: "missing", label: `Papers not back > ${a.days} days`, num: true, keep: true, width: "12rem", value: (c) => c.missing.length, cell: (c) => <Link href={href(c, "missing")} data-cell="missing">{c.missing.length}</Link> },
-              { key: "help", label: "Needing help in ≥ 2 subjects", num: true, keep: true, width: "13rem", value: (c) => c.struggling.length, cell: (c) => <Link href={href(c, "help")} data-cell="help">{c.struggling.length}</Link> },
+              { key: "help", label: "Needing help in ≥ 2 subjects", num: true, keep: true, line: true, width: "13rem", value: (c) => c.struggling.length, cell: (c) => <Link href={href(c, "help")} data-cell="help">{c.struggling.length}</Link> },
             ]}
           />
         ) : (
