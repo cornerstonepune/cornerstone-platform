@@ -78,7 +78,7 @@ export async function correctPayment(form: FormData): Promise<void> {
   const [there] = await sql`select 1 from family where id = ${target} and tenant_id = ${school()}`;
   if (!there) redirect(to(back, "refused=gone"));
   let plan: string | null = null;
-  const covers = forYear === "care" ? "care" : null; // for daycare and clubs, not a year (ADR 0281)
+  const covers = forYear === "care" ? "care" : null; // for daycare and clubs, not a year (ADR 0283)
   if (forYear && !covers) {
     const [p] = await sql<{ id: string }[]>`select id::text from fee_plan where year_label = ${forYear} and tenant_id = ${school()}`;
     if (!p) redirect(to(back, "refused=payment"));

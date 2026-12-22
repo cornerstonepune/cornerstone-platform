@@ -82,7 +82,7 @@ export type DueLine = {
   service: "school" | "daycare" | "after_school" | "transport";
   label: string;
   child_first_name: string | null;
-  care: boolean; // daycare or a club: a payment can be for these alone (ADR 0281)
+  care: boolean; // daycare or a club: a payment can be for these alone (ADR 0283)
   due_on: string;
   amount: number;
   state: "checking" | "not_paid";
@@ -125,7 +125,7 @@ export type CareMonth = {
   rate_from_months: number | null;
   rate_to_months: number | null;
   booking_id: string | null;
-  status: "booked" | "cancelled" | "proposed" | null; // proposed: last month's week, waiting for the parent to book (ADR 0282)
+  status: "booked" | "cancelled" | "proposed" | null; // proposed: last month's week, waiting for the parent to book (ADR 0284)
   campus_id: string | null;
   hours_a_day: string | null;
   fee: string | null;
@@ -172,7 +172,7 @@ export type CareStatus = {
   grade: string | null;
   open: boolean;
   closes_on: string;
-  status: "booked" | "cancelled" | "proposed" | null; // proposed: last month's week, waiting for the parent to book (ADR 0282)
+  status: "booked" | "cancelled" | "proposed" | null; // proposed: last month's week, waiting for the parent to book (ADR 0284)
   campus: string | null;
   hours_a_day: string | null;
   fee: string | null;

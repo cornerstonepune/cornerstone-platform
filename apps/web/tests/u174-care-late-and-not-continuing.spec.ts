@@ -1,6 +1,6 @@
 /**
  * U174 — SO-care (ADR 0174, #1231): the office's one-press late fee and the parent's "Not continuing". Never layout.
- *   1 a parent whose child is booked this month and not next sees this month's hours, not booked (ADR 0282), and can say "Not
+ *   1 a parent whose child is booked this month and not next sees this month's hours, not booked (ADR 0284), and can say "Not
  *     continuing in <next month>": the month then holds a cancelled version
  *   2 Karthik's desk: an unpaid booking this month shows "Late fee ₹<n>" after the 3rd (n = Rs 100 a day from the 4th to
  *     today, the 10th at most) and none on or before the 3rd; pressing it charges exactly that once; after the 10th

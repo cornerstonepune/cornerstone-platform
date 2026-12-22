@@ -4,10 +4,12 @@ import { EmptyState } from "@/components/empty-state";
 import { EntityLink } from "@/components/entity-link";
 import Link from "@/components/link";
 import { StatusChip } from "@/components/status-chip";
+import { Button } from "@/components/ui/button";
 import { WeekStrip } from "@/components/week-strip";
 import { dayWords } from "@/lib/money-claims";
 import type { Column } from "@/lib/ux-rules";
 import { rs } from "../data";
+import { joinClub } from "./actions";
 import type { ClubPlace, Waiting } from "./data";
 
 const MUTED = "text-[length:var(--text-label)] text-[var(--ink-muted)]";
@@ -60,12 +62,20 @@ export function ClubsTab({ places, waiting, month, page, href }: { places: ClubP
       {waiting.length ? (
         <section aria-label="Clubs waiting for the parent" className="mt-[var(--space-4)]">
           <h2 className="mb-[var(--space-2)] text-body font-semibold">Waiting for the parent</h2>
-          <p className="mb-[var(--space-2)]">Last month&apos;s clubs, marked on the parent&apos;s page. Nothing is joined or charged until the parent presses Join.</p>
+          <p className="mb-[var(--space-2)]">Last month&apos;s clubs, marked on the parent&apos;s page. Nothing is joined or charged until the parent presses Join. Press Join here only when the parent has said yes to you.</p>
           <ul className="grid gap-[var(--space-1)]">
             {waiting.map((r) => (
               <li key={r.childId} className="flex flex-wrap items-center gap-[var(--space-2)]">
                 <EntityLink kind="child" id={r.childId}>{r.name}</EntityLink>
-                {r.clubs.map((c) => <StatusChip key={c} state="waiting" words={c} compact />)}
+                {r.clubs.map((c) => (
+                  <form key={c.id} action={joinClub} className="flex items-center gap-[var(--space-1)]">
+                    <input type="hidden" name="child" value={r.childId} />
+                    <input type="hidden" name="club" value={c.id} />
+                    <input type="hidden" name="month" value={month} />
+                    <StatusChip state="waiting" words={c.name} compact />
+                    <Button type="submit" variant="outline" size="sm" aria-label={`Join ${c.name} for ${r.name}`}>Join</Button>
+                  </form>
+                ))}
               </li>
             ))}
           </ul>

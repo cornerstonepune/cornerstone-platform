@@ -10,7 +10,6 @@ import Link from "@/components/link";
 import { NotYours } from "@/components/not-yours";
 import { Notice } from "@/components/parts";
 import { StatTiles, type Stat } from "@/components/stat-tile";
-import { WeekStrip } from "@/components/week-strip";
 import { StatusChip } from "@/components/status-chip";
 import { Button } from "@/components/ui/button";
 import { requireStaff } from "@/lib/auth";
@@ -20,9 +19,10 @@ import { dayWords } from "@/lib/money-claims";
 import { namesMayShow } from "@/lib/queries-coordinator";
 import type { Column } from "@/lib/ux-rules";
 import { rs } from "../data";
+import { BookingForms, bookingColumns, WaitingTable } from "./booking-parts";
 import { ClubsTab } from "./clubs-tab";
-import { changeBooking, chargeLateFee, decideClaim, saveRates } from "./actions";
-import { bookings, claim, claimsToCheck, clubPlaces, nextMonth, rates, REFUSED, waitingForParents, type Booking, type Claim, type Rate, type Waiting } from "./data";
+import { decideClaim, saveRates } from "./actions";
+import { bookings, claim, claimsToCheck, clubPlaces, nextMonth, rates, REFUSED, waitingForParents, type Claim, type Rate } from "./data";
 import { inviteCard, tellFamilies } from "./tell";
 import { TellTab } from "./tell-tab";
 import { schoolToday } from "@/lib/school-clock";
@@ -39,15 +39,7 @@ const shift = (m: string, by: number) => {
   const n = Number(m.slice(0, 4)) * 12 + Number(m.slice(5)) - 1 + by;
   return `${Math.floor(n / 12)}-${String((n % 12) + 1).padStart(2, "0")}`;
 };
-const hours = (h: string) => String(Number(h));
-const SAID: Record<string, string> = { accepted: "Accepted.", rejected: "Rejected.", booked: "Booking changed.", cancelled: "Booking cancelled.", rate: "Rate added.", window: "Booking window saved.", nolate: "No late fee due now." };
-
-// a child whose last month's week waits for the parent's yes (ADR 0282)
-const WAITING: Column<Waiting>[] = [
-  { key: "child", width: "14rem", label: "Child", keep: true, value: (r) => r.name, cell: (r) => <EntityLink kind="child" id={r.childId}>{r.name}</EntityLink> },
-  { key: "week", width: "18rem", label: "Last month's week", keep: true, value: (r) => r.slots.map((s) => s.start).join(" "), cell: (r) => <WeekStrip days={[...new Set(r.slots.map((s) => s.weekday))]} words={[...new Set(r.slots.map((s) => `${s.start}–${s.end}`))].join(", ")} /> },
-  { key: "state", width: "11rem", label: "Booking", keep: true, status: true, value: () => "Not booked yet", cell: () => <StatusChip state="waiting" words="Not booked yet" compact /> },
-];
+const SAID: Record<string, string> = { accepted: "Accepted.", joined: "Joined the club.", rejected: "Rejected.", booked: "Booking changed.", cancelled: "Booking cancelled.", rate: "Rate added.", window: "Booking window saved.", nolate: "No late fee due now." };
 
 // SO-care, the office's desk (/fees/care, frames 8–9; ticket #1137): payments to check, the month's bookings, rates and
 // the booking window. Office only: the 'everything' group, as the fee desk. Every number is the database's or the engine's.
@@ -116,98 +108,7 @@ export default async function CarePage({ searchParams }: Props) {
       },
     },
   ];
-  const bookingColumns: Column<Booking>[] = [
-    {
-      key: "child", width: "14rem", label: "Child", keep: true, value: (r) => r.name,
-      cell: (r) => (
-        <span className="flex items-center gap-[var(--space-2)]">
-          <Avatar name={r.name} />
-          <span>
-            <EntityLink kind="child" id={r.childId}>{r.name}</EntityLink>
-            <span className={`${MUTED} block`}>{r.campus}</span>
-          </span>
-        </span>
-      ),
-    },
-    {
-      key: "booked", width: "9rem", label: "Booked", keep: true, value: (r) => `${r.by} ${r.on}`,
-      cell: (r) => (
-        <span className="flex flex-wrap items-center gap-[var(--space-1)]">
-          <StatusChip state={r.by === "parent" ? "spot" : "approved"} words={r.by === "parent" ? "by parent" : "by office"} compact />
-          {r.changed ? <StatusChip state="waiting" words="changed" compact /> : null}
-          {r.on ? <span className={`${MUTED} block`}>{dayWords(r.on)}</span> : null}
-        </span>
-      ),
-    },
-    { key: "week", width: "15rem", label: "Week", keep: true, value: (r) => r.week, cell: (r) => <WeekStrip days={[...new Set(r.slots.map((x) => x.weekday))]} words={r.week} /> },
-    { key: "hours", width: "5rem", label: "Hours a day", keep: true, num: true, value: (r) => hours(r.hoursADay) },
-    { key: "fee", width: "6rem", label: "Daycare", keep: true, num: true, lead: true, value: (r) => r.fee, cell: (r) => rs(r.fee) },
-    {
-      key: "payment",
-      width: "14rem",
-      label: "Payment",
-      keep: true,
-      status: true,
-      value: (r) => r.payment,
-      cell: (r) => (
-        <span className="flex flex-wrap items-center gap-[var(--space-1)]">
-          <StatusChip state={r.payment === "Paid" ? "done" : r.payment === "Checking" ? "waiting" : "overdue"} words={r.payment} />
-          {r.payment === "Paid" && Number(r.lateFee) > 0 ? <StatusChip state="waiting" words="Paid late" /> : null}
-          {r.notEnlisted ? <StatusChip state="overdue" words="Not enlisted: unpaid after the 10th" /> : null}
-          {Number(r.lateFee) > 0 ? (
-            <form action={chargeLateFee}>
-              <input type="hidden" name="booking" value={r.bookingId} />
-              <input type="hidden" name="month" value={month} />
-              <Button type="submit" variant="outline" size="sm">Late fee {rs(r.lateFee)}</Button>
-            </form>
-          ) : null}
-        </span>
-      ),
-    },
-  ];
-  // a change counts from a date, in 10-day slabs (ADR 0173): the month's 1st when it has not started, its last day when over, else today
   const today = await schoolToday();
-  const monthEnd = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).toISOString().slice(0, 10);
-  const fromDefault = today < `${month}-01` ? `${month}-01` : today > monthEnd ? monthEnd : today; // always inside the month
-  // the week's edit form and the cancel form: in the side panel of the row that is open (kit DetailPanel), not in the row
-  const changeForms = (r: Pick<Booking, "childId" | "name" | "campus" | "slots" | "fromOn">, waits: boolean) => {
-    const own = r.fromOn ?? `${month}-01`; // the booking's own start: a change never moves it earlier
-    const fromFor = fromDefault > own ? fromDefault : own;
-    return (
-    <div key={r.childId} className="grid gap-[var(--space-2)]">
-      <form key={r.childId} action={changeBooking} className="flex flex-wrap items-end gap-[var(--space-2)]">
-        <input type="hidden" name="child" value={r.childId} />
-        <input type="hidden" name="campus" value={r.campus} />
-        <input type="hidden" name="month" value={month} />
-        <label className="flex flex-col">
-          <span className={MUTED}>From</span>
-          <input type="date" name="from_on" defaultValue={fromFor} min={own} max={monthEnd} aria-label={`Change of ${r.name} from`} />
-        </label>
-        {["Mon", "Tue", "Wed", "Thu", "Fri"].map((d, i) => (
-          <fieldset key={d} className="flex flex-col gap-[var(--space-1)]">
-            <legend className={MUTED}>{d}</legend>
-            {/* every range the booking has on this day, and an empty one to add: the form sends exactly these */}
-            {[...r.slots.filter((s) => s.weekday === i + 1), null].map((s, n) => (
-              <span key={n} className="flex gap-[var(--space-1)]">
-                <input type="time" name={`start${i + 1}`} step={step} defaultValue={s?.start} aria-label={`${d} start ${n + 1} of ${r.name}`} />
-                <input type="time" name={`end${i + 1}`} step={step} defaultValue={s?.end} aria-label={`${d} end ${n + 1} of ${r.name}`} />
-              </span>
-            ))}
-          </fieldset>
-        ))}
-        <Button type="submit" variant="outline" aria-label={waits ? `Book for ${r.name}` : `Change booking of ${r.name}`}>{waits ? "Book" : "Change"}</Button>
-        <p className={MUTED}>{waits ? "Only when the parent has said yes to you: this books the month and charges its fee." : "A change counts in 10-day slabs: 1–10, 11–20, 21–end."}</p>
-      </form>
-      <form action={changeBooking}>
-        <input type="hidden" name="child" value={r.childId} />
-        <input type="hidden" name="campus" value={r.campus} />
-        <input type="hidden" name="month" value={month} />
-        <input type="hidden" name="cancel" value="1" />
-        <Button type="submit" variant="outline" aria-label={waits ? `${r.name} is not continuing` : `Cancel booking of ${r.name}`}>{waits ? "Not continuing" : "Cancel booking"}</Button>
-      </form>
-    </div>
-    );
-  };
   const rateColumns: Column<Rate>[] = [
     { key: "from_age", label: "From age (months)", keep: true, num: true, value: (r) => r.fromMonths },
     { key: "to_age", label: "To age (months)", keep: true, num: true, value: (r) => r.toMonths ?? "no upper age" },
@@ -219,6 +120,8 @@ export default async function CarePage({ searchParams }: Props) {
   const chosen = parseOpen(q.open);
   const openRow = show === "bookings" && chosen?.kind === "child" ? rows.find((r) => r.childId === chosen.id) : undefined;
   const weeks = waiting.filter((r) => r.slots.length);
+  const elsewhere = new Set(weeks.map((r) => r.childId)); // a child waiting for the parent is said once
+  const notRebooked = (month_?.notRebooked ?? []).filter((n) => !elsewhere.has(n.id));
   const openWait = show === "bookings" && chosen?.kind === "child" && !openRow ? weeks.find((r) => r.childId === chosen.id) : undefined;
   const opened = openRow ?? openWait;
   const bookingAt = (id: string) => keep({ show: "bookings", month, page: page > 1 ? String(page) : undefined, open: `child:${id}` });
@@ -251,7 +154,7 @@ export default async function CarePage({ searchParams }: Props) {
               title: opened.name,
               line: `${opened.campus} · ${monthWords(month)} · ${openRow ? openRow.week : "waits for the parent"}`,
               closeHref: keep({ show: "bookings", month, page: page > 1 ? String(page) : undefined }),
-              lead: changeForms(openRow ?? { ...openWait!, fromOn: null }, !openRow),
+              lead: <BookingForms row={openRow ?? { ...openWait!, fromOn: null }} waits={!openRow} month={month} step={step} today={today} />,
               tabs: [],
             }}
           />
@@ -270,7 +173,7 @@ export default async function CarePage({ searchParams }: Props) {
                 { id: "booked", line: "Booked", n: rows.length, icon: "done", tone: "quiet" },
                 { id: "waiting", line: "Waiting for the parent", n: weeks.length, icon: "to-confirm", tone: weeks.length ? "wait" : "quiet" },
                 { id: "unpaid", line: "Not paid", n: rows.filter((r) => r.payment === "Not paid").length, icon: "late", tone: "quiet" },
-                { id: "not-rebooked", line: "Not rebooked", n: month_.notRebooked.length, icon: "fix-this", tone: "quiet" },
+                { id: "not-rebooked", line: "Not rebooked", n: notRebooked.length, icon: "fix-this", tone: "quiet" },
               ] satisfies Stat[])
             : []),
         ]}
@@ -339,7 +242,7 @@ export default async function CarePage({ searchParams }: Props) {
           {rows.length ? (
             <DataTable
               label="Bookings"
-              columns={bookingColumns}
+              columns={bookingColumns(month)}
               tone={(r) => (r.payment === "Paid" ? "ok" : r.payment === "Checking" ? "wait" : "act")}
               rows={rows}
               rowKey={(r) => r.childId}
@@ -356,32 +259,10 @@ export default async function CarePage({ searchParams }: Props) {
           ) : down ? null : (
             <EmptyState>No booking for {monthWords(month)}.</EmptyState>
           )}
-          {weeks.length ? (
-            <div className="mt-[var(--space-4)]">
-              <h2 className="mb-[var(--space-2)] text-body font-semibold">Waiting for the parent</h2>
-              <p className="mb-[var(--space-2)]">Last month&apos;s hours, shown to the parent to check. Nothing is booked or charged until the parent presses Book.</p>
-              <DataTable
-                label="Waiting for the parent"
-                columns={WAITING}
-                tone={() => "wait"}
-                rows={weeks}
-                rowKey={(r) => r.childId}
-                limit={weeks.length}
-                more={{ page: 1, href: () => keep({ show: "bookings", month }) }}
-                selected={(r) => r.childId === openWait?.childId}
-                actions={(r) => (
-                  <Button asChild variant="ghost" size="icon">
-                    <Link href={bookingAt(r.childId)} scroll={false} aria-label={`Book for ${r.name}`}>
-                      <Icon name="time" size={16} />
-                    </Link>
-                  </Button>
-                )}
-              />
-            </div>
-          ) : null}
-          {month_?.notRebooked.length ? (
+          {weeks.length ? <WaitingTable rows={weeks} href={bookingAt} selected={openWait?.childId} back={keep({ show: "bookings", month })} /> : null}
+          {notRebooked.length ? (
             <ul className="mt-[var(--space-3)]">
-              {month_.notRebooked.map((n, i) => (
+              {notRebooked.map((n, i) => (
                 <li key={i}><EntityLink kind="child" id={n.id}>{n.name}</EntityLink> · <StatusChip state="waiting" words="Not rebooked" /></li>
               ))}
             </ul>

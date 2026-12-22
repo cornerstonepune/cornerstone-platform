@@ -199,7 +199,7 @@ export default async function ParentHomePage({ searchParams }: Props) {
             <div className="grid gap-[var(--space-3)]">
               {children.map((c) => {
                 const [t, n] = [thisCare.get(c.child_id), nextCare.get(c.child_id)];
-                // last month's week waits for the parent's yes (ADR 0282)
+                // last month's week waits for the parent's yes (ADR 0284)
                 const waits = Boolean(n?.open && (n.status === "proposed" || (n.status === null && live(t))));
                 const books = live(t) || live(n) || waits;
                 const notPaid = [t, n].some((x) => live(x) && x?.paid === "not_paid");

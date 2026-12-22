@@ -22,7 +22,7 @@ const PASSWORD = "u280-a-long-test-password";
 let d: CareRows;
 let was: { value: unknown }[];
 let phone: string;
-const NOTE = () => `From ${monthName(d.nextMonth)}, daycare and clubs will run only at our Neev campus.`;
+const NOTE = () => `From ${monthName(d.nextMonth)}, daycare and clubs will run only at our Neev campus\n`;
 
 test.beforeAll(async () => {
   d = await aCare(sql, TAG);
@@ -53,7 +53,7 @@ test("1. the daycare page offers only the one campus, and a booking there leads 
   await page.goto(`/parent/care/${ym(d.nextMonth)}/${d.riya}`);
   await expect(page.getByText(NOTE())).toBeVisible();
   await expect(page.getByRole("radio")).toHaveCount(0);
-  // last month's week is already filled in, and nothing is booked by it (ADR 0282)
+  // last month's week is already filled in, and nothing is booked by it (ADR 0284)
   await expect(page.getByText("₹8,000 = 4 × ₹2,000")).toBeVisible();
   await page.getByRole("button", { name: `Book ${monthName(d.nextMonth)}` }).click();
   await expect(page.getByText(/^Booked\./)).toBeVisible();
@@ -103,10 +103,10 @@ test("4. Tell parents: one press opens the parent's chat with the message and a 
   expect(to.origin + to.pathname).toBe(`https://wa.me/91${phone.replace(/\D/g, "").slice(-10)}`);
   const text = to.searchParams.get("text")!;
   expect(text).toContain(`Hello Priya${TAG},`);
-  // booked already, so the message is the plain one, never "please confirm" (ADR 0282)
-  expect(text).toContain(`are open till`);
-  expect(text).not.toContain("nothing is booked");
-  expect(text).toContain(`From ${monthName(d.nextMonth)}, daycare and all clubs will be only at our Neev campus.`);
+  // booked already, so the message is the plain one, never "please confirm" (ADR 0284)
+  expect(text).toContain(`booking is open till`);
+  expect(text).not.toContain("Nothing is booked");
+  expect(text).toContain(`From ${monthName(d.nextMonth)}, daycare and all clubs will be only at our Neev campus\n`);
   expect(text).not.toMatch(/[{}]/);
   expect(await links()).toBe(1);
 

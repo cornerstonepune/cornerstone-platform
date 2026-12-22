@@ -1,4 +1,4 @@
-"""ADR 0282: the January the office loaded goes back to waiting for the parent. The bookings and club places stop counting, their
+"""ADR 0284: the January the office loaded goes back to waiting for the parent. The bookings and club places stop counting, their
 charges are reversed, the week is kept for the parent to confirm. Every person is made up; rolled back."""
 
 import json
@@ -15,7 +15,7 @@ from tests import fee_rows
 
 pytestmark = pytest.mark.skipif(not os.getenv("DATABASE_URL"), reason="needs DATABASE_URL (see .env.example)")
 
-MIGRATION = Path(__file__).parents[3] / "supabase/migrations/20270531090000_care_waits_for_the_parent.sql"
+MIGRATION = Path(__file__).parents[3] / "supabase/migrations/20270602090000_care_waits_for_the_parent.sql"
 JAN, FEB = date(2027, 1, 1), date(2027, 2, 1)
 WEEK = [{"weekday": d, "starts_at": "13:00", "ends_at": "16:00"} for d in (1, 2, 3, 4, 5)]
 
@@ -94,6 +94,18 @@ def test_what_the_office_loaded_waits_and_owes_nothing_until_someone_books(schoo
     c.execute(MIGRATION.read_text())
     assert standing(c, s["kid"])["status"] == "booked"
     assert owed(c, s["kid"]) == 6000 + 1800
+
+
+def test_a_parents_own_january_stands_even_after_the_move_to_neev(school):
+    c, s = school
+    c.execute(
+        "insert into care_booking (tenant_id, child_id, campus_id, month, version, status, by_office, recorded_by)"
+        " values (%s, %s, %s, %s, 1, 'cancelled', false, 'parent x')",
+        (s["tenant"], s["own"], s["neev"], JAN),
+    )
+    book(c, s, s["own"])  # written again as the office, as the move does
+    c.execute(MIGRATION.read_text())
+    assert standing(c, s["own"])["status"] == "booked" and owed(c, s["own"]) > 0
 
 
 def test_a_waiting_week_can_be_declined_and_never_holds_a_fee(school):

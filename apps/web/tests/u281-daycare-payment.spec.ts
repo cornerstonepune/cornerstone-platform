@@ -1,5 +1,5 @@
 /**
- * U281 — a payment for daycare and clubs counts towards daycare, even with older school fees unpaid (ADR 0281). Never layout.
+ * U281 — a payment for daycare and clubs counts towards daycare, even with older school fees unpaid (ADR 0283). Never layout.
  *   1 the parent, owing both, must say what the payment is for; daycare and clubs brings that amount; the claim carries it
  *   2 the office sees what it is for and what is owed for it, accepts, and the booking reads Paid; the school fee stays due
  *   3 the parent then sees nothing more to pay for daycare

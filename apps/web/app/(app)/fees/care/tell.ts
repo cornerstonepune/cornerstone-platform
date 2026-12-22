@@ -6,7 +6,7 @@ import { rates, ZONE } from "./data";
 // with their own sign-in link. Reads only; the link is made by the press (`invite/[parent]/route.ts`), never by looking at the list.
 
 export type TellParent = { id: string; first: string; link: string | null; opened: boolean };
-/** `waiting`: "Daycare" and the clubs a child had last month and the parent has not yet booked for this one (ADR 0282). */
+/** `waiting`: "Daycare" and the clubs a child had last month and the parent has not yet booked for this one (ADR 0284). */
 export type TellFamily = {
   id: string;
   name: string;

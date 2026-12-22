@@ -13,7 +13,7 @@ const dmy = (iso: string) => {
   return `${d}-${MONTHS[Number(m) - 1] ?? m}-${y}`;
 };
 const WORD: Record<string, string> = { transfer: "Transfer", cheque: "Cheque", cash: "Cash" };
-const FOR = (y: string | null) => (y === "care" ? "daycare and clubs" : y || "oldest charge first"); // "care": daycare and clubs, not a year (ADR 0281)
+const FOR = (y: string | null) => (y === "care" ? "daycare and clubs" : y || "oldest charge first"); // "care": daycare and clubs, not a year (ADR 0283)
 const MUTED = "text-[length:var(--text-label)] text-[var(--ink-muted)]";
 
 /** A wrong payment fixed in place, never deleted (ADR 0185 item 14). Fix → Reverse (why) or Correct (what it should have been, and why),

@@ -1,4 +1,4 @@
-# 0281 · A payment for daycare and clubs counts towards daycare and clubs
+# 0283 · A payment for daycare and clubs counts towards daycare and clubs
 
 Date: 2026-12-22 · Status: accepted (Nimish, 22 Dec 2026, on the card "count a parent's daycare payment towards daycare, even with older
 school fees unpaid": "Yes, daycare money to daycare")

@@ -12,7 +12,7 @@ const MOST = 5 * 2 ** 20; // a photo the browser makes smaller may start this la
 
 /** "After you pay" (SO-care frame 6): the amount, the day, the reference and one screenshot, sent to the office. The claim
  *  moves no balance. `mixed`: school fees and daycare or clubs are both owed, so the parent says which this payment is for
- *  (ADR 0281; `care`: what daycare and clubs come to). The lines read "Checking" once it is sent. */
+ *  (ADR 0283; `care`: what daycare and clubs come to). The lines read "Checking" once it is sent. */
 export function ClaimForm({ due, care, mixed, today, token }: { due: number; care: number; mixed: boolean; today: string; token?: string }) {
   const router = useRouter();
   const [amount, setAmount] = useState(String(due));

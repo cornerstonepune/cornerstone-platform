@@ -1,4 +1,4 @@
--- ADR 0281 (Nimish, 22 Dec 2026, on the card "Count a parent's daycare payment towards daycare, even with older school fees
+-- ADR 0283 (Nimish, 22 Dec 2026, on the card "Count a parent's daycare payment towards daycare, even with older school fees
 -- unpaid?": "Yes, daycare money to daycare").
 --
 --   * `fee_payment.covers` and `pii.payment_claim.covers`: 'care' = the money is for daycare and clubs; null = as before (the year it names, else
@@ -20,8 +20,8 @@ do $$ begin
     alter table pii.payment_claim add constraint payment_claim_covers_check check (covers = 'care');
   end if;
 end $$;
-comment on column fee_payment.covers is 'care: the money is for daycare and clubs (ADR 0281); null: the year it names, else the oldest charge first.';
-comment on column pii.payment_claim.covers is 'what the parent says the money is for: care = daycare and clubs (ADR 0281).';
+comment on column fee_payment.covers is 'care: the money is for daycare and clubs (ADR 0283); null: the year it names, else the oldest charge first.';
+comment on column pii.payment_claim.covers is 'what the parent says the money is for: care = daycare and clubs (ADR 0283).';
 
 create or replace function public.fee_due_parts(p_upto date, p_family uuid default null, p_plan uuid default null)
 returns table (tenant_id uuid, family_id uuid, plan_id uuid, due_on date, care boolean, amount numeric, paid numeric)
@@ -195,7 +195,7 @@ begin
   new.receipt_seq := nxt;
   new.receipt_no := coalesce(nullif(btrim(s ->> 'prefix'), ''), 'R') || '/' || fy || '/' || to_char(nxt, 'FM0000');
   new.receipt_words := internal.rupees_in_words(new.amount);
-  -- once a payment is for daycare and clubs, money no longer runs down one list: what this one clears is what is left (ADR 0281)
+  -- once a payment is for daycare and clubs, money no longer runs down one list: what this one clears is what is left (ADR 0283)
   new.receipt_applied := case
     when new.covers is not null or exists (select 1 from fee_payment p where p.family_id = new.family_id and p.covers is not null)
       then internal.receipt_applied_left(new.family_id, new.amount, new.covers = 'care')
