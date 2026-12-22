@@ -12,7 +12,8 @@ import { requireRight } from "@/lib/rights";
 import type { Column } from "@/lib/ux-rules";
 import { rs } from "@/lib/money-format";
 import { financeSetup, mayFinance } from "../data";
-import { BUSINESSES, MONTH, shiftMonth, type Business } from "../words";
+import { MonthNav } from "../month-nav";
+import { BUSINESSES, DAY, MONTH, aMonth, type Business } from "../words";
 import { books, campuses, linesOf, type BookRow, type Line } from "./data";
 import { MoveLine } from "./move";
 
@@ -26,7 +27,7 @@ export default async function BooksPage({ searchParams }: Props) {
   await requireStaff();
   if (!(await requireRight("finance")) || !(await mayFinance())) return <NotYours what="Money by business" right />;
   const q = await searchParams;
-  const { month, rows } = await books(q.month && /^20\d{2}-(0[1-9]|1[0-2])$/.test(q.month) ? q.month : null);
+  const { month, rows } = await books(aMonth(q.month));
   const one = q.business && Object.hasOwn(BUSINESSES, q.business) ? (q.business as Business) : null;
   const [lines, places, setup] = await Promise.all([linesOf(month, one), campuses(), financeSetup()]);
   const href = (m: string, b: Business | null, page?: number) => `${HERE}?month=${m}${b ? `&business=${b}` : ""}${page && page > 1 ? `&page=${page}` : ""}`;
@@ -59,11 +60,7 @@ export default async function BooksPage({ searchParams }: Props) {
       title={`Money by business · ${MONTH(month)}`}
       purpose="Founders only. A month by business: fees in the month they fall due, money and staff claims in the month they came."
     >
-      <nav aria-label="Month" className="flex items-center gap-[var(--space-3)]">
-        <Link href={href(shiftMonth(month, -1), one)}>Previous month</Link>
-        <strong aria-current="page">{MONTH(month)}</strong>
-        <Link href={href(shiftMonth(month, 1), one)}>Next month</Link>
-      </nav>
+      <MonthNav month={month} href={(m) => href(m, one)} />
       <StatTiles
         label="The month"
         stats={[
@@ -82,4 +79,3 @@ export default async function BooksPage({ searchParams }: Props) {
     </Screen>
   );
 }
-const DAY = (d: string) => new Date(`${d.slice(0, 10)}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).replace("Sept", "Sep");

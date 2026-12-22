@@ -10,7 +10,10 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 - Step 2 (ADR 0282), migration 20270603090000: pii.finance_tag (business, campus, entity of each charge and claim, written by the database as the
   line is made) and pii.finance_split (what each payment paid for; `internal.finance_settle` is the one rule, by triggers on fee_charge and
   fee_payment). Page Money by business (/setup/finance/books). fee_due_steps and every parent page are untouched.
-- Next: vendor bills and P&L, salaries and the pay run
+- Step 3 (ADR 0283), migration 20270604090000: pii.finance_bill (never changed; paid once or cancelled) and `finance_pnl_get` (a year's tuition
+  earned evenly over the plan's months). Pages Bills and rent (/setup/finance/bills) and Profit and loss (/setup/finance/profit). Salaries are not a
+  cost there until step 4. `internal.finance_on(entity, item, month)` answers a switch; the pay run uses it.
+- Next: salaries and the pay run
   (Frappe HR), GST invoices, a Tally file per entity. Ask Nimish before any switch is turned on or any hosting is paid for.
 
 ## 22 Dec: why Staff was slow, on live too (thread "Fix breaks the nightly staging sweep found")
