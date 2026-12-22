@@ -61,7 +61,9 @@ test.beforeAll(async () => {
     qr: "CSB00006", child: kids.Chitra, template: w3.template, items: w3.items, file: scan(path.join(SCANS, "scan-2", "copy01-p1-CSB00006.pdf"), "CSB00006"),
     reads: [{ status: "correct", read: "7" }, unsure("7", 2), { status: "correct", read: "9" }],
   });
-  await copy(1, "CSB00004", "CSB00004", alone.Devi, w2, [{ status: "correct", read: "7" }, { status: "correct", read: "7" }, { status: "wrong", read: "8", checkedBy: "rows.ts" }]);
+  // Devi's copy is settled by a person too, for the same reason as Chitra's (22 Dec 2026: one of its right answers waited for a spot-check
+  // in a shard, so the copy had no "Sign it off")
+  await copy(1, "CSB00004", "CSB00004", alone.Devi, w2, ["7", "7", "8"].map((read, i) => ({ status: i < 2 ? "correct" : "wrong", read, checkedBy: "rows.ts" })));
   // two more children, one scanned file of their own: Gauri's copy holds Farid's photograph, and every answer on it is settled
   const two = await aClass(sql, "U78-SETTLED", "G1", ["Farid", "Gauri"]);
   const w4 = await sheet("U78-D", "U78-SETTLED");
