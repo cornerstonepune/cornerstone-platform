@@ -24,6 +24,8 @@ _Domain terms, one line each. Agents use these words exactly in code, tickets an
 | earned (income) | the part of a fee that belongs to a month: a year's tuition evenly over the school year's months, whatever day an instalment falls due (ADR 0283) | received (money in) |
 | payslip | one person's pay for one month: salary, extra, what is kept back and the claims paid with it (`pii.payslip`, ADR 0284) | the salary (what is agreed a month, `pii.salary`) |
 | kept back | what the law takes from pay before it reaches the bank: PF, ESI, PT, LWF, TDS (ADR 0284) | the school's share (its own cost on top) |
+| tax invoice | what a registered entity gives for one taxable fee, with the GST inside it, numbered and never changed (`pii.finance_invoice`, ADR 0285) | the receipt (money received) |
+| credit note | the paper that undoes one tax invoice, whole, with its why (ADR 0285) | a reversal (of the fee itself) |
 | finance switch | PF, ESI, professional tax, labour welfare fund, TDS or GST, on or off for one legal entity from a month; set by a founder, never changed once written (ADR 0281) | a config setting |
 | fee plan | one school year's fees as the fee sheets give them: fee bands, heads, the three payments and their dates, one-time fees, benefits and their cap; seeded rows | a payment plan of one family |
 | agreed fee | a child's fee for a year as the school agreed it at admission, with its own instalments; replaces the plan's instalments and sibling line for that child; the parent sees school's fee, concession and agreed fee, never the reason (ADR 0228) | a correction of one line (ADR 0185) |
