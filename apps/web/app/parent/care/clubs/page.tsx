@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import Link from "@/components/link";
 import { ParentFrame, ParentHead } from "@/components/parent-frame";
 import { DataTable } from "@/components/data-table";
 import { Notice } from "@/components/parts";
@@ -8,7 +9,10 @@ import { WeekStrip } from "@/components/week-strip";
 import { sql } from "@/lib/db";
 import { rs } from "@/lib/money-format";
 import { parentPage } from "@/lib/parent-session";
+import { schoolToday } from "@/lib/school-clock";
 import type { Column } from "@/lib/ux-rules";
+import { careCampus, careCampusWords } from "../../data";
+import { CareHelp } from "../care-help";
 import { setClub } from "./actions";
 import { ClubButton } from "./club-button";
 
@@ -28,6 +32,8 @@ type ClubRow = {
   place_id: string | null;
   to_month: string | null;
   stop_month: string | null;
+  /** the child had it last month and nobody has joined it for this one (ADR 0284) */
+  suggested: boolean;
 };
 
 const DAYS = ["", "Mon", "Tue", "Wed", "Thu", "Fri"];
@@ -100,7 +106,14 @@ function placeCell(r: ClubRow): ReactNode {
   if (!r.old_enough && r.no_birthday) return <span className="text-[var(--ink-muted)]">Birthday not on record</span>;
   if (!r.old_enough) return <span className="text-[var(--ink-muted)]">From age {Math.floor(r.min_age_months / 12)}</span>;
   if (r.is_full) return <span className="text-[var(--ink-muted)]">Full for {monthName(r.join_month)}</span>;
-  return form(r.child_id, r.join_month, true, `Join from ${monthName(r.join_month)}`);
+  const join = form(r.child_id, r.join_month, true, `Join from ${monthName(r.join_month)}`);
+  if (!r.suggested) return join;
+  return (
+    <span className="inline-flex flex-wrap items-center gap-[var(--space-2)]">
+      {join}
+      <StatusChip state="waiting" words={`Had it in ${monthName(monthAfter(r.join_month, -1))}`} compact />
+    </span>
+  );
 }
 
 // widths fit the parent page (58rem) with a Child column: the club's age shows only where it stops a join ("From age 5")
@@ -129,21 +142,31 @@ function childColumn(children: { child_id: string; first_name: string }[]): Colu
 export default async function ParentClubsPage({ searchParams }: Props) {
   const q = await searchParams;
   const me = await parentPage();
-  const [children, rows] = await Promise.all([
+  const [children, rows, at, today] = await Promise.all([
     sql<{ child_id: string; first_name: string; last_name: string }[]>`select child_id, first_name, last_name from pii.parent_children(${me.id})`,
-    sql<ClubRow[]>`select child_id, club_id, club, min_age_months, monthly_fee::text, sessions, join_month::text, old_enough, no_birthday, is_full, place_id, to_month::text, stop_month::text from pii.parent_clubs(${me.id})`,
+    sql<ClubRow[]>`select child_id, club_id, club, min_age_months, monthly_fee::text, sessions, join_month::text, old_enough, no_birthday, is_full, place_id, to_month::text, stop_month::text, suggested from pii.parent_clubs(${me.id})`,
+    careCampus(),
+    schoolToday(),
   ]);
   const refused = refusal(q);
+  const suggested = rows.find((r) => r.suggested);
 
   return (
     <ParentFrame me={me} trail={[["Fees", "/parent/pay"], ["Clubs"]]}>
       <ParentHead title="After-school clubs" line="Each club's days and monthly fee, for each of your children." />
+      {at ? <Notice tone="bamboo">{careCampusWords(at, today)}</Notice> : null}
       {refused ? (
         <Notice tone="terracotta" alert>
           {refused}
         </Notice>
       ) : null}
       {rows.length === 0 ? <p className="text-[var(--ink-muted)]">No clubs are open yet. When the school opens them, each child&apos;s clubs show here to join.</p> : null}
+      {suggested ? <Notice tone="bamboo">Last month&apos;s clubs are marked. Nothing is joined or charged for {monthName(suggested.join_month)} until you press Join.</Notice> : null}
+      {rows.some((r) => r.place_id) ? (
+        <p className="mb-[var(--space-3)]">
+          <Link href="/parent/pay" className="underline">See your total and how to pay</Link>
+        </p>
+      ) : null}
       {rows.length === 0 ? null : (
         // one list for the family (ADR 0213, one list per view): each row names its child when there is more than one
         <DataTable
@@ -155,6 +178,7 @@ export default async function ParentClubsPage({ searchParams }: Props) {
           more={{ page: 1, href: () => "/parent/care/clubs" }}
         />
       )}
+      <CareHelp />
     </ParentFrame>
   );
 }

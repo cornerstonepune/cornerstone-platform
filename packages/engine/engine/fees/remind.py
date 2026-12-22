@@ -261,8 +261,8 @@ def _family_reminders(
 def _lines(conn: db.Conn, family: str, today: date, by: str) -> tuple[list[object], list[Line]]:
     got = conn.execute(
         "select c.child_id, c.label, c.amount, c.due_on from fee_charge c"
-        " where c.family_id = %s and c.due_on <= %s" + LIVE + " and exists (select 1 from fee_due_step s"
-        " where s.family_id = c.family_id and s.plan_id = c.plan_id and s.due_on = c.due_on and s.paid < s.amount)",
+        " where c.family_id = %s and c.due_on <= %s" + LIVE + " and exists (select 1 from"
+        " fee_lines_left('infinity', c.family_id) s where s.charge_id = c.id and s.left_to_pay > 0)",
         (family, today),
     ).fetchall()
     first: dict[object, str] = {}

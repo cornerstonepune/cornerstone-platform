@@ -85,6 +85,26 @@ export async function changeBooking(form: FormData): Promise<void> {
   go(HERE, { said: cancel ? "cancelled" : "booked", ...back });
 }
 
+/** Joins a club for a child whose parent said yes to the office, any day of the window: `club_place_set(school, child, club, month, true, me.email, true)`. */
+export async function joinClub(form: FormData): Promise<void> {
+  const me = await requireStaff();
+  await mustHold("care");
+  if (!(await namesMayShow())) redirect(HERE);
+  const [month, child, club] = [text(form, "month"), text(form, "child"), text(form, "club")];
+  const back = { show: "clubs", month };
+  if (!MONTH.test(month)) go(HERE, { refused: "month", show: "clubs" });
+  if (!UUID.test(child) || !UUID.test(club)) go(HERE, { refused: "child", ...back });
+  try {
+    await sql`select club_place_set(${school()}, ${child}, ${club}, ${`${month}-01`}::date, true, ${me.email}, true)`;
+  } catch (e) {
+    const refused = refusalOf(e, true);
+    if (!refused) throw e;
+    go(HERE, { refused, ...back });
+  }
+  revalidatePath(HERE);
+  go(HERE, { said: "joined", ...back });
+}
+
 /** The late fee, one press (ADR 0174 item 1): `care_late_fee(school, booking, today, me.email)` charges what the database says is
  *  due, once; nothing due charges nothing. The page shows the same number beforehand (the engine's `care_late_fee_due`). */
 export async function chargeLateFee(form: FormData): Promise<void> {

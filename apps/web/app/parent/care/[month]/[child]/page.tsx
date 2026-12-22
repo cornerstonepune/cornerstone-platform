@@ -11,10 +11,10 @@
 // What it shows (frame 4, the window open; words exact where a test reads them):
 //   * h1 "<first> <last>", then "Daycare, <Month YYYY>" (en-GB, e.g. "Daycare, January 2027");
 //   * "Open till <closes, e.g. 25 Dec>. Times in <step>-minute steps, <opens_at> to <closes_at>." (from the window);
-//   * Campus: one radio per campus (accessible name = the campus name), the booked campus chosen;
+//   * Campus: one radio per campus (accessible name = the campus name), the booked campus chosen; one campus only (ADR 0280): its name, no choice;
 //   * the week (a client component beside this page): Monday to Friday, one range a day by default and "Add another time to
 //     a day" for a second; each range is two `<input type="time" step={step*60}>` labelled "<Weekday> from" and "<Weekday> to"
-//     ("Monday from", "Monday to"; a second range "Monday from, 2nd", "Monday to, 2nd"); filled from the live booking;
+//     ("Monday from", "Monday to"; a second range "Monday from, 2nd", "Monday to, 2nd"); filled from the live booking, else from last month's week (ADR 0284);
 //     "Same as <last month's name>" (a button, shown when last month has a booked week) fills the week and the campus from it;
 //     "Clear" empties it;
 //   * as the parent types: "<h> hours a day · <w> hours a week" (h = w / 5, at most one decimal: "3.6", "3"), and the fee
@@ -31,6 +31,7 @@
 //   school on WhatsApp. The office can change a booking; the fee follows." and, with a live booking, "Booked: <campus>,
 //   <h> h a day, ₹<fee>." with its state (`paid`: StatusChip "Paid"; `checking`: "Checking"; `not_paid`: "Not paid");
 //   no form, no Book button. Not yet open (today before `opens_on`): "<Month> bookings open on <opens>." and no form.
+import Link from "@/components/link";
 import { ParentFrame, ParentHead } from "@/components/parent-frame";
 import { Card } from "@/components/cards";
 import { Notice } from "@/components/parts";
@@ -41,7 +42,8 @@ import { WeekStrip } from "@/components/week-strip";
 import { sql } from "@/lib/db";
 import { school } from "@/lib/queries-coordinator";
 import { parentPage } from "@/lib/parent-session";
-import { parentCare } from "../../../data";
+import { CareHelp } from "../../care-help";
+import { careCampus, careCampusWords, parentCare } from "../../../data";
 import { notContinuing, type Refusal } from "./actions";
 import { CareWeek } from "./care-week";
 import { schoolToday } from "@/lib/school-clock";
@@ -67,7 +69,10 @@ export default async function BookCarePage({ params, searchParams }: Props) {
       </ParentFrame>
     );
   }
-  const campuses = await sql<{ id: string; name: string }[]>`select id, name from campus where tenant_id = ${school()} order by name`;
+  const at = await careCampus();
+  const everywhere = await sql<{ id: string; name: string }[]>`select id, name from campus where tenant_id = ${school()} order by name`;
+  // from its month on, the one campus daycare runs at (ADR 0280) is the only one offered; the database writes no other
+  const campuses = at && `${month}-01` >= at.from ? [{ id: at.id, name: at.name }] : everywhere;
   const [disc] = await sql<{ percent: string | null }[]>`select value ->> 'percent' as percent from config where tenant_id = ${school()} and key = 'care.full_day_discount'`;
   const name = monthOf(month);
   const today = await schoolToday();
@@ -89,6 +94,8 @@ export default async function BookCarePage({ params, searchParams }: Props) {
   const prev = `${pm === 1 ? py - 1 : py}-${String(pm === 1 ? 12 : pm - 1).padStart(2, "0")}`;
   const before = (await parentCare(me.id, `${prev}-01`)).find((r) => r.child_id === child);
   const last = before?.status === "booked" && before.slots.length ? { name: monthOf(prev), campusId: before.campus_id, slots: before.slots } : null;
+  // last month's week, filled in for the parent to check and book: nothing is booked or charged until they do (ADR 0284)
+  const usual = row.status === "proposed" ? row.slots : row.status === null && last ? last.slots : null;
 
   const rate = row.rate === null ? null : Number(row.rate);
   const from = row.rate_from_months === null ? 0 : row.rate_from_months / 12;
@@ -98,7 +105,7 @@ export default async function BookCarePage({ params, searchParams }: Props) {
     rate === null
       ? `The office needs ${kid.first_name}'s birthday before the fee can be shown.`
       : `${kid.first_name} is ${age}: ₹${num(rate)} a month per daily hour. A flat monthly fee: holidays do not change it.`;
-  const campusName = campuses.find((c) => c.id === row.campus_id)?.name;
+  const campusName = everywhere.find((c) => c.id === row.campus_id)?.name;
   // the one chip of the month: what the parent owes when booked (Paid / Checking / Not paid), else where the month stands
   const chip =
     live && row.paid === "paid" ? <StatusChip state="approved" words="Paid" compact /> :
@@ -106,8 +113,9 @@ export default async function BookCarePage({ params, searchParams }: Props) {
     live && row.paid === "not_paid" ? <StatusChip state="feeOverdue" words="Not paid" compact /> :
     live ? <StatusChip state="approved" words="Booked" compact /> :
     row.status === "cancelled" ? <StatusChip state="notYet" words="Not continuing" compact /> :
+    usual && row.open ? <StatusChip state="waiting" words="Not booked yet" compact /> :
     <StatusChip state="notYet" words="Not booked" compact />;
-  const days = live ? [...new Set(row.slots.map((x) => x.weekday))] : [];
+  const days = [...new Set((live ? row.slots : row.open ? (usual ?? []) : []).map((x) => x.weekday))];
   const head = (
     <Card compact className="mb-4">
       <div className="b-head">
@@ -123,28 +131,29 @@ export default async function BookCarePage({ params, searchParams }: Props) {
   return (
     <ParentFrame me={me} child={child} trail={[["Fees", "/parent/pay"], [`Daycare, ${name}`]]}>
       <ParentHead title={`${kid.first_name} ${kid.last_name}`} line={`Daycare, ${monthOf(month, true)}: the hours you book set the month's fee.`} />
+      {at ? <Notice tone="bamboo">{careCampusWords(at, today)}</Notice> : null}
       {head}
       {refused ? (
         <Notice tone="terracotta" alert>
           {refused}
         </Notice>
       ) : null}
-      {q.done === "booked" ? <Notice tone="neem">Booked. You can still change it until {on(row.closes_on)}. The fee moves with it.</Notice> : null}
+      {q.done === "booked" ? <Notice tone="neem">Booked. You can still change it until {on(row.closes_on)}. The fee moves with it. <Link href="/parent/pay" className="underline">See your total and how to pay</Link> or <Link href="/parent/care/clubs" className="underline">choose clubs</Link>.</Notice> : null}
       {q.done === "cancelled" ? <Notice tone="neem">Cancelled. Nothing is charged for {name}.</Notice> : null}
       {row.open && row.status === "cancelled" ? (
         <Notice tone="neem">
           Not continuing in {name}. You can still book until {on(row.closes_on)}.
         </Notice>
       ) : null}
-      {row.open && row.status === null && last ? (
+      {row.open && usual ? (
         <>
           <Notice tone="bamboo">
-            If you don&apos;t reply by {on(row.closes_on)}, {kid.first_name} keeps {last.name}&apos;s hours in {name}.
+            These are {kid.first_name}&apos;s hours from {monthOf(prev)}. Nothing is booked or charged until you press Book {name}. Change anything you need first, by {on(row.closes_on)}.
           </Notice>
           <form action={notContinuing} className="mb-4">
             <input type="hidden" name="month" value={month} />
             <input type="hidden" name="child" value={child} />
-            <input type="hidden" name="campus" value={last.campusId ?? ""} />
+            <input type="hidden" name="campus" value={row.campus_id ?? last?.campusId ?? ""} />
             <Button type="submit" variant="outline">
               Not continuing in {name}
             </Button>
@@ -169,8 +178,8 @@ export default async function BookCarePage({ params, searchParams }: Props) {
             child={child}
             monthName={name}
             campuses={campuses}
-            campusId={row.campus_id}
-            slots={live ? row.slots : []}
+            campusId={row.campus_id ?? (usual ? (last?.campusId ?? null) : null)}
+            slots={live ? row.slots : (usual ?? [])}
             step={row.step_minutes}
             opensAt={row.opens_at}
             closesAt={row.closes_at}
@@ -196,6 +205,7 @@ export default async function BookCarePage({ params, searchParams }: Props) {
           ) : null}
         </>
       )}
+      <CareHelp />
     </ParentFrame>
   );
 }
