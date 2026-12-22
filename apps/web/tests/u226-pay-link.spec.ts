@@ -136,7 +136,7 @@ test("5. switched on, the link opens the family's pay page with no sign-in, and 
   await expect(main.getByRole("heading", { level: 1 })).toHaveText("Pay school fees");
   await expect(main.getByText(/Due now\s*₹40,000/)).toBeVisible();
   await expect(main.getByRole("listitem").filter({ hasText: `Arjun${TAG}` })).toContainText("₹15,000");
-  await expect(main.getByRole("listitem").filter({ hasText: `Riya${TAG}` })).toContainText("₹25,000");
+  await expect(main.getByRole("listitem").filter({ hasText: `Seat confirmation · Riya${TAG}` })).toContainText("₹25,000");
   await expect(main.getByRole("link", { name: "Pay ₹40,000 by UPI" })).toBeVisible();
   expect((await upi(page)).get("tn")).toBe(`School fees ${ref}`);
   for (const words of [to.upi, to.account_number, to.ifsc, ref]) await expect(main.getByText(words, { exact: false }).first()).toBeVisible();

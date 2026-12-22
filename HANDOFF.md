@@ -2,6 +2,12 @@
 **Updated:** 2026-12-22 · **By:** demo story thread, 1:1 log thread, staging walk thread, feedback loops thread, tell-the-school thread, re-upload papers thread, transport and charges thread, paper variety thread, counts and parent Home thread, and earlier: menu-by-role thread, parent notes thread, assessment cleanup thread, layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
+## Daycare payments count towards daycare (ADR 0281, 22 Dec 2026)
+- `fee_payment.covers = 'care'`: the money clears daycare and club charges first. One split `fee_due_parts`; `fee_due_steps` is its sum
+  (no family without such a payment changes), `fee_lines_left` is what is left of each charge.
+- The parent says what a payment is for when both are owed; the office sees it on the claim and can choose it on Record and Correct.
+- Tests: engine test_care_payment.py; browser u281. Needed live before the first daycare payment is accepted (dues fall on 31 Dec).
+
 ## 22 Dec: daycare and clubs at Neev, and Tell parents (thread "Get daycare booking ready for launch", ADR 0280)
 - Config `care.campus` (Neev from Jan 2027 on live): one trigger writes every daycare version there; the migration moves the clubs and the standing
   January bookings. A school without the row picks any campus (tests, fresh databases).

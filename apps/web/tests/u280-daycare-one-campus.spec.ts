@@ -47,7 +47,7 @@ test.afterAll(async () => {
   await sql.end();
 });
 
-test("1. the daycare page offers only the one campus, and a booking there leads on to the total @core", async ({ browser }) => {
+test("1. the daycare page offers only the one campus, and a booking there leads on to the total", async ({ browser }) => {
   const context = await parentSignedIn(browser, d.mother, phone);
   const page = await context.newPage();
   await page.goto(`/parent/care/${ym(d.nextMonth)}/${d.riya}`);
@@ -88,7 +88,7 @@ test("3. what is coming up shows with its total beside what is already due", asy
   await context.close();
 });
 
-test("4. Tell parents: one press opens the parent's chat with the message and a link that signs them in @core", async ({ page, browser }) => {
+test("4. Tell parents: one press opens the parent's chat with the message and a link that signs them in", async ({ page, browser }) => {
   const links = async () => (await sql<{ n: number }[]>`select count(*)::int as n from parent_wa_link where parent_id = ${d.mother}`)[0].n;
   await page.goto(`/fees/care?show=tell&month=${ym(d.nextMonth)}&q=Priya${TAG}`);
   const region = page.getByRole("region", { name: "Tell parents" });

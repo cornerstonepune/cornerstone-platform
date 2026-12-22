@@ -18,41 +18,12 @@ const ROW = "grid grid-cols-[auto_1fr] items-center gap-x-[var(--space-4)] gap-y
 const KEY = "text-[var(--ink-muted)]";
 const VALUE = "flex flex-wrap items-center justify-between gap-x-[var(--space-2)]";
 
-/** A charge not due yet that a family may pay ahead (ADR 0248 item 3): what is left of it after money already paid ahead. */
-export type Upcoming = { id: string; label: string; child: string | null; on: string; amount: number };
-
-/** The charges falling due by the end of next month, oldest first, less what the family has already paid ahead (`rows`: the whole
- *  statement, `pii.parent_statement`; money paid ahead is the credit left after every charge that is due). A daycare month
- *  booked on the 17th is due on the 31st: the family can pay it now. */
-export function upcomingLines(rows: readonly { id: string; on: string; entry: "charge" | "payment"; label: string | null; child: string | null; charged: number; paid: number; due: boolean }[], today: string): Upcoming[] {
-  // up to the last day of next month: a month booked in the window, and the next month's line due on its last day
-  const [y, m] = today.split("-").map(Number);
-  const horizon = new Date(Date.UTC(y, m + 1, 0)).toISOString().slice(0, 10);
-  let cents = 0; // what is owed now: due charges less every payment (negative: paid ahead)
-  for (const r of rows) if (r.due || r.entry === "payment") cents += Math.round((r.charged - r.paid) * 100);
-  let ahead = Math.max(0, -cents);
-  const out: Upcoming[] = [];
-  const later = rows.filter((r) => r.entry === "charge" && !r.due && r.on <= horizon).sort((a, b) => (a.charged < 0 ? -1 : 0) - (b.charged < 0 ? -1 : 0) || a.on.localeCompare(b.on));
-  for (const r of later) {
-    let c = Math.round(r.charged * 100);
-    if (c < 0) {
-      ahead += -c;
-      continue;
-    }
-    const used = Math.min(ahead, c);
-    ahead -= used;
-    c -= used;
-    if (c > 0) out.push({ id: r.id, label: r.label ?? "", child: r.child, on: r.on, amount: c / 100 });
-  }
-  return out;
-}
-
-/** `token`: set on the pay link, so a claim sent from here is that link's parent's. `upcoming`: charges not due yet that may be
- *  paid ahead: always listed with their total (ADR 0280). How to pay is for what is due now, else for what is coming up; when both stand,
+/** `token`: set on the pay link, so a claim sent from here is that link's parent's. `pay.coming`: charges not due yet that may be
+ *  paid ahead (ADR 0248 item 3): always listed with their total (ADR 0280). How to pay is for what is due now, else for what is coming up; when both stand,
  *  the coming-up total has its own UPI link. */
-export async function PayCards({ pay, account, today, token, terms = [], upcoming = [], years = [] }: { pay: ParentPay | null; account: ParentAccount | null; today: string; token?: string; terms?: FeeTerms[]; upcoming?: Upcoming[]; years?: ParentYear[] }) {
+export async function PayCards({ pay, account, today, token, terms = [], years = [] }: { pay: ParentPay | null; account: ParentAccount | null; today: string; token?: string; terms?: FeeTerms[]; years?: ParentYear[] }) {
   const lines = pay?.lines ?? [];
-  const ahead = upcoming;
+  const ahead = pay?.coming ?? [];
   const total = (rows: readonly { amount: number }[]) => Math.round(rows.reduce((sum, l) => sum + Math.round(l.amount * 100), 0)) / 100;
   const payable = lines.length > 0 || ahead.length > 0;
   const to = pay?.pay_to ?? null;
@@ -60,7 +31,8 @@ export async function PayCards({ pay, account, today, token, terms = [], upcomin
   const bank = to?.account_name && to.account_number && to.ifsc ? to : null; // config may hold only UPI, or only the bank
   const due = total(lines.length ? lines : ahead);
   const later = total(ahead);
-  const care = lines.filter((l) => l.service === "daycare" || l.service === "after_school"); // once it falls due, still its own figure
+  const care = lines.filter((l) => l.care); // once it falls due, still its own figure
+  const forCare = total([...lines, ...ahead].filter((l) => l.care)); // what a payment for daycare and clubs alone would be
   const owed = Number(account?.owed ?? 0);
   const balance = Number(account?.balance ?? 0);
   // paid is green; what remains is red while a line is not paid, amber when every line waits on the office's check, grey when nothing is due
@@ -69,6 +41,7 @@ export async function PayCards({ pay, account, today, token, terms = [], upcomin
   // above the daily UPI limit a filled-in UPI payment would fail: bank transfer only (the UPI id stays, with Copy)
   const link = to?.upi && due > 0 && due <= UPI_DAY_LIMIT ? upiPayLink(to, due, upiNote(ref)) : null;
   const laterLink = lines.length && to?.upi && later > 0 && later <= UPI_DAY_LIMIT ? upiPayLink(to, later, upiNote(ref)) : null;
+  const careLink = care.length && care.length < lines.length && to?.upi && total(care) <= UPI_DAY_LIMIT ? upiPayLink(to, total(care), upiNote(ref)) : null;
   const qr = link ? await upiQr(link) : null;
 
   return (
@@ -221,6 +194,11 @@ export async function PayCards({ pay, account, today, token, terms = [], upcomin
                 Of this, daycare and clubs <span className="num font-semibold">{whole(total(care))}</span>
               </p>
             ) : null}
+            {careLink ? (
+              <ActionAnchor kind="pay" href={careLink} className="justify-self-start md:hidden">
+                {`Pay ${whole(total(care))} for daycare and clubs`}
+              </ActionAnchor>
+            ) : null}
             {ahead.length ? (
               <>
                 {lines.length ? (
@@ -231,14 +209,15 @@ export async function PayCards({ pay, account, today, token, terms = [], upcomin
                 ) : null}
                 <ul aria-label="Coming up" className="grid">
                   {ahead.map((l) => (
-                    <li key={l.id} className="grid grid-cols-[auto_1fr_auto] items-center gap-x-[var(--space-3)] gap-y-[var(--space-1)] border-t border-[var(--line)] py-[var(--space-2)] first:border-t-0">
-                      <DayTile date={l.on} />
-                      <span className="grid">
+                    <li key={l.charge_id} className="grid grid-cols-[auto_1fr_auto] items-center gap-x-[var(--space-3)] gap-y-[var(--space-1)] border-t border-[var(--line)] py-[var(--space-2)] first:border-t-0">
+                      <DayTile date={l.due_on} />
+                      <span className="grid justify-items-start">
                         <span className="font-semibold">
                           {l.label}
-                          {l.child ? ` · ${l.child}` : ""}
+                          {l.child_first_name ? ` · ${l.child_first_name}` : ""}
                         </span>
-                        <span className={KEY}>Due by {on(l.on)}</span>
+                        <span className={KEY}>Due by {on(l.due_on)}</span>
+                        {l.state === "checking" ? <StatusChip state="waiting" words="Checking" compact /> : null}
                       </span>
                       <span className="num text-right font-semibold">{whole(l.amount)}</span>
                     </li>
@@ -260,7 +239,7 @@ export async function PayCards({ pay, account, today, token, terms = [], upcomin
           {payable ? (
             <ParentCard title="After you pay" cue="upload">
               <p className="text-[var(--ink-muted)]">Send the screenshot here. The office checks it against the bank; until then it shows “Checking”.</p>
-              <ClaimForm due={due} today={today} token={token} />
+              <ClaimForm due={due} care={forCare} mixed={forCare > 0 && [...lines, ...ahead].some((l) => !l.care)} today={today} token={token} />
             </ParentCard>
           ) : null}
         </div>
