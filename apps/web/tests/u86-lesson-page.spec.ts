@@ -231,7 +231,9 @@ test("11. every control is reachable by keyboard, and no child's name is written
   // coordinator, so a fixed count of presses is not the page's length)
   const stops = await page.evaluate(() => document.querySelectorAll("a[href], button, input, select, textarea, [tabindex]:not([tabindex='-1'])").length);
   let at = await focused();
-  for (let i = 0; i < stops && !at.roll; i++) {
+  // twice the count: stops that only exist once something has focus (the bar's search opens its own list of pages) are not
+  // counted at load, and on CI (22 Dec 2026) the count ran out a few stops short of the first card
+  for (let i = 0; i < 2 * stops && !at.roll; i++) {
     await page.keyboard.press("Tab");
     at = await focused();
   }

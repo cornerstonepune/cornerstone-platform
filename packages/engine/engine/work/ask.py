@@ -57,7 +57,10 @@ class Names:
             e = " ".join(str(e).split())
             if len(e) > 1 and " " in e:
                 out.add(e)
-            out.update(w for w in re.findall(r"[^\W\d_]+(?:['’][^\W\d_]+)*", e) if len(w) > 1)
+            # a word with a digit in it (a roll number, a code such as U229ON5) is not a name word: its letters alone ("on")
+            # would hide that word in every answer (22 Dec 2026, an invented staff name in the browser tests)
+            for token in (t for t in e.split() if not any(c.isdigit() for c in t)):
+                out.update(w for w in re.findall(r"[^\W\d_]+(?:['’][^\W\d_]+)*", token) if len(w) > 1)
         return sorted(out)
 
     @classmethod

@@ -235,7 +235,9 @@ test("with recording off, the K2 educator fills the form: no Record, no micropho
   await page.goto(`/period/${lesson}`);
   await expect(page.locator("[data-record]")).toHaveCount(0);
   await expect(page.locator("[data-ux=action]").getByRole("button", { name: "Type the marks" })).toBeVisible();
-  await expect(page.locator("main [data-icon=record]")).toHaveCount(0);
+  // no way to record the lesson; "How did it go?" keeps its own microphone (ADR 0274: the teacher's few words, said instead of typed,
+  // turned to text and not kept), which is not the lesson's recording
+  await expect(page.locator("main [data-icon=record]:not([data-how-it-went] [data-icon=record])")).toHaveCount(0);
   await page.goto(`/notes/${note}`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Confirm what the reader heard");
   await expect(page.locator("main audio")).toHaveCount(0);

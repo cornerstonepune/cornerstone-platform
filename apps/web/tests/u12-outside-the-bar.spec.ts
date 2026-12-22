@@ -88,7 +88,7 @@ test("the help carries the lockup in its head", async ({ page }) => {
 // Done when 4 and 8 — after sign in the person lands on Today for them
 test("sign in lands on Today, the new one once UI-7 is merged and the existing Today until then", async ({ browser }) => {
   const email = "u12-signin@cornerstone.test";
-  await aPerson(sql, { email, name: "Sign In Person", role: "educator", classes: [], subjects: [], password: "kolhapur-rain-9" });
+  await aPerson(sql, { email, name: "Signa Tester", role: "educator", classes: [], subjects: [], password: "kolhapur-rain-9" });
   const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
   const page = await context.newPage();
   await page.goto("/login");

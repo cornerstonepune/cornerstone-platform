@@ -82,7 +82,7 @@ test("a right password signs you in and lands on What needs doing", { tag: "@cor
   const sql = postgres(process.env.DATABASE_URL!, { max: 1 });
   const email = `lands-${randomUUID().slice(0, 8)}@example.com`;
   const password = randomUUID();
-  await aPerson(sql, { email, name: "Lands on Today", role: "educator", password });
+  await aPerson(sql, { email, name: "Landa Tester", role: "educator", password });
   try {
     await page.goto("/login");
     await page.getByLabel("School email").fill(email);

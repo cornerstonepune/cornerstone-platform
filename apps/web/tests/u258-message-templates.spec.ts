@@ -9,7 +9,7 @@
 import { expect, test } from "@playwright/test";
 import postgres from "postgres";
 import { COORDINATOR, deskRows, signedIn } from "./desk-rows";
-import { anOwner } from "./owner";
+import { OWNER_NAME, anOwner } from "./owner";
 
 test.describe.configure({ mode: "serial" });
 const sql = postgres(process.env.DATABASE_URL!, { max: 1 });
@@ -45,7 +45,7 @@ test("1. a founder edits the receipt email beside what a parent sees, and an edi
   await t.getByRole("button", { name: "Save the words" }).click();
   await expect(t).toContainText("Saved. The next message sent uses these words.");
   const [row] = await sql<{ subject: string; by: string }[]>`select value->>'subject' as subject, value->>'changed_by' as by from config where key = ${KEY} limit 1`;
-  expect(row).toEqual({ subject: "Receipt {receipt} from {school}", by: `Owner ${TAG}` });
+  expect(row).toEqual({ subject: "Receipt {receipt} from {school}", by: OWNER_NAME });
   await context.close();
 });
 
