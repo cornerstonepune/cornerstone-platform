@@ -22,8 +22,8 @@ jobs:
   sweep:
     if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
-    permissions: { contents: read, issues: write }
+    timeout-minutes: 75
+    permissions: { contents: read, issues: write, actions: read }
     steps:
       - uses: actions/checkout@v4
         with: { ref: "${{ github.event.workflow_run.head_sha || github.sha }}" }
@@ -51,10 +51,27 @@ jobs:
           LAYOUT_EMAIL: demo.founder@example.test
           LAYOUT_PASSWORD: "${{ secrets.STAGING_PASSWORD }}"
           SITE: "${{ steps.host.outputs.site }}"
+          GH_TOKEN: "${{ github.token }}"
+          GH_REPO: "${{ github.repository }}"
+        # A sweep that a staging deploy or reseed ran into says nothing: on 22 Dec the server changed from the masked school to
+        # the made-up one mid-sweep, so links read from the first were "not found" in the second and the restart gave 500s and a
+        # 502. So: start once no staging run is going, and if one began before the sweep ended, wait it out and sweep again.
         run: |
           set -o pipefail
-          mkdir -p "$RUNNER_TEMP/layout"
-          node ../../docs/ux/layout-sweep.mjs --base "https://$SITE" --out "$RUNNER_TEMP/layout" | tee "$RUNNER_TEMP/layout/log.txt"
+          going() { gh api "repos/$GH_REPO/actions/workflows/staging.yml/runs?per_page=10" --jq '[.workflow_runs[] | select(.status == "in_progress")] | length'; }
+          since() { gh api "repos/$GH_REPO/actions/workflows/staging.yml/runs?per_page=10" --jq "[.workflow_runs[] | select(.run_started_at >= \"$1\" and .conclusion != \"cancelled\")] | length"; }
+          calm() { for _ in $(seq 40); do [ "$(going)" = 0 ] && return 0; sleep 30; done; echo "::error::a staging run has been going for 20 minutes"; return 1; }
+          for try in 1 2; do
+            calm
+            start=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+            rm -rf "$RUNNER_TEMP/layout" && mkdir -p "$RUNNER_TEMP/layout"
+            code=0
+            node ../../docs/ux/layout-sweep.mjs --base "https://$SITE" --out "$RUNNER_TEMP/layout" | tee "$RUNNER_TEMP/layout/log.txt" || code=$?
+            [ "$code" = 0 ] && exit 0
+            [ "$(since "$start")" = 0 ] && exit "$code"
+            echo "::notice::staging was deployed or reseeded during this sweep (try $try): its breaks are not counted"
+          done
+          exit "$code"
       - uses: actions/upload-artifact@v4
         if: always() && steps.host.outputs.go == 'yes'
         with: { name: layout-sweep, path: "${{ runner.temp }}/layout", retention-days: 14 }

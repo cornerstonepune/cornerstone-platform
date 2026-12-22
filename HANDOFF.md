@@ -2,6 +2,13 @@
 **Updated:** 2026-12-21 · **By:** 1:1 log thread, staging walk thread, feedback loops thread, tell-the-school thread, re-upload papers thread, transport and charges thread, paper variety thread, counts and parent Home thread, and earlier: menu-by-role thread, parent notes thread, assessment cleanup thread, layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
+## 22 Dec: what the nightly staging sweep found (thread "Fix breaks the nightly staging sweep found")
+- "The skill" on every assessment opened /setup/skills/<skill set code> = not found (0 of 178 set codes are registry skills on live). Now
+  `assessmentSkillHref` (lib/skill-set-href.ts) -> /setup/skill-sets/<code>, none for a worksheet or chosen areas. Not timeouts: a slow page shows "could not load".
+- Class report: heat-map columns fit "Q12"; the Every child chip says "Got it" (the column already says "On this paper").
+- layout.yml: waits for a running staging deploy, and sweeps again if one started mid-sweep (22 Dec: school swapped mid-sweep = false not-founds).
+- Open: /setup/staff takes 40-50 s on its first open on the staging box in every sweep; 0.3 s locally, ~5 s with pauses on live. Needs the box's log.
+
 ## 21 Dec: the 1:1 log (thread "Build the 1:1 log with action items", ADR 0277)
 - Migration 20270528090000: pii.one_to_one (signed once, never changed), task.one_to_one_id + source '1:1'; doors one_to_one_* (who: the
   person, who held it, coordinators/heads/founders/owners).
