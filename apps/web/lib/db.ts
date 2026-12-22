@@ -151,13 +151,16 @@ async function asking<T>(staff: string | undefined, run: (tx: Sql) => Promise<T>
   const tx = await rawSql.reserve();
   const t1 = Date.now();
   try {
-    await tx`begin`;
+    // BEGIN and the settings in one round trip (the simple protocol takes two statements in one message): a page's every
+    // query paid four trips (begin, settings, query, commit), and My day's eighty of them queued on CI's three connections
+    // (22 Dec 2026, u65: 1.25 s against its 1 s). The values are written in, not bound, so each is checked to be what it
+    // must be: the person's id a uuid (as `identity` already checks), the limits our own constants.
+    if (staff !== undefined && !UUID.test(staff)) throw new Error("a staff id that is not a uuid");
     try {
-      // One round trip: the statement and idle limits always, the person's id when there is one.
-      if (staff)
-        await tx`select set_config('statement_timeout', ${STATEMENT_WAIT}, true), set_config('idle_in_transaction_session_timeout', ${IDLE_WAIT}, true), set_config('app.staff_id', ${staff}, true)`;
-      else
-        await tx`select set_config('statement_timeout', ${STATEMENT_WAIT}, true), set_config('idle_in_transaction_session_timeout', ${IDLE_WAIT}, true)`;
+      await tx.unsafe(
+        `begin; select set_config('statement_timeout', '${STATEMENT_WAIT}', true), set_config('idle_in_transaction_session_timeout', '${IDLE_WAIT}', true)` +
+          (staff ? `, set_config('app.staff_id', '${staff}', true)` : ""),
+      ).simple();
       const t2 = Date.now();
       const out = await run(tx as unknown as Sql);
       await tx`commit`;
