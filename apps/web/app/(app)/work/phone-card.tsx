@@ -35,13 +35,13 @@ export function PhoneCard() {
       {state === "off" || state === "failed" ? (
         <>
           <p>{state === "failed" ? ALERT_WORDS.failed : "Get alerts on this phone"}</p>
-          <button type="button" className="b-btn" onClick={on}>Allow</button>
+          <button type="button" className="b-btn" onClick={on}>Allow alerts</button>
         </>
       ) : null}
       {state === "on" && step === "ask" ? (
         <>
           <p>Alerts are on</p>
-          <button type="button" className="b-btn" disabled={busy} onClick={test}>Test it</button>
+          <button type="button" className="b-btn" disabled={busy} onClick={test}>Send me a test alert</button>
         </>
       ) : null}
       {state === "on" && step === "sent" ? (
