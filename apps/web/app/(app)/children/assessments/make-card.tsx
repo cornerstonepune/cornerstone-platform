@@ -14,9 +14,10 @@ const TYPES = [
 
 /** The page's one primary action (ADR 0213: a typed `make` action): Make an assessment opens the types; the one chosen opens the maker on
  *  this screen with it chosen, and the class, skills and children are picked there. A ready-made worksheet is the one other way in. */
-export function MakeCard() {
+/** `start`: opened already, for the menu's New, Assessment (ADR 0293). */
+export function MakeCard({ start }: { start?: boolean }) {
   return (
-    <details data-make className="relative">
+    <details data-make className="relative" open={start}>
       <ActionSummary kind="make" primary data-make-open="">
         Make an assessment
       </ActionSummary>

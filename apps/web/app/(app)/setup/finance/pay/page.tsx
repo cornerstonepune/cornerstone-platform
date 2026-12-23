@@ -55,7 +55,7 @@ export default async function PayPage({ searchParams }: Props) {
   ];
   return (
     <Screen
-      stage="School setup"
+      stage="Money"
       title={`Salaries and pay · ${MONTH(month)}`}
       purpose="Founders only. A month's pay is the salary plus approved claims. This page moves no money and sends nothing to staff."
       action={unopened ? <StartPay month={month} people={unopened} /> : undefined}

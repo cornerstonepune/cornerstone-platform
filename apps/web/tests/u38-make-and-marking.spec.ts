@@ -218,6 +218,7 @@ test("the coordinator sees every class on one board, and one class when it is ch
   // the class is each row's Class cell (ADR 0213 batch B2)
   for (const t of await page.locator('tr[data-assessment] td[data-label="Class"]').allInnerTexts()) expect(t).toContain(SECTION);
   await page.goto("/children/assessments");
-  await expect(page.locator("[data-filterbar] select[name=class]")).toHaveValue("");
+  await expect(page.locator("tr[data-assessment]").first()).toBeVisible();
+  await expect(page.getByText(`Class: ${SECTION}`)).toHaveCount(0); // no class chosen; a grade of one class offers none to choose (ADR 0295)
 });
 

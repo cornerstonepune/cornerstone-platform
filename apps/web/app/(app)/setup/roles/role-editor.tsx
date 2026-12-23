@@ -169,7 +169,7 @@ export function RoleEditor({ role, vocab, holders, addable, mine, ownerOnly }: {
           {holders.length || addable?.length ? (
             <Grants chips={holders} choices={addable ?? []} fixed={{ role: role.code }} addLabel="Add a person" pick="Person" />
           ) : (
-            <p>Nobody holds this role yet. Give it on Staff and classes.</p>
+            <p>Nobody holds this role yet. Give it on Staff.</p>
           )}
         </section>
       </div>

@@ -963,7 +963,7 @@
 
   :root { --cue: 36px; --cue-mark: 22px; }
 
-  .b-cue { display: inline-grid; place-items: center; flex: none; width: var(--cue); height: var(--cue); border-radius: var(--radius-control); color: var(--k); background: var(--kb); }
+  .b-cue { position: relative; display: inline-grid; place-items: center; flex: none; width: var(--cue); height: var(--cue); border-radius: var(--radius-control); color: var(--k); background: var(--kb); }
   .b-cue[data-big] { width: var(--space-7); height: var(--space-7); border-radius: var(--radius-control); }
   /* on a phone the tile beside a title is a little smaller, so the title stays high on the page (tests/u43) */
   @media (max-width: 767px) { [data-pagehead] > .b-cue[data-big] { width: calc(var(--tap) - var(--space-0)); height: calc(var(--tap) - var(--space-0)); } }

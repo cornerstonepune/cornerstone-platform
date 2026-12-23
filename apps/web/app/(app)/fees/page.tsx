@@ -302,12 +302,13 @@ export default async function FeesPage({ searchParams }: Props) {
                 ],
               },
               {
-                // the grades as tags: the children in each, the dot the grade's % collected band (the money is under By grade)
+                // the children in each grade; what is collected of each is under By grade
                 name: "grade",
                 label: "Grade",
+                pick: true,
                 value: cut.grade,
                 all: { value: "", label: "Every grade", count: total.children },
-                options: grades.rows.flatMap((g) => (g.code ? [{ value: g.code, label: g.name, count: g.children, state: bandOf(g.collected, g.billed) }] : [])),
+                options: grades.rows.flatMap((g) => (g.code ? [{ value: g.code, label: g.name, count: g.children }] : [])),
               },
             ]}
           />

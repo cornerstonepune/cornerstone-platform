@@ -6,8 +6,9 @@ import { BrandMark } from "./brand-mark";
 import { HelpLink } from "./frame/help-link";
 import { cookies } from "next/headers";
 import { MenuRail, TabBar } from "./frame/rail";
-import { ActingAsSwitch, AccountLink, MineLinks, Person, SetupLink } from "./frame/person";
+import { ActingAsSwitch, AccountLink, DocumentsLink, MineLinks, Person, SetupLink } from "./frame/person";
 import { MapLink, ReportLink } from "./frame/foot-links";
+import { NewMenu } from "./frame/new-menu";
 import { SearchBox } from "./frame/search-box";
 import { TicketBell } from "./frame/ticket-bell";
 import type { Waiting } from "@/lib/ticket-words";
@@ -21,7 +22,7 @@ import type { Kind } from "@/components/kind-tile";
 import { signOut } from "@/lib/auth-actions";
 import type { Session } from "@/lib/auth";
 import { mayUse } from "@/lib/access";
-import { RAIL_COOKIE, mineFor, railFor, type Job } from "@/lib/menu";
+import { RAIL_COOKIE, mineFor, newFor, railFor, sectionOf, type Job } from "@/lib/menu";
 import { screenHref } from "@/lib/built";
 import { actingAsEducator } from "@/lib/acting-view";
 import { stockCampuses } from "@/lib/stock-access";
@@ -32,7 +33,7 @@ import { EntityRights } from "./entity-link";
 
 // AppFrame (docs/frontend/SPEC.md §5, UI-13; ADR 0171): the one frame of every signed-in page. A left rail at the side holds the school's logo (a link to My day),
 // the menu grouped by the person's job (Teaching, Office; ADR 0216), and School setup and Help at its foot. Right of it, the bar carries
-// search and the person's menu (account, Acting as, their own Leave, Claims and Stock, Setup, help, sign out), and the main column and its foot take the rest of the width.
+// New (ADR 0293), search and the person's menu (account, Acting as, their own Leave, Claims and Stock, Setup, documents, help, sign out), and the main column and its foot take the rest of the width.
 // Under 901 px the rail is a tab bar at the foot of the screen and the logo is the bar's. The page itself is `Screen`, which holds the title, the one main
 // action, the right side and the next step. Nothing here names a subject.
 
@@ -54,6 +55,7 @@ export async function AppFrame({ me, waiting, tickets, work, children }: { me: S
   const coordinator = me.role === "coordinator";
   const job: Job = { rights, keepsStore: !!kept?.length, teaches: coordinator || !!me.classes?.length || office, office };
   const sections = sectionsOf(job);
+  const things = newFor(job).map(({ key, label, icon, href }) => ({ key, label, icon, href, section: sectionOf(href)?.key }));
   const mine: { key: string; label: string; icon: Icon_; href: string }[] = mineFor(job).map((s) => ({ key: s.key, label: s.label, icon: s.icon, href: s.pages[0].href }));
   // the person's 1:1s (ADR 0277): theirs to read, and a coordinator's to hold; opened by the same right as Leave (every member of staff)
   if (rights.includes("leave")) mine.push({ key: "one-to-one", label: "1:1s", icon: "coordinator", href: "/staff/one-to-one" });
@@ -73,6 +75,7 @@ export async function AppFrame({ me, waiting, tickets, work, children }: { me: S
               <BrandMark />
             </Link>
             <div className="ml-auto flex min-w-0 items-center gap-[var(--space-2)] max-[700px]:flex-1 max-[700px]:justify-end">
+              <NewMenu things={things} />
               <SearchBox ask={ask} />
               <ReportLink />
               {rights.includes("tickets") ? <TicketBell /> : null}
@@ -81,6 +84,7 @@ export async function AppFrame({ me, waiting, tickets, work, children }: { me: S
                 {coordinator ? <ActingAsSwitch on={acting} /> : null}
                 <MineLinks lines={mine} />
                 <SetupLink />
+                <DocumentsLink />
                 <HelpLink />
                 {me.devBypass ? (
                   <span className="rounded-[var(--radius-pill)] bg-[var(--state-wait-bg)] px-[var(--space-2)] text-[var(--ink)]">dev bypass</span>

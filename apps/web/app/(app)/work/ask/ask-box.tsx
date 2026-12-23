@@ -43,7 +43,7 @@ export function Answer({ a, thumbs = true }: { a: Extract<Asked, { ok: true }>; 
   );
 }
 
-/** `quiet`: on a page with its own main action, Ask is an outline. */
+/** `quiet`: on a page with its own main action, Ask is an outline, and the example in the box stands for the three under it. */
 export function AskBox({ quiet }: { quiet?: boolean }) {
   const [text, setText] = useState("");
   const [got, setGot] = useState<Asked | null>(null);
@@ -113,7 +113,7 @@ export function AskBox({ quiet }: { quiet?: boolean }) {
       </form>
       {why ? <p role="status" className="b-caption">{why}</p> : null}
       {busy ? <p role="status" className="b-caption">Looking…</p> : null}
-      {!got && !busy ? (
+      {!quiet && !got && !busy ? (
         <p className="m-0 flex flex-wrap gap-[var(--space-1)]">
           {EXAMPLES.map((x) => (
             <button key={x} type="button" className="chip" onClick={() => { setText(x); send(x); }}>{x}</button>

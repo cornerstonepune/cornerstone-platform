@@ -311,6 +311,8 @@ export default async function TimetablePage({ searchParams }: Props) {
           <span className="tt-note">
             Chosen: {grid.placed.find((x) => x.day === move_.chosen!.day && x.periodId === move_.chosen!.periodId)?.cell.activity ?? "a free slot"}, {shortDate(move_.chosen!.day)}. Now choose the lesson, or the free slot, to swap it with. <Link href={stay()}>Cancel</Link>
           </span>
+        ) : coordinator && lessons ? (
+          <span className="tt-note" data-how-to-move>Press a lesson to move it.</span>
         ) : null}
       </div>
       <PlanPanel classId={klass.id} fn={fn} year={yearLabel} today={today} coordinator={coordinator} back={keep()} days={schoolDays} lost={lost} />

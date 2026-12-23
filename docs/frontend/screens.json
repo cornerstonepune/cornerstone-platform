@@ -5002,7 +5002,7 @@
       ],
       "exists": "yes",
       "eyebrow": "This fortnight",
-      "title": "Staff and classes",
+      "title": "Staff",
       "purpose": "Who teaches which class, and whole counts you can rely on. No score, no ranking: the school decides what they mean.",
       "blocks": [
         [
@@ -5015,7 +5015,7 @@
         ],
         [
           "DetailPanel",
-          "nothing chosen: stat tiles, the staff and how many hold each of the first three roles; a person chosen: tabs Grants (every grant, open or ended; End on an open one; Add a grant) · Roles (what they hold today and their three whole counts)"
+          "nothing chosen: stat tiles, the staff and how many hold each of the first three roles; a person chosen: tabs Grants (every grant, open or ended; End on an open one; Add a grant) · Their work (what they hold today and their three whole counts)"
         ]
       ],
       "elements": [

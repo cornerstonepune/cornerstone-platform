@@ -6,6 +6,7 @@ import { useState, useTransition } from "react";
 import { Dialog } from "@/components/dialog";
 import { Button } from "@/components/ui/button";
 import { ActionButton } from "@/components/ui/action";
+import { useNew } from "@/lib/use-new";
 import { startDirect, startRoom, type Made } from "./actions";
 
 const FIELD = "min-h-[var(--tap)] rounded-[var(--radius-control)] border border-[var(--line-control)] bg-[var(--panel)] px-[var(--space-2)] text-[var(--ink)]";
@@ -14,29 +15,31 @@ type Person = { id: string; name: string };
 
 export function NewChat({ people, rooms, show }: { people: Person[]; rooms: boolean; show: string }) {
   const router = useRouter();
-  const [open, setOpen] = useState<"direct" | "room" | null>(null);
+  const [direct, setDirect] = useNew("chat"); // the menu's New, Message to staff, opens Staff chat with this window open (ADR 0293)
+  const [room, setRoom] = useState(false);
   const [busy, go] = useTransition();
   const [said, setSaid] = useState<Made | null>(null);
   const opened = (r: Made) => {
     setSaid(r);
     if (r.ok && r.thread) {
-      setOpen(null);
+      setDirect(false);
+      setRoom(false);
       router.push(`/work/chat?t=${r.thread}${show ? `&show=${show}` : ""}`);
     }
   };
   return (
     <>
       <span className="flex flex-wrap gap-[var(--space-2)]">
-        <ActionButton kind="make" primary type="button" onClick={() => (setSaid(null), setOpen("direct"))} data-new-chat>
+        <ActionButton kind="make" primary type="button" onClick={() => (setSaid(null), setDirect(true))} data-new-chat>
           New chat
         </ActionButton>
         {rooms ? (
-          <Button type="button" variant="outline" onClick={() => (setSaid(null), setOpen("room"))} data-new-room>
+          <Button type="button" variant="outline" onClick={() => (setSaid(null), setRoom(true))} data-new-room>
             New room
           </Button>
         ) : null}
       </span>
-      <Dialog open={open === "direct"} onClose={() => setOpen(null)} title="New chat">
+      <Dialog open={direct} onClose={() => setDirect(false)} title="New chat">
         <form
           className="grid gap-[var(--space-3)]"
           aria-label="New chat"
@@ -62,11 +65,11 @@ export function NewChat({ people, rooms, show }: { people: Person[]; rooms: bool
           {said && !said.ok ? <p role="alert" className="m-0 text-[var(--state-late)]">{said.said}</p> : null}
           <div className="flex flex-wrap gap-[var(--space-2)]">
             <ActionButton kind="make" primary disabled={busy}>{busy ? "Opening…" : "Open chat"}</ActionButton>
-            <Button type="button" variant="outline" onClick={() => setOpen(null)}>Cancel</Button>
+            <Button type="button" variant="outline" onClick={() => setDirect(false)}>Cancel</Button>
           </div>
         </form>
       </Dialog>
-      <Dialog open={open === "room"} onClose={() => setOpen(null)} title="New room">
+      <Dialog open={room} onClose={() => setRoom(false)} title="New room">
         <form
           className="grid gap-[var(--space-3)]"
           aria-label="New room"
@@ -93,7 +96,7 @@ export function NewChat({ people, rooms, show }: { people: Person[]; rooms: bool
           {said && !said.ok ? <p role="alert" className="m-0 text-[var(--state-late)]">{said.said}</p> : null}
           <div className="flex flex-wrap gap-[var(--space-2)]">
             <ActionButton kind="make" primary disabled={busy}>{busy ? "Making…" : "Make the room"}</ActionButton>
-            <Button type="button" variant="outline" onClick={() => setOpen(null)}>Cancel</Button>
+            <Button type="button" variant="outline" onClick={() => setRoom(false)}>Cancel</Button>
           </div>
         </form>
       </Dialog>

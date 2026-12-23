@@ -88,7 +88,7 @@ test("Notes: tapping a child opens ChildPeek with the history, Escape closes it 
   const peek = page.locator("[data-block=ChildPeek]");
   await expect(peek).toBeVisible();
   await expect(peek.locator("li.b-tli").first()).toBeVisible(); // the observation just confirmed, newest first
-  await expect(peek.getByRole("link", { name: "Open the child" })).toHaveAttribute("href", new RegExp(`^/children/${klass}/`));
+  await expect(peek.getByRole("link", { name: "Open the child" })).toHaveAttribute("href", /^\/growth\/[0-9a-f-]{36}$/); // a child has one page (ADR 0291)
   await page.keyboard.press("Escape");
   await expect(peek).toHaveCount(0);
   await expect(chip).toBeFocused();

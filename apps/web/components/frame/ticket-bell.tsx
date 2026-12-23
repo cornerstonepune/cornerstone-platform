@@ -1,36 +1,18 @@
 "use client";
 
-import { Suspense, use, useEffect, useRef, useState } from "react";
-import { usePathname } from "next/navigation";
+import { Suspense, use } from "react";
 import Link from "@/components/link";
 import { Icon } from "@/lib/icons";
 import { classWords } from "@/lib/ticket-words";
 import { PhoneAlerts } from "./phone-alerts";
+import { usePop } from "./use-pop";
 import { useWalk } from "./walk";
 
 // The bell (ADR 0236, Nimish 15 Dec 2026: "how will a teacher even know a ticket has come"): at the right of the bar, for a person who
 // holds the tickets right. Its badge is what waits on them, red when any of it is late; behind it, the first few (late first, then due
 // soonest), each opening its ticket. It closes on Escape, a click outside it, and a page change, as the person's menu does.
 export function TicketBell() {
-  const [open, setOpen] = useState(false);
-  const box = useRef<HTMLDivElement>(null);
-  const path = usePathname();
-  const [at, setAt] = useState(path);
-  if (at !== path) {
-    setAt(path);
-    setOpen(false);
-  }
-  useEffect(() => {
-    if (!open) return;
-    const away = (e: MouseEvent) => !box.current?.contains(e.target as Node) && setOpen(false);
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
-    document.addEventListener("mousedown", away);
-    document.addEventListener("keydown", esc);
-    return () => {
-      document.removeEventListener("mousedown", away);
-      document.removeEventListener("keydown", esc);
-    };
-  }, [open]);
+  const { open, setOpen, box } = usePop();
   return (
     <div ref={box} data-ticket-bell className="relative flex items-center">
       <button

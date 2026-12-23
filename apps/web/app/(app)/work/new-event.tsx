@@ -9,6 +9,7 @@ import { DataTable } from "@/components/data-table";
 import { Dialog } from "@/components/dialog";
 import { Button } from "@/components/ui/button";
 import { ActionButton } from "@/components/ui/action";
+import { useNew } from "@/lib/use-new";
 import { makeEvent, previewEvent } from "./events-actions";
 import type { PreviewLine } from "@/lib/work";
 import type { Column } from "@/lib/ux-rules";
@@ -25,7 +26,7 @@ const key = (l: PreviewLine, i: number) => `${l.step_id ?? ""}|${l.task_id ?? ""
 
 export function NewEvent({ playbooks, events, staff }: { playbooks: { id: string; name: string; steps: number; used: number }[]; events: { id: string; name: string; on_date: string; tasks: number }[]; staff: { id: string; name: string }[] }) {
   const router = useRouter();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useNew("event"); // the menu's New, Event, opens Events with this window open (ADR 0293)
   const [name, setName] = useState("");
   const [on, setOn] = useState("");
   const [owner, setOwner] = useState("");

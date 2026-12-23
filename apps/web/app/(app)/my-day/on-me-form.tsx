@@ -1,8 +1,9 @@
 "use client";
 
-import { useActionState, useEffect, useId, useRef, useState } from "react";
+import { useActionState, useEffect, useId, useRef } from "react";
 import { Dialog } from "@/components/dialog";
 import { ActionButton } from "@/components/ui/action";
+import { useNew } from "@/lib/use-new";
 import { addTask } from "./on-me-actions";
 
 /** One line to make a task: what, for whom, by when (ADR 0260). The owner is chosen in the list, never read out of the words. */
@@ -15,7 +16,7 @@ export function QuickAdd({ people, me, to = me }: { people: readonly { id: strin
   }, [said]);
   return (
     <form ref={form} action={act} aria-label="Add a task" className="flex flex-wrap items-end gap-[var(--space-2)]" data-on-me-add>
-      <label htmlFor={`${id}-title`} className="grid min-w-0 flex-1 gap-[var(--space-0)] text-[length:var(--text-label)]">
+      <label htmlFor={`${id}-title`} className="grid min-w-0 basis-full gap-[var(--space-0)] text-[length:var(--text-label)]">
         Add a task
         <input id={`${id}-title`} name="title" className="input" autoComplete="off" required placeholder="What, for whom, by when" />
       </label>
@@ -48,7 +49,7 @@ export function QuickAdd({ people, me, to = me }: { people: readonly { id: strin
 /** "Add a job": one button on the list; the form opens over the page, so the list itself is the first thing on a phone. On a member of staff's
  *  own page (`to`) it is "Give a job", and starts on them. */
 export function AddJob({ people, me, to }: { people: readonly { id: string; name: string }[]; me: string; to?: string }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useNew("job"); // the menu's New, Job for someone, opens My jobs with this window open (ADR 0293)
   return (
     <>
       <ActionButton kind="make" primary={!to} type="button" onClick={() => setOpen(true)} data-add-job>

@@ -2,7 +2,10 @@
 // A period's number as the school says it (P1, P2: the lessons of a grade's day counted in order, fixed slots like Circle Time or Lunch
 // not counted); which children of her classes have notes to support or a red note still open (counts only, through the child page's
 // door, ADR 0240); and children in today for a leader's figures. Each read may fail alone: the page says so.
+import { inSchoolOrder } from "@/lib/class-grades";
+import type { Me } from "@/lib/children-reads";
 import { sql } from "@/lib/db";
+import { seesClass } from "@/lib/reach";
 import { school } from "@/lib/queries-coordinator";
 
 /** P-numbers by period id: the period's place among the grade's non-fixed periods of the same version, in time order. */
@@ -39,6 +42,18 @@ export async function reachable(children: readonly string[]): Promise<Set<string
   } catch {
     return new Set();
   }
+}
+
+/** Every child the person may write a note about, by class in the school's order (New, Note about a child: ADR 0293). */
+export async function kidsForNotes(me: Me): Promise<{ id: string; name: string; klass: string }[]> {
+  const kids = await sql<{ id: string; class_id: string; klass: string; first_name: string | null; last_name: string | null }[]>`
+    select c.id::text, c.class_id::text, k.label as klass, n.first_name, n.last_name
+    from child_now c join school_class k on k.id = c.class_id cross join lateral pii.read_child(c.id, ${me.email}) n
+    where c.active and ${seesClass(me, sql`c.section`)} order by n.first_name, n.last_name`;
+  const may = await reachable(kids.map((k) => k.id));
+  const mine = kids.filter((k) => k.first_name && may.has(k.id)).map((k) => ({ id: k.id, classId: k.class_id, klass: k.klass, name: [k.first_name, k.last_name].filter(Boolean).join(" ") }));
+  const classes = await inSchoolOrder([...new Map(mine.map((k) => [k.classId, k.klass]))], ([id]) => id, ([, label]) => label);
+  return classes.flatMap(([id]) => mine.filter((k) => k.classId === id).map(({ id: child, name, klass }) => ({ id: child, name, klass })));
 }
 
 export async function supportOf(children: readonly string[], today: string): Promise<Map<string, Support> | null> {

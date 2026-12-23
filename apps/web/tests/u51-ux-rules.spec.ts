@@ -127,7 +127,9 @@ async function breaks(page: Page): Promise<string[]> {
         const p = new URL((a as HTMLAnchorElement).href).pathname;
         return location.pathname === p || location.pathname.startsWith(p === "/" ? "/\u0000" : `${p}/`);
       });
-      if (!document.querySelector("[data-ux=action]") || (!document.querySelector("[data-ux=next]") && !lit && !document.querySelector("[data-today-block], [data-my-tasks]"))) out.add("shell");
+      // My day's board of what waits: every row there is its own action, and the day is chosen on the Today tab alone (ADR 0295)
+      const board = document.querySelector("[data-my-tasks]");
+      if ((!document.querySelector("[data-ux=action]") && !board) || (!document.querySelector("[data-ux=next]") && !lit && !board && !document.querySelector("[data-today-block]"))) out.add("shell");
       const purpose = document.querySelector("main header p");
       if (purpose && (purpose.textContent ?? "").length > max) out.add("line");
       return [...out];
@@ -275,8 +277,8 @@ test("Assessments is a table of aligned columns with the one filter row, and a r
   // the filter row is in the same place, and a filter shows itself and clears in one click
   const filters = page.locator("[data-filterbar]");
   await expect(filters).toBeVisible();
-  // one row (page charter A4): three dropdowns, nothing behind More filters; the grade, stage and topic are tags
-  await expect(filters.locator("details[data-more-filters]")).toHaveCount(0);
+  // one row (page charter A4): the grade, stage and topic are tags; the seldom-used subject and week wait behind More filters (ADR 0295)
+  await filters.locator("details[data-more-filters] > summary").click();
   const week = await filters.locator('select[name="week"] option').nth(1).getAttribute("value");
   await filters.locator('select[name="week"]').selectOption(week!);
   await expect(page).toHaveURL(/week=/);

@@ -61,6 +61,7 @@ TSX_FLOATING_OK = {
     "components/frame/person.tsx",
     "components/frame/search-box.tsx",
     "components/frame/ticket-bell.tsx",  # the bell's list floats like the person menu (ADR 0236)
+    "components/frame/new-menu.tsx",  # New's list floats the same way (ADR 0293)
 }
 RADIUS_OK = {
     ("components/blocks.css", ".b-empty "),  # the empty state: CP-68a

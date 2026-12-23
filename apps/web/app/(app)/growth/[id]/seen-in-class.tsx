@@ -23,13 +23,14 @@ export async function SeenInClass({ id, name, skills, skill: asked }: { id: stri
   const sittings = await sittingsOf(id, skill.code);
   const domains = [...new Set(skills.map((s) => s.domain))].sort();
   const graph: GraphSkill[] = skills.map((s) => ({ name: s.name, state: s.look, seen: s.seen, domain: RINGS[domains.indexOf(s.domain) % RINGS.length], href: hrefOf(s.code) }));
-  const n = (look: ChildSkill["look"]) => skills.filter((s) => s.look === look).length;
+  const by = { secure: 0, practising: 0, emerging: 0 }; // the drawing's three looks
+  for (const s of skills) by[s.look]++;
   return (
     <Section title="Skills seen in class" label="Skills seen in class" count={skills.length} why="Each skill an educator saw this child do in class, and where the child stands on it.">
       <ChildGraph
         initials={initialsOf(name)}
         skills={graph}
-        label={`${skills.length} ${skills.length === 1 ? "skill" : "skills"} seen: ${n("secure")} secure, ${n("practising")} practising, ${n("emerging")} emerging`}
+        label={`${skills.length} ${skills.length === 1 ? "skill" : "skills"} seen: ${by.secure} secure, ${by.practising} practising, ${by.emerging} emerging`}
         table={false}
       />
       <DataTable<ChildSkill> label="Where this child is on each skill" columns={COLUMNS} rows={skills} rowKey={(s) => s.code} more={{ page: 1, href: () => "" }} limit={skills.length} />

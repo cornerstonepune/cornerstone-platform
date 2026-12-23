@@ -12,7 +12,7 @@ import { useWalk, type FrameSection } from "./walk";
 // The menu (ADR 0171, Nimish 8 Dec 2026; amended 10 Dec): a left rail grouped by the person's job. From 901 px it is a strip by default, each icon
 // with its name small under it, so the page keeps its width; the toggle at its foot (or the "[" key) widens it to the labelled menu, moving
 // the page over, never drawing over it, and the choice is kept in a cookie (globals.css `[data-rail-box]`, `data-expanded`); under 901 px it is a tab bar at the foot: four lines and More,
-// whose sheet holds the rest, grouped. The logo is the rail's head; School setup (the coordinator's) and Help are its foot. The page you are on is
+// whose sheet holds the rest, grouped. The logo is the rail's head; School setup (the coordinator's), Documents and Help are its foot. The page you are on is
 // `aria-current="page"` on a soft accent wash. Only My day carries a count (docs/ux-rules.md rule 5), drawn quiet: small, after the word.
 
 /** The page of the menu an address is: its path and, on the timetable, its view. */
@@ -157,12 +157,16 @@ const flip = (was: boolean) => {
   return !was;
 };
 
+const DOCUMENTS = "/setup/documents";
+
 /** The left rail, from 901 px wide. `setup`: the coordinator's School setup line in the foot. `expanded`: the person last left it widened. */
 export function MenuRail({ setup, expanded: kept = false }: { setup: boolean; expanded?: boolean }) {
   const { sections, lit, here } = useLines();
   const path = usePathname();
   const uid = useId();
-  const inSetup = lit === "setup" || here === "/setup";
+  // the school's documents, every member of staff's: a line of the foot of its own, so nobody looks for a policy inside School setup (ADR 0293)
+  const inDocuments = path.startsWith(DOCUMENTS);
+  const inSetup = !inDocuments && (lit === "setup" || here === "/setup");
   const [expanded, setExpanded] = useState(kept);
   const toggle = () => setExpanded(flip);
   // "[" folds and widens the menu, as in most tools with a side menu; never while typing
@@ -237,6 +241,11 @@ export function MenuRail({ setup, expanded: kept = false }: { setup: boolean; ex
               <span className="rail-label">School setup</span>
             </NextLink>
           ) : null}
+          <NextLink href={DOCUMENTS} prefetch={false} data-menu-section="setup" aria-label="Documents" aria-current={inDocuments ? "page" : undefined} className={`${LINE} ${inDocuments ? ON : OFF}`}>
+            <Icon name="form" size={20} />
+            <span className="rail-name" aria-hidden="true">Documents</span>
+            <span className="rail-label">Documents</span>
+          </NextLink>
           <NextLink href={guideFor(path)} prefetch={false} aria-label="Help" data-ux="help" className={`${LINE} ${OFF}`}>
             <Icon name="help" size={20} />
             <span className="rail-name" aria-hidden="true">Help</span>

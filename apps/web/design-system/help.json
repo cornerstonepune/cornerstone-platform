@@ -1625,7 +1625,7 @@
     },
     {
       "id": "staff",
-      "title": "Staff and classes",
+      "title": "Staff",
       "eyebrow": "This fortnight",
       "group": "Setup",
       "route": "/setup/staff",

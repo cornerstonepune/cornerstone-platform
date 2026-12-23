@@ -12,6 +12,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import postgres from "postgres";
 import { FAKE_FIRST_NAMES } from "./fake-names";
+import { gradesOn } from "./grades";
 import { aClass, aReadPaper } from "./rows";
 import { isoWeek } from "../lib/week";
 
@@ -96,9 +97,9 @@ test("one flat table: a grade switch with no every-grade, stage and topic tags w
   await expect(page.getByRole("table")).toHaveCount(1);
   await expect(table(page).locator("tr[data-fold], tr.under")).toHaveCount(0);
   expect(await table(page).locator("tbody").count()).toBe(1);
-  const grades = page.getByRole("group", { name: "Grade" });
-  await expect(grades.getByRole("link", { name: /^Every grade/ })).toHaveCount(0);
-  await expect(grades.locator("[aria-current=true]")).toHaveCount(1);
+  const grades = await gradesOn(page);
+  expect(grades.every, "no every-grade").toBe(false);
+  expect(grades.on, "one grade at a time").toBeTruthy();
   // four stages and every paper (Nimish, 17 Dec 2026: "there are just four stages"); the page opens on All, most urgent first
   const stages = page.getByRole("group", { name: "Stage" });
   await expect(stages.locator("[data-seg]")).toHaveText([/^All\s*\d+$/, /^Make\s*\d+$/, /^Upload\s*\d+$/, /^Check\s*\d+$/, /^Publish\s*\d+$/]);
@@ -107,7 +108,7 @@ test("one flat table: a grade switch with no every-grade, stage and topic tags w
   expect(await table(page).locator("tr[data-assessment]").count()).toBeLessThanOrEqual(10);
   // Grade 2, every paper: the tag's count is the rows shown (or the rows shown and the rest said under the table)
   await page.goto("/children/assessments?grade=G2&status=all");
-  await expect(grades.getByRole("link", { name: /^Grade 2/ })).toHaveAttribute("aria-current", "true");
+  expect((await gradesOn(page)).on).toBe("G2");
   const n = Number((await stages.locator("[aria-current=true] b").innerText()).replace(/,/g, ""));
   const shown = await table(page).locator("tr[data-assessment]").count();
   const rest = Number((await page.locator("[data-hidden-rows]").getAttribute("data-hidden-rows").catch(() => null)) ?? 0);

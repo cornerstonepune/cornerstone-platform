@@ -7,7 +7,7 @@ import { Screen } from "@/components/app-frame";
 import { DataTable } from "@/components/data-table";
 import { DetailPanel, parseOpen, type Opened } from "@/components/detail-panel";
 import { EmptyState } from "@/components/empty-state";
-import { FilterBar } from "@/components/filter-bar";
+import { FilterBar, PICK_FROM } from "@/components/filter-bar";
 import { ActionButton, ActionLink, type ActionKind } from "@/components/ui/action";
 import { requireStaff } from "@/lib/auth";
 import { choices } from "@/lib/choices";
@@ -105,6 +105,9 @@ export default async function AssessmentsPage({ searchParams }: Props) {
   });
   const { grade, show, topic, shown: rows, hidden } = v;
 
+  const ofGrade = every.filter((r) => (r.a.band ?? "") === grade);
+  const inGrade = [...new Set(ofGrade.flatMap((r) => (r.a.section ? [r.a.section] : [])))].sort();
+
   // the address as it stands, with some parameters changed (undefined removes one): the panel's open, close and tab links keep the filters
   const at = (over: Record<string, string | undefined>) => {
     const kept: Record<string, string | undefined> = { ...q, said: undefined, read: undefined, why: undefined, pages: undefined, ...over };
@@ -197,7 +200,7 @@ export default async function AssessmentsPage({ searchParams }: Props) {
       ),
     },
     { key: "skills", label: "Skills", width: "10.5rem", value: (r) => allSkillsOf(r) || null, cell: (r) => <span className="line-clamp-2 text-[var(--ink-muted)]" title={allSkillsOf(r)}>{allSkillsOf(r)}</span> },
-    { key: "levels", label: "Levels", width: "15rem", value: (r) => [...new Set(levelsOf(r))].join(", ") || null, cell: (r) => <LevelTags levels={levelsOf(r)} /> },
+    { key: "levels", label: "Levels", width: "11rem", value: (r) => [...new Set(levelsOf(r))].join(", ") || null, cell: (r) => <LevelTags levels={levelsOf(r)} /> },
     { key: "kind", label: "Type", width: "9.5rem", value: (r) => typeWords(r.a.kind), cell: (r) => <PaperType kind={r.a.kind} /> },
     ...(oneClass ? [] : [{ key: "class", label: "Class", value: (r: Row) => r.a.section ?? (r.a.band ? g.name(r.a.band) : null), cell: (r: Row) => (r.a.section || r.a.band ? <GradeChip grade={r.a.band ?? ""} label={r.a.section ?? g.name(r.a.band ?? "")} /> : null) }]),
     { key: "day", label: "Day", width: "7.5rem", value: (r) => (r.a.day ? dateWords(r.a.day) : weekWords(r.a.week)), cell: (r) => <span className="whitespace-nowrap">{r.a.day ? dateWords(r.a.day) : weekWords(r.a.week)}</span> },
@@ -230,7 +233,7 @@ export default async function AssessmentsPage({ searchParams }: Props) {
       details={reading ? { href: HERE, label: "Back to every paper" } : undefined}
       action={
         <>
-          <MakeCard />
+          <MakeCard start={q.new === "assessment"} />
           <ActionLink kind="upload" href={`${HERE}/upload`}>Upload papers</ActionLink>
         </>
       }
@@ -269,12 +272,15 @@ export default async function AssessmentsPage({ searchParams }: Props) {
           <FilterBar
             action={HERE}
             wrap
+            shown={f.class || inGrade.length > 1 ? 1 : 0}
             segments={[
               {
                 name: "grade",
                 label: "Grade",
+                pick: true,
                 value: grade,
-                options: v.grades.map((c) => ({ value: c, label: g.name(c) || "No grade", count: v.gradeCounts.get(c), state: v.needsIn(c) ? ("act" as const) : undefined })),
+                // a dropdown has no dot to say which grade needs somebody, so its words do
+                options: v.grades.map((c) => ({ value: c, label: `${g.name(c) || "No grade"}${v.grades.length > PICK_FROM && v.needsIn(c) ? ", to do" : ""}`, count: v.gradeCounts.get(c), state: v.needsIn(c) ? ("act" as const) : undefined })),
               },
               {
                 name: "status",
@@ -297,7 +303,8 @@ export default async function AssessmentsPage({ searchParams }: Props) {
                 : []),
             ]}
             filters={[
-              { name: "class", label: "Class", value: f.class, all: "Every class", options: options.classes.map((c) => [c, c] as const) },
+              // a grade of one class has no class to choose, and another grade's class here would only empty the table
+              ...(f.class || inGrade.length > 1 ? [{ name: "class", label: "Class", value: f.class, all: "Every class", options: (f.class ? options.classes : inGrade).map((c) => [c, c] as const) }] : []),
               { name: "subject", label: "Subject", value: f.subject, all: "Every subject", options: subjects.map((x) => [x.code, x.label] as const) },
               { name: "week", label: "Week", value: f.week, all: "Every week", options: options.weeks.map((w) => [w, weekWords(w)] as const) },
             ]}

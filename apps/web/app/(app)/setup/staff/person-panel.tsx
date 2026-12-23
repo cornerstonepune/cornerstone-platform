@@ -120,7 +120,7 @@ export function personOpened(
     ),
     tabs: [
       { key: "grants", label: "Classes and roles", body: grants },
-      { key: "roles", label: "Roles", body: roles },
+      { key: "roles", label: "Their work", body: roles },
       ...(o.leave ? [{ key: "leave", label: "Leave", body: leave }] : []),
       { key: "phone", label: "WhatsApp", body: <PhoneForm key={p.id} staffId={p.id} phone={o.phone?.phone ?? null} confirmed={o.phone?.confirmed ?? false} /> },
     ],
