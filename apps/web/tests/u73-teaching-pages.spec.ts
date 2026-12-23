@@ -265,7 +265,8 @@ test("13 · tapping a child opens ChildPeek with their history; Escape closes it
   await expect(square).toBeFocused();
   await square.click();
   await peek.getByRole("link", { name: /open the child/i }).click();
-  await expect(p).toHaveURL(new RegExp(`/children/${classA}/1$`));
+  await expect(p).toHaveURL(/\/growth\/[0-9a-f-]{36}$/); // a child has one page (ADR 0291)
+  await expect(p.getByTestId("stage").first()).toContainText("Sr. No. 1");
   await edu.close();
   await sql`update config set value = ${was.on ? sql`'true'::jsonb` : sql`'false'::jsonb`} where key = 'voice.screens_enabled'`;
 });

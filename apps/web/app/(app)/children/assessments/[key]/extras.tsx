@@ -5,13 +5,13 @@ import { assessmentHref } from "@/lib/assessment-ui";
 import type { PaperListRow } from "@/lib/queries-papers";
 import { ExtraCopies } from "./score";
 
-type NoPaper = { roll: string; why: string };
+type NoPaper = { child: string; roll: string; why: string };
 type Spare = { difficulty: string | null; qr_code: string; print_status: string };
 type Retake = { qr: string; roll_no: string | null; retake: string[] };
 
 /** The copies beside the children's own on the assessment's Copies tab (full page): the children with no paper and why, the extra copies,
  *  the spares with no name on them, and the pages to photograph again. */
-export function Extras({ key_: key, classId, noPaper, extras, spares, retake }: { key_: string; classId: string | undefined; noPaper: readonly NoPaper[]; extras: PaperListRow[]; spares: readonly Spare[]; retake: readonly Retake[] }) {
+export function Extras({ key_: key, noPaper, extras, spares, retake }: { key_: string; noPaper: readonly NoPaper[]; extras: PaperListRow[]; spares: readonly Spare[]; retake: readonly Retake[] }) {
   return (
     <>
       {noPaper.length ? (
@@ -21,7 +21,7 @@ export function Extras({ key_: key, classId, noPaper, extras, spares, retake }: 
             label="Children with no paper"
             columns={[
               // the row opens the child, where a paper of her own is made: a row of this table is never a dead end
-              { key: "roll", label: "Sr. No.", num: true, width: "6rem", value: (r: NoPaper) => r.roll, cell: (r: NoPaper) => (classId && r.roll ? <Link href={`/children/${classId}/${encodeURIComponent(r.roll)}`}>{r.roll}</Link> : r.roll) },
+              { key: "roll", label: "Sr. No.", num: true, width: "6rem", value: (r: NoPaper) => r.roll, cell: (r: NoPaper) => <Link href={`/growth/${r.child}`}>{r.roll || "No Sr. No."}</Link> },
               { key: "why", label: "Why", value: (r: NoPaper) => r.why },
               { key: "state", label: "State", status: true, width: "10rem", value: () => "No paper", cell: () => <StatusChip state="noPaper" words="No paper" /> },
             ]}

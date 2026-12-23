@@ -69,7 +69,7 @@ export default async function Picture({ params, searchParams }: { params: Promis
       }
       panel={
         <DetailPanel
-          open={chosen ? childOpened(chosen, { tab: sp.tab, closeHref: here({}), full: `/children/${classId}/${encodeURIComponent(chosen.roll)}`, note: "/my-day" }) : null}
+          open={chosen ? childOpened(chosen, { tab: sp.tab, closeHref: here({}), full: `/growth/${chosen.id}`, note: `/growth/${chosen.id}?tab=notes` }) : null}
           summary={{ title: `The class on ${shown}`, stats: tiles }}
         />
       }

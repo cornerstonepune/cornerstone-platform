@@ -5,7 +5,8 @@ import { Tip } from "@/components/tip";
 // holds the papers, the next checks and the objective map (one question: what has the child done and what comes next), Notes are what
 // adults saw, Reports holds the report card and the parent report as the parent will read it. Two of them have parts, shown as a small
 // segmented row under the tabs. What used to be tabs and is not one now still has its address: To check is a banner on every tab,
-// Attendance is the chip in the header, Grade and class is the header's Edit, the home assessment is the header's action.
+// Attendance is the chip in the header, Grade and class is the header's Edit, the home assessment is the header's action. Care and emergency
+// is in the header too (ADR 0291): what a child must not eat and who to ring is one press from any tab.
 export const CHILD_TABS = [
   ["overview", "Overview"],
   ["learning", "Learning"],
@@ -28,9 +29,9 @@ const PARTS: Partial<Record<Top, readonly (readonly [ChildView, string])[]>> = {
 };
 
 /** Every view of the child's page: the four tabs, their parts, and the views reached from the header or the banner. */
-export type ChildView = "overview" | "notes" | "papers" | "checks" | "map" | "report" | "parent" | "tocheck" | "attendance" | "class" | "home";
+export type ChildView = "overview" | "notes" | "papers" | "checks" | "map" | "report" | "parent" | "tocheck" | "attendance" | "class" | "home" | "care";
 const OWN_PAGE = new Set<ChildView>(["map", "report", "parent"]);
-const ON_PAGE = new Set<ChildView>(["overview", "notes", "papers", "checks", "tocheck", "attendance", "class", "home"]);
+const ON_PAGE = new Set<ChildView>(["overview", "notes", "papers", "checks", "tocheck", "attendance", "class", "home", "care"]);
 
 /** The view an address asks for: `?tab=learning` opens Learning's first part; the old keys still open their view. */
 export const childTab = (t: string | undefined): ChildView => {
@@ -41,7 +42,7 @@ export const childTab = (t: string | undefined): ChildView => {
 const topOf = (v: ChildView): Top | null => {
   if (v === "overview" || v === "notes") return v;
   for (const [top, parts] of Object.entries(PARTS)) if (parts!.some(([k]) => k === v)) return top as Top;
-  return null; // to check, attendance, grade and class, the home assessment: reached from the header or the banner, no tab lit
+  return null; // to check, attendance, grade and class, care, the home assessment: reached from the header or the banner, no tab lit
 };
 
 export const viewHref = (id: string, v: ChildView) =>

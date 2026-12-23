@@ -28,7 +28,7 @@ export function ChildGraph({ initials, skills, empty = "No skill seen yet", labe
   });
   return (
     <div data-block="ChildGraph" className="b-cgraph" data-solo={table ? undefined : ""}>
-      <svg viewBox="-80 0 560 310" {...(label ? { role: "img", "aria-label": label } : { role: "group", "aria-label": "Skills seen around one child" })}>
+      <svg viewBox="-80 0 560 310" className="overflow-visible" {...(label ? { role: "img", "aria-label": label } : { role: "group", "aria-label": "Skills seen around one child" })}>
         <circle className="b-ring" cx={CX} cy={CY} r={R} />
         {arcs.map((a) => <path key={a.d} className="b-dom" data-subject={a.d} d={a.path} />)}
         <circle className="b-ctr" cx={CX} cy={CY} r={30} />

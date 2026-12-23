@@ -115,7 +115,7 @@ export function noteOpened(n: NoteRead, o: { tab?: string; closeHref?: string; f
           <ul className="flex flex-wrap items-center gap-2" aria-label="The children named" data-named>
             {named.map((k) => (
               <li key={k.id}>
-                <PeekChip kid={{ ...k, href: `/children/${k.classId}/${Number(k.no)}`, classId: k.classId, roll: String(Number(k.no)) }} />
+                <PeekChip kid={{ ...k, href: `/growth/${k.id}`, classId: k.classId, roll: String(Number(k.no)) }} />
               </li>
             ))}
           </ul>

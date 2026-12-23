@@ -7,7 +7,7 @@ import { EntityLink } from "@/components/entity-link";
 import { Body, Notice, PageHeader } from "@/components/parts";
 import { ActionButton } from "@/components/ui/action";
 import { ChildTabs } from "../tabs";
-import { childBar } from "../child-bar";
+import { childBar, childName } from "../child-bar";
 import { requireStaff } from "@/lib/auth";
 import { NotYours } from "@/components/not-yours";
 import { childSection, isMine } from "@/lib/scope";
@@ -90,14 +90,14 @@ export default async function ParentReport({ params, searchParams }: Props) {
     ? await deadline(subjectOf([...f.can_do, ...f.nearly, ...f.improving, ...(f.next ? [f.next] : [])].map((s) => s.id)))
     : "";
 
-  const bar = await childBar(id, name, me);
+  const bar = await childBar(child, me);
   return (
     <>
       <div className="print:hidden">
         <PageHeader
           stage={`Children · parent report · ${child.section}`}
-          title={name}
-        heading={who}
+          title={childName(child)}
+          heading={<EntityLink kind="child" id={id}>{childName(child)}</EntityLink>}
           sub="Written from signed-off answers, then approved by an educator before a parent reads it."
         />
       </div>
@@ -132,6 +132,7 @@ export default async function ParentReport({ params, searchParams }: Props) {
           {/* an out-of-date report is written again before anyone prints it for a parent */}
           {note && !note.stale ? <PrintButton /> : null}
           {bar.note}
+          {bar.links}
         </div>
         <div className="print:hidden">
           {typeof got === "string" ? (

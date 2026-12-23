@@ -159,7 +159,7 @@ export default async function Period({ params, searchParams }: { params: Promise
                           <div key={n.outcome} className="grid gap-1" data-named={n.outcome}>
                             <span className="text-[length:var(--text-label)] text-[var(--ink-muted)]">{outcomeWords(n.outcome)}</span>
                             <ul className="b-nchips">
-                              {n.children.flatMap((cid) => (named[cid] ? [<li key={cid}><PeekChip kid={{ ...named[cid], href: `/children/${named[cid].classId}/${Number(named[cid].no)}`, classId: named[cid].classId, roll: String(Number(named[cid].no)) }} /></li>] : []))}
+                              {n.children.flatMap((cid) => (named[cid] ? [<li key={cid}><PeekChip kid={{ ...named[cid], href: `/growth/${cid}`, classId: named[cid].classId, roll: String(Number(named[cid].no)) }} /></li>] : []))}
                             </ul>
                           </div>
                         ) : null,

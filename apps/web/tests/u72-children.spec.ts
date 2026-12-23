@@ -99,7 +99,7 @@ test("6 · a name opens the peek, 'Open the child' lands on the child, the toggl
   await tableOf(page).getByRole("button", { name: new RegExp(NAMES_A[0]) }).click();
   await expect(page.locator("[data-block=ChildPeek]")).toBeVisible();
   await page.getByRole("link", { name: "Open the child" }).click();
-  await expect(page).toHaveURL(new RegExp(`/children/${classA}/1$`));
+  await expect(page).toHaveURL(new RegExp(`/growth/${kids[NAMES_A[0]]}$`)); // a child has one page (ADR 0291)
   await expect(page.locator("h1")).toHaveText(NAMES_A[0]); // the page is the child's: their name is its title (ADR 0279)
   await page.goto(`/children?cls=${classA}`);
   await page.getByRole("link", { name: "Class picture grid" }).click();
@@ -159,8 +159,9 @@ test("10 · the tiles equal the rows by state; a row with no state is 'not seen 
 // 11 and 12 (grouping the squares by state, and the clusters) were retired by the page charter's B5 (docs/frontend/page-charter.md): the
 // class is one grid in Sr. No. order and the panel's four tiles count it (tests/u87-class-picture.spec.ts).
 
-test("13 · the title names the child, their Sr. No. under it; the address carries no name; no photo", async ({ page }) => {
+test("13 · an address by class and Sr. No. opens the child's one page: the title names the child, their Sr. No. under it; no name in the address; no photo", async ({ page }) => {
   await page.goto(`/children/${classA}/1`);
+  await expect(page).toHaveURL(new RegExp(`/growth/${kids[NAMES_A[0]]}$`));
   await expect(page.getByTestId("stage").first()).toContainText("Sr. No. 1");
   await expect(page.locator("h1")).toHaveText(NAMES_A[0]);
   expect(page.url()).not.toContain(NAMES_A[0].split(" ")[0]);

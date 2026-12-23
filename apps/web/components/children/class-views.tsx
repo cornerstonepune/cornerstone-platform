@@ -29,15 +29,15 @@ export async function ClassViews({ me, classId, section, count, view, q, toggle 
       next={{ href: "/children", label: "Children" }}
     >
       <div className="mb-3">{toggle}</div>
-      {view === "topic" ? <ByTopic me={me} classId={classId} section={section} q={q} /> : <Matrix me={me} classId={classId} section={section} here={here} asked={q.topic} />}
+      {view === "topic" ? <ByTopic me={me} classId={classId} section={section} q={q} /> : <Matrix me={me} section={section} here={here} asked={q.topic} />}
     </Screen>
   );
 }
 
-async function Matrix({ me, classId, section, here, asked }: { me: Session; classId: string; section: string; here: string; asked: string | undefined }) {
+async function Matrix({ me, section, here, asked }: { me: Session; section: string; here: string; asked: string | undefined }) {
   const m = await loadMatrix(section, me.email);
   if (!m.children.length) return <EmptyState>No child in this class yet.</EmptyState>;
-  return <ClassMatrix m={m} asked={asked} here={here} childHref={(c) => `/children/${classId}/${encodeURIComponent(c.roll_no)}`} />;
+  return <ClassMatrix m={m} asked={asked} here={here} childHref={(c) => `/growth/${c.id}`} />;
 }
 
 async function ByTopic({ me, classId, section, q }: { me: Session; classId: string; section: string; q: Q }) {

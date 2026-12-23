@@ -17,7 +17,7 @@ export function hrefOf(s: Source): string | null {
   if (s.kind === "task") return `/work/tasks/${encodeURIComponent(s.id)}`;
   if (s.kind === "playbook") return `/work/playbooks/${encodeURIComponent(s.id)}`;
   if (s.kind === "event") return `/work/events/${encodeURIComponent(s.id)}`;
-  return s.class_id && s.roll ? `/children/${encodeURIComponent(s.class_id)}/${encodeURIComponent(s.roll)}` : null;
+  return s.id ? `/growth/${encodeURIComponent(s.id)}` : null;
 }
 
 /** A stand-in said back as a name, whole words only. */

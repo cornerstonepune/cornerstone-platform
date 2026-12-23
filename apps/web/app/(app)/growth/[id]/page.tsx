@@ -38,7 +38,11 @@ import { FindingsBrief } from "./findings";
 import { Section } from "@/components/section";
 import { findingsOf, observationAreas, observationsOf } from "@/lib/observations";
 import { schoolToday } from "@/lib/school-clock";
-import { ToCheck } from "./child-bar";
+import { childName, ChildLinks, ToCheck } from "./child-bar";
+import { SeenInClass } from "./seen-in-class";
+import { skillsOfChild } from "@/lib/children-picture";
+import { Answers } from "@/components/children/answers";
+import { CareTab } from "@/components/children/care-tab";
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | undefined>> };
 const MACHINE = ["correct", "wrong", "blank"];
@@ -52,7 +56,8 @@ export default async function ChildPage({ params, searchParams }: Props) {
   if (!isMine(await reachOf(me), await deadline(childSection(id)))) return <NotYours what="This child's class" />;
   const q = await searchParams;
   if (q.tab === "reports") redirect(`/growth/${id}/report`); // the tab's own address, as ?tab=learning opens Learning
-  const [child, skills, evidence, pending, papers, names, mistakes, sheets, staff, rules, report, g, states, topicPapers, levels, notes, areas, today, days] = await deadline(Promise.all([
+  const tab = childTab(q.tab);
+  const [child, skills, evidence, pending, papers, names, mistakes, sheets, staff, rules, report, g, states, topicPapers, levels, notes, areas, today, days, inClass] = await deadline(Promise.all([
     childHeader(id, me.email),
     childSkills(id),
     childEvidence(id),
@@ -74,6 +79,8 @@ export default async function ChildPage({ params, searchParams }: Props) {
     observationAreas(),
     schoolToday(),
     attendanceOf(id),
+    // a young child's skills are seen in class, not read from papers: Overview leads with those, and says nothing of papers they do not have
+    tab === "overview" ? skillsOfChild(id) : [],
   ]));
   if (!child) notFound();
   // each paper opens its own screen under Assessments; the class, its picture under Children
@@ -105,8 +112,9 @@ export default async function ChildPage({ params, searchParams }: Props) {
       none: s.n_events === 0,
     };
   });
-  const tab = childTab(q.tab);
-  const who = <EntityLink kind="child" id={id}>{child.first_name}</EntityLink>;
+  const observed = inClass.some((s) => s.observed);
+  const full = childName(child);
+  const who = <EntityLink kind="child" id={id}>{full}</EntityLink>;
   const here = days.filter((d) => d.status === "present").length;
   const away = days.filter((d) => d.status !== "present").length;
   const pct = here + away ? Math.round((100 * here) / (here + away)) : null;
@@ -120,20 +128,6 @@ export default async function ChildPage({ params, searchParams }: Props) {
     ...(byColour("grey") ? [{ id: "grey", n: byColour("grey"), line: states.colours.grey.count_words, tone: "quiet" as const }] : []),
     { id: "not-yet", n: notYet, line: "not assessed yet", tone: "quiet" },
   ];
-  const sub = `Roll ${child.roll_no} · works at ${g.name(child.band)}`; // the class is the line above, beside its Edit
-  // the header says attendance as a chip and opens grade and class with Edit (they were tabs; console by role, B3)
-  const chips = (
-    <span className="inline-flex flex-wrap items-center gap-[var(--space-2)]">
-      {pct === null ? null : (
-        <Link href={viewHref(id, "attendance")} className="b-gchip whitespace-nowrap max-md:min-h-[var(--tap)]" data-attendance-chip title="Days present in the last 40 school days">
-          Present {pct}%
-        </Link>
-      )}
-      <Link href={viewHref(id, "class")} className="inline-flex min-h-[var(--tap)] items-center whitespace-nowrap text-[length:var(--text-label)]" data-edit-class>
-        Edit grade and class
-      </Link>
-    </span>
-  );
   const firstCheck = !shown.length && !child.n_events && !pending.length;
   const step = firstCheck ? await firstStepOf() : null;
   async function firstStepOf() {
@@ -165,7 +159,7 @@ export default async function ChildPage({ params, searchParams }: Props) {
           Home assessment
         </ActionLink>
       )}
-      {chips}
+      <ChildLinks child={child} present={pct} />
     </>
   );
 
@@ -249,11 +243,11 @@ export default async function ChildPage({ params, searchParams }: Props) {
     <Section
       title="What adults saw"
       count={notes.length}
-      why={found.length ? `From ${notes.length} ${notes.length === 1 ? "note" : "notes"}. A pattern needs 3 notes on 2 days.` : `${notes.length} ${notes.length === 1 ? "note" : "notes"}, nothing repeats yet. A pattern needs 3 notes on 2 days.`}
+      why={`From ${notes.length} ${notes.length === 1 ? "note" : "notes"}. A pattern needs 3 notes on 2 days.`}
       aside={<Link href={viewHref(id, "notes")}>Every note</Link>}
       label="What adults saw"
     >
-      {found.length ? <FindingsBrief name={child.first_name} found={found} areas={areas} /> : null}
+      {found.length ? <FindingsBrief name={child.first_name} found={found} areas={areas} /> : <p>Nothing repeats yet: a pattern needs 3 notes on 2 days.</p>}
     </Section>
   ) : null;
   // To check is a banner on every view (it was a tab)
@@ -270,9 +264,26 @@ export default async function ChildPage({ params, searchParams }: Props) {
         <ColourKeyLine rules={rules} states={states} />
       </div>
     ) : tab === "papers" ? (
-      <div className="max-w-4xl">
-        <TheirPapers childId={id} sheets={sheets} screens={screens} failed={papers.length - read.length} staff={staffNames} />
+      <div className="grid gap-[var(--space-4)]">
+        <div className="max-w-4xl">
+          <TheirPapers childId={id} sheets={sheets} screens={screens} failed={papers.length - read.length} staff={staffNames} />
+        </div>
+        <Section title="Answers" label="Answers" why="Every answer an educator signed off, newest first. Nothing here changes a mark.">
+          <Answers
+            rows={evidence}
+            names={names}
+            skills={Object.fromEntries(skills.flatMap((s) => (s.skill_code ? [[s.skill_code, s.skill_name ?? s.name]] : [])))}
+            page={Math.max(1, Number.parseInt(q.answers ?? "1", 10) || 1)}
+            href={(n) => `/growth/${id}?tab=papers&answers=${n}`}
+          />
+        </Section>
       </div>
+    ) : tab === "care" ? (
+      // what the parents wrote in the joining form (ADR 0234), each part as this person's rights reach it: read, and the read logged, only when
+      // this view is opened
+      <Section title="Care and emergency" label="Care and emergency" why="What the parents wrote in the onboarding form. Each time it is opened is recorded.">
+        <CareTab child={id} first={child.first_name} actor={me.email} />
+      </Section>
     ) : tab === "notes" ? (
       <ObservationsPanel id={id} name={child.first_name} show={q.show} />
     ) : tab === "attendance" ? (
@@ -284,21 +295,25 @@ export default async function ChildPage({ params, searchParams }: Props) {
     ) : (
       // Learning: one sentence, one strip of counts, one topic table (a topic opens beside it), then only what repeats
       <div className="grid gap-[var(--space-4)]">
-        <p data-testid="summary" className="max-w-4xl text-body leading-snug">
-          <EntityText text={step ? step.said : summary(child.first_name, shown, notYet, states)} name={child.first_name} kind="child" id={id} />
-          {waiting ? (
-            <>
-              {" "}
-              <Link href={`/growth/${id}?tab=tocheck`}>
-                {waiting} {waiting === 1 ? "answer" : "answers"} waiting to be checked: results may change.
-              </Link>
-            </>
-          ) : null}
-        </p>
+        {observed ? <SeenInClass id={id} name={full} skills={inClass} skill={q.skill} /> : null}
+        {observed && firstCheck ? null : (
+          <p data-testid="summary" className="max-w-4xl text-body leading-snug">
+            <EntityText text={step ? step.said : summary(child.first_name, shown, notYet, states)} name={child.first_name} kind="child" id={id} />
+            {waiting ? (
+              <>
+                {" "}
+                <Link href={`/growth/${id}?tab=tocheck`}>
+                  {waiting} {waiting === 1 ? "answer" : "answers"} waiting to be checked: results may change.
+                </Link>
+              </>
+            ) : null}
+          </p>
+        )}
         {firstCheck ? null : (
           <div className="flex flex-wrap items-center gap-[var(--space-3)]">
             <StatTiles label="Skills by where they stand" stats={strip} />
             <StateWords />
+            {child.class_id ? <Link href={`/children/${child.class_id}?view=matrix`} className="text-[length:var(--text-label)]">Against every skill</Link> : null}
           </div>
         )}
         {firstCheck ? null : <TopicsPanel id={id} name={child.first_name} open={q.topic} skills={skills} answers={evidence} names={names} mistakes={mistakes} papers={topicPapers} levels={levels} states={states} />}
@@ -309,11 +324,11 @@ export default async function ChildPage({ params, searchParams }: Props) {
 
   return (
     <Screen
-      stage={`Children · ${child.section}`}
-      title={child.first_name}
+      stage={`${child.section} · Sr. No. ${child.roll_no}`}
+      title={full}
       heading={who}
       purpose="What this child has shown, where they are now and what comes next."
-      lead={sub}
+      lead={`Works at ${g.name(child.band)}`}
       action={action}
       next={null}
     >

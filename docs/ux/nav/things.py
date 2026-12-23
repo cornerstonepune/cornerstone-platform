@@ -16,10 +16,10 @@ THINGS = {
         "Remind about a late fee": r"^Remind", "Change a fee or add a charge": r"Add a charge|^Change$", "Undo a wrong payment": r"^Fix$|^Reverse$",
         "Answer their question": r"^Reply|^Answer", "WhatsApp a parent": r"^Call|^WhatsApp", "Send the sign-in link": r"Copy sign-in link",
         "Book daycare": r"daycare booking link|Book daycare", "Correct a name or class": r"^Correct$"}),
-    "Child": ("founder", ["/growth/[id]"], ["/children/[class]/[roll]"], {
+    "Child": ("founder", ["/growth/[id]"], [], {
         "See skills in a subject": r"Addition|Learning|Skills", "See past papers": r"^Papers", "Add a note": r"Add a note", "See attendance": r"^Present|Attendance",
         "Open the parent report": r"^Reports?", "Change class": r"Edit grade and class", "Give a practice sheet": r"Home assessment|Next checks",
-        "Allergy and emergency contact": r"^Care$|llerg|mergency", "Reach the parents": r"^Parents|^Mother|^Father|^Call|^WhatsApp", "See fees owed": r"^Fees"}),
+        "Allergy and emergency contact": r"^Care|llerg|mergency", "Reach the parents": r"^Parents|^Mother|^Father|^Call|^WhatsApp", "See fees owed": r"^Fees|and fees$"}),
     "Class": ("founder", ["/children/[class]", "/children?cls=*"], ["/across?open=class:*"], {
         "See its children": r"^Details of|Peek", "See skills across the class": r"By topic|Matrix", "See attendance": r"ttendance|egister", "See its timetable": r"imetable",
         "See its test results": r"apers|results|Check|^Tests", "Message its parents": r"otice|Message|parents$", "See who teaches it": r"ducator|teacher"}),

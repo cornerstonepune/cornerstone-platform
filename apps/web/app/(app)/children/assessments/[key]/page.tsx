@@ -108,9 +108,9 @@ export default async function AssessmentPage({ params, searchParams }: Props) {
   }
   const noPaper = planned
     ? [
-        ...planned[0].filter((r) => !r.qr_code).map((r) => ({ roll: r.roll_no ?? "", why: r.no_paper ?? "the class's papers are not made yet" })),
+        ...planned[0].filter((r) => !r.qr_code).map((r) => ({ child: r.child_id, roll: r.roll_no ?? "", why: r.no_paper ?? "the class's papers are not made yet" })),
         // a child with no plan who holds a copy has a paper: only those with none are listed
-        ...planned[1].filter((c) => !copies.some((p) => p.roll_no === c.roll_no && p.stage !== "replaced")).map((c) => ({ roll: c.roll_no ?? "", why: c.later ? "joined the class after this week was planned" : "not on this week's plan" })),
+        ...planned[1].filter((c) => !copies.some((p) => p.roll_no === c.roll_no && p.stage !== "replaced")).map((c) => ({ child: c.child_id, roll: c.roll_no ?? "", why: c.later ? "joined the class after this week was planned" : "not on this week's plan" })),
       ].sort((x, y) => Number(x.roll) - Number(y.roll) || x.roll.localeCompare(y.roll))
     : [];
   const live = copies.filter((p) => p.stage !== "replaced");
@@ -265,7 +265,7 @@ export default async function AssessmentPage({ params, searchParams }: Props) {
           <RenameForm assessmentKey={key} name={named.name} back={assessmentHref(key)} />
         </Card>
       </div>
-      <Extras key_={key} classId={classId} noPaper={noPaper} extras={copiesAll.rows.filter((p) => p.extra)} spares={spares} retake={retake} />
+      <Extras key_={key} noPaper={noPaper} extras={copiesAll.rows.filter((p) => p.extra)} spares={spares} retake={retake} />
       <h2>Each child&rsquo;s copy</h2>
       {shown.length === 0 ? (
         <EmptyState>No copies yet. The copies appear here, one row each, when the pack is made.</EmptyState>
