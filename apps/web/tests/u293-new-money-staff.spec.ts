@@ -52,7 +52,7 @@ test.afterAll(async () => {
   await sql.end();
 });
 
-test("1. New opens each everyday thing's own form, open", { tag: "@core" }, async ({ page }) => {
+test("1. New opens each everyday thing's own form, open", async ({ page }) => {
   await page.goto("/children");
   await start(page, "Job for someone");
   await expect(page.getByRole("dialog", { name: "Add a job" })).toBeVisible();
