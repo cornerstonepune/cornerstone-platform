@@ -11,7 +11,7 @@ import { NoteForm, type NoteChild } from "../../my-day/note-button";
 export function NewNote(form: { kids: readonly NoteChild[]; areas: Area[]; today: string }) {
   const [last, setLast] = useState<{ said: Said; child?: NoteChild; n: number } | null>(null);
   return (
-    <div className="grid max-w-[44rem] gap-[var(--space-3)]">
+    <div className="grid max-w-2xl gap-[var(--space-3)]">
       {last ? (
         <p role="status" className="m-0 text-[var(--state-ok)]" data-note-saved="">
           {last.said.said}{" "}
