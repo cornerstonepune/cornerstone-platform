@@ -24,12 +24,12 @@ THINGS = {
         "See its children": r"^Details of|Peek", "See skills across the class": r"By topic|Matrix", "See attendance": r"ttendance|egister", "See its timetable": r"imetable",
         "See its test results": r"apers|results|Check|^Tests", "Message its parents": r"otice|Message|parents$", "See who teaches it": r"ducator|teacher"}),
     "Staff member": ("founder", ["/setup/staff?open=person:*"], [], {
-        "Change role or class": r"^Role|Classes and roles|Roles", "Reach them": r"WhatsApp|^Message|^Call|Chat", "See their leave": r"[Ll]eave", "Start a 1:1": r"1:1",
+        "Change role or class": r"^Role|Classes and roles|Roles", "Reach them": r"^Message|^Call|^Chat", "See their leave": r"[Ll]eave", "Start a 1:1": r"1:1",
         "Give them a job": r"job|task", "See what they teach": r"imetable|[Ll]essons", "See their pay": r"[Ss]alary|[Pp]ay$"}),
     "Test": ("coordinator", ["/children/assessments/[key]", "/children/assessments?open=assessment:*"], [], {
         "Print it": r"^Print", "Upload answer sheets": r"^Upload", "Check answers": r"^Check", "See class results": r"^Results|Class report|See results", "Sign the notes to parents": r"[Nn]otes? to parents|[Ss]ign"}),
     "Lesson": ("educator", ["/period/[id]", "/my-day?open=lesson:*"], ["/timetable?open=*"], {
-        "Read the plan": r"^Activity|Open full page", "Say how it went": r"Went well|^Record", "Mark the children": r"Mark the rest|Type the marks|Not marked", "See materials": r"^Materials", "Move it to another day": r"^Move"}),
+        "Read the plan": r"^Activity|Open full page", "Say how it went": r"Went well|^Record", "Mark the children": r"Mark the rest|Type the marks|Not marked", "See materials": r"^Materials"}),
 }
 
 

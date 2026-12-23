@@ -17,8 +17,8 @@ import urllib.error
 import urllib.request
 
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
-import networkx as nx  # noqa: E402
-from score import graph, place_of, reach  # noqa: E402
+import networkx as nx
+from score import graph, place_of, reach
 
 MODELS = os.environ.get("NAV_MODEL", "gemini-3.5-flash-lite,gemini-3.1-flash-lite").split(",")  # the next one is asked when one is busy
 WHO = {
@@ -59,11 +59,14 @@ def ask(prompt: str) -> dict:
     raise SystemExit("the model did not answer twenty times running: stopped")
 
 
-def screen(g: nx.DiGraph, n: str, frame: list) -> tuple[str, list]:
+def screen(g: nx.DiGraph, n: str, frame: list, found: dict | None = None) -> tuple[str, list]:
     """What a person sees: the title, some of the words, and what can be pressed (a long list shown by its first rows)."""
     node = g.nodes[n]
     menu = [c for c in node["controls"] if c["region"] in ("menu", "bar")] or ([] if node.get("window") else frame)
     lines, picks, rows, seen = [], [], {}, set()
+    if found:  # a name was typed in this page's search: its row is what the list shows now
+        picks.append(found)
+        lines.append(f"1. [list row] {found['name']}")
     for c in [*menu, *[c for c in node["controls"] if c["region"] not in ("menu", "bar")]]:
         if c.get("off") or not c["name"] or re.match(r'What ".*" means|Skip to|Fold menu|Expand the menu', c["name"]):
             continue
@@ -78,7 +81,8 @@ def screen(g: nx.DiGraph, n: str, frame: list) -> tuple[str, list]:
                 continue
         picks.append(c)
         where = {"menu": "left menu", "bar": "top bar", "tabs": "tab", "window": "window", "panel": "side panel"}.get(c["region"], "list row" if c["row"] else "page")
-        lines.append(f"{len(picks)}. [{where}{', type here' if c['kind'] == 'field' else ''}] {c['name'][:70]}")
+        here = c["region"] in ("menu", "tabs") and c.get("href", "").startswith("/") and place_of(c["href"], g.graph["routes"]) == n
+        lines.append(f"{len(picks)}. [{where}{', type here' if c['kind'] == 'field' else ''}{', you are on this one now' if here else ''}] {c['name'][:70]}")
     head = f"Window open: {node['window']}\n" if node.get("window") else ""
     return f"Page: {node.get('title')}\n{head}Some of its words: {node.get('text', '')[:700]}\n\nYou can press:\n" + "\n".join(lines[:130]), picks[:130]
 
@@ -89,11 +93,12 @@ def there(g: nx.DiGraph, job: dict, n: str) -> bool:
 
 
 def walk(g: nx.DiGraph, role: str, job: dict, best: int | None, frame: list) -> dict:
-    at, trail, notes, visited, back = g.graph["home"], [], [], [g.graph["home"]], []
+    at, trail, notes, visited, back, found = g.graph["home"], [], [], [g.graph["home"]], [], None
     for _ in range(9):
         if trail and there(g, job, at):
             break
-        words, picks = screen(g, at, frame)
+        words, picks = screen(g, at, frame, found)
+        found = None
         got = ask(
             f"You are {WHO[role]}. This is your first day with the school's software: nobody trained you. Your job: {job['say']}\n\n{words}\n\n"
             + (f"So far you: {'; '.join(notes[-6:])}\n" if notes else "")
@@ -120,6 +125,8 @@ def walk(g: nx.DiGraph, role: str, job: dict, best: int | None, frame: list) -> 
                     at = home
                     visited.append(at)
                 else:
+                    if c["region"] != "bar" and home in g and "controls" in g.nodes[home] and at.split("?")[0] in ("/children", "/setup/families", "/fees"):
+                        found = {"name": "the row you looked for", "region": "page", "kind": "link", "row": True, "href": g.nodes[home]["url"]}
                     notes.append("typed the name: the list now shows only that row, not opened yet" if c["region"] != "bar" else "typed in the search: it found nothing that fits")
                     trail.append({"from": at, "press": "search: " + name[:20], "to": at, "sure": got.get("sure"), "why": got.get("why")})
                     visited.append(at)

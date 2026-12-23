@@ -40,7 +40,7 @@
  {"id": "question-find", "who": ["coordinator", "educator"], "area": "Curriculum", "often": 3, "max": 3, "say": "Find questions on telling the time.", "done": [["^/library|^/setup/question-bank", ""]]},
  {"id": "my-jobs", "who": ["founder", "coordinator", "educator"], "area": "My work", "often": 5, "max": 1, "say": "See everything you still have to do.", "done": [["^/my-day\\?show=onme", ""]]},
  {"id": "job-give", "who": ["founder", "coordinator"], "area": "My work", "often": 4, "max": 2, "say": "Give a colleague a job to do by Friday.", "done": [["> Add a job", ""], ["^/new/job", ""]]},
- {"id": "event-new", "who": ["founder", "coordinator"], "area": "My work", "often": 2, "max": 2, "say": "Start planning Sports Day.", "done": [["^/work.*> New event", ""]]},
+ {"id": "event-new", "who": ["founder", "coordinator"], "area": "My work", "often": 2, "max": 2, "say": "Start planning a new event, the Science Fair.", "done": [["^/work.*> New event", ""]]},
  {"id": "leave-ask", "who": ["educator", "coordinator"], "area": "Staff", "often": 2, "max": 2, "say": "Ask for a day off next week.", "done": [["^/staff/leave", ""]]},
  {"id": "leave-decide", "who": ["founder", "coordinator"], "area": "Staff", "often": 3, "max": 2, "say": "Say yes or no to a colleague's request for leave.", "done": [["^/staff/leave", ""]]},
  {"id": "claim-new", "who": ["educator", "coordinator"], "area": "Staff", "often": 2, "max": 2, "say": "Get back money you spent on craft paper for class.", "done": [["^/money/new", ""]]},

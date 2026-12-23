@@ -5,6 +5,7 @@ Three things, none of them an opinion: how many clicks each real job takes from 
 each thing in the school (a family, a child, …) can be acted on from its own page, and which names lie (one place, two names)."""
 
 import collections
+import itertools
 import json
 import pathlib
 import re
@@ -59,7 +60,7 @@ def graph(m: dict) -> nx.DiGraph:
         p = place_of(p, routes) or p
         if r.get("error") or p in g and "controls" in g.nodes[p]:
             continue
-        g.add_node(p, title=r.get("title"), window=r.get("window"), words=r.get("words", 0), first=r.get("firstWords", 0), tall=r.get("tall"), landed=r.get("landed"), controls=r["controls"], text=r.get("text", ""), heads=r.get("heads", []))
+        g.add_node(p, url=r["url"], title=r.get("title"), window=r.get("window"), words=r.get("words", 0), first=r.get("firstWords", 0), tall=r.get("tall"), landed=r.get("landed"), controls=r["controls"], text=r.get("text", ""), heads=r.get("heads", []))
         for c in r["controls"]:
             link(p, c)
         for o in r["opens"]:
@@ -137,7 +138,7 @@ def main() -> None:
             if role not in j["who"]:
                 continue
             k, path = reach(g, j, g.graph["home"])
-            steps = [g[a][b]["name"] for a, b in zip(path, path[1:])]
+            steps = [g[a][b]["name"] for a, b in itertools.pairwise(path)]
             out["jobs"].append({"id": j["id"], "role": role, "area": j["area"], "say": j["say"], "often": j["often"], "max": j["max"], "clicks": k, "ok": k is not None and k <= j["max"], "path": path, "steps": steps,
                                 "choices": [choices(g.nodes[n]) for n in path[:-1] if "controls" in g.nodes[n]]})
     if "--json" in sys.argv:

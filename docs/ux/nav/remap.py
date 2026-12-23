@@ -121,7 +121,6 @@ def remap(m: dict) -> dict:
 
     # 8 a test: the notes it sends home are signed from it. 9 documents are in the Help line, where people looked
     add(r"/children/assessments(/\[key\]|\?open=assessment:\*).*", door("Notes to parents", at("/children/assessments/parent-notes"), "tabs"))
-    add(r"/period/\[id\]|/my-day\?open=lesson:\*", door("Move to another day", at("/timetable")))
     add(r"/guide", door("School documents and policies", at("/setup/documents"), "tabs"))
     for r in P.values():
         for c in r["controls"]:
