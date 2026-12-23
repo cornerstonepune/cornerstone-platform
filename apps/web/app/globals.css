@@ -1243,7 +1243,7 @@ table.grid tbody tr[data-tone="wait"] td.lead {
   border-top: 1px solid var(--line);
 }
 /* a laptop's window is often under 760 px tall, and a line below the fold of the menu is a line nobody finds (ADR 0293: Money and Staff are the last
-   ones): the lines sit closer, and the foot, whose drawings are the ones every site uses, becomes one row of them (Documents is also in the person's menu) */
+   ones): the lines sit closer, and the foot, whose drawings are the ones every site uses, becomes one row of them. Beside School setup there is no room for Documents, which is also in the person's menu; an educator has no Setup and keeps it */
 @media (max-height: 940px) {
   [data-rail-box]:not([data-expanded]) nav[data-rail] :is([data-menu-section], [data-ux="help"], [data-rail-toggle]):has(.rail-name) {
     min-height: calc(var(--space-5) + var(--space-3));
@@ -1262,7 +1262,7 @@ table.grid tbody tr[data-tone="wait"] td.lead {
     padding-inline: 0;
   }
   nav[data-rail] .rail-foot :is(.rail-name, .rail-label),
-  nav[data-rail] .rail-foot > [href="/setup/documents"] {
+  nav[data-rail] .rail-foot:has(> [href="/setup"]) > [href="/setup/documents"] {
     display: none !important;
   }
 }

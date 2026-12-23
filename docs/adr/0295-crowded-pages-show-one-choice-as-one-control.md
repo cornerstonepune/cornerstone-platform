@@ -15,7 +15,8 @@ drawn as ten tags, a button that was already at the top of the page, and choices
    (`pick` on a FilterBar segment). Up to four stay tags, so an educator with two classes sees them both. The states a list is cut by (Late, To check,
    Publish) always stay tags: they say what needs doing.
 2. **A choice with one answer is not drawn.** Assessments shows Class only where the grade has more than one, and only that grade's classes; Subject and
-   Week wait behind More filters. The zero-count colour tags of Observations are left out.
+   Week wait behind More filters. The zero-count colour tags of Observations are left out. Daycare and clubs opens on the payments to check when there
+   are any, else on the month's bookings: it used to open on an empty list.
 3. **An action is on a page once.** Observations had Add observation under Add a note, both the same form; the page keeps Add a note.
 4. **Back stays, Forward goes.** The browser has Forward; nobody walking the console pressed ours. Every page has one control fewer.
 5. **A name says what is there.** Staff and classes is Staff, as the menu says. A person's second tab, Roles, held their sessions and notes: it is Their

@@ -23,6 +23,7 @@ import { expect, test } from "@playwright/test";
 import postgres from "postgres";
 import { aFamilyDue, aFeeAccount, forgetFees, type FeeRows } from "./fee-rows";
 import { inventoryRows } from "./inventory-fixtures";
+import { gradesOn } from "./grades";
 
 test.describe.configure({ mode: "serial" });
 const sql = postgres(process.env.DATABASE_URL!, { max: 1 });
@@ -143,7 +144,7 @@ test("4. the overdue-age filter keeps money 31–60 days late; a year with no cl
     families.getByRole("row").filter({ hasText: `Arjun${TAG}E` }),
   ).toHaveCount(0);
   await expect(page.getByRole("combobox", { name: "Class" })).toHaveCount(0);
-  await expect(page.getByRole("group", { name: "Grade" })).toBeVisible();
+  expect((await gradesOn(page)).every, "every grade, and one at a time").toBe(true);
   await expect(
     page.getByRole("combobox", { name: "Overdue age" }),
   ).toBeVisible();

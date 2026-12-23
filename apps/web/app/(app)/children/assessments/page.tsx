@@ -228,7 +228,7 @@ export default async function AssessmentsPage({ searchParams }: Props) {
       stage=""
       title="Assessments"
       purpose="Every paper goes Make, Upload, Check, Publish. Each row says its one next step."
-      next={null} // each row says its own next step
+      next={{ href: "/children", label: "Children" }}
       details={reading ? { href: HERE, label: "Back to every paper" } : undefined}
       action={
         <>
