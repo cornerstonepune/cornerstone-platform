@@ -547,7 +547,8 @@ jobs:
     timeout-minutes: 35
     strategy:
       fail-fast: false
-      matrix: { role: [founder, coordinator, educator] }
+      matrix: { role: [founder, coordinator, educator, everyone] } # everyone: each role's everyday jobs (ADR 0294)
+    continue-on-error: ${{ matrix.role == 'everyone' }} # it warns until it has been green on ten pull requests in a row
     env:
       DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
     steps:
@@ -570,6 +571,7 @@ jobs:
       # The masked copy of live (mask-live.yml, ADR 0276), kept on the staging server; with none there, or no way in, the walk
       # takes the made-up school. Only the masked copy ever leaves live, and it holds no name, phone, email, note or scan.
       - name: the masked copy of live, from the staging server
+        if: matrix.role != 'everyone'
         env: { KEY: "${{ secrets.LIGHTSAIL_SSH_KEY }}", HOST: "${{ secrets.STAGING_HOST }}" }
         run: |
           [ -n "$KEY" ] && [ -n "$HOST" ] || { echo "no staging server: the made-up school"; exit 0; }

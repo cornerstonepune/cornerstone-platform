@@ -3,7 +3,8 @@
 // My day. A job whose way is gone, or whose last page no longer offers the thing, is named with the press that failed. bin/ci-walk runs it on every pull request.
 // For a local or CI copy only: it presses buttons, never one that submits a form. From apps/web:
 //   NAV_PASSWORD=… node ../../docs/ux/nav/jobs-walk.mjs --base http://localhost:3100 --role educator --email walk.educator@example.test [--only fee-record]
-// It warns; with NAV_BLOCK=1 it fails (ADR 0294).
+// A step with `type` types that name in the field it presses (the search box in the bar finds any child from any page).
+// It warns; with NAV_BLOCK=1 it fails (ADR 0294). It wants the made-up school (deploy/staging/seed_demo.py), where a paper, a late fee and a question always wait.
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { READ, chromium, placer, routesOf, settle, signIn } from "./lib.mjs";
@@ -16,7 +17,7 @@ const jobs = read("jobs.json").filter((j) => j.who.includes(role) && (!arg("--on
 const ways = read("ways.json")[role] ?? {};
 const home = "/my-day";
 const placeOf = placer(routesOf(path.resolve(process.cwd(), "app")), base, home);
-const plain = (s) => s.replace(/[\d,]+/g, "#").trim(); // a count in a name is the school's, not the button's
+const plain = (s) => s.replace(/[\d,]+/g, "#").replace(/ · # .*$/, "").trim(); // a count in a name is the school's, not the button's
 const FRAME = ["menu", "bar"];
 
 /** The presses on this page that lead to the next step: a link by where it goes, anything else by its name. */
@@ -29,6 +30,10 @@ const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } });
 const first = await ctx.newPage();
 await signIn(first, base, arg("--email", `walk.${role}@example.test`));
 await first.close();
+
+// "Say how a lesson went" has nothing to press before the day's first lesson, or on a day without one
+const now = new Date(Date.now() + 5.5 * 3600e3);
+const taught = now.getUTCDay() % 6 > 0 && now.getUTCHours() >= 10;
 
 async function walk(page, job) {
   const way = ways[job.id];
@@ -45,7 +50,12 @@ async function walk(page, job) {
       const pick = found[n === way.length - 1 || way.slice(n + 1).every((s) => !s.row) ? row : 0];
       if (!pick) return refusal || `press ${n + 1} of ${way.length}: nothing on ${place} leads to ${step.to} (it was "${step.press}")`;
       const was = page.url();
-      await page.locator(`[data-nav-i="${pick.i}"]`).first().click({ timeout: 5000 });
+      const door = page.locator(`[data-nav-i="${pick.i}"]`).first();
+      await door.click({ timeout: 5000 });
+      if (step.type) {
+        await door.pressSequentially(step.type);
+        await page.getByRole("option").filter({ hasText: step.type }).first().waitFor({ timeout: 8000 }).catch(() => {}); // the box answers as you type
+      }
       if (pick.href) await page.waitForFunction((u) => location.href !== u, was, { timeout: 15000 }).catch(() => {});
       else await page.waitForTimeout(200);
       await settle(page);
@@ -59,7 +69,9 @@ async function walk(page, job) {
   return refusal;
 }
 
-const queue = [...jobs];
+const queue = jobs.filter((j) => taught || j.id !== "lesson-record");
+if (!taught && queue.length < jobs.length) console.log("--  lesson-record     not tried: no lesson has been taught yet today");
+const tried = queue.length;
 const lost = [];
 await Promise.all(Array.from({ length: 3 }, async () => {
   const page = await ctx.newPage();
@@ -74,7 +86,7 @@ await Promise.all(Array.from({ length: 3 }, async () => {
   }
 }));
 await b.close();
-console.log(`${role}: ${jobs.length - lost.length} of ${jobs.length} everyday jobs done the way they are written`);
+console.log(`${role}: ${tried - lost.length} of ${tried} everyday jobs done the way they are written`);
 const block = process.env.NAV_BLOCK === "1";
 for (const [job, why] of lost) console.log(`::${block ? "error" : "warning"} file=docs/ux/nav/ways.json,title=An everyday job got harder (${role})::${job.say} ${why}. Put the door back, or write the new way (no longer than the old one) in docs/ux/nav/ways.json.`);
 process.exit(block && lost.length ? 1 : 0);

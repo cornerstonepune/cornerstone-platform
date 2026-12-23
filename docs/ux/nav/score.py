@@ -130,6 +130,8 @@ def main() -> None:
     jobs = json.loads((HERE / "jobs.json").read_text())
     out: dict = {"roles": {}, "jobs": []}
     ways: dict = {}
+    old = pathlib.Path(sys.argv[sys.argv.index("--ways") + 1]) if "--ways" in sys.argv else None
+    written = json.loads(old.read_text()) if old and old.exists() else {}
     for role in ("founder", "coordinator", "educator"):
         f = folder / f"map-{role}-1440.json"
         if not f.exists():
@@ -160,7 +162,10 @@ def main() -> None:
                 continue
             k, path = reach(g, j, g.graph["home"])
             if k is not None:
-                ways.setdefault(role, {})[j["id"]] = way(g, j, g.graph["home"])
+                best, had = way(g, j, g.graph["home"]), written.get(role, {}).get(j["id"])
+                # a way written already stays while it stands and is as short: a map finds one through whoever is absent today, a person wrote one that is there every day
+                stands = had is not None and len(had) <= len(best) and all(s["to"] in g or "type" in s for s in had)
+                ways.setdefault(role, {})[j["id"]] = had if stands else best
             steps = [g[a][b]["name"] for a, b in itertools.pairwise(path)]
             out["jobs"].append({"id": j["id"], "role": role, "area": j["area"], "say": j["say"], "often": j["often"], "max": j["max"], "clicks": k, "ok": k is not None and k <= j["max"], "path": path, "steps": steps,
                                 "choices": [choices(g.nodes[n]) for n in path[:-1] if "controls" in g.nodes[n]]})

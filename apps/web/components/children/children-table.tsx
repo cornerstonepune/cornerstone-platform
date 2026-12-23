@@ -31,6 +31,18 @@ export function Bar({ c }: { c: Counts }) {
   );
 }
 
+/** The bar is the way to what it sums up: the child's Learning view, in one press from the class (docs/ux/nav, child-skill). */
+function Skills({ r }: { r: Row }) {
+  return (
+    <Link href={`/growth/${r.childId}?tab=papers`} aria-label={`Skills of ${r.name}: ${countWords(r.counts)}`} className="flex w-full items-center py-[var(--space-2)] max-md:min-h-[var(--tap)]">
+      {/* a phone's card lays its cells out in a line, where the bar shrank to nothing: it takes the cell's width */}
+      <div className="grow">
+        <Bar c={r.counts} />
+      </div>
+    </Link>
+  );
+}
+
 /** Notes waiting on a child: a count to confirm or "none". Where the person has no count of their own (a class they do not hold, or
  *  the engine did not answer) the cell is empty, and the column goes when no row has one: a placeholder is not shown. */
 function Waiting({ n }: { n: number | null }) {
@@ -63,7 +75,7 @@ function columns(showClass: boolean, today: string): Column<Row>[] {
   return [
     { key: "who", label: "Sr. No. and name", keep: true, width: "12rem", value: (r) => `${r.roll} ${r.name}`, cell: (r) => <PeekChip child={name(r)} /> },
     ...(showClass ? [{ key: "class", label: "Class", keep: true, width: "5rem", value: (r: Row) => r.section } satisfies Column<Row>] : []),
-    { key: "doing", label: "Skills", keep: true, width: "9rem", tip: "Secure: right on the skill again and again. Practising: right sometimes. Not seen: no answer or note on it yet.", value: (r) => countWords(r.counts), cell: (r) => <Bar c={r.counts} /> },
+    { key: "doing", label: "Skills", keep: true, width: "9rem", tip: "Secure: right on the skill again and again. Practising: right sometimes. Not seen: no answer or note on it yet.", value: (r) => countWords(r.counts), cell: (r) => <Skills r={r} /> },
     // one fact a column (Nimish, 7 Dec): the bar's three counts, each a number under its own heading
     { key: "green", label: "Secure", keep: true, num: true, width: "5rem", value: (r) => r.counts.secure, tone: (r) => (r.counts.secure ? "ok" : null) },
     { key: "amber", label: "Practising", keep: true, num: true, width: "6rem", value: (r) => r.counts.practising, tone: (r) => (r.counts.practising ? "wait" : null) },
