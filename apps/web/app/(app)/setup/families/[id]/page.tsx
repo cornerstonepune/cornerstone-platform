@@ -5,7 +5,11 @@ import { NotYours } from "@/components/not-yours";
 import { requireStaff } from "@/lib/auth";
 import { namesMayShow } from "@/lib/queries-coordinator";
 import { FamilyView, readFamily } from "./family-view";
-import { needRight } from "@/lib/rights";
+import { needRight, requireRight } from "@/lib/rights";
+import { recorded } from "../../../fees/data";
+import { Saved } from "../../../fees/saved";
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 
@@ -17,15 +21,20 @@ export default async function FamilyPage({ params, searchParams }: Props) {
   // the staff reach refuses first, in its own words (its tests name them); then the line's right (ADR 0198)
   await needRight("families");
   const { id } = await params;
-  const tab = (await searchParams).tab;
-  const got = await readFamily(id, me.email);
+  const q = await searchParams;
+  const one = (k: string) => (typeof q[k] === "string" ? (q[k] as string) : undefined);
+  // a payment recorded on this page answers here, its receipt ready to send
+  const [got, fees] = await Promise.all([readFamily(id, me.email), requireRight("fees")]);
   if (!got) return <NotYours what="Families" />;
+  const paid = one("done");
+  const done = fees && paid && UUID.test(paid) ? await recorded(paid) : null;
   return (
     <Screen stage="" title={got.family.heading} heading={<EntityLink kind="family" id={id}>{got.family.heading}</EntityLink>} purpose="One family: its children and its parents.">
       <p className="mb-2">
         <Link href="/setup/families">← Families</Link>
       </p>
-      <FamilyView id={id} family={got.family} next={got.next} tab={typeof tab === "string" ? tab : undefined} me={me.email} />
+      {done && done.family === id ? <Saved done={done} /> : null}
+      <FamilyView id={id} family={got.family} next={got.next} tab={one("tab")} me={me.email} refused={fees ? one("refused") : undefined} />
     </Screen>
   );
 }

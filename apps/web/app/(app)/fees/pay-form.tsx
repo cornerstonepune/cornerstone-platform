@@ -1,0 +1,81 @@
+import { ActionButton } from "@/components/ui/action";
+import { recordPayment } from "./actions";
+import type { Option } from "./data";
+
+const MUTED = "text-[length:var(--text-label)] text-[var(--ink-muted)]";
+/** What the Fees list was narrowed to, sent along so a saved payment comes back to the same list. */
+export const KEPT = ["q", "status", "year", "page", "grade", "class", "age"] as const;
+
+/** Why a payment was not saved, in words. */
+export const PAY_REFUSED: Record<string, string> = {
+  family: "Choose the family.",
+  amount: "The amount must be more than 0.",
+  date: "The date is not a date.",
+  route: "Choose transfer, cheque or cash.",
+  cheque: "A cheque is recorded with its number.",
+  cash: "Cash is recorded with its receipt number.",
+  year: "Choose a year from the list.",
+  other: "The payment could not be saved.",
+};
+
+/** The one payment form: the Fees page's window and the family's own page show the same one. `family` is a family, or "new" to choose one.
+ *  `to` "family": saved from the family's page, and it answers there. */
+export function PayForm({ family, families, years, day, keep, to }: { family: string; families: Option[]; years: string[]; day: string; keep?: Partial<Record<(typeof KEPT)[number], string>>; to?: "family" }) {
+  return (
+    <form action={recordPayment} className="grid gap-[var(--space-2)]">
+      {family === "new" ? (
+        <label className="b-field">
+          Family
+          <select name="family" aria-label="Family" required>
+            {families.map((f) => (
+              <option key={f.id} value={f.id}>{f.name}</option>
+            ))}
+          </select>
+        </label>
+      ) : (
+        <input type="hidden" name="family" value={family} />
+      )}
+      {to ? <input type="hidden" name="to" value={to} /> : null}
+      {keep ? KEPT.map((k) => <input key={k} type="hidden" name={k} value={keep[k] ?? ""} />) : null}
+      <label className="b-field">
+        Amount (₹)
+        <input name="amount" inputMode="decimal" required />
+      </label>
+      <label className="b-field">
+        Paid on
+        <input name="paid_on" type="date" defaultValue={day} required />
+      </label>
+      <label className="b-field">
+        For year
+        <select name="for_year" aria-label="For year" defaultValue="">
+          <option value="">Oldest charge first</option>
+          <option value="care">Daycare and clubs</option>
+          {years.map((y) => (
+            <option key={y} value={y}>{y}</option>
+          ))}
+        </select>
+      </label>
+      <fieldset className="flex flex-wrap items-center gap-[var(--space-3)]">
+        <legend className={MUTED}>Mode</legend>
+        {(["transfer", "cheque", "cash"] as const).map((r) => (
+          <label key={r} className="flex items-center gap-[var(--space-1)]">
+            <input type="radio" name="route" value={r} defaultChecked={r === "transfer"} />
+            {r[0].toUpperCase() + r.slice(1)}
+          </label>
+        ))}
+      </fieldset>
+      <label className="b-field">
+        Reference (UTR, cheque or receipt no.)
+        <input name="reference" />
+      </label>
+      <label className="b-field">
+        Bank (optional)
+        <input name="bank" />
+      </label>
+      <div>
+        <ActionButton kind="pay" primary>Save payment</ActionButton>
+      </div>
+      <p className={MUTED}>Saved payments can&apos;t be edited. A mistake is reversed with a correcting entry.</p>
+    </form>
+  );
+}

@@ -1,0 +1,75 @@
+/**
+ * U290 — a payment recorded, and its receipt sent, on the family's own page (/setup/families/[id]; docs/ux/nav). Never layout:
+ *   1 the office presses Record a payment there, saves it, and the page answers with the new balance; the Fees tab lists the payment
+ *   2 a cheque with no number is refused on the same page, in words, and nothing is recorded
+ *   3 a role that opens Families but not Fees sees no button and no payment there
+ */
+import { createHmac } from "node:crypto";
+import { expect, test } from "@playwright/test";
+import postgres from "postgres";
+import { aFamilyDue, forgetFees, type FeeRows } from "./fee-rows";
+import { inventoryRows } from "./inventory-fixtures";
+import { aPerson } from "./rows";
+
+test.describe.configure({ mode: "serial" });
+const sql = postgres(process.env.DATABASE_URL!, { max: 1 });
+const TAG = `U290${Math.random().toString(36).slice(2, 5).toUpperCase()}`;
+let f: FeeRows;
+
+test.beforeAll(async () => {
+  await inventoryRows(sql);
+  f = await aFamilyDue(sql, TAG, 60, 20000, 0);
+});
+test.afterAll(async () => {
+  await forgetFees(sql, f);
+  await sql.end();
+});
+const saved = async () => (await sql<{ n: number }[]>`select count(*)::int as n from fee_payment where family_id = ${f.family}`)[0].n;
+
+test("1. a payment is recorded on the family's page, and its Fees tab lists it @core", async ({ page }) => {
+  await page.goto(`/setup/families/${f.family}`);
+  await page.getByRole("button", { name: "Record a payment" }).click();
+  const form = page.getByRole("dialog");
+  await form.getByLabel("Amount (₹)").fill("12,000");
+  await form.getByLabel("Reference (UTR, cheque or receipt no.)").fill(`UTR${TAG}`);
+  await form.getByRole("button", { name: "Save payment" }).click();
+  await expect(page).toHaveURL(new RegExp(`/setup/families/${f.family}\\?tab=fees&done=`));
+  await expect(page.getByText(/₹12,000 recorded for the .* family\. Balance now ₹8,000/)).toBeVisible();
+  const line = page.getByRole("region", { name: "Payments" }).getByRole("row").filter({ hasText: `UTR${TAG}` });
+  await expect(line).toContainText("₹12,000");
+  expect(await saved()).toBe(1);
+});
+
+test("2. a cheque with no number is refused there, and nothing is recorded", async ({ page }) => {
+  await page.goto(`/setup/families/${f.family}`);
+  await page.getByRole("button", { name: "Record a payment" }).click();
+  const form = page.getByRole("dialog");
+  await form.getByLabel("Amount (₹)").fill("500");
+  await form.getByRole("radio", { name: "Cheque" }).check();
+  await form.getByRole("button", { name: "Save payment" }).click();
+  await expect(page.getByRole("dialog").getByRole("alert")).toContainText("A cheque is recorded with its number. Nothing was recorded.");
+  expect(await saved()).toBe(1);
+});
+
+test("3. a role that opens Families but not Fees sees no payment button and no payment", async ({ browser }) => {
+  const email = `u290-${TAG.toLowerCase()}@cornerstone.test`;
+  const { id } = await aPerson(sql, { email, name: "Families Only", role: "ops" });
+  await sql`insert into staff_role_grant (tenant_id, staff_id, role_code, valid_from, granted_by)
+            select tenant_id, id, 'ops', current_date - 1, 'u290' from staff s where s.id = ${id}
+            and not exists (select 1 from staff_role_grant g where g.staff_id = s.id and g.role_code = 'ops')`;
+  const body = `${Buffer.from(email).toString("base64url")}.${Date.now() + 3_600_000}`;
+  const mac = createHmac("sha256", process.env.E2E_AUTH_SECRET!).update(body).digest("hex");
+  const context = await browser.newContext({ baseURL: "http://localhost:3100", viewport: { width: 1280, height: 800 } });
+  await context.addCookies([{ name: "cs_staff", value: `${body}.${mac}`, domain: "localhost", path: "/", httpOnly: true, secure: false, sameSite: "Lax" }]);
+  const page = await context.newPage();
+  await sql`update role set rights = array_remove(rights, 'fees') where code = 'ops'`;
+  try {
+    await page.goto(`/setup/families/${f.family}?tab=fees`);
+    await expect(page.getByRole("heading", { level: 1, name: /family$/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Record a payment" })).toHaveCount(0);
+    await expect(page.getByText(`UTR${TAG}`)).toHaveCount(0);
+  } finally {
+    await sql`update role set rights = rights || '{fees}' where code = 'ops'`;
+    await context.close();
+  }
+});

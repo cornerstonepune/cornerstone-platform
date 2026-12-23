@@ -7,6 +7,7 @@ import { ServiceChip, TicketChip, type TicketKind } from "@/components/service-c
 import { ShareBar, shareTone } from "@/components/share-bar";
 import { ActionAnchor } from "@/components/ui/action";
 import { rs } from "@/app/(app)/fees/data";
+import { FamilyPayments, RecordHere } from "@/app/(app)/fees/family-pay";
 import { nextMonth } from "@/app/(app)/fees/care/data";
 import { inviteCard } from "@/app/(app)/fees/care/tell";
 import { TellButton } from "@/app/(app)/fees/care/tell-button";
@@ -42,7 +43,7 @@ export async function readFamily(id: string, email: string) {
 /** One family, in four tabs (console by role B4, ADR 0266): Family (children and parents), Fees (both years, paid of the bill),
  *  Onboarding and care (the form, daycare, clubs) and Messages (parent questions waiting, what the school sent). The family page's body,
  *  and the Families page's window. `tab`: the tab the address names. */
-export async function FamilyView({ id, family, next, tab, me }: { id: string; family: FamilyRead; next: Awaited<ReturnType<typeof nextYear>>; tab?: string; me: string }) {
+export async function FamilyView({ id, family, next, tab, me, refused }: { id: string; family: FamilyRead; next: Awaited<ReturnType<typeof nextYear>>; tab?: string; me: string; refused?: string }) {
   const [options, plans, joining, rights, tickets] = await Promise.all([choices(), feePlans(), formStatus(), myRights(), openTickets(me)]);
   // the same line as the family's row on Families: money, daycare, clubs and open questions, read once
   const [line] = await familyList("", next, plans, tickets.filter((t) => t.family === id), me, id);
@@ -51,6 +52,7 @@ export async function FamilyView({ id, family, next, tab, me }: { id: string; fa
   const card = month ? await inviteCard(month) : null;
   const today = await schoolToday();
   const booking = card && today >= card.opens && today <= card.closes ? month : null;
+  const money = rights.includes("fees");
   const label = next?.label ?? "Next year";
   const placed = family.children.filter((c) => c.xg || c.xd).length;
   const toFix = family.children.length - placed;
@@ -225,6 +227,8 @@ export async function FamilyView({ id, family, next, tab, me }: { id: string; fa
       <p className={`${MUTED} mb-4`}>
         {family.parents.length} {family.parents.length === 1 ? "parent" : "parents"}, {phones} with a phone.
       </p>
+      {/* the family's one main action, on its own page (Nimish 23 Dec: "there is no place to record") */}
+      {money ? <div className="mb-4"><RecordHere id={id} name={family.heading} day={today} refused={refused} /></div> : null}
       <PanelTabs key={id} tabs={tabs} initial={tabs.some((t) => t.key === tab) ? tab : "family"}>
         <div className="grid gap-[var(--space-6)] pt-[var(--space-3)]">
           <section aria-label="Children">
@@ -236,20 +240,21 @@ export async function FamilyView({ id, family, next, tab, me }: { id: string; fa
             <DataTable label="Parents" columns={parentColumns} rows={family.parents} rowKey={(p) => p.id} limit={Math.max(1, family.parents.length)} more={{ page: 1, href: () => "" }} />
           </section>
         </div>
-        <div className="pt-[var(--space-3)]">
+        <div className="grid gap-[var(--space-6)] pt-[var(--space-3)]">
           <Section
             title="Fees"
             label="Fees by year"
             why="Paid of the year's bill. The bar fills as it is paid: green from 75%, amber from 50%, red under 50%."
-            aside={rights.includes("fees") ? <Link href={`/fees/${id}`}>Open the fee account</Link> : undefined}
+            aside={money ? <Link href={`/fees/${id}`}>Open the fee account</Link> : undefined}
           >
             {years.length ? (
               <DataTable label="Fees by year" columns={feeColumns} rows={years} rowKey={(y) => y.id} limit={Math.max(1, years.length)} more={{ page: 1, href: () => "" }} />
             ) : (
               <EmptyState>No fee is charged to this family{family.children.some((c) => c.nd || c.xd) ? ": daycare is billed by the month, under Fees › Daycare and clubs." : "."}</EmptyState>
             )}
-            {years.some((y) => feeTone(y) === "act") ? <p className={`${MUTED} mt-2`}>Less than half of a year&rsquo;s bill is paid. The fee account has every line and every payment.</p> : null}
+            {years.some((y) => feeTone(y) === "act") ? <p className={`${MUTED} mt-2`}>Less than half of a year&rsquo;s bill is paid. The fee account has every line.</p> : null}
           </Section>
+          {money ? <FamilyPayments id={id} /> : null}
         </div>
         <div className="grid gap-[var(--space-6)] pt-[var(--space-3)]">
           <Section title="Onboarding form" count={`${formRows.filter((r) => r.j?.signed_at).length} of ${formRows.length} signed`} why="The form the parent fills in the parent app after admission: health, contacts, home. Send opens the parent's WhatsApp with the link." label="Onboarding form">
