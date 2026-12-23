@@ -105,7 +105,8 @@ export default async function AssessmentsPage({ searchParams }: Props) {
   });
   const { grade, show, topic, shown: rows, hidden } = v;
 
-  const inGrade = [...new Set(every.flatMap((r) => ((r.a.band ?? "") === grade && r.a.section ? [r.a.section] : [])))].sort();
+  const ofGrade = every.filter((r) => (r.a.band ?? "") === grade);
+  const inGrade = [...new Set(ofGrade.flatMap((r) => (r.a.section ? [r.a.section] : [])))].sort();
 
   // the address as it stands, with some parameters changed (undefined removes one): the panel's open, close and tab links keep the filters
   const at = (over: Record<string, string | undefined>) => {
