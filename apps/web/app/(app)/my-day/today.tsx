@@ -340,6 +340,8 @@ export function MyJobs({ mine, today }: { mine: readonly OnMeRow[] | null; today
             No job is waiting on you.
           </p>
         ) : null}
+        {/* parent questions, papers and notes are counted here and listed on My jobs: never a count above an empty box */}
+        {mine && more && !shown.length ? <p className="b-muted">{`No task for you. ${plural(more, "other job")} ${more === 1 ? "is" : "are"} under All my jobs.`}</p> : null}
         {shown.length ? (
           <Rows
             label="My jobs"
