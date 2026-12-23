@@ -37,7 +37,7 @@ test.afterAll(async () => {
 });
 
 async function add(page: import("@playwright/test").Page, area: string, theme: string, colour: string, words: string) {
-  await page.getByRole("button", { name: "Add observation" }).first().click();
+  await page.getByRole("button", { name: "Add a note" }).first().click();
   const box = page.getByRole("dialog");
   await box.getByLabel("Area").selectOption({ label: area });
   await box.getByLabel("Theme (optional)").selectOption({ label: theme });

@@ -334,7 +334,7 @@ export default async function FamiliesPage({ searchParams }: Props) {
             { value: "joining", label: "Onboarding form to fill", count: count("joining"), state: count("joining") ? "wait" : undefined },
           ],
         }, {
-          name: "class", label: "Eldest child's class", value: cls,
+          name: "class", label: "Class", value: cls, pick: true,
           all: { value: "", label: "Every class", count: families.length },
           options: classes.map((c) => ({ value: c, label: c, count: families.filter((f) => classOf(f) === c).length })),
         }]}

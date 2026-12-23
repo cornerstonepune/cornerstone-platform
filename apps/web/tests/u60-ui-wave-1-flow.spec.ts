@@ -194,7 +194,8 @@ async function wholePage(page: Page, path: string, title: RegExp, { filter = tru
 
 test("Today, with what waits, opens, and its first action leads on", async ({ page }) => {
   await open(page, "/my-day?open=wait:group-taught", /My day/);
-  await expect(page.locator("[data-ux=action] a, [data-ux=action] button").first()).toBeVisible();
+  // each thing that waits has its own way on (the day switch is the lessons' alone, ADR 0295)
+  await expect(page.locator(".data-table tbody a[href]").first()).toBeVisible();
   await tablesRead(page, "/my-day?open=wait:group-taught");
   await expect(page.locator("[data-filterbar]").first()).toBeVisible();
 });
@@ -206,9 +207,10 @@ test("Assessments: Make an assessment on top, one row per assessment, filters", 
   const make = await page.locator("[data-make]").boundingBox();
   const table = await page.locator(".data-table").first().boundingBox();
   expect(make && table && make.y < table.y, "the primary action is above the table").toBe(true);
-  // the filter row chooses the class; one count per assessment: the week's is one row, not one per child
-  await page.locator("[data-filterbar] select[name=class]").selectOption(SECTION);
-  await expect(page).toHaveURL(new RegExp(`class=${SECTION}`));
+  // a grade of one class offers no class to choose (ADR 0295); chosen in the address, the row says it and can clear it. One count per
+  // assessment: the week's is one row, not one per child
+  await page.goto(`/children/assessments?class=${SECTION}`);
+  await expect(page.locator("[data-filterbar] select[name=class]")).toHaveValue(SECTION);
   await expect(page.locator("tr[data-assessment]")).toHaveCount(1);
   await page.getByRole("link", { name: /clear/i }).first().click();
   await expect(page).not.toHaveURL(/class=/);
@@ -275,7 +277,7 @@ test("Curriculum, Maths then English, and Staff and School", async ({ page }) =>
   await expect(page.getByRole("heading", { level: 1 }).first()).toHaveText(/Skills and levels/);
   await expect(page.getByText("This page could not load")).toHaveCount(0);
   await tablesRead(page, "/ (English)");
-  await wholePage(page, "/setup/staff", /Staff and classes/);
+  await wholePage(page, "/setup/staff", /^Staff$/);
   await wholePage(page, "/setup/classes", /Classes and children/, { filter: false });
 });
 

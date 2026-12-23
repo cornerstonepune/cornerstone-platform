@@ -61,7 +61,7 @@ export async function PersonPanel({ person, all, vocab, closeHref, self, owner }
               ) : null}
               {classes.length ? (
                 <p className={MUTED}>
-                  Class roles are given with their class on <Link href="/setup/staff">Staff and classes</Link>.
+                  Class roles are given with their class on <Link href="/setup/staff">Staff</Link>.
                 </p>
               ) : null}
               {!holds.size ? <p>No role: sees only Help.</p> : null}

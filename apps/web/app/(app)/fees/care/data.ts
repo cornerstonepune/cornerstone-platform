@@ -217,7 +217,7 @@ export async function waitingForParents(month: string, actor: string): Promise<W
       group by b.child_id, c.name
     ), had as (
       select p.child_id, min(c.name) as campus, jsonb_agg(jsonb_build_object('id', k.id, 'name', k.name) order by k.name) as clubs
-      from club_place p join club k on k.id = p.club_id join campus c on c.id = k.campus_id
+      from club_place p join club k on k.id = p.club_id and k.active join campus c on c.id = k.campus_id -- a club the school stopped waits for nobody
       where p.tenant_id = ${school()} and p.from_month = ${first}::date and p.to_month < p.from_month
         and not exists (select 1 from club_place o where o.club_id = p.club_id and o.child_id = p.child_id and o.from_month <= ${first}::date and (o.to_month is null or o.to_month >= ${first}::date))
       group by p.child_id

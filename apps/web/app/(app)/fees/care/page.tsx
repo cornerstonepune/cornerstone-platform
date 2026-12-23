@@ -47,9 +47,11 @@ export default async function CarePage({ searchParams }: Props) {
   if (!(await namesMayShow())) return <NotYours what="Daycare and clubs" />;
   if (!(await requireRight("care"))) return <NotYours what="Daycare and clubs" right />;
   const q = await searchParams;
-  const show = TABS.find(([k]) => k === q.show)?.[0] ?? "claims";
+  const queue = await claimsToCheck();
+  // the page opens on what there is to do: the payments to check, else the month's bookings, never on an empty list (ADR 0295)
+  const show = TABS.find(([k]) => k === q.show)?.[0] ?? (queue.length || q.claim || q.said || q.refused ? "claims" : "bookings");
   const month = q.month && MONTH.test(q.month) ? q.month : await nextMonth();
-  const [queue, open, card] = await Promise.all([claimsToCheck(), q.claim ? claim(q.claim) : null, show === "claims" ? null : rates()]);
+  const [open, card] = await Promise.all([q.claim ? claim(q.claim) : null, show === "claims" ? null : rates()]);
   const step = (card?.window?.step_minutes ?? 15) * 60; // the time inputs move in the booking window's steps
   let month_: Awaited<ReturnType<typeof bookings>> | null = null;
   let down: string | null = null;
@@ -125,7 +127,7 @@ export default async function CarePage({ searchParams }: Props) {
   const opened = openRow ?? openWait;
   const bookingAt = (id: string) => keep({ show: "bookings", month, page: page > 1 ? String(page) : undefined, open: `child:${id}` });
   const tab = (k: string, label: string) => (
-    <Link key={k} href={keep({ show: k === "claims" ? undefined : k, month: k === "bookings" || k === "clubs" || k === "tell" ? month : undefined })} className="b-tab" aria-current={k === show ? "page" : undefined}>
+    <Link key={k} href={keep({ show: k, month: k === "bookings" || k === "clubs" || k === "tell" ? month : undefined })} className="b-tab" aria-current={k === show ? "page" : undefined}>
       {label}
     </Link>
   );
@@ -181,6 +183,7 @@ export default async function CarePage({ searchParams }: Props) {
         {TABS.map(([k, label]) => tab(k, label))}
       </nav>
 
+      {!q.show && show === "bookings" ? <section aria-label="Payments to check" className={`mb-[var(--space-2)] ${MUTED}`}>No payment waits to be checked.</section> : null}
       {show === "claims" ? (
         <>
           <section aria-label="Payments to check" className="mb-[var(--space-4)]">

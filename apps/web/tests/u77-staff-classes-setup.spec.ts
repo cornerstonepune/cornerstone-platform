@@ -6,7 +6,7 @@
  *   3 Classes: each class has its Class picture link; a class's children are in two groups, moved in this year first
  * Rows are the test's own (two classes with a random label, a person, children named from tests/fake-names.ts), made once per run.
  */
-import { expect, test, type Locator } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import postgres from "postgres";
 import built from "../design-system/built.json";
 import { ENGINE_PORT } from "../playwright.config";
@@ -50,16 +50,20 @@ test.afterAll(async () => {
 });
 
 // The role groups became filter tags with counts over ONE staff table (Nimish, 10 Dec 2026; UX batch B6, ADR 0213 amendment)
-test("1. each role tag of Staff says how many people it holds, and picking it shows those people", async ({ page }) => {
+test("1. each role of Staff says how many people it holds, and picking it shows those people", async ({ page }) => {
   await page.goto("/setup/staff", { waitUntil: "networkidle" });
-  const n = async (tag: Locator) => Number((await tag.locator("b").innerText()).replace(/,/g, ""));
   const rows = page.getByRole("table", { name: "Staff" }).locator("tbody tr");
-  const tags = page.locator("[data-segments=role] a:not([data-seg=all])");
-  expect(await tags.count(), "at least one role tag").toBeGreaterThan(0);
-  await expect(rows).toHaveCount(await n(page.locator("[data-segments=role] a[data-seg=all]")));
-  const first = await n(tags.first());
-  expect(first, "a tag counts the people it holds").toBeGreaterThan(0);
-  await tags.first().click();
+  // more roles than a row of tags holds are one dropdown, each role with its count (ADR 0295)
+  const roles = page.locator("[data-filterbar] select[name=role]");
+  await expect(roles).toBeVisible();
+  const said = (words: string) => Number(/(\d+)$/.exec(words.trim())![1]);
+  const options = await roles.locator("option").evaluateAll((all) => all.map((o) => ({ value: (o as HTMLOptionElement).value, words: o.textContent ?? "" })));
+  const each = options.filter((o) => o.value);
+  expect(each.length, "at least one role").toBeGreaterThan(0);
+  await expect(rows).toHaveCount(said(options.find((o) => !o.value)!.words));
+  const first = said(each[0].words);
+  expect(first, "a role counts the people it holds").toBeGreaterThan(0);
+  await roles.selectOption(each[0].value);
   await expect(page).toHaveURL(/[?&]role=/);
   await expect(rows).toHaveCount(first);
 });

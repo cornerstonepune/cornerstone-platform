@@ -22,13 +22,10 @@ export function Trail({ thing, title }: { thing: ReactNode; /** the plain words 
   if (top && path.split("/").filter(Boolean).length < 2) return null;
   return (
     <div className="mb-[var(--space-1)] flex items-center gap-[var(--space-2)] print:hidden">
-    {/* back and forward beside the path (ADR 0213, P7): the browser's own, where a non-technical educator looks for them */}
+    {/* back beside the path (ADR 0213, P7): the browser's own, where a non-technical educator looks for it. Forward went with ADR 0295: one more button on every page for what the browser has */}
     <span className="b-hist" data-block="HistoryNav">
       <button type="button" aria-label="Back" onClick={() => history.back()}>
         <Icon name="previous" size={16} />
-      </button>
-      <button type="button" aria-label="Forward" onClick={() => history.forward()}>
-        <Icon name="following" size={16} />
       </button>
     </span>
     <nav aria-label="Where you are" data-trail className="min-w-0">
