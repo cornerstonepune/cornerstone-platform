@@ -4,3 +4,4 @@
 - Why: Nimish, 23 Dec: "remove skating from the clubs". Skating was switched off on live the same day (6 children had it in December, none had joined or been charged for January).
 - To bring a club back: set `club.active` to true; its old places show again.
 - Proof: apps/web/tests/u1826-stopped-club.spec.ts.
+- PR 1826; screen SO-care (approved drawing, unchanged). Staging's masked copy of live follows at its next refresh.
