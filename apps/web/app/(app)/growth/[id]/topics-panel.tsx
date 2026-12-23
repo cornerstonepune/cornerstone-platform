@@ -72,7 +72,7 @@ export function TopicsPanel({
     {
       key: "last",
       label: "Last paper",
-      width: "12.5rem",
+      width: "13.5rem",
       value: (r) => (r.last ? r.last.date : null),
       // one line: the score and the day (live, 10 Dec: the score's second line and the date wrapped the cell); the panel has the rest
       cell: (r) =>

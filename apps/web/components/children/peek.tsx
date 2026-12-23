@@ -79,7 +79,7 @@ export function PeekPanel() {
       child={{ id: chosen.childId, no: chosen.roll, initials: initialsOf(chosen.name), name: chosen.name, className: chosen.section }}
       counts={counts}
       entries={entries.map((e) => ({ kind: e.kind, title: e.title, line: e.line, when: e.when }))}
-      openHref={`/children/${encodeURIComponent(chosen.classId)}/${encodeURIComponent(chosen.roll)}`}
+      openHref={chosen.childId ? `/growth/${chosen.childId}` : `/children/${encodeURIComponent(chosen.classId)}/${encodeURIComponent(chosen.roll)}`}
       onClose={close}
     />
   );

@@ -229,6 +229,8 @@ export type ChildRow = {
   section: string;
   band: string;
   first_name: string;
+  last_name: string | null;
+  class_id: string | null;
   n_events: number;
   n_pending: number;
   n_papers: number;
@@ -239,7 +241,7 @@ export type ChildRow = {
 // before any name is read: `where` names `c` alone, and is applied as `child` is scanned, ahead of the logged accessor.
 async function childRows(actor: string, where: ReturnType<typeof inScope>): Promise<ChildRow[]> {
   return sql<ChildRow[]>`
-    select c.id, c.roll_no, c.section, c.band, p.first_name,
+    select c.id, c.roll_no, c.section, c.class_id, c.band, p.first_name, p.last_name,
            (select count(*)::int from answer_placed e
               left join item_result r on r.id = e.item_result_id left join capture k on k.id = r.capture_id
              where e.child_id = c.id and e.confirmed_by is not null and (k.id is null or k.superseded_by is null)) as n_events,
@@ -273,6 +275,12 @@ export async function rollNames(actor: string, scope: Scope): Promise<RollChild[
 export async function childHeader(id: string, actor: string): Promise<ChildRow | undefined> {
   const [row] = await childRows(actor, sql`c.id = ${id}::uuid`);
   return row;
+}
+
+/** The family a child belongs to; null for a child whose family is not on record. */
+export async function familyOfChild(id: string): Promise<string | null> {
+  const [row] = await sql<{ family_id: string }[]>`select family_id from family_child where child_id = ${id}::uuid`;
+  return row?.family_id ?? null;
 }
 
 export type PendingResult = {

@@ -2247,7 +2247,7 @@
         "with no child chosen the panel shows four stat tiles, secure · practising · needs help · not seen, on the one state scale; they count every child once and equal the cards by state",
         "the class is a grid of child cards in Sr. No. order, each showing the Sr. No. and the first name read from pii by child_id, coloured by the child's state on the chosen skill; a child's card is never red",
         "choosing a child opens the child panel on the right with tabs Skills · Notes · Papers · Report; Skills lists each skill seen in its state's colour; Escape closes it and focus returns to the card",
-        "the child's page (/children/[class]/[roll]) is that panel opened full page, with the same tabs",
+        "the panel's full page is the child's one page (/growth/[id], ADR 0291)",
         "names come only through pii.read_child for the classes the person may see: an educator never sees a child of another class, on the picture or the child's page"
       ]
     },
@@ -2261,7 +2261,7 @@
         "CP-13",
         "CP-14"
       ],
-      "exists": "part (/k2/[class]/[roll], /growth/[id])",
+      "exists": "folded into /growth/[id] (ADR 0291: a child has one page, drawn as SO-child-four-tabs); this address only sends the reader there",
       "eyebrow": "K2 Red · Sr. No. 12 · the child's name",
       "title": "Where this child is",
       "purpose": "The class picture's child panel, full page: each skill by where they stand, what was seen, their papers and report.",

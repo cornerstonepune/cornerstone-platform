@@ -3,7 +3,7 @@ import { TaughtAs } from "@/components/taught-as";
 import Link from "@/components/link";
 import { Screen } from "@/components/app-frame";
 import { ChildTabs } from "../tabs";
-import { childBar } from "../child-bar";
+import { childBar, childName } from "../child-bar";
 import { DataTable } from "@/components/data-table";
 import { EntityLink } from "@/components/entity-link";
 import { FilterBar } from "@/components/filter-bar";
@@ -170,18 +170,18 @@ export default async function ChildMapPage({ params, searchParams }: Props) {
     },
   ];
 
-  const bar = await childBar(id, name, me, true);
+  const bar = await childBar(child, me, true);
   return (
     <Screen
       stage={`Children · ${child.section}`}
-      title={`${name} · ${subjectLabel ? `${subjectLabel} map` : "Map"}`}
+      title={`${childName(child)} · ${subjectLabel ? `${subjectLabel} map` : "Map"}`}
       heading={
         <EntityLink kind="child" id={id}>
-          {name}
+          {childName(child)}
         </EntityLink>
       }
       purpose="Every answer under the objective it tests, in teaching order."
-      action={bar.note ?? undefined}
+      action={<>{bar.note}{bar.links}</>}
       next={null}
     >
       <ChildTabs id={id} current="map" />

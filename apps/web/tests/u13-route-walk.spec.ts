@@ -49,7 +49,6 @@ const OWNER_ONLY = "/setup/finance";
 
 const NOT_BY_CLICK: Record<string, string> = {
   "/children/[class]": "the Children table lists children and opens their peek; the class picture is its toggle, drawn only for a person with a class",
-  "/children/[class]/[roll]": "a child's page, opened from the peek of a child in the table",
   "/refused": "where an action sends a person it refused",
   "/children/parents": "Parents' tickets (SO-class-desk, ADR 0150), in the Children section by its address; My day's line linking it when a parent waits (drawing E1) is not built yet. tests/u162-parents-tickets.spec.ts opens it",
   "/staff/leave": "leave and cover (SO-leave, ADR 0167), in the My day section by its address; a link from My day comes after Nimish sees it. tests/u183-leave.spec.ts opens it",

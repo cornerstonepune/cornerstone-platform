@@ -20,7 +20,7 @@ import { GoingWell, NextSteps, Signals, WorkingOn, type Report } from "./parts";
 import { PrintButton } from "./print-button";
 import { ChildTabs, viewHref } from "../tabs";
 import { ActionLink } from "@/components/ui/action";
-import { childBar } from "../child-bar";
+import { childBar, childName } from "../child-bar";
 import { reportOf, reportWords } from "@/lib/queries-reports";
 import { MapKey, SkillMap } from "./skill-map";
 import { needRight } from "@/lib/rights";
@@ -72,15 +72,15 @@ export default async function ReportCard({ params }: Props) {
       : `${first} – ${last}`
     : "no signed-off answers yet";
 
-  const bar = await childBar(id, name, me);
+  const bar = await childBar(child, me);
   return (
     <>
       <PageHeader
         stage={`Children · report card · ${child.section}`}
-        title={name}
-        heading={who}
+        title={childName(child)}
+        heading={<EntityLink kind="child" id={id}>{childName(child)}</EntityLink>}
         sub="The report card, as it prints."
-        lead={`Roll ${child.roll_no} · ${g.name(child.band)} · ${subject} · ${when}`}
+        lead={`Sr. No. ${child.roll_no} · ${g.name(child.band)} · ${subject} · ${when}`}
       />
       <Body>
         <div className="mb-4 grid gap-3 print:hidden">
@@ -89,6 +89,7 @@ export default async function ReportCard({ params }: Props) {
           <div className="flex flex-wrap items-center gap-[var(--space-2)]">
             {bar.note}
             <PrintButton />
+            {bar.links}
           </div>
         </div>
         {/* the card's own line is its "to check" banner: one notice, with Check when an answer waits for this reader */}

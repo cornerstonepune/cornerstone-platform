@@ -12,7 +12,7 @@ import { dateWords } from "@/lib/week";
 
 // One child in the detail panel (page charter B5): tabs Skills (each skill seen, coloured on the one state scale) · Notes (what was seen) ·
 // Papers (each paper made for the child or read from them) · Report (the parent report's state). The class picture opens it on the right; the
-// child's own page is the same panel opened full page, where a tab may say more (`more`). Whole counts only: nothing scores or ranks a child.
+// child's name opens their page (`full`, /growth/[id], ADR 0291). Whole counts only: nothing scores or ranks a child.
 export const CHILD_TABS = ["skills", "notes", "papers", "report"] as const;
 export type ChildTab = (typeof CHILD_TABS)[number];
 
@@ -50,7 +50,7 @@ function Notes({ c }: { c: ChildPanel }) {
   );
 }
 
-export function Papers({ c }: { c: ChildPanel }) {
+function Papers({ c }: { c: ChildPanel }) {
   if (!c.sheets.length) return <EmptyState>No paper made for this child yet.</EmptyState>;
   return (
     <ul className="grid gap-[var(--space-1)]" data-papers aria-label="Papers">
@@ -84,15 +84,14 @@ function Report({ c }: { c: ChildPanel }) {
   );
 }
 
-/** The four tabs; a tab named in `more` shows that body instead (the full page's graph, timeline and answers). */
-export function childTabs(c: ChildPanel, more: Partial<Record<ChildTab, ReactNode>> = {}): PanelTab[] {
+function childTabs(c: ChildPanel): PanelTab[] {
   const body: Record<ChildTab, ReactNode> = { skills: <SkillList c={c} />, notes: <Notes c={c} />, papers: <Papers c={c} />, report: <Report c={c} /> };
   const label: Record<ChildTab, string> = { skills: "Skills", notes: "Notes", papers: "Papers", report: "Report" };
-  return CHILD_TABS.map((key) => ({ key, label: label[key], body: more[key] ?? body[key] }));
+  return CHILD_TABS.map((key) => ({ key, label: label[key], body: body[key] }));
 }
 
 /** The child as the panel opens them: their name, Sr. No. and class, the tabs, and the action on them. */
-export function childOpened(c: ChildPanel, o: { tab?: string; closeHref?: string; full?: string; note: string; more?: Partial<Record<ChildTab, ReactNode>> }): Opened {
+export function childOpened(c: ChildPanel, o: { tab?: string; closeHref?: string; full?: string; note: string }): Opened {
   return {
     key: `child:${c.roll}`,
     kind: "child",
@@ -106,7 +105,7 @@ export function childOpened(c: ChildPanel, o: { tab?: string; closeHref?: string
         Add a note about this child
       </Link>
     ),
-    tabs: childTabs(c, o.more),
+    tabs: childTabs(c),
     tab: o.tab,
   };
 }

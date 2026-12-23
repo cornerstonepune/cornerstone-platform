@@ -1,7 +1,7 @@
 /**
- * U87 — the class picture as the page charter's B5 draws it (docs/frontend/page-charter.md §B5, and Part C's "A child: becomes B5's panel
- * opened full page"). One test per line of the charter, in its order: the skill chooser as the primary action; the four stat tiles; the class
- * as one table of children, each row's state as its chip; the child panel and its tabs; the child's page as that panel full page; and names only for the
+ * U87 — the class picture as the page charter's B5 draws it (docs/frontend/page-charter.md §B5; the child's own page is /growth/[id], ADR
+ * 0291). One test per line of the charter, in its order: the skill chooser as the primary action; the four stat tiles; the class
+ * as one table of children, each row's state as its chip; the child panel and its tabs; the way from it to the child's page and back; and names only for the
  * classes the person may see. The class is the spec's own (section U87, used by no other spec), its children from tests/fake-names.ts, and
  * its states are the graph's rows written here, so every count is known: on the first skill one child secure, one practising, one needing
  * help (a red-coloured state), one with too few answers yet and four with no row at all.
@@ -116,21 +116,23 @@ test("B5 right: a child chosen opens the child panel, tabs Skills · Notes · Pa
   await expect(page.locator('[data-open-key="child:3"]')).toBeFocused();
 });
 
-test("A child: the panel opened full page, at /children/[class]/[roll], with the same tabs", async ({ page }) => {
+test("A child: the panel's full page is the child's one page (ADR 0291), and an old address by class and Sr. No. opens what its tab held", async ({ page }) => {
   await page.goto(picture("?open=child:3"));
   await page.locator("[data-panel-full]").click();
-  await expect(page).toHaveURL(new RegExp(`/children/${klass}/3$`));
+  await expect(page).toHaveURL(/\/growth\/[0-9a-f-]{36}$/);
+  const child = page.url();
   await expect(page.locator("h1")).toHaveText(NAMES[2]); // the child is the title (ADR 0279)
   await expect(page.getByTestId("stage").first()).toContainText("Sr. No. 3");
-  const full = page.locator("[data-block=DetailPanel]");
-  // the full page adds Care, the joining form's health words, read only when opened (ADR 0234)
-  await expect(full.getByRole("tab")).toHaveText(["Skills", "Notes", "Papers", "Report", "Care"]);
-  await expect(full.locator("[data-panel-close]")).toHaveCount(0);
-  await expect(full.locator("[data-block=ChildGraph]")).toBeVisible();
-  await page.goto(`/children/${klass}/3?tab=report`);
-  await expect(full.getByRole("tab", { name: "Report" })).toHaveAttribute("aria-selected", "true");
-  await expect(full.locator("[data-report]")).toBeVisible();
-  await page.getByRole("link", { name: "Back to the class" }).click();
+  await expect(page.locator("[data-child-tabs]").getByRole("link")).toHaveText(["Overview", "Learning", "Notes", /^Reports/]);
+  for (const [old, now] of [["", ""], ["?tab=skills", ""], ["?tab=notes", "?tab=notes&show=seen"], ["?tab=papers", "?tab=papers"], ["?tab=report", "/parent"], ["?tab=care", "?tab=care"]]) {
+    await page.goto(`/children/${klass}/3${old}`);
+    expect(page.url(), old || "no tab").toBe(`${child}${now}`);
+  }
+  // care is one press from any tab, and the class is one press back, with this child open in it
+  await expect(page.getByRole("main").getByRole("region", { name: "Care and emergency" })).toBeVisible();
+  await page.goto(`${child}/map`);
+  await expect(page.getByRole("main").getByRole("link", { name: "Care and emergency" })).toBeVisible();
+  await page.getByRole("main").getByRole("link", { name: "The class" }).click();
   await expect(page.locator("[data-panel=open] [data-panel-title]")).toHaveText(NAMES[2]);
 });
 

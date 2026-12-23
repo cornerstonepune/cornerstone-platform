@@ -57,10 +57,10 @@ test("Matrix: each child against each topic, a topic opens its skills, a name le
   await page.goto(`/children/${classId}?view=matrix`);
   const grid = page.getByRole("table", { name: `${SECTION}: each child on each topic` });
   await expect(grid.locator("tbody tr")).toHaveCount(2);
-  await expect(grid.locator(`tbody tr[data-child="${kids.Ishaan}"]`).getByRole("link", { name: "Ishaan" })).toHaveAttribute("href", new RegExp(`^/children/${classId}/\\d+$`));
+  await expect(grid.locator(`tbody tr[data-child="${kids.Ishaan}"]`).getByRole("link", { name: "Ishaan" })).toHaveAttribute("href", `/growth/${kids.Ishaan}`);
   await grid.locator("thead th[data-topic] a").first().click();
   await expect(page).toHaveURL(new RegExp(`/children/${classId}\\?view=matrix&topic=`));
   await expect(page.getByRole("table", { name: `${SECTION}: each child on each step` })).toBeVisible();
   await page.getByRole("table", { name: `${SECTION}: each child on each step` }).getByRole("link", { name: "Ishaan" }).click();
-  await expect(page).toHaveURL(new RegExp(`/children/${classId}/\\d+$`));
+  await expect(page).toHaveURL(new RegExp(`/growth/${kids.Ishaan}$`));
 });

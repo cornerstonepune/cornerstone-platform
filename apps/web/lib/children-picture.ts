@@ -92,7 +92,7 @@ export async function pictureOf(me: Me, classId: string): Promise<Picture | null
   };
 }
 
-export type ChildSkill = { code: string; name: string; domain: string; look: Look; colour: string; words: string; seen: number; lastSeen: string | null; readyNext: string[] };
+export type ChildSkill = { code: string; name: string; domain: string; look: Look; colour: string; words: string; seen: number; /** seen by an educator in class, not read from papers */ observed: boolean; lastSeen: string | null; readyNext: string[] };
 
 /** One child's skills in domain then skill order, each with the times it was seen (named days for observed, events for written). */
 export async function skillsOfChild(childId: string): Promise<ChildSkill[]> {
@@ -115,6 +115,7 @@ export async function skillsOfChild(childId: string): Promise<ChildSkill[]> {
       colour: r.colour,
       words: r.words,
       seen: r.seen,
+      observed: kind === "observed",
       lastSeen: r.last_seen,
       // ready next: a skill after this one, by a confirmed link, that the child has not been seen on, while this one is secure
       readyNext: secure.has(r.skill_code) ? links.filter((l) => l.before_code === r.skill_code && !seen.has(l.skill_code)).map((l) => l.name) : [],

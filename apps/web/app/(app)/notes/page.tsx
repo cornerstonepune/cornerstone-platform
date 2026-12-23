@@ -171,7 +171,7 @@ export default async function Notes({ searchParams }: { searchParams: Promise<Q>
                 value: (n) => n.children.length,
                 cell: (n) => (
                   <ul className="b-nchips">
-                    {n.children.slice(0, 2).flatMap((id) => (kid(id) ? [<li key={id}><PeekChip kid={{ ...kid(id), href: `/children/${kid(id).classId}/${Number(kid(id).no)}`, classId: kid(id).classId, roll: String(Number(kid(id).no)) }} /></li>] : []))}
+                    {n.children.slice(0, 2).flatMap((id) => (kid(id) ? [<li key={id}><PeekChip kid={{ ...kid(id), href: `/growth/${id}`, classId: kid(id).classId, roll: String(Number(kid(id).no)) }} /></li>] : []))}
                     {n.children.length > 2 ? <li className="muted">+{n.children.length - 2} more</li> : null}
                   </ul>
                 ),
