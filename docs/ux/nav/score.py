@@ -53,7 +53,7 @@ def graph(m: dict) -> nx.DiGraph:
     def link(src: str, c: dict) -> None:
         if c.get("href", "") and c["href"].startswith("/"):
             to = place_of(c["href"], routes)
-            if to and to != src and not (g.has_edge(src, to) and not g[src][to]["row"]):
+            if to and to != src and (not g.has_edge(src, to) or g[src][to]["row"] and not c["row"]):  # a row is called by its first link, its name
                 g.add_edge(src, to, name=c["name"], region=c["region"], row=c["row"], y=c["y"])
 
     for p, r in m["places"].items():

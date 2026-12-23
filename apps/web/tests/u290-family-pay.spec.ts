@@ -26,7 +26,7 @@ test.afterAll(async () => {
 });
 const saved = async () => (await sql<{ n: number }[]>`select count(*)::int as n from fee_payment where family_id = ${f.family}`)[0].n;
 
-test("1. a payment is recorded on the family's page, and its Fees tab lists it @core", async ({ page }) => {
+test("1. a payment is recorded on the family's page, and its Fees tab lists it", async ({ page }) => {
   await page.goto(`/setup/families/${f.family}`);
   await page.getByRole("button", { name: "Record a payment" }).click();
   const form = page.getByRole("dialog");
