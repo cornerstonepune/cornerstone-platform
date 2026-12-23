@@ -151,7 +151,7 @@ export default async function Notices({ searchParams }: { searchParams: Promise<
         <Notice tone="neem">{DONE[q.done]}</Notice>
       ) : null}
       <Section title="Write a notice" label="Write a notice">
-        <Composer choices={ch} number={NUMBER} />
+        <Composer choices={ch} number={NUMBER} forClass={q.class} />
       </Section>
       <Section title="All notices" id="all" count={rows.length} label="Notices">
         <FilterBar action={HERE} filters={[]} segments={segments} inline />

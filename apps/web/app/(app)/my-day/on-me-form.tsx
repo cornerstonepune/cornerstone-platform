@@ -6,7 +6,7 @@ import { ActionButton } from "@/components/ui/action";
 import { addTask } from "./on-me-actions";
 
 /** One line to make a task: what, for whom, by when (ADR 0260). The owner is chosen in the list, never read out of the words. */
-export function QuickAdd({ people, me }: { people: readonly { id: string; name: string }[]; me: string }) {
+export function QuickAdd({ people, me, to = me }: { people: readonly { id: string; name: string }[]; me: string; /** who it starts on */ to?: string }) {
   const id = useId();
   const form = useRef<HTMLFormElement>(null);
   const [said, act, busy] = useActionState(addTask, null);
@@ -21,7 +21,7 @@ export function QuickAdd({ people, me }: { people: readonly { id: string; name: 
       </label>
       <label htmlFor={`${id}-owner`} className="grid gap-[var(--space-0)] text-[length:var(--text-label)]">
         For
-        <select id={`${id}-owner`} name="owner" className="select" defaultValue={me}>
+        <select id={`${id}-owner`} name="owner" className="select" defaultValue={to}>
           {people.map((p) => (
             <option key={p.id} value={p.id}>
               {p.id === me ? "Me" : p.name}
@@ -45,16 +45,17 @@ export function QuickAdd({ people, me }: { people: readonly { id: string; name: 
   );
 }
 
-/** "Add a job": one button on the list; the form opens over the page, so the list itself is the first thing on a phone. */
-export function AddJob({ people, me }: { people: readonly { id: string; name: string }[]; me: string }) {
+/** "Add a job": one button on the list; the form opens over the page, so the list itself is the first thing on a phone. On a member of staff's
+ *  own page (`to`) it is "Give a job", and starts on them. */
+export function AddJob({ people, me, to }: { people: readonly { id: string; name: string }[]; me: string; to?: string }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <ActionButton kind="make" primary type="button" onClick={() => setOpen(true)} data-add-job>
-        Add a job
+      <ActionButton kind="make" primary={!to} type="button" onClick={() => setOpen(true)} data-add-job>
+        {to ? "Give a job" : "Add a job"}
       </ActionButton>
-      <Dialog open={open} onClose={() => setOpen(false)} title="Add a job">
-        <QuickAdd people={people} me={me} />
+      <Dialog open={open} onClose={() => setOpen(false)} title={to ? "Give a job" : "Add a job"}>
+        <QuickAdd people={people} me={me} to={to} />
       </Dialog>
     </>
   );

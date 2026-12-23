@@ -1,6 +1,7 @@
 import Link from "@/components/link";
 import type { ReactNode } from "react";
 import { Screen } from "@/components/app-frame";
+import { ClassAbout } from "@/components/children/class-about";
 import { ClassMatrix, loadMatrix } from "@/components/children/class-matrix";
 import { TopicsTable, type Open } from "@/components/children/by-topic";
 import { ColourKeyLine } from "@/components/colour-key";
@@ -22,12 +23,13 @@ export async function ClassViews({ me, classId, section, count, view, q, toggle 
   const here = `/children/${classId}?view=${view}`;
   return (
     <Screen
-      stage={`${section} · ${count} ${count === 1 ? "child" : "children"}`}
-      title="Class picture"
+      stage={`Class · ${count} ${count === 1 ? "child" : "children"}`}
+      title={section}
       action={<Link href={`/children?cls=${classId}`} className="btn secondary">Show as a table</Link>}
       purpose={view === "topic" ? "Each topic of the class: who is secure, practising or needs help. Open a topic for its skills, a skill for its children." : "Each child against each topic of the class. Open a topic for its skills; a name opens the child."}
       next={{ href: "/children", label: "Children" }}
     >
+      <ClassAbout classId={classId} section={section} />
       <div className="mb-3">{toggle}</div>
       {view === "topic" ? <ByTopic me={me} classId={classId} section={section} q={q} /> : <Matrix me={me} section={section} here={here} asked={q.topic} />}
     </Screen>

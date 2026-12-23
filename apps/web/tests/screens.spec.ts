@@ -12,7 +12,7 @@ const ROUTES: [string, string][] = [
   ["/library", "Question bank"],
   ["/children/assessments", "Assessments"],
   // Class results are the By topic tab of the class picture (UI-3i, #684); `:class` is the test's own class
-  ["/children/:class?view=topic", "Class picture"],
+  ["/children/:class?view=topic", "SCREENS-TEST"],
 ];
 
 const SIZES = [

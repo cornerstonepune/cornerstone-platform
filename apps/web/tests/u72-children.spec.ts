@@ -6,7 +6,7 @@
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import postgres from "postgres";
-import { NAMES_A, NAMES_B, asEducator, childrenWorld, rowsOf, tableOf } from "./children-world";
+import { A, NAMES_A, NAMES_B, asEducator, childrenWorld, rowsOf, tableOf } from "./children-world";
 import { voiceSwitch } from "./k2-rows";
 
 const sql = postgres(process.env.DATABASE_URL!, { max: 2 });
@@ -103,7 +103,7 @@ test("6 · a name opens the peek, 'Open the child' lands on the child, the toggl
   await expect(page.locator("h1")).toHaveText(NAMES_A[0]); // the page is the child's: their name is its title (ADR 0279)
   await page.goto(`/children?cls=${classA}`);
   await page.getByRole("link", { name: "Class picture grid" }).click();
-  await expect(page.locator("h1")).toHaveText("Class picture");
+  await expect(page.locator("h1")).toHaveText(A); // the class's page is named after the class (ADR 0292)
   await page.getByRole("link", { name: "Show as a table" }).click();
   await expect(page.locator("h1")).toHaveText("Children");
 });

@@ -21,13 +21,12 @@ import { Icon } from "@/lib/icons";
 import type { Column } from "@/lib/ux-rules";
 import { dateWords } from "@/lib/week";
 import { askLeave, decideLeave, nameCover, withdrawLeave } from "./actions";
+import { dates, KIND, PART } from "./words";
 import { className, cover, gaps, mayDecide, myRequests, names, oneRequest, realDay, stripDays, waitingOthers, type Gap, type Request } from "./data";
 
 type Q = Record<string, string | undefined>;
 const HERE = "/staff/leave";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const KIND: Record<string, string> = { sick: "Sick", personal: "Personal", family: "Family", training: "Training", other: "Other" };
-const PART: Record<string, string> = { whole: "Whole day", first_half: "First half", second_half: "Second half" };
 const REFUSED: Record<string, string> = {
   overlap: "You have already asked for some of those days.",
   order: "The last day is before the first.",
@@ -44,7 +43,6 @@ const REFUSED: Record<string, string> = {
 };
 const DONE: Record<string, string> = { asked: "Sent to the coordinator.", approved: "Approved.", declined: "Declined.", withdrawn: "Withdrawn." };
 
-const dates = (r: Request) => (r.from_on === r.to_on ? dateWords(r.from_on) : `${dateWords(r.from_on)} to ${dateWords(r.to_on)}`);
 const SHORT = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" }).replace("Sept", "Sep").replace(",", "");
 const NOMONTH = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "long" });
 const daysWords = (r: Request) => (r.part === "whole" ? String(r.days) : "½");

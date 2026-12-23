@@ -125,7 +125,7 @@ test("each grade opens on its classes, and a class is its children against every
 }) => {
   // the class's children against every step is the Matrix tab of the class picture
   await page.goto(`/children/${classId}?view=matrix`);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Class picture");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(SECTION); // the class's page is named after the class (ADR 0292)
   await expect(page.locator("main")).toContainText(SECTION);
 
   // the columns, a topic opened at a time (goals/ux4-class-and-child.yaml), are the taught skills someone in the class
