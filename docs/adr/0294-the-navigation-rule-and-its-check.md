@@ -1,7 +1,8 @@
 # ADR 0294: The navigation rule, and the check that keeps it
 
 Status: accepted (Nimish, 23 Dec 2026: "create a rule/principle thats always followed for any of future developments in the portal"). Amends
-CLAUDE.md §4. Goal: none, proved by docs/ux/nav/check.mjs and docs/ux/nav/jobs-walk.mjs in CI.
+CLAUDE.md §4.
+Goal: none, proved by docs/ux/nav/check.mjs and docs/ux/nav/jobs-walk.mjs in CI.
 
 ## Context
 The console was mapped and scored on 23 Dec (docs/ux/nav). Clicks were mostly fine. What people could not do was act on a thing where they were looking at
