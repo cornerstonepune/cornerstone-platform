@@ -234,7 +234,7 @@ test("Class results, its class and a child", async ({ page }) => {
   // a class's topics, a topic opened (goals/res_results_by_topic.yaml); this class has nothing signed off yet, so its
   // skills are named once as not assessed. Its children, one by one, each in a status chip, and a child opened.
   const [{ id: classId }] = await sql<{ id: string }[]>`select id from school_class where label = ${SECTION} limit 1`;
-  await wholePage(page, `/children/${classId}?view=topic`, /Class picture/, { chips: false, filter: false });
+  await wholePage(page, `/children/${classId}?view=topic`, new RegExp(SECTION), { chips: false, filter: false });
   await page.locator("tr[data-topic]").first().getByRole("link").first().click();
   await expect(page.getByText("This page could not load")).toHaveCount(0);
   await page.getByRole("link", { name: "Show as a table" }).click();

@@ -4,12 +4,19 @@ import { KeyValue } from "@/components/key-value";
 import type { Opened } from "@/components/detail-panel";
 import type { Givable } from "@/lib/grants";
 import type { Grant, StaffLine } from "@/lib/queries-coordinator";
+import { AddJob } from "@/app/(app)/my-day/on-me-form";
+import type { Request } from "@/app/(app)/staff/leave/data";
+import { dates, KIND, PART } from "@/app/(app)/staff/leave/words";
+import Link from "@/components/link";
+import { MoreAbout } from "@/components/more-about";
 import { AddGrant, EndGrant } from "./grant-forms";
+import { MessageThem } from "./message-them";
 import { PhoneForm } from "./phone-form";
 
 // One member of staff in the detail panel of Staff (page charter Part C, "Staff · Classes: keep, Workspace"): tabs Grants (every grant they
 // were given, open or ended, with End on an open one and Add a class or role under them) · Roles (what they hold today, and the three whole counts
-// the database stands behind, never ranked). The name is the staff list's, which the page reads only for a viewer who may see names.
+// the database stands behind, never ranked) · Leave (for whoever decides it) · WhatsApp. Above them, what is done with a person (ADR 0292):
+// message them, give them a job, start a 1:1, their timetable, their pay; each only for whoever may. The name is the staff list's, which the page reads only for a viewer who may see names.
 
 export function personOpened(
   p: StaffLine,
@@ -20,6 +27,10 @@ export function personOpened(
     tab?: string;
     closeHref: string;
     phone?: { phone: string | null; confirmed: boolean } | null;
+    /** what the viewer may do with them; nothing of it on their own window's Message, Job and 1:1 */
+    may: { me: string; message: boolean; people: readonly { id: string; name: string }[] | null; talk: boolean; pay: boolean };
+    /** their leave requests, newest first; null when the viewer does not decide leave */
+    leave: readonly Request[] | null;
   },
 ): Opened {
   const endable = new Set(o.options?.roles.map((r) => r.code));
@@ -71,6 +82,20 @@ export function personOpened(
       />
     </div>
   );
+  const other = p.id !== o.may.me;
+  const classes = [...new Map(held.flatMap((g) => (g.classId && g.className ? [[g.classId, g.className] as const] : [])))];
+  const leave = o.leave?.length ? (
+    <ul className="grid gap-[var(--space-1)] text-[length:var(--text-label)]" aria-label={`${p.name}'s leave`}>
+      {o.leave.map((r) => (
+        <li key={r.id} className="border-b border-[var(--line)] py-[var(--space-1)]">
+          {dates(r)} · {KIND[r.kind] ?? r.kind}
+          {r.part === "whole" ? null : `, ${PART[r.part].toLowerCase()}`} · {r.status === "waiting" && other ? <Link href={`/staff/leave?r=${r.id}`}>waiting for an answer</Link> : r.status}
+        </li>
+      ))}
+    </ul>
+  ) : (
+    <EmptyState>No leave asked for yet.</EmptyState>
+  );
   return {
     key: `person:${p.id}`,
     kind: "period",
@@ -79,9 +104,24 @@ export function personOpened(
     heading: <EntityLink kind="staff" id={p.id}>{p.name}</EntityLink>,
     line: `${p.roleLabel} · ${p.classes ? p.classes.join(", ") : "every class"}`,
     closeHref: o.closeHref,
+    actions: (
+      <>
+        {o.may.message && other ? <MessageThem staffId={p.id} /> : null}
+        {o.may.people && other ? <AddJob key={p.id} people={o.may.people} me={o.may.me} to={p.id} /> : null}
+        <MoreAbout
+          name={p.name}
+          links={[
+            { label: "Start a 1:1", href: o.may.talk && other ? `/staff/one-to-one/new?with=${p.id}` : null },
+            ...classes.map(([id, name]) => ({ label: classes.length === 1 ? "Timetable" : `${name} timetable`, href: `/timetable?class=${id}` })),
+            { label: "Pay", href: o.may.pay ? "/setup/finance/pay" : null },
+          ]}
+        />
+      </>
+    ),
     tabs: [
       { key: "grants", label: "Classes and roles", body: grants },
       { key: "roles", label: "Roles", body: roles },
+      ...(o.leave ? [{ key: "leave", label: "Leave", body: leave }] : []),
       { key: "phone", label: "WhatsApp", body: <PhoneForm key={p.id} staffId={p.id} phone={o.phone?.phone ?? null} confirmed={o.phone?.confirmed ?? false} /> },
     ],
     tab: o.tab,

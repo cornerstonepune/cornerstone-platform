@@ -21,7 +21,7 @@ import { deadline } from "@/lib/deadline";
 import { levels } from "@/lib/levels";
 import { assessmentSkillPage, grades, RULE_WORDS } from "@/lib/queries";
 import { assessmentList, paperList } from "@/lib/queries-papers";
-import { chosenNames, fileLinks } from "@/lib/queries-assessment-extras";
+import { chosenNames, fileLinks, notesToSign } from "@/lib/queries-assessment-extras";
 import { topicNamesOf } from "@/lib/queries-by-topic";
 import { STEP_WORDS, stepCells, type Counts } from "@/lib/assessment-steps";
 import { assessmentHref, openIdOf, paperHref, waitsFor } from "@/lib/assessment-ui";
@@ -115,7 +115,7 @@ export default async function AssessmentPage({ params, searchParams }: Props) {
     : [];
   const live = copies.filter((p) => p.stage !== "replaced");
   // the rest of the page's reads hang only on the copies: asked side by side, in one wait
-  const [classRows, ruleRows, packs, today, names, editedRows, fileRead] = await deadline(
+  const [classRows, ruleRows, packs, today, names, editedRows, fileRead, waiting] = await deadline(
     Promise.all([
       section ? sql<{ id: string }[]>`select id::text from school_class where label = ${section} order by created_at limit 1` : Promise.resolve([] as { id: string }[]),
       sql<{ sheet: string; rule: string; by: string | null; why: string | null }[]>`
@@ -126,8 +126,10 @@ export default async function AssessmentPage({ params, searchParams }: Props) {
       childNames(copies.map((p) => p.child_id).filter((x): x is string => !!x), me.email),
       sql<{ id: string }[]>`select replaced_by as id from sheet_instance where replaced_by = any(${live.map((p) => p.id)}::uuid[])`,
       fileLinks([{ key, qrs: a.qrs ?? [] }], me),
+      notesToSign([key]),
     ]),
   );
+  const toSign = waiting.get(key) ?? 0;
   const [classId] = classRows.map((c) => c.id);
   const reasons = new Map(ruleRows.map((r) => [r.sheet, `${RULE_WORDS[r.rule] ?? r.rule}${r.why ? ` ${r.by}: ${r.why}` : ""}`] as const));
   // "Easy for 8 children, Medium for 12": the school's levels, easiest first, each with the copies at it
@@ -216,7 +218,13 @@ export default async function AssessmentPage({ params, searchParams }: Props) {
         {printHref ? <a href={printHref} target="_blank" rel="noreferrer">The printed pack</a> : null}
         {settled && mainId ? <Link href={`${assessmentHref(key)}/report`}>The class report</Link> : null}
         {skillHref ? <Link href={skillHref}>The skills</Link> : null}
-        {classId ? <Link href={`/children/${classId}`}>The class picture</Link> : null}
+        {settled ? (
+          // the last step of a test is on the test: its notes to parents, how many still wait for a signature (ADR 0292)
+          <Link href={`/children/assessments/parent-notes?${new URLSearchParams({ assessment: key, ...(toSign ? { state: "sign" } : {}) })}`} data-notes-to-parents="">
+            {toSign ? `Sign ${toSign} ${toSign === 1 ? "note" : "notes"} to parents` : "The notes to parents"}
+          </Link>
+        ) : null}
+        {classId ? <Link href={`/children/${classId}`}>The class</Link> : null}
         {firstPaper ? <Link href={paperHref(key, firstPaper.p.roll_no!)}>A child&rsquo;s paper</Link> : null}
       </nav>
       <ApprovalLedger packs={packs} />

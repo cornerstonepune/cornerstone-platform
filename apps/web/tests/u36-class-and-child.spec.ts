@@ -82,7 +82,7 @@ async function offScreen(scope: Locator, width: number): Promise<string[]> {
 
 test("a class shows its standing once: by topic, or one topic's skills in its place", async ({ page }) => {
   await page.goto(`/children/${classId}?view=matrix`);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Class picture");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(SECTION); // the class's page is named after the class (ADR 0292)
   await expect(page.getByRole("main")).toContainText(SECTION);
   // by topic: the one table of where each child stands
   const byTopic = page.getByRole("table", { name: `${SECTION}: each child on each topic` });

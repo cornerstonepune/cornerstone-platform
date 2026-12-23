@@ -7,6 +7,7 @@ import { FilterBar } from "@/components/filter-bar";
 import { NotYours } from "@/components/not-yours";
 import { STATES } from "@/components/status-chip";
 import { SwitchedOff } from "@/components/children/switched-off";
+import { ClassAbout } from "@/components/children/class-about";
 import { ClassViews } from "@/components/children/class-views";
 import { ClassCountsLine } from "@/components/children/children-table";
 import { childOpened } from "@/components/children/child-panel";
@@ -58,8 +59,8 @@ export default async function Picture({ params, searchParams }: { params: Promis
   const tiles = tilesOf(cards).map((t) => ({ id: t.state, n: t.n, line: STATES[t.state].words, tone: scaleTone(t.state) }));
   return (
     <Screen
-      stage={`${p.section} · ${kids.length} children`}
-      title="Class picture"
+      stage={`Class · ${kids.length} ${kids.length === 1 ? "child" : "children"}`}
+      title={p.section}
       purpose="Where each child in the class stands on a skill. Tick children to make one paper for them."
       action={
         <>
@@ -74,6 +75,7 @@ export default async function Picture({ params, searchParams }: { params: Promis
         />
       }
     >
+      <ClassAbout classId={classId} section={p.section} />
       <ClassCountsLine counts={counts} reportsHref={`/children/reports?class=${encodeURIComponent(p.section)}`} />
       <div className="mb-3">
         <ViewToggle current="picture" views={views} />

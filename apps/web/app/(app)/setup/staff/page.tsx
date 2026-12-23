@@ -17,7 +17,11 @@ import { LoadNumbers } from "./load-numbers";
 import { reachable, staffReach, type Reach } from "@/lib/work-reach";
 import { personOpened } from "./person-panel";
 import type { Column } from "@/lib/ux-rules";
-import { needRight } from "@/lib/rights";
+import { mayDecide, myRequests } from "@/app/(app)/staff/leave/data";
+import { mayHold } from "@/app/(app)/staff/one-to-one/data";
+import { mayFinance } from "@/app/(app)/setup/finance/data";
+import { staffNames } from "@/lib/work";
+import { myRights, needRight } from "@/lib/rights";
 import { sql } from "@/lib/db";
 
 /** The person's WhatsApp number (ADR 0260), read through its door: theirs, or anyone's for whoever keeps Staff. */
@@ -48,14 +52,21 @@ export default async function StaffPage({ searchParams }: Props) {
   const notCount = byRole0.filter((p) => !reachable(reach.get(p.id))).length;
   const want = parseOpen(q.open) ?? (q.person ? { kind: "person", id: q.person } : null);
   const open = want?.kind === "person" ? all.find((p) => p.id === want.id) : undefined;
-  const [grants, held, options, changes, facts, phone] = await Promise.all([
+  const rights = await myRights();
+  const [grants, held, options, changes, facts, phone, people, talk, pay, decides] = await Promise.all([
     open ? grantsOf(open.id) : Promise.resolve([]),
     rolesHeld(),
     open ? givable(me.email) : Promise.resolve(null),
     q.changes === "1" ? grantChanges() : Promise.resolve([]),
     schoolFacts(),
     open ? staffPhone(open.id) : Promise.resolve(null),
+    // a job is a task on their list: whoever holds My day and Work gives one (on-me-actions.ts checks both again)
+    open && rights.includes("today") && rights.includes("work") ? staffNames() : Promise.resolve(null),
+    open ? mayHold() : Promise.resolve(false),
+    open ? mayFinance() : Promise.resolve(false),
+    open && me.id && rights.includes("leave") ? mayDecide(me.id) : Promise.resolve(false),
   ]);
+  const leave = open && decides ? await myRequests(open.id) : null;
   // a grant is signed with the coordinator's staff id (the engine's give), older ones with a word: the name when the list knows the id
   const names = new Map(all.map((p) => [p.id, p.name]));
   const byName = (by: string) => names.get(by) ?? (/^[0-9a-f]{8}-/i.test(by) ? "a former member of staff" : by);
@@ -124,7 +135,7 @@ export default async function StaffPage({ searchParams }: Props) {
       action={<div className="flex flex-wrap gap-[var(--space-2)]"><AddPerson roles={held} /><LoadNumbers /></div>}
       panel={
         <DetailPanel
-          open={open ? personOpened(open, { grants, options, byName, tab: q.tab, closeHref: here(), phone }) : null}
+          open={open ? personOpened(open, { grants, options, byName, tab: q.tab, closeHref: here(), phone, leave, may: { me: me.id ?? "", message: rights.includes("work"), people, talk, pay } }) : null}
           summary={{ title: "The staff", stats: [] }}
         />
       }

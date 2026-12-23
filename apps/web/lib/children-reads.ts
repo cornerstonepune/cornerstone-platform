@@ -6,6 +6,8 @@ import { inSchoolOrder } from "./class-grades";
 import { seesClass, workScope, type Who } from "./reach";
 import { childTable } from "./queries-children";
 import { reportWaits } from "./queries-reports";
+import { staffList } from "./queries";
+import { school, today } from "./queries-coordinator";
 import { EngineDown, engineSend } from "./engine";
 import { childrenByIds, classNotes, coordinatorNotes, type ClassNote } from "./notes-loop";
 import { dateWords } from "./week";
@@ -137,6 +139,20 @@ function groupBy<T>(xs: readonly T[], key: (x: T) => string): Map<string, T[]> {
   const m = new Map<string, T[]>();
   for (const x of xs) m.set(key(x), [...(m.get(key(x)) ?? []), x]);
   return m;
+}
+
+/** Who teaches a class today, each with what they are on it ("Class educator"), in the roles' own order. */
+export async function classEducators(classId: string): Promise<{ id: string; name: string; role: string }[]> {
+  const [held, people] = await Promise.all([
+    sql<{ id: string; role: string }[]>`
+      select g.staff_id::text as id, string_agg(distinct r.label, ', ') as role from staff_role_grant g
+      join role r on r.tenant_id = g.tenant_id and r.code = g.role_code
+      where g.tenant_id = ${school()} and g.school_class_id = ${classId}::uuid and g.valid_from <= ${today()} and (g.valid_to is null or g.valid_to > ${today()})
+      group by g.staff_id order by min(r.ord)`,
+    staffList(),
+  ]);
+  const name = new Map(people.map((x) => [x.id, x.name]));
+  return held.flatMap((h) => (name.has(h.id) ? [{ ...h, name: name.get(h.id)! }] : []));
 }
 
 /** The educator switch: while `voice.screens_enabled` is off these screens show no child, as the K2 pages never did (the engine

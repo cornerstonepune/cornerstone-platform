@@ -1,4 +1,5 @@
 import Link from "@/components/link";
+import { MoreAbout } from "@/components/more-about";
 import { Notice } from "@/components/parts";
 import { ActionLink } from "@/components/ui/action";
 import { deadline } from "@/lib/deadline";
@@ -23,19 +24,22 @@ export const childName = (c: Pick<ChildRow, "first_name" | "last_name">) => [c.f
 export async function ChildLinks({ child, present = null }: { child: Pick<ChildRow, "id" | "first_name" | "class_id" | "roll_no">; present?: number | null }) {
   const [family, rights] = await deadline(Promise.all([familyOfChild(child.id), myRights()]));
   const parents = homeOf("family", family, rights);
-  const look = "inline-flex min-h-[var(--tap)] items-center whitespace-nowrap text-[length:var(--text-label)]";
   return (
-    <nav aria-label={`More about ${child.first_name}`} className="inline-flex flex-wrap items-center gap-x-[var(--space-3)]" data-child-links>
+    <MoreAbout
+      name={child.first_name}
+      links={[
+        { label: "Care and emergency", href: viewHref(child.id, "care") },
+        { label: "Parents and fees", href: parents },
+        { label: "The class", href: child.class_id ? `/children/${child.class_id}?open=child:${encodeURIComponent(child.roll_no)}` : null },
+        { label: "Edit grade and class", href: viewHref(child.id, "class"), attrs: { "data-edit-class": "" } },
+      ]}
+    >
       {present === null ? null : (
         <Link href={viewHref(child.id, "attendance")} className="b-gchip whitespace-nowrap max-md:min-h-[var(--tap)]" data-attendance-chip title="Days present in the last 40 school days">
           Present {present}%
         </Link>
       )}
-      <Link href={viewHref(child.id, "care")} className={look}>Care and emergency</Link>
-      {parents ? <Link href={parents} className={look}>Parents and fees</Link> : null}
-      {child.class_id ? <Link href={`/children/${child.class_id}?open=child:${encodeURIComponent(child.roll_no)}`} className={look}>The class</Link> : null}
-      <Link href={viewHref(child.id, "class")} className={look} data-edit-class>Edit grade and class</Link>
-    </nav>
+    </MoreAbout>
   );
 }
 

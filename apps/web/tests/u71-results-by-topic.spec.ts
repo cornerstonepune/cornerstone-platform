@@ -55,7 +55,7 @@ const picture = async (section: string, open = "") => {
 test("class results of the educator's own class: subjects, then topics, folded, each topic counted in words", async ({ browser }) => {
   const page = await as(browser, MINE.email);
   await page.goto(await picture(A));
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Class picture");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(A); // the class's page is named after the class (ADR 0292)
   await expect(page.locator("main")).toContainText(A);
   // grouped by subject, then a row per topic
   const [{ subject }] = await sql<{ subject: string }[]>`
