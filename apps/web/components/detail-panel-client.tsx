@@ -1,6 +1,6 @@
 "use client";
 
-import { Children, useEffect, useLayoutEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { Card } from "@/components/cards";
 import { Icon } from "@/lib/icons";
@@ -153,7 +153,9 @@ export function PanelTabs({ tabs, initial, children }: { tabs: readonly { key: s
     e.preventDefault();
     choose(tabs[(to + tabs.length) % tabs.length].key, true);
   };
-  const bodies = Children.toArray(children);
+  // as they were given, never through Children.toArray: it names a body the server sent as a reference by its place, so a save that made the
+  // page longer rebuilt the tab, closing its form and dropping "Saved" (tests/test_panel_tabs.py)
+  const bodies = [children].flat();
   return (
     <>
       <div ref={list} role="tablist" aria-label="Details" className="b-tabs" onKeyDown={keys}>

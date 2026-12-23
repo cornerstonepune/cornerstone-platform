@@ -145,10 +145,11 @@ test("the one filter row is there, with its active filters, and a child chosen s
   await page.goto("/children/assessments");
   const bar = page.locator("[data-filterbar]");
   await expect(bar).toBeVisible();
-  // page charter B6: Class, Subject and Week in the row; the grade, the stage and the topic are tags with counts (Nimish, 10 Dec 2026), so
-  // nothing waits behind "More filters"
-  for (const name of ["class", "subject", "week"]) await expect(bar.locator(`select[name="${name}"]`)).toBeVisible();
-  await expect(bar.locator("[data-more-filters]")).toHaveCount(0);
+  // the grade, the stage and the topic are tags with counts (Nimish, 10 Dec 2026); Subject and Week, seldom used, wait behind More filters,
+  // and Class is drawn only for a grade of more than one class (ADR 0295)
+  await bar.locator("details[data-more-filters] > summary").click();
+  for (const name of ["subject", "week"]) await expect(bar.locator(`select[name="${name}"]`)).toBeVisible();
+  await expect(bar.locator('select[name="class"]')).toHaveCount(0);
   for (const name of ["Grade", "Stage"]) await expect(bar.getByRole("group", { name })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "View" })).toHaveCount(0);
   await expect(page.locator("[data-active-filters]")).toHaveCount(0);
