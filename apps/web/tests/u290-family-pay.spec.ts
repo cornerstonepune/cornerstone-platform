@@ -3,7 +3,7 @@
  *   1 the office presses Record a payment there, saves it, and the page answers with the new balance; the Fees tab lists the payment
  *   2 a cheque with no number is refused on the same page, in words, and nothing is recorded
  *   3 a wrong payment is put right there (Fix → Reverse, with why): the page says so and the money is owed again
- *   4 a family with money due has a Remind button per parent with a phone, a line that can be changed, and a WhatsApp button that opens the
+ *   4 a family with money due has a Remind button per parent with a phone, a line a founder can change, and a WhatsApp button that opens the
  *     parent's chat while the page keeps the number masked
  *   5 a role that opens Families but not Fees sees no button and no payment there
  */
@@ -12,6 +12,7 @@ import { expect, test } from "@playwright/test";
 import postgres from "postgres";
 import { aFamilyDue, forgetFees, type FeeRows } from "./fee-rows";
 import { inventoryRows } from "./inventory-fixtures";
+import { anOwner } from "./owner";
 import { aPerson } from "./rows";
 
 test.describe.configure({ mode: "serial" });
@@ -72,7 +73,12 @@ test("3. a wrong payment is reversed there, with why, and the page answers", asy
   expect(Number(paid)).toBe(0);
 });
 
-test("4. money due: a reminder, a change and a chat start on the family's page", async ({ page }) => {
+test("4. money due: a reminder, a change and a chat start on the family's page", async ({ page: office, browser }) => {
+  // whoever may not change a fee (the coordinator's desk) sees what is charged and no Change
+  await office.goto(`/setup/families/${late.family}?tab=fees`);
+  await expect(office.getByRole("region", { name: "What is charged" })).toContainText("Seat confirmation");
+  await expect(office.getByRole("region", { name: "What is charged" }).getByRole("button", { name: "Change" })).toHaveCount(0);
+  const { page, context } = await anOwner(sql, browser, TAG);
   await page.goto(`/setup/families/${late.family}`);
   const due = page.getByRole("group", { name: "Remind about what is due" });
   await expect(due).toContainText("9,000 is due now");
@@ -94,6 +100,7 @@ test("4. money due: a reminder, a change and a chat start on the family's page",
   await box.getByRole("button", { name: /^Confirm/ }).click();
   await expect(page).toHaveURL(new RegExp(`/setup/families/${late.family}\\?tab=fees&done=corrected`));
   await expect(page.getByText("Corrected.", { exact: true })).toBeVisible();
+  await context.close();
 });
 
 test("5. a role that opens Families but not Fees sees no payment button and no payment", async ({ browser }) => {
