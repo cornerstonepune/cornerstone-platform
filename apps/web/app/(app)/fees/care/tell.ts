@@ -72,7 +72,7 @@ export async function tellFamilies(month: string, since: string, actor: string, 
                select 1 from care_booking l where l.child_id = fc.child_id and l.month = (${first}::date - interval '1 month')::date and l.status = 'booked'
                  and not exists (select 1 from care_booking x where x.supersedes = l.id))) as waits,
              coalesce((
-               select array_agg(cl.name order by cl.name) from club_place p join club cl on cl.id = p.club_id
+               select array_agg(cl.name order by cl.name) from club_place p join club cl on cl.id = p.club_id and cl.active
                where p.child_id = fc.child_id and p.from_month = ${first}::date and p.to_month < p.from_month and not cl.name = any(coalesce(k.clubs, '{}'))), '{}') as had
       from family_child fc join child c on c.id = fc.child_id and c.active
       cross join lateral pii.read_child(fc.child_id, ${actor}) n
