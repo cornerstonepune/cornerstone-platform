@@ -74,6 +74,12 @@ test("1. New opens each everyday thing's own form, open", async ({ page }) => {
     await start(page, name);
     await page.waitForURL((u) => u.pathname === at);
   }
+  // on a phone the button is near the left edge: the list opens to the right of it, all of it on the screen
+  await page.setViewportSize({ width: 390, height: 760 });
+  await page.getByRole("button", { name: "New", exact: true }).click();
+  const list = (await page.locator("[data-new-menu]").boundingBox())!;
+  expect(list.x, "its left edge").toBeGreaterThanOrEqual(0);
+  expect(list.x + list.width, "its right edge").toBeLessThanOrEqual(390);
 });
 
 test("2. a note about a child, from anywhere, is kept on the child's page", async ({ browser }) => {

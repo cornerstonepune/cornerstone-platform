@@ -20,7 +20,7 @@ export function NewMenu({ things }: { things: readonly { key: string; label: str
         id="new-menu"
         aria-label="New"
         data-new-menu
-        className={`absolute top-full right-0 z-40 mt-[var(--space-1)] min-w-60 rounded-[var(--radius-card)] border border-[var(--line)] bg-[var(--panel)] p-[var(--space-2)] text-[length:var(--text-label)] text-[var(--ink)] shadow-[var(--shadow-pop)] ${open ? "block" : "hidden"}`}
+        className={`absolute top-full right-0 z-40 max-md:right-auto max-md:left-0 mt-[var(--space-1)] min-w-60 rounded-[var(--radius-card)] border border-[var(--line)] bg-[var(--panel)] p-[var(--space-2)] text-[length:var(--text-label)] text-[var(--ink)] shadow-[var(--shadow-pop)] ${open ? "block" : "hidden"}`}
       >
         <ul className="grid">
           {things.map((t) => (
