@@ -2253,7 +2253,7 @@
     },
     {
       "id": "child",
-      "route": "/growth/[id]",
+      "route": "/children/[class]/[roll]",
       "group": "Children",
       "who": "both",
       "phase": "Core",
@@ -2261,63 +2261,49 @@
         "CP-13",
         "CP-14"
       ],
-      "exists": "built (ADR 0268, one page per child since ADR 0291)",
-      "eyebrow": "K2 Red · Sr. No. 12",
-      "title": "A child's page",
-      "purpose": "What this child has shown, where they are now and what comes next.",
+      "exists": "folded into /growth/[id] (ADR 0291: a child has one page, drawn as SO-child-four-tabs); this address only sends the reader there",
+      "eyebrow": "K2 Red · Sr. No. 12 · the child's name",
+      "title": "Where this child is",
+      "purpose": "The class picture's child panel, full page: each skill by where they stand, what was seen, their papers and report.",
       "blocks": [
         [
-          "ChildTabs",
-          "Overview · Learning (Papers, Next checks, Objective map) · Notes · Reports (Report card, Parent report)"
-        ],
-        [
-          "ChildLinks",
-          "on every tab: Present %, Care and emergency, Parents and fees, The class, Edit grade and class"
-        ],
-        [
-          "TopicsPanel",
-          "in Overview, for a child whose skills come from papers: a row per topic, a topic opens to its skills and papers"
+          "DetailPanel",
+          "the class picture's child panel opened full page: tabs Skills · Notes · Papers · Report"
         ],
         [
           "ChildGraph",
-          "in Overview, for a child whose skills are seen in class: the child at the centre, a ring per domain, a node per skill seen (state tint, state word, size by times seen)"
+          "in Skills: the child at the centre, a ring per domain, a node per skill seen (state tint, state word, size by times seen); notes and papers both feed it"
         ],
         [
           "DataTable",
-          "beside the graph: skill · state · times seen · last seen · ready next (CP-14, confirmed links only)"
+          "in Skills: skill · state · times seen, then skill · named days · last seen · ready next (CP-14, confirmed links only)"
         ],
         [
           "Trend",
-          "under it: level per sitting on the skill chosen"
-        ],
-        [
-          "DataTable",
-          "in Learning › Papers: the answers signed off, newest first"
+          "in Skills: level per sitting on the skill chosen"
         ],
         [
           "Timeline",
-          "in Notes › Marks and lesson notes: every observation and paper result, newest last"
-        ],
-        [
-          "CareTab",
-          "in Care and emergency: what the parents wrote in the onboarding form; read, and the read logged, only when opened"
+          "in Notes: every observation and paper result, newest last; details: observed by (role), confirmed by, clocks, route, counts toward secure?"
         ]
       ],
       "elements": [
         {
           "t": "child_name",
           "label": "the page header",
-          "note": "the child's full name is the title; class and Sr. No. under it"
+          "note": "the child's name beside the Sr. No. in the eyebrow and the panel's title"
+        },
+        {
+          "t": "link",
+          "label": "Back to the class",
+          "text": "Back to the class",
+          "to": "picture",
+          "note": "the class picture with this child open in the panel"
         },
         {
           "t": "tab",
-          "label": "Overview",
-          "text": "Overview"
-        },
-        {
-          "t": "tab",
-          "label": "Learning",
-          "text": "Learning"
+          "label": "Skills",
+          "text": "Skills"
         },
         {
           "t": "tab",
@@ -2326,35 +2312,20 @@
         },
         {
           "t": "tab",
-          "label": "Reports",
-          "text": "Reports"
+          "label": "Papers",
+          "text": "Papers"
+        },
+        {
+          "t": "tab",
+          "label": "Report",
+          "text": "Report"
         },
         {
           "t": "link",
-          "label": "Care and emergency",
-          "text": "Care and emergency",
-          "to": "child",
-          "note": "?tab=care"
-        },
-        {
-          "t": "link",
-          "label": "Parents and fees",
-          "text": "Parents and fees",
-          "note": "the family's page, for whoever may open it"
-        },
-        {
-          "t": "link",
-          "label": "The class",
-          "text": "The class",
-          "to": "picture",
-          "note": "the class picture with this child open in the panel"
-        },
-        {
-          "t": "link",
-          "label": "Edit grade and class",
-          "text": "Edit grade and class",
-          "to": "child",
-          "note": "?tab=class"
+          "label": "Add a note about this child",
+          "text": "Add a note about this child",
+          "to": "today-educator",
+          "note": "recording happens on a lesson (page charter B4): Today lists them"
         },
         {
           "t": "link",
@@ -2371,9 +2342,10 @@
         {
           "t": "link",
           "label": "Against every skill",
-          "text": "Against every skill",
+          "text": "Against every skill →",
           "to": "picture",
-          "note": "the class's Matrix"
+          "note": "the class's Matrix",
+          "data": "data-all-skills"
         },
         {
           "t": "filter",
@@ -2382,29 +2354,49 @@
           "text": "Skill"
         },
         {
+          "t": "fold",
+          "label": "details on each timeline entry",
+          "text": "What it said",
+          "note": "in the Notes tab"
+        },
+        {
+          "t": "link",
+          "label": "page: more entries",
+          "to": "child",
+          "note": "older entries, ten at a time, in the Notes tab",
+          "text": "Older entries",
+          "when": "paged"
+        },
+        {
           "t": "link",
           "label": "each paper",
           "to": "paper",
-          "note": "in Learning › Papers"
+          "note": "in the Papers tab"
+        },
+        {
+          "t": "link",
+          "label": "Parent reports",
+          "text": "Parent reports",
+          "to": "reports",
+          "note": "in the Report tab"
         }
       ],
       "rail": [],
       "capture": [],
-      "main": "Add a note",
-      "next": "none",
+      "main": "Back to the class",
+      "next": "the class",
       "data": "child_skill_state (kind observed for K2, written for grades 1–4, with named_days); activity_observation (+note words); evidence_event / item_result for papers; skill_link_confirmed (a view over activity_skill and approval)",
-      "empty": "No checked answers yet: one sentence and the way to make the first check",
-      "phone": "the tabs across the top; the graph is replaced by the list of skills",
+      "empty": "Not seen yet on any skill: the graph is the child alone with 'not seen yet'",
+      "phone": "the tabs across the top; in Skills the graph is replaced by the list of skills (name, times seen, state chip), then the trend",
       "folds": [
-        "/children/[class]/[roll] (still an address: it sends the reader to the same thing here)",
+        "/growth/[id]",
         "/k2/[class]/[roll]"
       ],
       "done_when": [
-        "every link to a child opens this page; an address by class and Sr. No. opens it too, at what its tab held (ADR 0291)",
-        "care, the parents and the class are one press away from every tab",
+        "the page is the class picture's child panel opened full page: the same tabs, Skills · Notes · Papers · Report, and the address is by class and Sr. No.",
         "a paper's result and a voice note appear on one timeline in date order (Notes)",
         "a correction shows as a new entry that names the entry it replaces",
-        "the title is the child's name, read from pii by child_id; the address carries no name; no photo (DOM scan)",
+        "the header shows the child's name beside the Sr. No., read from pii by child_id; the address is by Sr. No. and carries no name; no photo (DOM scan)",
         "the graph's node count equals the skills the child was seen on, and each node's state equals the table's",
         "a table equivalent sits beside the graph: the DataTable lists the same skills with the same state words and times seen, the graph's SVG has role=img and an aria-label that names the counts by state, and axe reports no violation on it",
         "keyboard order: Tab reaches the graph's nodes one by one, in the order of the table's rows (domain, then skill), each with a visible focus ring and each opening that skill; no node is reachable by pointer only, and every node's link target is at least 44 × 44 px",
