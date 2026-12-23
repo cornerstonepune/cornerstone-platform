@@ -1,6 +1,7 @@
 "use server";
 
 import { mustHold } from "@/lib/rights";
+import { feeHome } from "../answers";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireStaff } from "@/lib/auth";
@@ -18,10 +19,10 @@ const TYPES = ["registration", "admission", "seat", "annual_fee", "late_fee", "r
 const text = (form: FormData, k: string) => String(form.get(k) ?? "").trim();
 const money = (form: FormData, k: string) => text(form, k).replace(/[,\s₹]/g, "");
 const with_ = (to: string, said: string) => `${to}${to.includes("?") ? "&" : "?"}${said}`;
-/** The page a form came from: this tab, or the fee desk's family window. Anything else goes to this tab. */
+/** The page a form came from: this tab, the fee desk's family window, or the family's own page. Anything else goes to this tab. */
 const back = (form: FormData) => {
   const from = text(form, "from");
-  return /^\/fees(\/transport)?\?[\w=&%.~+:-]*$/.test(from) || from === HERE ? from : HERE;
+  return feeHome(from) ?? HERE;
 };
 /** A database refusal → the short code the page words (its hint); anything else is thrown. */
 const hintOf = (e: unknown): string | null => {

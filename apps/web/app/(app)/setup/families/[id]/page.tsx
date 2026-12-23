@@ -6,7 +6,10 @@ import { requireStaff } from "@/lib/auth";
 import { namesMayShow } from "@/lib/queries-coordinator";
 import { FamilyView, readFamily } from "./family-view";
 import { needRight, requireRight } from "@/lib/rights";
+import { Notice } from "@/components/parts";
+import { refusedWords, saidWords } from "../../../fees/answers";
 import { recorded } from "../../../fees/data";
+import { PAY_REFUSED } from "../../../fees/pay-form";
 import { Saved } from "../../../fees/saved";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -27,6 +30,7 @@ export default async function FamilyPage({ params, searchParams }: Props) {
   const [got, fees] = await Promise.all([readFamily(id, me.email), requireRight("fees")]);
   if (!got) return <NotYours what="Families" />;
   const paid = one("done");
+  const refused = fees ? one("refused") : undefined;
   const done = fees && paid && UUID.test(paid) ? await recorded(paid) : null;
   return (
     <Screen stage="" title={got.family.heading} heading={<EntityLink kind="family" id={id}>{got.family.heading}</EntityLink>} purpose="One family: its children and its parents.">
@@ -34,7 +38,10 @@ export default async function FamilyPage({ params, searchParams }: Props) {
         <Link href="/setup/families">← Families</Link>
       </p>
       {done && done.family === id ? <Saved done={done} /> : null}
-      <FamilyView id={id} family={got.family} next={got.next} tab={one("tab")} me={me.email} refused={fees ? one("refused") : undefined} />
+      {/* a fee line changed, a payment put right or a charge added on this page answers here too */}
+      {fees && paid && saidWords(paid) ? <Notice tone="neem">{saidWords(paid)}</Notice> : null}
+      {refused && !PAY_REFUSED[refused] ? <Notice tone="terracotta" alert>{refusedWords(refused)}</Notice> : null}
+      <FamilyView id={id} family={got.family} next={got.next} tab={one("tab")} me={me.email} refused={refused} />
     </Screen>
   );
 }

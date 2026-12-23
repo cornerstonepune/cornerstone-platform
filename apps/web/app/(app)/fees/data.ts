@@ -252,15 +252,16 @@ export async function recorded(id: string): Promise<Recorded | null> {
   return { ...rest, twin: twinOf({ twinLast, twinAmount, twinOn }), send: await sendTo(r.family) };
 }
 
-export type FamilyPayment = { id: string; paidOn: string; route: string; reference: string | null; amount: number; receipt: string | null; reversed: boolean };
+export type FamilyPayment = { id: string; paidOn: string; route: string; reference: string | null; bank: string | null; forYear: string | null; amount: number; receipt: string | null; reversed: boolean };
 
 /** One family's payments, newest first, for its own page: a payment put right (reversed) stays in the list and has no receipt to send. */
 export async function familyPayments(family: string): Promise<FamilyPayment[]> {
   return sql<FamilyPayment[]>`
-    select p.id::text, p.paid_on::text as "paidOn", p.route, p.reference, p.amount::float8 as amount,
+    select p.id::text, p.paid_on::text as "paidOn", p.route, p.reference, p.bank, p.amount::float8 as amount,
+           case when p.covers = 'care' then 'care' else y.year_label end as "forYear",
            (p.reverses is not null or r.id is not null) as reversed,
            case when p.reverses is null and r.id is null then coalesce(p.receipt_no, (select x.receipt_no from fee_receipt_earlier x where x.payment_id = p.id)) end as receipt
-    from fee_payment p left join fee_payment r on r.reverses = p.id
+    from fee_payment p left join fee_payment r on r.reverses = p.id left join fee_plan y on y.id = p.plan_id
     where p.family_id = ${family} and p.tenant_id = ${school()}
     order by p.paid_on desc, p.created_at desc, p.id`;
 }
