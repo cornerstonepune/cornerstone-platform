@@ -22,6 +22,9 @@ and the menu. Without a rule the next thirty features undo it, one reasonable pa
    which is what happened on 17 Dec (docs/runbooks/staging.md).
 5. The measure is fixed from here: the jobs, their limits and the marking change only by an ADR, or one score could not be held against another.
 
+6. The walks' founder holds what a founder holds on live (coordinator, head, owner), and their coordinator holds the coordinator role
+   (`deploy/staging/walk_logins.py`, amends ADR 0276 §5). With fewer, some everyday jobs had no door in the walk and one on live.
+
 ## Rejected
 - Drawing the whole map on every pull request: about twenty minutes a role, for what the written ways prove in about one.
 - A number each pull request must reach: a score can rise while one job someone does ten times a day gets worse. The jobs are held one by one.
