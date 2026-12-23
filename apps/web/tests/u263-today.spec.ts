@@ -5,6 +5,7 @@
  *   3 "Note about a child" saves an observation in the database for the child she picks (the ADR 0240 door), and My class then lists
  *     that child with one note to support
  *   4 a coordinator sees the four school figures, each with its noun, and a job of theirs due today under My jobs, opening its page
+ *   5 someone whose only waiting jobs are parent questions is told where they are: never a count above an empty box
  * Its own class (section U263, grade G4), one period that runs all day so "now" holds whenever the test runs. Made-up names only.
  */
 import { expect, test, type Browser } from "@playwright/test";
@@ -61,7 +62,7 @@ test.beforeAll(async () => {
   // a job due today for the coordinator
   const [{ me, tenant }] = await sql<{ me: string; tenant: string }[]>`select ps.staff_id::text as me, s.tenant_id::text as tenant from pii.staff ps join staff s on s.id = ps.staff_id where ps.email = ${TEST_STAFF.email}`;
   await sql`insert into task (tenant_id, title, owner_id, asked_by, due_on, state) values (${tenant}, ${`${TAG} Send the class list`}, ${me}, ${me}, ${today}::date, 'todo')`;
-  restoreWork = await aSetting(sql, "work.on", { roles: ["owner", "founder", "coordinator", "head"] });
+  restoreWork = await aSetting(sql, "work.on", { roles: ["owner", "founder", "coordinator", "head", "educator"] });
 });
 test.afterAll(async () => {
   await timetableSwitch(sql, wasTimetable);
@@ -128,4 +129,19 @@ test("4. a coordinator sees the school figures that ask for something, each with
   const job = page.locator("[data-today-jobs] [data-job]").filter({ hasText: `${TAG} Send the class list` });
   await expect(job).toContainText("Today");
   await expect(job.locator("a").first()).toHaveAttribute("href", /^\/work\/tasks\/[0-9a-f-]{36}$/);
+});
+
+test("5. My jobs says where the jobs are when none of them is a task", async ({ browser }) => {
+  const [t] = await sql<{ id: string }[]>`insert into ticket (tenant_id, source, conversation, class_label, type_code, level, opened_at, reply_due)
+    select c.tenant_id, 'whatsapp', ${263000000 + Math.floor(Math.random() * 1e6)}, internal.class_label(c.grade_code, c.section), 'belongings', 2, now() - interval '1 hour', now() + interval '1 day' from school_class c where c.id = ${klass} returning id::text`;
+  try {
+    const page = await as(browser, EDUCATOR.email);
+    await page.goto("/my-day");
+    const box = page.locator("[data-today-jobs]");
+    await expect(box).toContainText(/No task for you\. \d+ other jobs? (is|are) under All my jobs\./);
+    await page.getByRole("link", { name: "All my jobs" }).click();
+    await expect(page).toHaveURL(/show=onme/);
+  } finally {
+    await sql`delete from ticket where id = ${t.id}`;
+  }
 });
