@@ -1,0 +1,10 @@
+# Handoff: the navigation rule and its check (23 Dec 2026)
+
+- Asked: Nimish, 23 Dec: "create a rule/principle thats always followed for any of future developments in the portal". ADR 0294.
+- The rule is five lines at the top of `docs/ux/nav/README.md`, named in CLAUDE.md §4.
+- `check.mjs` (CI `web` job) holds pages, jobs and ways to it without a browser. `jobs-walk.mjs` (the three staging walks, `bin/ci-walk`) does each everyday
+  job the way `ways.json` writes it on the change's own copy of the school. Both warn.
+- The tool was repaired once, before the measure was fixed: another day of My day is a place, ticking a row is a press (that is where Print copies and
+  Send are), and `--also` opens a family that is late and has asked something. Scores before the repair cannot be held against scores after it.
+- Next: after ten pull requests in a row with no warning, set `NAV_BLOCK=1` in ci.yml and bin/ci-walk.
+- Not checked: the parent's own pages (`/parent`) are on the list of pages, and their everyday jobs are not written yet.

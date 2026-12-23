@@ -30,7 +30,7 @@
  {"id": "paper-print", "who": ["coordinator", "educator"], "area": "Assessments", "often": 4, "max": 3, "say": "Print the test papers for your class.", "done": [["^/children/assessments", "^Print"]]},
  {"id": "parent-note-sign", "who": ["educator"], "area": "Assessments", "often": 3, "max": 3, "say": "Read and sign the notes about each child that go to parents after a test.", "done": [["^/children/assessments/parent-notes", ""]]},
  {"id": "home-sheets", "who": ["coordinator", "educator"], "area": "Assessments", "often": 3, "max": 3, "say": "Approve the practice sheets each child takes home.", "done": [["^/make/\\[section\\]|^/make$", ""]]},
- {"id": "teach-tomorrow", "who": ["educator"], "area": "Teaching", "often": 5, "max": 2, "say": "See what you are teaching tomorrow and how.", "done": [["^/my-day.*open=lesson", ""], ["^/period/\\[id\\]", ""], ["^/my-day> Next day", ""]]},
+ {"id": "teach-tomorrow", "who": ["educator"], "area": "Teaching", "often": 5, "max": 2, "say": "See what you are teaching tomorrow and how.", "done": [["^/my-day.*open=lesson", ""], ["^/period/\\[id\\]", ""], ["^/my-day\\?(.*&)?day=", ""]]},
  {"id": "lesson-record", "who": ["educator"], "area": "Teaching", "often": 5, "max": 2, "say": "Say how a lesson went today.", "done": [["^/(period|my-day)", "^(Went well|Record$)"]]},
  {"id": "week-plan", "who": ["coordinator", "educator"], "area": "Teaching", "often": 4, "max": 2, "say": "See this week's timetable for one class.", "done": [["^/timetable", ""]]},
  {"id": "lesson-move", "who": ["coordinator"], "area": "Teaching", "often": 3, "max": 3, "say": "Swap two lessons in next week's timetable.", "done": [["^/timetable\\?.*view=(fortnight|week|day)", "Move|Swap"]]},

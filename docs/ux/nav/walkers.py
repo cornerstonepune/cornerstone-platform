@@ -134,6 +134,8 @@ def walk(g: nx.DiGraph, role: str, job: dict, best: int | None, frame: list) -> 
             to = place_of(c["href"], g.graph["routes"]) if c.get("href", "").startswith("/") else None
             to = to if to in g and "controls" in g.nodes[to] else None
             to = to or next((b for _, b, d in g.out_edges(at, data=True) if d["name"] == name and d["region"] == c["region"]), None) or next((b for _, b, d in g.out_edges(at, data=True) if d["name"] == name), None)
+            if to is None and c["row"] and c.get("type") == "checkbox":  # any row's box brings up the same buttons
+                to = next((b for _, b, d in g.out_edges(at, data=True) if d.get("tick")), None)
             if to is None and c["region"] in ("menu", "bar"):
                 to = next((b for _, b, d in g.out_edges(g.graph["home"], data=True) if d["name"] == name), None)
             if to is None and c.get("href", "") and c["row"]:  # a row like the one the map opened

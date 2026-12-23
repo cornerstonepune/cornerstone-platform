@@ -65,5 +65,9 @@ for url in http://127.0.0.1:8932/health http://localhost:3100/login; do
   curl -fs -o /dev/null "$url" || { echo "::error::$url never answered"; tail -n 40 "$out/engine.log" "$out/web.log"; exit 1; }
 done
 
+# The everyday jobs of this role, done the way docs/ux/nav/ways.json writes them (ADR 0294): it warns, and does not fail the walk.
+NAV_PASSWORD="$WALK_PASSWORD" node "$REPO/docs/ux/nav/jobs-walk.mjs" --base http://localhost:3100 --role "$role" --email "$email" | tee "$out/jobs.txt" ||
+  echo "::warning title=The everyday jobs were not walked::docs/ux/nav/jobs-walk.mjs stopped; its words are above"
+
 LAYOUT_PASSWORD="$WALK_PASSWORD" node "$REPO/docs/ux/layout-sweep.mjs" --base http://localhost:3100 --email "$email" \
   --out "$out" "${extra[@]}" | tee "$out/log.txt"

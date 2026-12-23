@@ -328,6 +328,12 @@ jobs:
       - run: npx tsc --noEmit
       # Every warning is an error here: lint ran nowhere until 2026-10-01 (goals/p1-the-gates-hold.yaml).
       - run: npx eslint --max-warnings 0
+      # The navigation rule (ADR 0294): each page belongs to one thing, each thing has one home, no everyday job takes more presses than before. It warns;
+      # NAV_BLOCK=1 here and in bin/ci-walk makes it hold.
+      - run: |
+          git fetch -q --depth=1 origin "$BASE" || true
+          node ../../docs/ux/nav/check.mjs --base "$BASE"
+        env: { BASE: "${{ github.event.pull_request.base.sha || github.event.before || 'HEAD' }}" }
       # No DATABASE_URL, as on Vercel's previews: a page's import must never touch the database (lib/db.ts). One did
       # (lib/queries-papers.ts, a fragment built at import), and every preview failed from #140 to #143 while this
       # build, handed a URL, passed.
