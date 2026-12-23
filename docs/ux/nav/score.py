@@ -14,7 +14,7 @@ import sys
 import networkx as nx
 
 HERE = pathlib.Path(__file__).parent
-WINDOW_KEYS = {"tab", "view", "show", "section"}
+WINDOW_KEYS = {"tab", "view", "show", "section", "new"}
 
 
 def place_of(href: str, routes: list) -> str | None:
@@ -40,6 +40,8 @@ def place_of(href: str, routes: list) -> str | None:
             q.append(f"{k}={v if v in ('new', 'email', 'sheet') else '*'}")
         elif k == "open":
             q.append(f"open={v.split(':')[0][:20]}{':*' if ':' in v else ''}")
+        elif k == "day" and r == "/my-day":
+            q.append("day=*")
     return r + ("?" + "&".join(sorted(q)) if q else "")
 
 
@@ -71,7 +73,7 @@ def graph(m: dict) -> nx.DiGraph:
                 continue
             sub = f"{p}> {o['name']}"
             g.add_node(sub, title=r.get("title"), window=o.get("window"), words=o.get("words", 0), first=0, controls=o["controls"], sub=True, text="", heads=[])
-            g.add_edge(p, sub, name=o["name"], region=o["region"], row=o["row"], y=o.get("y", 0))
+            g.add_edge(p, sub, name=o["name"], region=o["region"], row=o["row"], y=o.get("y", 0), tick=o["kind"] == "field")
             for c in o["controls"]:
                 link(sub, c)
     return g
@@ -88,27 +90,48 @@ def choices(node: dict) -> int:
 CALM = (20, 150)  # things to press on the page itself, words on its first screen: our own line, not a standard
 
 
+def done(g: nx.DiGraph, job: dict, n: str) -> bool:
+    """Whether the job can be done at this place: one of its `done` lines names the place and, where it asks for one, a button on it."""
+    node = g.nodes[n]
+    if "controls" not in node or (node.get("landed") or n).startswith("/refused") or re.match("Not yours|This page could", node.get("title") or ""):
+        return False
+    return any(
+        re.search(where, n) and (not what or any(re.search(what, c["name"]) and c["name"] != job.get("not") and c["region"] not in ("menu", "bar") for c in node["controls"]))
+        for where, what in job["done"]
+    )
+
+
 def reach(g: nx.DiGraph, job: dict, start: str) -> tuple[int | None, list]:
-    dist = nx.single_source_shortest_path(g, start)
-    best = None
-    for n, path in dist.items():
-        node = g.nodes[n]
-        if "controls" not in node or (node.get("landed") or n).startswith("/refused") or re.match("Not yours|This page could", node.get("title") or ""):
-            continue
-        for where, what in job["done"]:
-            if not re.search(where, n):
-                continue
-            if what and not any(re.search(what, c["name"]) and c["name"] != job.get("not") and c["region"] not in ("menu", "bar") for c in node["controls"]):
-                continue
-            if best is None or len(path) < len(best):
-                best = path
-    return (len(best) - 1 if best else None), best or []
+    ends = [path for n, path in nx.single_source_shortest_path(g, start).items() if done(g, job, n)]
+    best = min(ends, key=len, default=[])
+    return (len(best) - 1 if best else None), best
+
+
+def way(g: nx.DiGraph, job: dict, start: str) -> list[dict] | None:
+    """The job's shortest way as presses, for ways.json: of two as short, the one through the menu and the tabs, which every school has, before one through
+    a row that is there only while something waits. A family's or a child's name is written as "a name in the list"."""
+    calm = {"menu": 0, "bar": 0, "tabs": 0.001, "window": 0.001}
+    dist, paths = nx.single_source_dijkstra(g, start, weight=lambda a, b, d: 1 + calm.get(d["region"], 0.03 if d["row"] else 0.01))
+    ends = [n for n in paths if done(g, job, n)]
+    if not ends:
+        return None
+    path = paths[min(ends, key=dist.get)]
+    out = []
+    for a, b in itertools.pairwise(path):
+        d, rows = g[a][b], [c["name"] for c in g.nodes[a].get("controls", []) if c["row"] and c["name"]]
+        name = re.sub(r"[\d,]+", "#", d["name"])
+        person = d["row"] and sum(r.split()[0] == d["name"].split()[0] for r in rows) < 3 and re.search(r"\[id\]|open=(family|person|child):", b)
+        out.append({"press": "a name in the list" if person else re.sub(r"^.*(?=: account$)", "Your name", name), "to": re.sub(r"(?<=> ).*(?=: account)", "Your name", b), **({"row": True} if d["row"] and d["region"] in ("page", "panel") else {})})
+    return out
 
 
 def main() -> None:
     folder = pathlib.Path(sys.argv[1])
     jobs = json.loads((HERE / "jobs.json").read_text())
     out: dict = {"roles": {}, "jobs": []}
+    ways: dict = {}
+    old = pathlib.Path(sys.argv[sys.argv.index("--ways") + 1]) if "--ways" in sys.argv else None
+    written = json.loads(old.read_text()) if old and old.exists() else {}
     for role in ("founder", "coordinator", "educator"):
         f = folder / f"map-{role}-1440.json"
         if not f.exists():
@@ -138,11 +161,19 @@ def main() -> None:
             if role not in j["who"]:
                 continue
             k, path = reach(g, j, g.graph["home"])
+            if k is not None:
+                best, had = way(g, j, g.graph["home"]), written.get(role, {}).get(j["id"])
+                # a way written already stays while it stands and is as short: a map finds one through whoever is absent today, a person wrote one that is there every day
+                stands = had is not None and len(had) <= len(best) and all(s["to"] in g or "type" in s for s in had)
+                ways.setdefault(role, {})[j["id"]] = had if stands else best
             steps = [g[a][b]["name"] for a, b in itertools.pairwise(path)]
             out["jobs"].append({"id": j["id"], "role": role, "area": j["area"], "say": j["say"], "often": j["often"], "max": j["max"], "clicks": k, "ok": k is not None and k <= j["max"], "path": path, "steps": steps,
                                 "choices": [choices(g.nodes[n]) for n in path[:-1] if "controls" in g.nodes[n]]})
     if "--json" in sys.argv:
         pathlib.Path(sys.argv[sys.argv.index("--json") + 1]).write_text(json.dumps(out, indent=1, ensure_ascii=False))
+    if "--ways" in sys.argv:  # one job a line, so a change to one is one line of a diff
+        rows = [f' {json.dumps(r)}: {{\n' + ",\n".join(f"  {json.dumps(k)}: {json.dumps(v, ensure_ascii=False)}" for k, v in w.items()) + "\n }" for r, w in ways.items()]
+        pathlib.Path(sys.argv[sys.argv.index("--ways") + 1]).write_text("{\n" + ",\n".join(rows) + "\n}\n")
     for r, d in out["roles"].items():
         print(f"{r}: {d['places']} places on {d['pages']} pages, {d['controls']} controls, {d['openers']} openers, {d['avg_choices']} choices a page; more than 3 clicks away: {len(d['deep'])}")
     for j in out["jobs"]:

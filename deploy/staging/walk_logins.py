@@ -1,4 +1,4 @@
-"""The walk's three members of staff on a staging school (ADR 0275): founder (coordinator + owner), coordinator and educator
+"""The walk's three members of staff on a staging school (ADR 0275): founder (the grants a founder holds on live), coordinator and educator
 (class teacher of the class with the most children), each signing in with WALK_PASSWORD, made per run by bin/ci-walk.
 Works on the made-up school and on the masked copy of live alike; run again, it only resets their passwords.
     DATABASE_URL=… WALK_PASSWORD=… uv run --project packages/engine python deploy/staging/walk_logins.py"""
@@ -9,9 +9,10 @@ import sys
 from engine.core import db, settings
 from engine.core.staff import NODE_DEFAULT_N, give_role, put, staff_hash
 
-WALKERS = {  # email: (name, role, a role beside it)
-    "walk.founder@example.test": ("Walk Founder", "coordinator", "owner"),
-    "walk.coordinator@example.test": ("Walk Coordinator", "coordinator", None),
+FOUNDER = ("coordinator", "head", "owner")  # what a founder holds on live: with fewer, some of their everyday jobs have no door
+WALKERS = {  # email: (name, role, the grants held)
+    "walk.founder@example.test": ("Walk Founder", "coordinator", FOUNDER),
+    "walk.coordinator@example.test": ("Walk Coordinator", "coordinator", ("coordinator",)),
 }
 EDUCATOR = "walk.educator@example.test"
 
@@ -24,8 +25,8 @@ def main() -> None:
         n = int(settings.threshold(conn, "password.scrypt_n", NODE_DEFAULT_N))
         # Nimish's own staging sign-in, demo.founder: here with a throwaway password (its hash rides in the dump every PR
         # runner fetches); staging.yml sets his real one on the server after each reseed (deploy.sh, demo_founder.hash)
-        walkers = {**WALKERS, "demo.founder@example.test": ("Demo Founder", "coordinator", "owner")}
-        for email, (name, role, extra) in walkers.items():
+        walkers = {**WALKERS, "demo.founder@example.test": ("Demo Founder", "coordinator", FOUNDER)}
+        for email, (name, role, grants) in walkers.items():
             secret = os.urandom(24).hex() if email.startswith("demo.") else password
             put(
                 conn,
@@ -36,9 +37,9 @@ def main() -> None:
                     "password": staff_hash(secret, os.urandom(16).hex(), n),
                 },
             )
-            if extra:
+            for held in grants:
                 try:
-                    give_role(conn, email, extra, email)
+                    give_role(conn, email, held, email)
                 except ValueError as e:  # held already, from an earlier run
                     if "already" not in str(e):
                         raise

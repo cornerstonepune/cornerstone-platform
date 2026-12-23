@@ -53,6 +53,10 @@ test("3 · the bar's segments are secure, practising and not seen, sum to the sk
   for (const b of await bars.all()) expect((await b.getAttribute("data-doing"))!.split("/").map(Number).reduce((a, c) => a + c, 0)).toBe(total);
   expect(await page.locator(".b-sbar i").evaluateAll((els) => els.map((e) => e.getAttribute("data-state")))).not.toContain("late");
   await expect(page.locator(".b-sbar").first()).toHaveAttribute("aria-label", /secure.*practising.*not seen yet/);
+  // and the bar is the way to what it sums up: the child's skills, one press from the class (docs/ux/nav, child-skill)
+  await page.getByRole("link", { name: `Skills of ${NAMES_A[0]}` }).click();
+  await expect(page).toHaveURL(/\/growth\/[^/]+\?tab=papers$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(new RegExp(NAMES_A[0]));
 });
 
 test("4 · searching narrows the rows and writes itself into the address; a reload keeps it", async ({ page }) => {

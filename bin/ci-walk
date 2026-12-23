@@ -2,8 +2,10 @@
 # The pull request walk (ADR 0275): this change's own copy of staging, walked as one member of staff before it can merge.
 # On a CI runner with an empty Postgres (bin/ci-postgres): the school (below), the engine and a production build of the website as staging runs them, then every page at 1440 and 390 px as
 # <role> (docs/ux/layout-sweep.mjs: overlaps, spills, wrapped numbers, and a page that failed or is not there).
-#   bin/ci-walk founder|coordinator|educator <out-dir>
+#   bin/ci-walk founder|coordinator|educator|everyone <out-dir>
 # founder also walks every parent page (Families › a family › See as parent).
+# everyone does each role's everyday jobs the way docs/ux/nav/ways.json writes them (ADR 0294), on the made-up school: there a paper, a late fee
+# and a question always wait, and on the masked copy of live a job with nothing waiting would read as a lost door.
 # The password is made here, for this run: no person or agent ever types one.
 set -euo pipefail
 role="$1" out="$2"
@@ -13,7 +15,8 @@ case "$role" in
   founder) extra=() ;;
   coordinator) extra=(--staff-only) ;;
   educator) extra=(--staff-only) ;;
-  *) echo "ci-walk: role must be founder, coordinator or educator, not '$role'" >&2; exit 2 ;;
+  everyone) WALK_DUMP="" ;;
+  *) echo "ci-walk: role must be founder, coordinator, educator or everyone, not '$role'" >&2; exit 2 ;;
 esac
 email="walk.$role@example.test" # deploy/staging/walk_logins.py
 mkdir -p "$out"
@@ -64,6 +67,14 @@ for url in http://127.0.0.1:8932/health http://localhost:3100/login; do
   for _ in $(seq 60); do curl -fs -o /dev/null "$url" && break; sleep 2; done
   curl -fs -o /dev/null "$url" || { echo "::error::$url never answered"; tail -n 40 "$out/engine.log" "$out/web.log"; exit 1; }
 done
+
+if [ "$role" = everyone ]; then # it warns, and names the press that no longer works; the story's own coordinator has the jobs and questions
+  jobs() { NAV_PASSWORD="$3" node "$REPO/docs/ux/nav/jobs-walk.mjs" --base http://localhost:3100 --role "$1" --email "$2" | tee "$out/$1.txt"; }
+  jobs founder walk.founder@example.test "$WALK_PASSWORD"
+  jobs coordinator demo.coordinator@example.test "$STAGING_PASSWORD"
+  jobs educator walk.educator@example.test "$WALK_PASSWORD"
+  exit
+fi
 
 LAYOUT_PASSWORD="$WALK_PASSWORD" node "$REPO/docs/ux/layout-sweep.mjs" --base http://localhost:3100 --email "$email" \
   --out "$out" "${extra[@]}" | tee "$out/log.txt"
