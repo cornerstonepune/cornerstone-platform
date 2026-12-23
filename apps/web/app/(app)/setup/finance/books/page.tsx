@@ -56,7 +56,7 @@ export default async function BooksPage({ searchParams }: Props) {
 
   return (
     <Screen
-      stage="School setup"
+      stage="Money"
       title={`Money by business · ${MONTH(month)}`}
       purpose="Founders only. A month by business: fees in the month they fall due, money and staff claims in the month they came."
     >

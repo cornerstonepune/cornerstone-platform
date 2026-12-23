@@ -20,7 +20,7 @@ export default async function InvoicePage({ searchParams }: Props) {
   const i = month ? (await gstOf(month)).invoices.find((x) => x.id === q.id) : undefined;
   if (!i) notFound();
   return (
-    <Screen stage="School setup" title={`${i.kind === "credit" ? "Credit note" : "Tax invoice"} · ${i.number}`} purpose="Founders only. Print it, or save it as a PDF." action={<PrintButton />}>
+    <Screen stage="Money" title={`${i.kind === "credit" ? "Credit note" : "Tax invoice"} · ${i.number}`} purpose="Founders only. Print it, or save it as a PDF." action={<PrintButton />}>
       <TaxInvoice
         i={{
           credit: i.kind === "credit", number: i.number, date: DAY(i.issued_on), entity: i.entity_name, address: i.entity_address, gstin: i.gstin, billTo: i.bill_to, child: i.child_name,

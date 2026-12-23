@@ -34,6 +34,9 @@ const OWN: readonly (readonly [string, string])[] = [
   // Fees' own tabs with rights of their own (10 Dec 2026: they are tabs of the Fees line, no longer lines of the menu)
   ["/fees/care", "care"],
   ["/fees/receipts", "receipts"],
+  // approving and paying claims are the Money line's Claims (ADR 0293), opened as every claims page is; who may approve or pay is the engine's rule
+  ["/money/approve", "money"],
+  ["/money/pay", "money"],
   // a person's 1:1s (ADR 0277): every member of staff opens their own (Leave's right, which every role holds); the database's doors decide
   // whose 1:1s they see and who holds one
   ["/staff/one-to-one", "leave"],

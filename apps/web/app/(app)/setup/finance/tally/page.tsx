@@ -53,7 +53,7 @@ export default async function TallyPage({ searchParams }: Props) {
   ];
 
   return (
-    <Screen stage="School setup" title={`Tally files · ${MONTH(month)}`} purpose="Founders only. One Excel file a month for each legal entity, ready for your accountant to import into Tally.">
+    <Screen stage="Money" title={`Tally files · ${MONTH(month)}`} purpose="Founders only. One Excel file a month for each legal entity, ready for your accountant to import into Tally.">
       <MonthNav month={month} last={now} href={(m) => `/setup/finance/tally?month=${m}`} />
       <StatTiles
         label="The month's files"

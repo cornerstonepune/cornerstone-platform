@@ -230,7 +230,7 @@ export default async function AssessmentsPage({ searchParams }: Props) {
       details={reading ? { href: HERE, label: "Back to every paper" } : undefined}
       action={
         <>
-          <MakeCard />
+          <MakeCard start={q.new === "assessment"} />
           <ActionLink kind="upload" href={`${HERE}/upload`}>Upload papers</ActionLink>
         </>
       }

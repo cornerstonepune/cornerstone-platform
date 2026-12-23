@@ -21,7 +21,7 @@ export default async function SlipPage({ searchParams }: Props) {
   if (!s || !month) notFound();
   const worked = Math.round((s.pay - s.extra) * 100) / 100;
   return (
-    <Screen stage="School setup" title={`Payslip · ${s.name}`} purpose="Founders only. Print it, or save it as a PDF." action={<PrintButton />}>
+    <Screen stage="Money" title={`Payslip · ${s.name}`} purpose="Founders only. Print it, or save it as a PDF." action={<PrintButton />}>
       <Payslip
         p={{
           employer: s.entity, name: s.name, role: s.role, month: MONTH(month), closed: s.closed, paid: s.paid_on ? DAY(s.paid_on) : null, reference: s.paid_ref,

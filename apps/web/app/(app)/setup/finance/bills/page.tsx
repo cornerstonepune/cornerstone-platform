@@ -53,7 +53,7 @@ export default async function BillsPage({ searchParams }: Props) {
     },
   ];
   return (
-    <Screen stage="School setup" title={`Bills and rent · ${MONTH(month)}`} purpose="Founders only. What the school owes vendors and landlords. Unpaid bills stay here whichever month you open." action={<AddBill {...choices} />}>
+    <Screen stage="Money" title={`Bills and rent · ${MONTH(month)}`} purpose="Founders only. What the school owes vendors and landlords. Unpaid bills stay here whichever month you open." action={<AddBill {...choices} />}>
       <MonthNav month={month} href={(m) => `/setup/finance/bills?month=${m}`} />
       <StatTiles
         label="Bills"

@@ -67,7 +67,7 @@ test("2. a switch saved changes the menu of everyone holding the role, and the c
     expect(await officeRights()).not.toContain("receipts");
     const { context, page: office } = await as(browser, OFFICE.email);
     await office.goto("/fees");
-    await expect(rail(office).getByRole("link", { name: "Fees" })).toBeVisible();
+    await expect(rail(office).getByRole("link", { name: "Money" })).toBeVisible();
     await expect(rail(office).getByRole("link", { name: "Receipts" })).toHaveCount(0);
     await context.close();
     await page.goto("/setup/roles?tab=changes");
@@ -111,8 +111,8 @@ test("5. the office sees the Office lines and no teaching, and a teaching page r
   const { context, page } = await as(browser, OFFICE.email);
   await page.goto("/fees");
   const nav = rail(page);
-  // Daycare and clubs and Receipts are Fees' own tabs (ADR 0216); Notices is a tab of Messages (ADR 0266); Families is a line of Office
-  for (const name of ["Fees", "Families", "Messages"]) await expect(nav.getByRole("link", { name })).toBeVisible();
+  // Daycare and clubs and Receipts are Money's own pages (ADR 0216, ADR 0293); Notices is a tab of Messages (ADR 0266); Families is a line of Office
+  for (const name of ["Money", "Staff", "Families", "Messages"]) await expect(nav.getByRole("link", { name })).toBeVisible();
   for (const name of ["Daycare and clubs", "Receipts", "Notices"]) await expect(nav.getByRole("link", { name })).toHaveCount(0);
   for (const name of ["Assessments", "Curriculum", "Timetable"]) await expect(nav.getByRole("link", { name })).toHaveCount(0);
   await page.goto("/children/assessments");

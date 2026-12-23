@@ -131,7 +131,7 @@ test.describe("topic flow", () => {
 
 test.describe("the menu", () => {
   test("six sections, in the charter's order, and every sub-page belongs to one", () => {
-    expect(SECTIONS.map((g) => g.label)).toEqual(["My day", "Events", "Children", "Attendance", "Assessments", "Curriculum", "Timetable", "Parent questions", "Notices", "Staff chat", "Families", "Fees", "Leave", "Claims", "Stock", "Setup"]);
+    expect(SECTIONS.map((g) => g.label)).toEqual(["My day", "Events", "Children", "Attendance", "Assessments", "Curriculum", "Timetable", "Parent questions", "Notices", "Staff chat", "Families", "Fees", "Staff", "Leave", "Claims", "Stock", "Setup"]);
     expect(sectionOf("/children/assessments")?.label).toBe("Assessments");
     expect(sectionOf("/skill-sets/ADD.2D2D/edit")?.label).toBe("Curriculum");
     expect(sectionOf("/taught")).toBeUndefined();

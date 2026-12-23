@@ -1,34 +1,16 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
+import { useTransition, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import Link from "@/components/link";
 import { Icon, type IconName } from "@/lib/icons";
 import { setActingAs } from "@/lib/acting-as";
+import { usePop } from "./use-pop";
 
 // The person's menu, at the right of the bar (CP-66): one button at every width, and behind it the account, Acting as, the person's
 // own pages (Leave, Claims, Stock: ADR 0216), Setup, help and sign out. It closes on Escape, on a click outside it, and when the page changes.
 export function Person({ name, children }: { name: string; children: ReactNode }) {
-  const [open, setOpen] = useState(false);
-  const box = useRef<HTMLDivElement>(null);
-  // a page change closes the menu (a link inside it was followed): kept as the path it was opened on
-  const path = usePathname();
-  const [at, setAt] = useState(path);
-  if (at !== path) {
-    setAt(path);
-    setOpen(false);
-  }
-  useEffect(() => {
-    if (!open) return;
-    const away = (e: MouseEvent) => !box.current?.contains(e.target as Node) && setOpen(false);
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
-    document.addEventListener("mousedown", away);
-    document.addEventListener("keydown", esc);
-    return () => {
-      document.removeEventListener("mousedown", away);
-      document.removeEventListener("keydown", esc);
-    };
-  }, [open]);
+  const { open, setOpen, box } = usePop();
   return (
     <div ref={box} className="relative flex items-center">
       <button
@@ -83,6 +65,16 @@ export function SetupLink() {
     <Link href="/setup" className={ITEM}>
       <Icon name="setup" size={20} />
       Setup
+    </Link>
+  );
+}
+
+/** The school's documents (ADR 0235), open to every member of staff: on a wide screen also the rail's foot (ADR 0293). */
+export function DocumentsLink() {
+  return (
+    <Link href="/setup/documents" className={ITEM}>
+      <Icon name="form" size={20} />
+      Documents
     </Link>
   );
 }

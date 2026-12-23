@@ -16,6 +16,7 @@ const AREA_OF: Record<SectionKey, Area> = {
   register: "care",
   children: "care",
   families: "care",
+  staff: "run",
   timetable: "teach",
   curriculum: "teach",
   assessments: "papers",
