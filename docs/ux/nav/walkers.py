@@ -162,6 +162,9 @@ def main() -> None:
     folder, runs = pathlib.Path(a[1]), int(a[a.index("--runs") + 1]) if "--runs" in a else 3
     only = a[a.index("--ids") + 1].split(",") if "--ids" in a else None
     jobs = json.loads((pathlib.Path(__file__).parent / "jobs.json").read_text())
+    out = pathlib.Path(a[a.index("--out") + 1])
+    got = json.loads(out.read_text())["walks"] if "--resume" in a and out.exists() else []  # the day's free calls ran out: carry on
+    done = collections.Counter((w["job"], w["role"]) for w in got)
     todo = []
     for role in ("founder", "coordinator", "educator"):
         f = folder / f"map-{role}-1440.json"
@@ -176,15 +179,14 @@ def main() -> None:
                 continue
             if role in j["who"] and (not only or j["id"] in only):
                 best, _ = reach(g, j, g.graph["home"])
-                todo += [(g, role, j, best, frame)] * runs
+                todo += [(g, role, j, best, frame)] * (runs - done[j["id"], role])
     with cf.ThreadPoolExecutor(int(os.environ.get("NAV_LANES", "6"))) as pool:
-        got = []
         for f in cf.as_completed([pool.submit(walk, *t) for t in todo]):
             got.append(f.result())
-            pathlib.Path(a[a.index("--out") + 1]).write_text(json.dumps({"model": MODELS, "tokens": SPENT, "walks": got}, indent=1, ensure_ascii=False))
+            out.write_text(json.dumps({"model": MODELS, "tokens": SPENT, "walks": got}, indent=1, ensure_ascii=False))
             if len(got) % 5 == 0:
-                print(f"{len(got)} of {len(todo)}, busy {collections.Counter(BUSY).most_common(3)}", flush=True)
-    pathlib.Path(a[a.index("--out") + 1]).write_text(json.dumps({"model": MODELS, "tokens": SPENT, "walks": got}, indent=1, ensure_ascii=False))
+                print(f"{len(got)} walked, {len(todo)} asked for now, busy {collections.Counter(BUSY).most_common(3)}", flush=True)
+    out.write_text(json.dumps({"model": MODELS, "tokens": SPENT, "walks": got}, indent=1, ensure_ascii=False))
     n = len(got)
     print(f"{n} walks: arrived {sum(w['ok'] for w in got) / n:.0%}, first press right {sum(w['first_ok'] for w in got) / n:.0%}, straight there {sum(w['direct'] for w in got) / n:.0%}, lost {sum(w['lost'] > 0.5 for w in got) / n:.0%}; tokens {SPENT}, busy answers {len(BUSY)}")
 
