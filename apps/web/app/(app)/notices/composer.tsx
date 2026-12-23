@@ -171,6 +171,7 @@ export function Composer({ choices, number, forClass }: { choices: Choices; numb
         <Card as="aside" aria-label="Who it is for and how it goes" className="grid content-start gap-[var(--space-3)]">
           <fieldset className="grid gap-[var(--space-2)] border-0 p-0">
             <legend className="mb-[var(--space-1)] text-[length:var(--text-title-small)] font-semibold">Who it is for</legend>
+            {forClass && !cls && !(a.grades ?? []).length ? <Notice tone="terracotta">That class has no family on record. As it stands this goes to the whole school: pick who it is for.</Notice> : null}
             <Row label="Grade">
               <Pick on={!(a.grades ?? []).length} toggle={() => setA((x) => ({ ...x, grades: [], classes: [] }))} label="Whole school" n={choices.total} />
               {choices.grades.map((g) => (
