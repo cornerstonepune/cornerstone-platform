@@ -4,7 +4,7 @@
  {"id": "fee-owed", "who": ["founder"], "area": "Money", "often": 4, "max": 2, "say": "See which families are late paying their fees.", "done": [["^/fees$", "^Overdue|^Past due"]]},
  {"id": "fee-remind", "who": ["founder"], "area": "Money", "often": 3, "max": 2, "say": "Remind a family that their fee is late.", "done": [["^/fees", "^Remind"]]},
  {"id": "fee-bank", "who": ["founder"], "area": "Money", "often": 2, "max": 2, "say": "Upload this month's bank statement so payments match up.", "done": [["^/fees/bank$", "Upload statement"]]},
- {"id": "care-check", "who": ["founder"], "area": "Money", "often": 3, "max": 2, "say": "See who has booked daycare for January.", "done": [["^/fees/care\\?(show=bookings)", ""]]},
+ {"id": "care-check", "who": ["founder"], "area": "Money", "often": 3, "max": 2, "say": "See who has booked daycare for January.", "done": [["^/fees/care\\?(show=bookings)", ""], ["^/fees/care$", "^Next month$"]]},
  {"id": "claim-approve", "who": ["founder"], "area": "Money", "often": 2, "max": 2, "say": "Approve an expense a member of staff has claimed.", "done": [["^/money/approve", ""]]},
  {"id": "finance-pl", "who": ["founder"], "area": "Money", "often": 2, "max": 3, "say": "See whether the school made a profit this year.", "done": [["^/setup/finance/profit", ""]]},
  {"id": "salary", "who": ["founder"], "area": "Money", "often": 2, "max": 3, "say": "See this month's salaries for staff.", "done": [["^/setup/finance/pay$", ""]]},
