@@ -82,7 +82,7 @@ test("2. an educator who teaches sees Teaching, and no Office; their Leave and C
     await page.goto("/my-day");
     expect(await headings(page)).toEqual([...GROUPS.educator]);
     expect(await sectionNames(rail(page))).toEqual([...SECTIONS.educator]);
-    for (const name of ["Fees", "Daycare and clubs", "Families", "Stock", "Leave", "Claims"]) await expect(rail(page).getByRole("link", { name }), name).toHaveCount(0);
+    for (const name of ["Money", "Staff", "Fees", "Daycare and clubs", "Families", "Stock", "Leave", "Claims"]) await expect(rail(page).getByRole("link", { name }), name).toHaveCount(0);
     const box = await you(page);
     for (const name of MINE.educator) await expect(box.getByRole("link", { name, exact: true }), name).toBeVisible();
     await expect(rail(page).locator("[data-rail-group=office]")).toHaveCount(0);
@@ -94,7 +94,7 @@ test("2. an educator who teaches sees Teaching, and no Office; their Leave and C
 
 test("3. the line you are on is marked at 1440 and at 1000 (a strip, each icon named under it, never opening on hover)", { tag: "@core" }, async ({ page }) => {
   for (const vp of [WIDE, NARROW])
-    for (const [at, label] of [["/fees", "Fees"], ["/fees/care", "Fees"], ["/children", "Children"], ["/children/parents", "Messages"], ["/attendance", "Attendance"], ["/children/register", "Attendance"], ["/fees/receipts", "Fees"], ["/notices", "Messages"], ["/setup/curriculum", "Curriculum"], ["/setup/families", "Families"]] as const) {
+    for (const [at, label] of [["/fees", "Money"], ["/fees/care", "Money"], ["/children", "Children"], ["/children/parents", "Messages"], ["/attendance", "Attendance"], ["/children/register", "Attendance"], ["/fees/receipts", "Money"], ["/setup/staff", "Staff"], ["/staff/leave", "Staff"], ["/notices", "Messages"], ["/setup/curriculum", "Curriculum"], ["/setup/families", "Families"]] as const) {
       await page.setViewportSize(vp);
       await page.goto(at);
       const on = rail(page).locator("a[aria-current=page]");
@@ -103,14 +103,14 @@ test("3. the line you are on is marked at 1440 and at 1000 (a strip, each icon n
       await expect(rail(page).locator("[data-section-group][data-lit]"), `${at} at ${vp.width}`).toHaveCount(1);
     }
   // the person's own pages light no line of the rail: they are the person's menu's
-  for (const at of ["/staff/leave", "/money"]) {
+  for (const at of ["/money"]) {
     await page.goto(at);
     await expect(rail(page).locator("a[aria-current=page]"), at).toHaveCount(0);
   }
   // 1000: the same strip, each icon with its short name under it; the pointer and the keyboard focus open nothing over the page
   await page.setViewportSize(NARROW);
   await page.goto("/fees");
-  const fees = rail(page).getByRole("link", { name: /^Fees/ });
+  const fees = rail(page).getByRole("link", { name: /^Money/ });
   await expect(fees.locator("[data-section-label]")).toBeHidden();
   await expect(fees.locator(".rail-name")).toBeVisible();
   await fees.hover();
@@ -144,7 +144,7 @@ test("4. at 400 px the tab bar has at most five items, four lines and More, and 
   await page.keyboard.press("Escape");
   await expect(sheet).toBeHidden();
   await bar.getByRole("button", { name: "More" }).click();
-  await sheet.getByRole("link", { name: /^Fees/ }).click();
+  await sheet.getByRole("link", { name: /^Money/ }).click();
   await page.waitForURL((u) => u.pathname === "/fees");
   await expect(sheet, "following a line closes the sheet").toBeHidden();
 });

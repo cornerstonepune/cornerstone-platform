@@ -87,13 +87,16 @@ const NOT_BY_CLICK: Record<string, string> = {
 };
 
 test("5. the sections are exactly the lines of the rail (ADR 0171) and Setup, and every route belongs to one or sits outside the menu by name", () => {
-  expect(SECTIONS.map((g) => g.label)).toEqual(["My day", "Events", "Children", "Attendance", "Assessments", "Curriculum", "Timetable", "Parent questions", "Notices", "Staff chat", "Families", "Fees", "Leave", "Claims", "Stock", "Setup"]);
+  expect(SECTIONS.map((g) => g.label)).toEqual(["My day", "Events", "Children", "Attendance", "Assessments", "Curriculum", "Timetable", "Parent questions", "Notices", "Staff chat", "Families", "Fees", "Staff", "Leave", "Claims", "Stock", "Setup"]);
   expect(sectionOf("/children/assessments")?.key).toBe("assessments");
   expect(sectionOf("/children/assessments/x~y~z~w/1")?.key).toBe("assessments");
   expect(sectionOf("/growth/x")?.key).toBe("children");
   // the question bank and its library are the Curriculum line's pages since the 17 Dec library rebuild (lib/menu.ts)
   for (const r of ["/library", "/setup/question-bank", "/setup/curriculum", "/setup/skills/approve"]) expect(sectionOf(r)?.key, r).toBe("curriculum");
-  for (const r of ["/setup/classes", "/timetable/rules", "/setup/staff", "/setup/how-it-works"]) expect(sectionOf(r)?.key, r).toBe("setup");
+  for (const r of ["/setup/classes", "/timetable/rules", "/setup/how-it-works"]) expect(sectionOf(r)?.key, r).toBe("setup");
+  // Money and Staff, each one line for all of its pages wherever they sit (ADR 0293)
+  for (const r of ["/fees/care", "/money/approve", "/setup/finance/profit"]) expect(sectionOf(r)?.key, r).toBe("fees");
+  for (const r of ["/setup/staff", "/setup/roles", "/staff/one-to-one"]) expect(sectionOf(r)?.key, r).toBe("staff");
   expect(sectionOf("/timetable?view=fortnight")?.key).toBe("timetable");
   // the pages outside the menu: help, feedback, the password, the refusal page, and (CP-58: Materials left the Timetable group of the menu, its page
   // kept at its address and reached from the lesson panel's Materials tab) the review of the materials notes the system could not read

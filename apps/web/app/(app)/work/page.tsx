@@ -104,7 +104,7 @@ export default async function WorkEventsPage({ searchParams }: { searchParams: P
         {rows.length ? (
           <DataTable label="School events" columns={cols} rows={rows} rowKey={(e) => e.id} limit={rows.length} tone={() => undefined} tableClass="b-cuelist" wide />
         ) : (
-          <EmptyState action={action}>{all.length ? "No event here. Choose All to see every one." : runs ? "No events yet. Make the first one from a playbook or last year's event." : "No events yet. Whoever runs events makes them here."}</EmptyState>
+          <EmptyState>{all.length ? "No event here. Choose All to see every one." : runs ? "No events yet. New event, above, makes the first one from a playbook or last year's event." : "No events yet. Whoever runs events makes them here."}</EmptyState>
         )}
       </Section>
     </Screen>

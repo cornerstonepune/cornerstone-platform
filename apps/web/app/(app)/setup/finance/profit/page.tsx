@@ -62,7 +62,7 @@ export default async function ProfitPage({ searchParams }: Props) {
   const partial = from < "2027-06";
   const when = year ? `${MONTH(from)} to ${MONTH(to)}` : MONTH(month);
   return (
-    <Screen stage="School setup" title={`Profit and loss · ${when}`} purpose="Founders only. Tuition is spread evenly over the school year. A month without its pay closed has no salaries in it.">
+    <Screen stage="Money" title={`Profit and loss · ${when}`} purpose="Founders only. Tuition is spread evenly over the school year. A month without its pay closed has no salaries in it.">
       {year ? (
         <nav aria-label="Year" className="flex items-center gap-[var(--space-3)]">
           <Link href={href({ month: shiftMonth(from, -12) })}>Previous year</Link>

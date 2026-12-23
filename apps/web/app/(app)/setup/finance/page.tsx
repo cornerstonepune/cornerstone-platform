@@ -59,7 +59,7 @@ export default async function FinanceSetup() {
 
   return (
     <Screen
-      stage="School setup"
+      stage="Money"
       title="Finance setup"
       purpose="Founders only. What each legal entity is registered for, and which entity each business belongs to. Every switch starts off."
       action={<EntityEditor />}
