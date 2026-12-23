@@ -1,6 +1,7 @@
 "use server";
 
 import { mustHold } from "@/lib/rights";
+import { feeHome } from "../answers";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireStaff } from "@/lib/auth";
@@ -16,13 +17,13 @@ async function start(form: FormData, me: Awaited<ReturnType<typeof requireStaff>
   const family = text(form, "family");
   const id = text(form, "id");
   if (!(await namesMayShow()) || !UUID.test(family)) redirect("/fees");
-  // the desk's drawer sends its own address as `from`, so the answer comes back to the drawer; only a /fees query is taken
+  // the desk's drawer sends its own address as `from`, so the answer comes back to the drawer; only a fee page or a family's own page is taken
   const from = text(form, "from");
-  if (!UUID.test(id)) redirect(/^\/fees\?[\w=&%.~+-]*$/.test(from) ? from : `/fees/${family}`);
+  if (!UUID.test(id)) redirect(feeHome(from) ?? `/fees/${family}`);
   // the family page comes back on the year of the line acted on, not the newest year
   const [line] = await sql<{ year: string }[]>`
     select p.year_label as year from fee_charge c join fee_plan p on p.id = c.plan_id where c.id = ${id} and c.family_id = ${family} and c.tenant_id = ${school()}`;
-  const back = /^\/fees\?[\w=&%.~+-]*$/.test(from) ? from : `/fees/${family}${line ? `?year=${encodeURIComponent(line.year)}` : ""}`;
+  const back = feeHome(from) ?? `/fees/${family}${line ? `?year=${encodeURIComponent(line.year)}` : ""}`;
   return { me, id, back, family };
 }
 
@@ -197,7 +198,7 @@ export async function agreeFee(form: FormData): Promise<void> {
   const family = text(form, "family");
   const child = text(form, "child");
   const from = text(form, "from");
-  if (!(await namesMayShow()) || !UUID.test(family) || !UUID.test(child) || !/^\/fees\?[\w=&%.~+-]*$/.test(from)) redirect("/fees");
+  if (!(await namesMayShow()) || !UUID.test(family) || !UUID.test(child) || !feeHome(from)) redirect("/fees");
   const year = text(form, "year");
   const agreed = text(form, "agreed").replace(/[,\s]/g, "");
   const why = text(form, "note");

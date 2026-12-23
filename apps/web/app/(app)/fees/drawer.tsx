@@ -10,7 +10,8 @@ import { PaidSplit } from "@/components/share-bar";
 import { StatusChip, type State } from "@/components/status-chip";
 import { Button } from "@/components/ui/button";
 import { ActionLink } from "@/components/ui/action";
-import { PAY_REFUSED as WHY, PayForm } from "./pay-form";
+import { refusedWords, saidWords } from "./answers";
+import { PayForm } from "./pay-form";
 import { Saved, sameRef, sendLinks } from "./saved";
 import { agreeFee, correctCharge, correctPayment, reversePayment, settleCheck } from "./[family]/actions";
 import { ROUTE, dmy, reminder, rs, waHref, type Option, type Recorded, type Year } from "./data";
@@ -23,19 +24,7 @@ import { one } from "./receipts/data";
 import { ReceiptView } from "./receipts/view";
 import { ReceiptSend } from "./receipts/send-icons";
 import { ChildMoney } from "./transport/child-money";
-import { REFUSED as CHARGE_REFUSED, SAID as CHARGE_SAID } from "./transport/words";
 
-// a refused correction or check, in the family page's words
-const UNCHANGED: Record<string, string> = {
-  agreesum: "The instalments do not add up to the agreed fee",
-  agreedate: "A new instalment must fall due after today",
-  agreerefund: "The family has already paid more than that agreed fee (a refund is decided on its own)",
-  agreeinfull: "This family paid the year in full: correct its fee by hand",
-  agreenotcharged: "This child's year is not charged yet",
-  agreeyear: "An agreed fee is set only on a year the school works out (2027-28 on)",
-  agree: "The agreed fee was not saved",
-  note: "Say why", done: "That was already done", newamount: "The new amount must be a number above 0", gone: "That line was not found", payment: "The fixed payment needs an amount above 0, a date, a mode, and a number for a cheque or cash" };
-const SAID: Record<string, string> = { agreed: "Agreed fee saved.", corrected: "Corrected.", checked: "Checked.", reversed: "Reversed." };
 const MUTED = "text-[length:var(--text-label)] text-[var(--ink-muted)]";
 const ROW = "flex flex-wrap items-baseline justify-between gap-[var(--space-2)]";
 const days = (from: string, to: string) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
@@ -75,10 +64,9 @@ export async function FeeDrawer({ id, early, plan, families, years, actor, keep,
   const hidden = (k: string, v: string) => <input type="hidden" name={k} value={v} />;
   const notices = (
     <>
-      {refused && CHARGE_REFUSED[refused] && !UNCHANGED[refused] && !WHY[refused] ? <Notice tone="terracotta" alert>{CHARGE_REFUSED[refused]} Nothing was changed.</Notice> : null}
-      {refused && !(CHARGE_REFUSED[refused] && !UNCHANGED[refused] && !WHY[refused]) ? <Notice tone="terracotta" alert>{UNCHANGED[refused] ? `${UNCHANGED[refused]}: nothing was changed.` : `${WHY[refused] ?? WHY.other} Nothing was recorded.`}</Notice> : null}
+      {refused ? <Notice tone="terracotta" alert>{refusedWords(refused)}</Notice> : null}
       {done ? <Saved done={done} /> : null}
-      {said && (SAID[said] ?? CHARGE_SAID[said]) ? <Notice tone="neem">{SAID[said] ?? CHARGE_SAID[said]}</Notice> : null}
+      {said && saidWords(said) ? <Notice tone="neem">{saidWords(said)}</Notice> : null}
     </>
   );
   const check = a?.checks.length ? (

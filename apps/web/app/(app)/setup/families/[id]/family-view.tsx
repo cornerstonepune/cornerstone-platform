@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { Avatar } from "@/components/avatar";
 import { PanelTabs } from "@/components/detail-panel-client";
 import { EmptyState } from "@/components/empty-state";
@@ -5,9 +6,9 @@ import Link from "@/components/link";
 import { Section } from "@/components/section";
 import { ServiceChip, TicketChip, type TicketKind } from "@/components/service-chip";
 import { ShareBar, shareTone } from "@/components/share-bar";
-import { ActionAnchor } from "@/components/ui/action";
+import { ActionAnchor, ActionLink } from "@/components/ui/action";
 import { rs } from "@/app/(app)/fees/data";
-import { FamilyPayments, RecordHere } from "@/app/(app)/fees/family-pay";
+import { FamilyCharges, FamilyPayments, RecordHere, RemindHere } from "@/app/(app)/fees/family-pay";
 import { nextMonth } from "@/app/(app)/fees/care/data";
 import { inviteCard } from "@/app/(app)/fees/care/tell";
 import { TellButton } from "@/app/(app)/fees/care/tell-button";
@@ -20,7 +21,7 @@ import { DataTable } from "@/components/data-table";
 import { StatusChip } from "@/components/status-chip";
 import type { Column } from "@/lib/ux-rules";
 import { dateWords } from "@/lib/week";
-import { choices, familyList, feePlans, nextYear, oneFamily, openTickets, type Child, type Money, type Parent, type Plan } from "../data";
+import { choices, familyList, feePlans, nextYear, oneFamily, openQuestions, type Question, type Child, type Money, type Parent, type Plan } from "../data";
 import { seeAsParent } from "./actions";
 import { AddBirthday } from "./add-birthday";
 import { Correct } from "./correct";
@@ -44,9 +45,9 @@ export async function readFamily(id: string, email: string) {
  *  Onboarding and care (the form, daycare, clubs) and Messages (parent questions waiting, what the school sent). The family page's body,
  *  and the Families page's window. `tab`: the tab the address names. */
 export async function FamilyView({ id, family, next, tab, me, refused }: { id: string; family: FamilyRead; next: Awaited<ReturnType<typeof nextYear>>; tab?: string; me: string; refused?: string }) {
-  const [options, plans, joining, rights, tickets] = await Promise.all([choices(), feePlans(), formStatus(), myRights(), openTickets(me)]);
-  // the same line as the family's row on Families: money, daycare, clubs and open questions, read once
-  const [line] = await familyList("", next, plans, tickets.filter((t) => t.family === id), me, id);
+  const [options, plans, joining, rights, asked] = await Promise.all([choices(), feePlans(), formStatus(), myRights(), openQuestions(id, me)]);
+  // the same line as the family's row on Families: money, daycare and clubs, read once
+  const [line] = await familyList("", next, plans, [], me, id);
   // the parent's daycare and clubs message in one press, while next month's booking is open (ADR 0280)
   const month = rights.includes("care") ? await nextMonth() : null;
   const card = month ? await inviteCard(month) : null;
@@ -120,7 +121,13 @@ export async function FamilyView({ id, family, next, tab, me, refused }: { id: s
           {p.relation ? <span className={`${MUTED} ml-[var(--space-1)]`}>{p.relation}</span> : null}
         </>
       ) },
-    { key: "phone", label: "Phone", keep: true, width: "7.5rem", value: (p) => p.phone ?? "—" },
+    { key: "phone", label: "Phone", keep: true, width: "13rem", value: (p) => p.phone ?? "—",
+      cell: (p) => (p.phone ? (
+        <span className="flex flex-wrap items-center gap-x-[var(--space-3)] gap-y-[var(--space-1)]">
+          <span className="num whitespace-nowrap">{p.phone}</span>
+          <ActionAnchor kind="send" icon="whatsapp" small href={`/setup/families/whatsapp/${p.id}`} target="_blank" rel="noopener">WhatsApp {p.first}</ActionAnchor>
+        </span>
+      ) : "—") },
     { key: "email", label: "Email", keep: true, value: (p) => p.email ?? "—" },
     {
       key: "messages",
@@ -176,7 +183,7 @@ export async function FamilyView({ id, family, next, tab, me, refused }: { id: s
     },
     { key: "left", label: "Left to pay", keep: true, num: true, width: "9rem", value: (y) => (y.m ? Math.max(0, y.m.balance) : null), cell: (y) => (!y.m ? "—" : y.m.balance <= 0 ? <span className="text-[var(--state-ok)]">paid up</span> : rs(y.m.balance)) },
     {
-      key: "late", label: "Late now", keep: true, num: true, width: "11rem", tone: (y) => (y.m && y.m.late > 0 && y.m.balance > 0 ? "act" : undefined),
+      key: "late", label: "Late now", keep: true, num: true, width: "14.5rem", tone: (y) => (y.m && y.m.late > 0 && y.m.balance > 0 ? "act" : undefined),
       value: (y) => (y.m ? Math.min(y.m.late, Math.max(0, y.m.balance)) : null),
       cell: (y) => (!y.m || y.m.late <= 0 || y.m.balance <= 0 ? <span className={MUTED}>nothing late</span> : <span className="text-[var(--state-late)]">{rs(Math.min(y.m.late, y.m.balance))}{y.m.lateSince ? ` since ${dateWords(y.m.lateSince)}` : ""}</span>),
     },
@@ -209,15 +216,20 @@ export async function FamilyView({ id, family, next, tab, me, refused }: { id: s
     },
   ];
   const care = line ? [...line.daycare.map((d) => ({ key: `d${d.first}`, chip: <ServiceChip service="daycare" label={`${d.first} · ${d.hours} h a day`} /> })), ...[...new Set(line.clubs)].map((c) => ({ key: `c${c}`, chip: <ServiceChip service="club" label={c} /> }))] : [];
-  const waiting = line ? Object.entries(line.tickets) : [];
-  const waitingN = waiting.reduce((t, [, n]) => t + n, 0);
+  const askedColumns: Column<Question>[] = [
+    { key: "on", label: "Asked on", keep: true, width: "8rem", value: (q) => dateWords(q.on) },
+    { key: "kind", label: "About", keep: true, width: "10rem", value: (q) => q.kind, cell: (q) => <TicketChip kind={q.kind as TicketKind} /> },
+    { key: "words", label: "Question", keep: true, value: (q) => q.body },
+    { key: "reply", label: "Reply", keep: true, width: "7rem", value: (q) => (q.ticket ? "Reply" : null),
+      cell: (q) => (q.ticket && rights.includes("tickets") ? <ActionLink kind="send" small href={`/children/parents?t=${q.ticket}`}>Reply</ActionLink> : <span className={MUTED}>with their educator</span>) },
+  ];
   const formsOpen = formRows.filter((r) => r.j && !r.j.signed_at).length;
 
   const tabs = [
     { key: "family", label: "Family" },
     { key: "fees", label: lateNow > 0 ? `Fees · ${rs(lateNow)} late` : "Fees" },
     { key: "onboarding", label: formsOpen ? `Onboarding · ${formsOpen} open` : "Onboarding" },
-    { key: "messages", label: waitingN ? `Messages · ${waitingN} waiting` : "Messages" },
+    { key: "messages", label: asked.length ? `Messages · ${asked.length} waiting` : "Messages" },
   ];
   return (
     <>
@@ -228,7 +240,13 @@ export async function FamilyView({ id, family, next, tab, me, refused }: { id: s
         {family.parents.length} {family.parents.length === 1 ? "parent" : "parents"}, {phones} with a phone.
       </p>
       {/* the family's one main action, on its own page (Nimish 23 Dec: "there is no place to record") */}
-      {money ? <div className="mb-4"><RecordHere id={id} name={family.heading} day={today} refused={refused} /></div> : null}
+      {money ? (
+        <div className="mb-4 flex flex-wrap items-center gap-x-[var(--space-5)] gap-y-[var(--space-2)]">
+          <RecordHere id={id} name={family.heading} day={today} refused={refused} />
+          {/* the reminder asks the engine: the page never waits for it */}
+          <Suspense fallback={null}><RemindHere id={id} actor={me} /></Suspense>
+        </div>
+      ) : null}
       <PanelTabs key={id} tabs={tabs} initial={tabs.some((t) => t.key === tab) ? tab : "family"}>
         <div className="grid gap-[var(--space-6)] pt-[var(--space-3)]">
           <section aria-label="Children">
@@ -245,16 +263,16 @@ export async function FamilyView({ id, family, next, tab, me, refused }: { id: s
             title="Fees"
             label="Fees by year"
             why="Paid of the year's bill. The bar fills as it is paid: green from 75%, amber from 50%, red under 50%."
-            aside={money ? <Link href={`/fees/${id}`}>Open the fee account</Link> : undefined}
           >
             {years.length ? (
               <DataTable label="Fees by year" columns={feeColumns} rows={years} rowKey={(y) => y.id} limit={Math.max(1, years.length)} more={{ page: 1, href: () => "" }} />
             ) : (
               <EmptyState>No fee is charged to this family{family.children.some((c) => c.nd || c.xd) ? ": daycare is billed by the month, under Fees › Daycare and clubs." : "."}</EmptyState>
             )}
-            {years.some((y) => feeTone(y) === "act") ? <p className={`${MUTED} mt-2`}>Less than half of a year&rsquo;s bill is paid. The fee account has every line.</p> : null}
+            {years.some((y) => feeTone(y) === "act") ? <p className={`${MUTED} mt-2`}>Less than half of a year&rsquo;s bill is paid.</p> : null}
           </Section>
           {money ? <FamilyPayments id={id} /> : null}
+          {money ? <FamilyCharges id={id} actor={me} years={years.map((y) => y.label)} today={today} /> : null}
         </div>
         <div className="grid gap-[var(--space-6)] pt-[var(--space-3)]">
           <Section title="Onboarding form" count={`${formRows.filter((r) => r.j?.signed_at).length} of ${formRows.length} signed`} why="The form the parent fills in the parent app after admission: health, contacts, home. Send opens the parent's WhatsApp with the link." label="Onboarding form">
@@ -265,16 +283,8 @@ export async function FamilyView({ id, family, next, tab, me, refused }: { id: s
           </Section>
         </div>
         <div className="grid gap-[var(--space-6)] pt-[var(--space-3)]">
-          <Section title="Parent questions waiting" count={waitingN} why="Questions this family asked that nobody has answered yet." aside={<Link href="/messages">Open Messages</Link>} label="Parent questions waiting">
-            {waiting.length ? (
-              <span className="flex flex-wrap gap-[var(--space-2)]">
-                {waiting.map(([k, n]) => (
-                  <span key={k} className="inline-flex items-center gap-[var(--space-1)]">{n} <TicketChip kind={k as TicketKind} /></span>
-                ))}
-              </span>
-            ) : (
-              <EmptyState>Nothing waiting from this family.</EmptyState>
-            )}
+          <Section title="Parent questions waiting" count={asked.length} why="Questions this family asked that nobody has answered yet." aside={<Link href="/messages">Open Messages</Link>} label="Parent questions waiting">
+            {asked.length ? <DataTable label="Parent questions waiting" columns={askedColumns} rows={asked} rowKey={(q) => q.id} limit={asked.length} more={{ page: 1, href: () => "" }} /> : <EmptyState>Nothing waiting from this family.</EmptyState>}
           </Section>
           <FamilyMessages family={id} />
         </div>

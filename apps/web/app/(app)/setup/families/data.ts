@@ -107,6 +107,15 @@ export async function openTickets(actor: string): Promise<Ticket[]> {
   return sql<Ticket[]>`select family_id::text as family, kind, count(*)::int as n from pii.office_requests(${actor}) where answered_at is null group by family_id, kind`;
 }
 
+/** One family's unanswered questions, oldest first, each with its ticket when the signed-in person may answer it. The same door as `openTickets`. */
+export type Question = { id: string; kind: string; body: string; on: string; ticket: string | null };
+export async function openQuestions(family: string, actor: string): Promise<Question[]> {
+  return sql<Question[]>`
+    select r.id::text, r.kind, r.body, (r.created_at at time zone (select value #>> '{}' from config where key = 'school.time_zone'))::date::text as "on", t.id::text as ticket
+    from pii.office_requests(${actor}) r left join public.my_tickets('open') t on t.request_id = r.id
+    where r.family_id = ${family} and r.answered_at is null order by r.created_at, r.id`;
+}
+
 /** The yardsticks of the strip: counts of the whole school, never of a search. */
 export async function familyStats(plans: Plan[], tickets: Ticket[]): Promise<Stats> {
   const ids = plans.map((p) => p.id);
