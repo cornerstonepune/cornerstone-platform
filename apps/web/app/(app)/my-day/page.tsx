@@ -119,7 +119,8 @@ export default async function MyDay({ searchParams }: { searchParams: Promise<Re
       stage={stage}
       title="My day"
       purpose=""
-      action={<DaySwitch words={dateWords(day)} prev={todayAt(q, { day: addDays(day, -1), open: undefined })} next={todayAt(q, { day: addDays(day, 1), open: undefined })} today={todayAt(q, { day: undefined, open: undefined })} isToday={day === today} at={todayAt(q, { day: undefined, open: undefined })} day={day} />}
+      // a day is chosen for the lessons alone: your jobs and what waits are today's whichever day was open (ADR 0295)
+      action={show !== "lessons" ? undefined : <DaySwitch words={dateWords(day)} prev={todayAt(q, { day: addDays(day, -1), open: undefined })} next={todayAt(q, { day: addDays(day, 1), open: undefined })} today={todayAt(q, { day: undefined, open: undefined })} isToday={day === today} at={todayAt(q, { day: undefined, open: undefined })} day={day} />}
       next={null}
       panel={
         <DetailPanel

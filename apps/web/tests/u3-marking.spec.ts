@@ -169,8 +169,13 @@ test("the queue of answers to check is the board at the stage Read, to check, it
   // each row's Check action says how many of its answers wait to be judged, and together they are the count. One grade at a time
   // (Nimish, 10 Dec 2026), ten rows at most unless every row is asked for
   await page.goto("/children/assessments?status=check");
-  await expect(page.getByRole("group", { name: "Grade" })).toBeVisible(); // the page streams: its tags are read once they are there
-  const grades = await page.getByRole("group", { name: "Grade" }).locator("[data-seg]").evaluateAll((es) => es.map((e) => e.getAttribute("data-seg")!));
+  // the grades are tags up to four, one dropdown past that (ADR 0295). The page streams: they are read once they are there
+  const tags = page.getByRole("group", { name: "Grade" });
+  const list = page.locator("[data-filterbar] select[name=grade]");
+  await expect(tags.or(list)).toBeVisible();
+  const grades = (await list.count())
+    ? await list.locator("option").evaluateAll((es) => es.map((e) => (e as HTMLOptionElement).value))
+    : await tags.locator("[data-seg]").evaluateAll((es) => es.map((e) => e.getAttribute("data-seg")!));
   const sumOf = async () =>
     (await page.locator('tr[data-assessment] [data-assessment-next][data-stage="check"]').allInnerTexts()).reduce((x, t) => x + Number(/Check (\d+) answers?/.exec(t)?.[1] ?? 0), 0);
   let judged = 0;

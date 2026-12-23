@@ -22,7 +22,7 @@ import {
 import { schoolToday, schoolZone } from "@/lib/school-clock";
 import type { Column } from "@/lib/ux-rules";
 import { Findings } from "./findings";
-import { AddObservation, ObservationDetails } from "./observe";
+import { ObservationDetails } from "./observe";
 
 const SHOWS = ["green", "amber", "red", "seen"] as const;
 type Show = "" | (typeof SHOWS)[number];
@@ -141,22 +141,22 @@ export async function ObservationsPanel({ id, name, show: asked }: { id: string;
               value: "green",
               label: SIGNAL_WORDS.green,
               count: count("green"),
-              state: "ok",
+              state: "ok" as const,
             },
             {
               value: "amber",
               label: SIGNAL_WORDS.amber,
               count: count("amber"),
-              state: "wait",
+              state: "wait" as const,
             },
             {
               value: "red",
               label: SIGNAL_WORDS.red,
               count: count("red"),
-              state: "act",
+              state: "act" as const,
             },
             { value: "seen", label: "Marks and lesson notes" },
-          ],
+          ].filter((o) => o.count !== 0 || o.value === show), // a colour nobody has used is not offered
           value: show,
         }}
       />
@@ -196,13 +196,12 @@ export async function ObservationsPanel({ id, name, show: asked }: { id: string;
             title="Every note"
             count={rows.length}
             why="The evidence, newest first. A note is never changed: a correction is a new note."
-            aside={<AddObservation child={id} name={name} areas={areas} today={today} />}
             label="Observations"
           >
             {rows.length ? (
               <DataTable label={`Observations of ${name}`} columns={cols} rows={rows} rowKey={(n) => n.id} limit={rows.length} wide />
             ) : (
-              <EmptyState action={notes.length ? undefined : <AddObservation child={id} name={name} areas={areas} today={today} primary />}>
+              <EmptyState>
                 {notes.length ? (
                   <>
                     No note of this colour. <Link href={`/growth/${id}?tab=notes`}>Show every note</Link>.

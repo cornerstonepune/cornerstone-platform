@@ -105,7 +105,7 @@ function useRun() {
 }
 
 /** `label`: the button's words (the child page's header says "Add a note": the council's "Note or photo" waits for photo storage). */
-export function AddObservation({ child, name, areas, today, primary, label = "Add observation", header }: { child: string; name: string; areas: Area[]; today: string; primary?: boolean; label?: string; header?: boolean }) {
+export function AddObservation({ child, name, areas, today, primary, label = "Add a note", header }: { child: string; name: string; areas: Area[]; today: string; primary?: boolean; label?: string; header?: boolean }) {
   const [open, setOpen] = useState(false);
   const { busy, said, setSaid, run } = useRun();
   return (

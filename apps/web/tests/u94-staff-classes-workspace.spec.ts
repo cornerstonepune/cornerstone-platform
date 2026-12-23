@@ -52,8 +52,8 @@ test("Staff is a Workspace: the staff on the left, the summary on the right unti
   await page.goto("/setup/staff", { waitUntil: "networkidle" });
   await expect(page.locator("[data-ux=action]").getByRole("button", { name: "Add a person" })).toBeVisible();
   await expect(panel(page)).toHaveAttribute("data-panel", "summary");
-  // the staff count is the Every role tag over the one list (UX batch B6: summaries are filter tags with counts)
-  await expect(page.locator("[data-segments=role] a[data-seg=all] b")).toHaveText(/^\d+$/);
+  // the staff count is the Every role choice over the one list (UX batch B6; more roles than a row of tags holds are one dropdown, ADR 0295)
+  await expect(page.locator("[data-filterbar] select[name=role] option").first()).toHaveText(/ · \d+$/);
   const row = page.locator(`main [data-staff-row][data-open-key="person:${person}"]`);
   await expect(row).toHaveText(PERSON.name);
   await row.click();
@@ -61,9 +61,9 @@ test("Staff is a Workspace: the staff on the left, the summary on the right unti
   expect(page.url()).not.toContain(PERSON.name.split(" ")[0]); // the address carries the id, never the name
   await expect(panel(page)).toHaveAttribute("data-panel", "open");
   await expect(panel(page).getByRole("heading", { level: 2 })).toHaveText(PERSON.name);
-  await expect(panel(page).getByRole("tab")).toHaveText(["Classes and roles", "Roles", "WhatsApp"]); // "Grants" was renamed in plain words (#1691); WhatsApp came with Work (ADR 0260)
+  await expect(panel(page).getByRole("tab")).toHaveText(["Classes and roles", "Their work", "WhatsApp"]); // "Grants" was renamed in plain words (#1691); WhatsApp came with Work (ADR 0260)
   await expect(panel(page).locator("[data-grants]")).toContainText(FROM);
-  await panel(page).getByRole("tab", { name: "Roles", exact: true }).click();
+  await panel(page).getByRole("tab", { name: "Their work", exact: true }).click();
   await expect(page).toHaveURL(/[?&]tab=roles/);
   await expect(panel(page).locator("[data-roles]")).toContainText(FROM);
   await expect(panel(page).locator("[data-roles] [data-block=KeyValue]")).toContainText("Sessions done of planned");

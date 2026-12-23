@@ -32,18 +32,38 @@ export type Segment = { value: string; label: string; count?: number; state?: To
  *  `value` is the chosen one ("" or none: `all`). It is a set of links, so the choice is in the address like every other filter.
  *  Without `all` one choice is always on (a grade at a time). Several segmented controls (grade, then stage, then topic) are filter tags
  *  with counts over ONE table (Nimish, 10 Dec 2026: "summaries are filter tags with counts"): the first sits in the row, each other on a line of its own. */
-export type Segments = { name: string; label: string; all?: Segment; options: readonly Segment[]; value?: string };
+export type Segments = {
+  name: string;
+  label: string;
+  all?: Segment;
+  options: readonly Segment[];
+  value?: string;
+  /** Drawn as one dropdown with its counts in its list once there are more than PICK_FROM: a grade, a class or a role, of which a school has ten and a person
+   *  wants one (ADR 0295). The states a list is cut by (Late, To check) stay tags. */
+  pick?: boolean;
+};
 const SEG_STATE: Record<Tone, string> = { ok: "ok", wait: "wait", act: "late", quiet: "quiet" };
 
 /** The dropdowns a filter row shows before "More filters" (page charter A4: one row). */
 export const FILTERS_IN_ROW = 3;
 
+/** As many choices as are still read at a glance; an educator's two or three classes stay tags. */
+export const PICK_FROM = 4;
+const isPick = (s: Segments) => !!s.pick && s.options.length > PICK_FROM;
+const COUNTED = / · [\d,]+$/;
+const counted = (s: Segment) => (s.count == null ? s.label : `${s.label} · ${s.count.toLocaleString("en-IN")}`);
+/** A set of tags as a dropdown (`pick`): each choice still says how many rows it holds. */
+const asFilter = (s: Segments): Filter => ({
+  name: s.name, label: s.label, value: s.value && s.value !== s.all?.value ? s.value : undefined,
+  all: s.all ? counted(s.all) : "", required: !s.all, options: s.options.map((o) => [o.value, counted(o)] as const),
+});
+
 export function FilterBar({
   action,
-  filters,
+  filters: asked,
   search,
   keep = {},
-  shown = FILTERS_IN_ROW,
+  shown: inRow = FILTERS_IN_ROW,
   wrap: wrapAsked,
   segments,
   inline,
@@ -67,14 +87,18 @@ export function FilterBar({
   unboxed?: boolean;
 }) {
   const form = useRef<HTMLFormElement>(null);
-  const segs: readonly Segments[] = !segments ? [] : "name" in segments ? [segments as Segments] : (segments as readonly Segments[]);
+  const given: readonly Segments[] = !segments ? [] : "name" in segments ? [segments as Segments] : (segments as readonly Segments[]);
+  const segs = given.filter((s) => !isPick(s));
+  const picks = given.filter(isPick).map(asFilter);
+  const filters = [...picks, ...asked];
+  const shown = picks.length + inRow;
   // a second row of tags (each on its own line) never joins a phone's one sideways strip: there it sat beside the first row, the card
   // as tall as the wrapped second row and the first row floating in its middle (live Families at 390, 18 Dec). Each row scrolls itself.
   const stacked = !inline && segs.length > 1;
   const wrap = wrapAsked || inline || stacked; // side-by-side controls wrap on a narrow screen rather than scroll
   const on = [
     ...filters.flatMap((f) =>
-      f.value && !f.required && !f.starting ? [{ name: f.name, label: `${f.label}: ${f.options.find(([v]) => v === f.value)?.[1] ?? f.value}` }] : [],
+      f.value && !f.required && !f.starting ? [{ name: f.name, label: `${f.label}: ${(f.options.find(([v]) => v === f.value)?.[1] ?? f.value).replace(COUNTED, "")}` }] : [],
     ),
     ...(search?.value ? [{ name: search.name, label: `Search: “${search.value}”` }] : []),
   ];

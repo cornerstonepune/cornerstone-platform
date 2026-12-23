@@ -275,7 +275,7 @@ test("Curriculum, Maths then English, and Staff and School", async ({ page }) =>
   await expect(page.getByRole("heading", { level: 1 }).first()).toHaveText(/Skills and levels/);
   await expect(page.getByText("This page could not load")).toHaveCount(0);
   await tablesRead(page, "/ (English)");
-  await wholePage(page, "/setup/staff", /Staff and classes/);
+  await wholePage(page, "/setup/staff", /^Staff$/);
   await wholePage(page, "/setup/classes", /Classes and children/, { filter: false });
 });
 

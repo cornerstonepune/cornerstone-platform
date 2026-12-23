@@ -148,7 +148,7 @@ function PeopleTab({ there, open }: { there: Person[]; open?: string }) {
         </>
       ),
     },
-    { key: "classes", label: "Classes (from Staff and classes)", keep: true, value: (p) => p.classes || "—" },
+    { key: "classes", label: "Classes (from Staff)", keep: true, value: (p) => p.classes || "—" },
     { key: "open", label: "", width: "4rem", keep: true, value: () => "", cell: (p) => <Link href={`${HERE}?tab=people&person=${p.id}`} aria-label={`Open ${p.name}`}>Open</Link> },
   ];
   if (!there.length) return <EmptyState>Nobody has a sign-in yet.</EmptyState>;

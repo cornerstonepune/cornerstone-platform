@@ -130,7 +130,7 @@ export default async function StaffPage({ searchParams }: Props) {
   return (
     <Screen
       stage={facts.now ? `Fortnight ${facts.now.number ?? ""}, ${shortDate(facts.now.from)} to ${shortDate(facts.now.to)}` : ""}
-      title="Staff and classes"
+      title="Staff"
       purpose="Who teaches which class."
       action={<div className="flex flex-wrap gap-[var(--space-2)]"><AddPerson roles={held} /><LoadNumbers /></div>}
       panel={
@@ -153,7 +153,7 @@ export default async function StaffPage({ searchParams }: Props) {
         filters={[]}
         segments={[
           {
-            name: "role", label: "Role", value: q.role && roles.includes(q.role) ? q.role : "",
+            name: "role", label: "Role", value: q.role && roles.includes(q.role) ? q.role : "", pick: true,
             all: { value: "", label: "Every role", count: all.length },
             options: byRole.map(([label, people]) => ({ value: label, label, count: people.length })),
           },

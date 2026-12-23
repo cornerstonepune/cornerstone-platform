@@ -124,6 +124,7 @@ export default async function ParentNotesPage({ searchParams }: { searchParams: 
           }, ...(bands.length > 1 ? [{
             name: "grade",
             label: "Grade",
+            pick: true,
             all: { value: "", label: "Every grade", count: byGrade.length },
             options: bands.map((b) => ({ value: b, label: g.name(b) || "No grade", count: byGrade.filter((r) => r.band === b).length })),
             value: grade,
