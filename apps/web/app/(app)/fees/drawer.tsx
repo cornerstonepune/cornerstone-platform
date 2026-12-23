@@ -9,31 +9,22 @@ import { Notice } from "@/components/parts";
 import { PaidSplit } from "@/components/share-bar";
 import { StatusChip, type State } from "@/components/status-chip";
 import { Button } from "@/components/ui/button";
-import { ActionButton, ActionLink, ActionAnchor } from "@/components/ui/action";
-import { recordPayment } from "./actions";
+import { ActionLink } from "@/components/ui/action";
+import { PAY_REFUSED as WHY, PayForm } from "./pay-form";
+import { Saved, sameRef, sendLinks } from "./saved";
 import { agreeFee, correctCharge, correctPayment, reversePayment, settleCheck } from "./[family]/actions";
 import { ROUTE, dmy, reminder, rs, waHref, type Option, type Recorded, type Year } from "./data";
-import { agreements, oneAccount, type Agreement, type Line, type Twin } from "./[family]/data";
+import { agreements, oneAccount, type Agreement, type Line } from "./[family]/data";
 import { AgreeFee } from "./agree-fee";
 import { requireRight } from "@/lib/rights";
 import { FixPayment } from "./fix-payment";
 import { ChangeLine } from "./change-line";
-import { one, whatsapp } from "./receipts/data";
+import { one } from "./receipts/data";
 import { ReceiptView } from "./receipts/view";
 import { ReceiptSend } from "./receipts/send-icons";
 import { ChildMoney } from "./transport/child-money";
 import { REFUSED as CHARGE_REFUSED, SAID as CHARGE_SAID } from "./transport/words";
 
-const WHY: Record<string, string> = {
-  family: "Choose the family.",
-  amount: "The amount must be more than 0.",
-  date: "The date is not a date.",
-  route: "Choose transfer, cheque or cash.",
-  cheque: "A cheque is recorded with its number.",
-  cash: "Cash is recorded with its receipt number.",
-  year: "Choose a year from the list.",
-  other: "The payment could not be saved.",
-};
 // a refused correction or check, in the family page's words
 const UNCHANGED: Record<string, string> = {
   agreesum: "The instalments do not add up to the agreed fee",
@@ -47,15 +38,8 @@ const UNCHANGED: Record<string, string> = {
 const SAID: Record<string, string> = { agreed: "Agreed fee saved.", corrected: "Corrected.", checked: "Checked.", reversed: "Reversed." };
 const MUTED = "text-[length:var(--text-label)] text-[var(--ink-muted)]";
 const ROW = "flex flex-wrap items-baseline justify-between gap-[var(--space-2)]";
-/** One WhatsApp link per parent with a mobile; the site sends nothing. */
-const sendLinks = (family: string, send: Recorded["send"], no: string, amount: number, paidOn: string) =>
-  send.parents.map((q) => (
-    <ActionAnchor key={q.id} kind="send" icon="whatsapp" small href={whatsapp(q.phone, q.first, { no, amount, paidOn, applied: [] }, send.school, send.words)} target="_blank" rel="noopener">WhatsApp <EntityLink kind="family" id={family} inside>{q.first}</EntityLink></ActionAnchor>
-  ));
 const days = (from: string, to: string) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
 const cents = (n: number) => Math.round(n * 100) / 100;
-/** One reference saved twice is usually one transfer on two families (9 Dec): said, not refused (ADR 0185 item 14). */
-const sameRef = (t: Twin) => `Same reference as the ${t.last || "unnamed"} family's ${rs(t.amount)} of ${dmy(t.on)}: if one is a mistake, Fix it.`;
 
 type Keep = { q?: string; status?: string; year?: string; page?: string; grade?: string; class?: string; age?: string };
 
@@ -93,8 +77,7 @@ export async function FeeDrawer({ id, early, plan, families, years, actor, keep,
     <>
       {refused && CHARGE_REFUSED[refused] && !UNCHANGED[refused] && !WHY[refused] ? <Notice tone="terracotta" alert>{CHARGE_REFUSED[refused]} Nothing was changed.</Notice> : null}
       {refused && !(CHARGE_REFUSED[refused] && !UNCHANGED[refused] && !WHY[refused]) ? <Notice tone="terracotta" alert>{UNCHANGED[refused] ? `${UNCHANGED[refused]}: nothing was changed.` : `${WHY[refused] ?? WHY.other} Nothing was recorded.`}</Notice> : null}
-      {done ? <Notice tone="neem">{rs(done.amount)} recorded for the {done.last ? <EntityLink kind="family" id={done.family}>{done.last}</EntityLink> : "unnamed"} family. Balance now {rs(done.balance)}.{done.no ? <> Receipt {done.no}. {sendLinks(done.family, done.send, done.no, Number(done.amount), done.paidOn)}</> : null}</Notice> : null}
-      {done?.twin ? <Notice tone="terracotta" alert>{sameRef(done.twin)}</Notice> : null}
+      {done ? <Saved done={done} /> : null}
       {said && (SAID[said] ?? CHARGE_SAID[said]) ? <Notice tone="neem">{SAID[said] ?? CHARGE_SAID[said]}</Notice> : null}
     </>
   );
@@ -300,60 +283,7 @@ export async function FeeDrawer({ id, early, plan, families, years, actor, keep,
   ) : null;
   const form = (
     <section aria-label="Record a payment">
-      <form action={recordPayment} className="grid gap-[var(--space-2)]">
-        {id === "new" ? (
-          <label className="b-field">
-            Family
-            <select name="family" aria-label="Family" required>
-              {families.map((f) => (
-                <option key={f.id} value={f.id}>{f.name}</option>
-              ))}
-            </select>
-          </label>
-        ) : (
-          hidden("family", id)
-        )}
-        {(["q", "status", "year", "page", "grade", "class", "age"] as const).map((k) => <input key={k} type="hidden" name={k} value={keep[k] ?? ""} />)}
-        <label className="b-field">
-          Amount (₹)
-          <input name="amount" inputMode="decimal" required />
-        </label>
-        <label className="b-field">
-          Paid on
-          <input name="paid_on" type="date" defaultValue={day} required />
-        </label>
-        <label className="b-field">
-          For year
-          <select name="for_year" aria-label="For year" defaultValue="">
-            <option value="">Oldest charge first</option>
-            <option value="care">Daycare and clubs</option>
-            {years.map((y) => (
-              <option key={y} value={y}>{y}</option>
-            ))}
-          </select>
-        </label>
-        <fieldset className="flex flex-wrap items-center gap-[var(--space-3)]">
-          <legend className={MUTED}>Mode</legend>
-          {(["transfer", "cheque", "cash"] as const).map((r) => (
-            <label key={r} className="flex items-center gap-[var(--space-1)]">
-              <input type="radio" name="route" value={r} defaultChecked={r === "transfer"} />
-              {r[0].toUpperCase() + r.slice(1)}
-            </label>
-          ))}
-        </fieldset>
-        <label className="b-field">
-          Reference (UTR, cheque or receipt no.)
-          <input name="reference" />
-        </label>
-        <label className="b-field">
-          Bank (optional)
-          <input name="bank" />
-        </label>
-        <div>
-          <ActionButton kind="pay" primary>Save payment</ActionButton>
-        </div>
-        <p className={MUTED}>Saved payments can&apos;t be edited. A mistake is reversed with a correcting entry.</p>
-      </form>
+      <PayForm family={id} families={families} years={years} day={day} keep={keep} />
     </section>
   );
   return (
