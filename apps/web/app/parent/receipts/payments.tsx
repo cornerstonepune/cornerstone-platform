@@ -23,8 +23,8 @@ const HOW: Record<string, string> = { transfer: "Transfer", cheque: "Cheque", ca
 const COLUMNS: Column<PaymentRow>[] = [
   { key: "date", label: "Paid on", keep: true, width: "10rem", value: (r) => (r.basis ? whenWords(r).replace("Received on or before", "By") : dateWords(r.paidOn)) },
   { key: "no", label: "Receipt", keep: true, width: "10rem", value: (r) => r.no, cell: (r) => <Link href={`/parent/receipts?r=${encodeURIComponent(r.no)}`}>{r.no}</Link> },
-  { key: "for", label: "For", keep: true, width: "11rem", value: (r) => forWords(r.services) || "Fees" },
-  { key: "how", label: "How", width: "9rem", value: (r) => HOW[r.route] ?? r.route },
+  { key: "for", label: "For", keep: true, width: "10rem", value: (r) => forWords(r.services) || "Fees" },
+  { key: "how", label: "How", width: "8rem", value: (r) => HOW[r.route] ?? r.route },
   { key: "amount", label: "Amount", keep: true, num: true, width: "8rem", value: (r) => rs(r.amount) },
   {
     key: "status", label: "Status", status: true, keep: true, width: "9rem", value: (r) => r.status,
@@ -49,16 +49,18 @@ export const parentStatement = (me: string) => sql<StatementRow[]>`
 
 const whole = (n: number) => rs(n);
 
+// a charge's line names its child: a column of its own would push the table past the page now that "For" has one (ADR 0296)
+const chargeWords = (r: StatementRow) => `${r.label}${r.year ? ` ${r.year}` : ""}${r.child ? ` · ${r.child}` : ""}`;
+
 const STATEMENT: Column<StatementRow>[] = [
   { key: "date", label: "Date", keep: true, width: "8.5rem", value: (r) => dateWords(r.on) },
   {
     key: "what", label: "What", keep: true,
-    value: (r) => (r.entry === "payment" ? `Payment · ${HOW[r.route ?? ""] ?? r.route}${r.no ? ` · ${r.no}` : ""}` : `${r.label}${r.year ? ` ${r.year}` : ""}`),
+    value: (r) => (r.entry === "payment" ? `Payment · ${HOW[r.route ?? ""] ?? r.route}${r.no ? ` · ${r.no}` : ""}` : chargeWords(r)),
     // a payment's receipt opens from its own line, so the table needs no receipt column to fit the page
-    cell: (r) => (r.entry === "payment" ? <>Payment · {HOW[r.route ?? ""] ?? r.route}{r.no ? <> · <Link href={`/parent/receipts?r=${encodeURIComponent(r.no)}`}>{r.no}</Link></> : null}</> : `${r.label}${r.year ? ` ${r.year}` : ""}`),
+    cell: (r) => (r.entry === "payment" ? <>Payment · {HOW[r.route ?? ""] ?? r.route}{r.no ? <> · <Link href={`/parent/receipts?r=${encodeURIComponent(r.no)}`}>{r.no}</Link></> : null}</> : chargeWords(r)),
   },
-  { key: "for", label: "For", width: "10rem", value: (r) => forWords(r.services) || null },
-  { key: "child", label: "Child", width: "8rem", value: (r) => r.child },
+  { key: "for", label: "For", width: "9rem", value: (r) => forWords(r.services) || null },
   { key: "charged", label: "Charged", num: true, width: "7rem", value: (r) => (r.charged ? whole(r.charged) : null) },
   { key: "paid", label: "Paid", num: true, width: "7rem", value: (r) => (r.paid ? whole(r.paid) : null) },
   { key: "balance", label: "Balance", keep: true, num: true, width: "9rem", value: (r) => (r.balance < 0 ? `${whole(-r.balance)} ahead` : whole(r.balance)) },
