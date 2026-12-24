@@ -5,15 +5,15 @@ import { currentParent, PARENT_LINK_COOKIE, PARENT_LINK_MINUTES, startParentSess
 import { onSite } from "@/lib/site-url";
 
 // A parent's lasting link (ADR 0298): /parent/<family name>-<key>. Fetching it opens nothing, as WhatsApp fetches links for a preview:
-// the key moves into this browser's cookie, and /login/parent shows one button. A phone
+// the key moves into this browser's cookie, and /login/parent decides (the first phone presses once, another phone is checked). A phone
 // this link already signed in goes straight to the family's page, its sign-in renewed. An address of any other shape is not found.
 export async function GET(request: Request, { params }: { params: Promise<{ link: string }> }): Promise<NextResponse> {
   const key = keyOf((await params).link);
   if (!key) return new NextResponse(null, { status: 404 });
   const [link, me] = await Promise.all([pageLinkFor(key), currentParent()]);
   const mine = link !== null && me?.id === link.parent;
-  // a phone signed in by an old one-time link is signed in by this one from now on, so it stays signed in as long
-  const phone = mine && !me.link ? ((await openPageLink(key)) ?? me) : me;
+  // a phone signed in by an old one-time link is signed in by this one from now on, unless it would be checked: it stays as it was
+  const phone = mine && !me.link && !link.checked ? ((await openPageLink(key, undefined)) ?? me) : me;
   if (mine && phone?.link) await startParentSession(phone);
   const answer = NextResponse.redirect(onSite(mine ? "/parent" : "/login/parent?view=open", request));
   answer.headers.set("Cache-Control", "no-store");
@@ -24,7 +24,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ link
       secure: process.env.NODE_ENV === "production",
       sameSite: "lax",
       path: "/login/parent",
-      maxAge: PARENT_LINK_MINUTES * 60,
+      maxAge: 2 * PARENT_LINK_MINUTES * 60, // longer than an ask lives (lib/page-link.ts ASK_MINUTES)
     });
   return answer;
 }

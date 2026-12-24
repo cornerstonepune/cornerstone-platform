@@ -2752,6 +2752,12 @@
       "value": {"opens_on_day": 1, "closes_on_day": 25, "opens_at": "09:00", "closes_at": "18:00", "step_minutes": 15}
     },
     {
+      "key": "parent.whatsapp_number",
+      "seed_once": true,
+      "description": "The school's WhatsApp number for parents, digits with the country code (ADR 0299): a parent's new phone sends its code to it. Empty: new phones are not checked.",
+      "value": ""
+    },
+    {
       "key": "care.invite",
       "seed_once": true,
       "description": "The WhatsApp message with a family's sign-in link (ADR 0280): `waiting` for a family whose child had daycare or a club last month and has not booked yet, `new` for the rest, `campus` the line said while care.campus is set. The migration 20270604090000 writes the same for every school.",
