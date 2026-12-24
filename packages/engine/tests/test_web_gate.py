@@ -99,9 +99,7 @@ def test_every_page_checks_who_is_asking():
 
 def test_every_route_checks_who_is_asking():
     assert _unchecked("route.ts", OPEN_ROUTES | PARENT_OPEN_ROUTES | ENGINE_ROUTES | {HEALTH_ROUTE}) == []
-
-
-def test_the_engines_door_checks_its_key_before_anything_else():
+    # the engine's door checks its key before anything else
     for route in sorted(ENGINE_ROUTES):
         src = (WEB / route).read_text()
         (body,) = re.findall(r"^export async function POST\(.*?\{\n(.*?)^\}", src, re.M | re.S)
