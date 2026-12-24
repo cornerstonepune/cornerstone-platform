@@ -88,9 +88,10 @@ export async function tellFamilies(month: string, since: string, actor: string, 
       select p.family_id::text as family, p.id::text as id, pp.first_name as first, l.made::text as link, coalesce(l.opened, false) as opened
       from parent p join pii.parent pp on pp.parent_id = p.id
       left join lateral (
-        select (w.created_at at time zone ${ZONE()})::date as made, w.used_at is not null as opened from parent_wa_link w
-        where w.parent_id = p.id and w.made_by is not null and (w.created_at at time zone ${ZONE()})::date >= ${since}::date
-        order by w.created_at desc limit 1) l on true
+        select (s.at at time zone ${ZONE()})::date as made, case when w.expires_at is null then w.first_opened_at is not null else w.used_at is not null end as opened
+        from parent_wa_link w cross join lateral (select coalesce(w.sent_at, w.created_at) as at) s
+        where w.parent_id = p.id and w.made_by is not null and w.closed_by is null and (s.at at time zone ${ZONE()})::date >= ${since}::date
+        order by s.at desc limit 1) l on true
       where p.tenant_id = ${school()} and length(regexp_replace(coalesce(pp.phone, ''), '\\D', '', 'g')) >= 10
         and (${one ?? null}::uuid is null or p.family_id = (select family_id from parent where id = ${one ?? null}::uuid))
       order by p.created_at, p.id`,

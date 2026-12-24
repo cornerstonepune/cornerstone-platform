@@ -10,7 +10,7 @@ import { sql, TENANT_SLUG } from "./db";
 import { tokenHash } from "./password-links";
 import { currentStaff } from "./auth";
 import { namesMayShow } from "./queries-coordinator";
-import { PARENT_COOKIE, parentNamed, parentValue, SESSION_DAYS, VIEW_COOKIE, viewNamed } from "./session-cookie";
+import { PARENT_COOKIE, parentIssued, parentNamed, parentValue, PHONE_DAYS, SESSION_DAYS, VIEW_COOKIE, viewNamed } from "./session-cookie";
 
 export { PARENT_COOKIE };
 
@@ -20,11 +20,13 @@ export { PARENT_COOKIE };
 export const PARENT_LINK_COOKIE = "cs_parentlink";
 export const PARENT_LINK_MINUTES = 10;
 
-export type Parent = { id: string; phone: string };
+/** `link`: the lasting link this phone was opened with (ADR 0298); none for a one-time link. */
+export type Parent = { id: string; phone: string; link?: string };
 
-/** What a `cs_parent` cookie names: "<parent id>:<phone>". Fixed: the browser tests sign cookies the same way. */
+/** What a `cs_parent` cookie names: "<parent id>:<phone>", and ":<link id>" after a lasting link. Fixed: the browser tests sign cookies
+ *  the same way. */
 export function parentIdentity(p: Parent): string {
-  return `${p.id}:${p.phone}`;
+  return p.link ? `${p.id}:${p.phone}:${p.link}` : `${p.id}:${p.phone}`;
 }
 
 /** The phone as a parent's page shows it: six dots and the last four digits ("9012345601" → "••••••5601"). */
@@ -55,22 +57,34 @@ export async function linkFor(token: string): Promise<{ parent: string; end: str
   return row ? { parent: row.parent_id, end: row.number_end } : null;
 }
 
-/** The signed-in parent (the cookie read with `parentNamed`, never `sessionEmail`): the cookie's "<id>:<phone>", kept only while `pii.parent_by_phone(<tenant>, phone)` is that id;
- *  else null (no cookie, edited, expired, or the number now nobody's or another parent's). */
+/** The parent an OLD sign-in link was made for: used, out of time or replaced, it signs in nobody, but it still says who to
+ *  send a new one to. Null for no token or one the school never made. */
+export async function oldLinkParent(token: string): Promise<string | null> {
+  if (!token) return null;
+  const [row] = await sql<{ parent_id: string }[]>`select parent_id::text from parent_wa_link where token_hash = ${tokenHash(token)}`;
+  return row?.parent_id ?? null;
+}
+
+/** The signed-in parent (the cookie read with `parentNamed`, never `sessionEmail`): kept only while `pii.parent_by_phone(<tenant>, phone)`
+ *  is that id, and while the office has not cancelled (ADR 0298): the lasting link it names still stands, or, for a one-time link's
+ *  sign-in, no link of that parent was cancelled since. Else null (no cookie, edited, expired, cancelled, or the number now nobody's or
+ *  another parent's). */
 export async function currentParent(): Promise<Parent | null> {
+  const raw = (await cookies()).get(PARENT_COOKIE)?.value;
   let named: string | null = null;
   try {
-    named = parentNamed((await cookies()).get(PARENT_COOKIE)?.value);
+    named = parentNamed(raw);
   } catch {
     return null; // no AUTH_SECRET: nobody can be signed in
   }
-  const at = named ? named.indexOf(":") : -1;
-  if (!named || at < 1) return null;
-  const id = named.slice(0, at);
-  const phone = named.slice(at + 1);
-  const [row] = await sql<{ id: string | null }[]>`
-    select pii.parent_by_phone((select id from tenant where slug = ${TENANT_SLUG}), ${phone}) as id`;
-  return row?.id === id ? { id, phone } : null;
+  const [id, phone, link] = (named ?? "").split(":");
+  if (!raw || !id || !phone) return null;
+  const [row] = await sql<{ id: string | null; stands: boolean }[]>`
+    select pii.parent_by_phone((select id from tenant where slug = ${TENANT_SLUG}), ${phone}) as id,
+      case when ${link ?? null}::uuid is null
+        then not exists (select 1 from parent_wa_link w where w.parent_id = ${id}::uuid and w.closed_by is not null and w.used_at > ${new Date(parentIssued(raw))})
+        else exists (select 1 from parent_wa_link w where w.id = ${link ?? null}::uuid and w.parent_id = ${id}::uuid and w.used_at is null) end as stands`;
+  return row?.id === id && row.stands ? { id, phone, link } : null;
 }
 
 /** The "<parent id>:<staff email>" a good `cs_parent_view` cookie names (signature and expiry only), or null. */
@@ -115,14 +129,16 @@ export async function requireParent(): Promise<Parent> {
   redirect("/login/parent");
 }
 
-/** Sets the `cs_parent` cookie for this parent, its value `parentValue(parentIdentity(p))` (httpOnly, sameSite lax, path "/", `SESSION_DAYS` long, secure in production). */
+/** Sets the `cs_parent` cookie for this parent, its value `parentValue(parentIdentity(p))` (httpOnly, sameSite lax, path "/", secure in
+ *  production): `PHONE_DAYS` long after a lasting link, `SESSION_DAYS` after a one-time one. */
 export async function startParentSession(p: Parent): Promise<void> {
-  (await cookies()).set(PARENT_COOKIE, parentValue(parentIdentity(p)), {
+  const days = p.link ? PHONE_DAYS : SESSION_DAYS;
+  (await cookies()).set(PARENT_COOKIE, parentValue(parentIdentity(p), Date.now(), days), {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
     path: "/",
-    maxAge: SESSION_DAYS * 86_400,
+    maxAge: days * 86_400,
   });
 }
 

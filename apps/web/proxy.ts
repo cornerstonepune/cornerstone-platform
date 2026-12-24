@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { isPageLink } from "./lib/page-link-shape";
 import { devBypass, parentNamed, PARENT_COOKIE, SESSION_COOKIE, sessionEmail, VIEW_COOKIE, viewNamed } from "./lib/session-cookie";
 
 // Before any route renders, a request with no good staff session goes to sign-in, and an API route answers 401.
@@ -8,6 +9,8 @@ import { devBypass, parentNamed, PARENT_COOKIE, SESSION_COOKIE, sessionEmail, VI
 export function proxy(request: NextRequest) {
   // the parent's page opens only with a good parent cookie (ADR 0147); a staff sign-in is not one
   const path = request.nextUrl.pathname;
+  // a parent's own lasting link (ADR 0298): the route behind it signs nobody in
+  if (isPageLink(path)) return NextResponse.next();
   if (path === "/parent" || path.startsWith("/parent/")) {
     let parent: string | null = null;
     try {

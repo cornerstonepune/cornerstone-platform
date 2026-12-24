@@ -110,10 +110,10 @@ test("4. Tell parents: one press opens the parent's chat with the message and a 
   expect(text).not.toMatch(/[{}]/);
   expect(await links()).toBe(1);
 
-  const token = text.match(/\/login\/parent\/open\?token=([\w-]+)/)![1];
+  const link = text.match(/\/parent\/[a-z0-9-]+-[a-z2-9]{16}/)![0];
   const out = await signedOut(browser);
   const parent = await out.newPage();
-  await parent.goto(`/login/parent/open?token=${token}`);
+  await parent.goto(link);
   await parent.getByRole("button", { name: "Open my family's page" }).click();
   await expect(parent).toHaveURL(/\/parent$/);
   await expect(parent.getByText(`Riya${TAG}`).first()).toBeVisible();

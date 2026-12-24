@@ -37,7 +37,7 @@ async function pressed(page: Page, href: string) {
   const to = new URL(res.headers()["location"]);
   expect(to.origin + to.pathname).toBe(`https://wa.me/91${d.phone.replace(/\D/g, "").slice(-10)}`);
   expect(to.searchParams.get("text")).toContain(`Hello Priya${TAG},`);
-  expect(to.searchParams.get("text")).toMatch(/\/login\/parent\/open\?token=[\w-]+\n/);
+  expect(to.searchParams.get("text")).toMatch(/\/parent\/[a-z0-9-]+-[a-z2-9]{16}\n/);
 }
 
 test("1. the family's page sends the booking link in one press", async ({ page }) => {

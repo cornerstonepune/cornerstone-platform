@@ -8,7 +8,7 @@ import { requireStaff } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { EngineDown, engineSend } from "@/lib/engine";
 import type { Said } from "@/lib/grants";
-import { newToken } from "@/lib/password-links";
+import { lastingLink } from "@/lib/page-link";
 import { siteUrl } from "@/lib/site-url";
 import { maskedPhone } from "@/lib/parent-session";
 import { namesMayShow, school } from "@/lib/queries-coordinator";
@@ -93,9 +93,8 @@ export async function seeAsParent(form: FormData): Promise<void> {
 /** What the page shows after "Copy sign-in link": the link once (never kept, never in an address), or why not. */
 export type MadeLink = { ok: true; link: string; to: string; parent: string } | { ok: false; said: string } | null;
 
-/** The office makes a parent's WhatsApp sign-in link (ADR 0175): 48 hours, once. The token is made here and only its sha-256
- *  reaches `pii.office_wa_link`, which refuses a parent not of this school or with no number the school still gives back.
- *  The site is `NEXT_PUBLIC_SITE_URL`, never a request header (lib/site-url.ts). */
+/** The office takes a parent's own link to send (ADR 0298, lib/page-link.ts): it does not run out, and it is the same one each time until
+ *  the office cancels it. Refused for a parent not of this school or with no number the school still gives back. */
 export async function makeSignInLink(_before: MadeLink, form: FormData): Promise<MadeLink> {
   await mustHold("families");
   const me = await requireStaff();
@@ -107,18 +106,22 @@ export async function makeSignInLink(_before: MadeLink, form: FormData): Promise
     select pp.phone, pp.first_name as first from parent p join pii.parent pp on pp.parent_id = p.id
     where p.id = ${parent} and p.family_id = ${family} and p.tenant_id = ${school()} and pp.phone is not null`;
   if (!who) return { ok: false, said: "This parent has no number to send a link to." };
-  const site = siteUrl();
-  if (!site) return { ok: false, said: "The site's address is not set (NEXT_PUBLIC_SITE_URL), so no link can be made." };
-  const { token, hash } = newToken();
-  try {
-    await sql`select pii.office_wa_link(${school()}, ${parent}, ${hash}, ${me.email})`;
-  } catch (e) {
-    // only the function's own refusal is shown as "no number"; anything else (a lost database, a bug) is not hidden
-    if (e instanceof Error && /has no number the school can send a link to/.test(e.message))
-      return { ok: false, said: "This parent has no number the school can send a link to." };
-    throw e;
-  }
-  return { ok: true, link: `${site}/login/parent/open?token=${token}`, to: maskedPhone(who.phone), parent: who.first };
+  if (!siteUrl()) return { ok: false, said: "The site's address is not set (NEXT_PUBLIC_SITE_URL), so no link can be made." };
+  const link = await lastingLink(parent, me.email);
+  if (!link) return { ok: false, said: "This parent has no number the school can send a link to." };
+  return { ok: true, link, to: maskedPhone(who.phone), parent: who.first };
+}
+
+/** The office cancels a parent's link (ADR 0298): it opens nothing any more, and every phone signed in as that parent is signed out. */
+export async function cancelLink(_before: Said, form: FormData): Promise<Said> {
+  await mustHold("families");
+  const me = await requireStaff();
+  if (!(await namesMayShow())) return no("Only the office can cancel a link.");
+  const parent = text(form, "parent");
+  if (!UUID.test(parent)) return no("That parent was not found. Nothing was cancelled.");
+  await sql`select pii.close_page_links(${school()}, ${parent}, ${me.email})`;
+  revalidatePath("/setup/families", "layout");
+  return { ok: true, said: "Cancelled. The old link opens nothing, and their phones are signed out." };
 }
 
 /** The office adds a child's missing birthday (ADR 0248 item 1), through `pii.office_add_birthday` only: it fills a missing
