@@ -25,6 +25,11 @@ inside School setup, which an educator does not have.
 
 No address moved and no right changed: a switch on Roles and access closes the same pages it did.
 
+## Since
+24 Dec 2026, from the first-time users' walk on the finished console: **Bank tally** is now **Bank statement**, the words on the paper in a person's
+hand (they were sent to Upload payments instead); and School setup has a door to **Stock**, where four of four looked for what is running out. Stock
+keeps its one home and its line in a person's own menu.
+
 ## Rejected
 - Moving the pages to /money/… and /staff/…: every link, bookmark and test would move for a change nobody sees.
 - A "More" fold in the menu: what is folded away is what the first-time users did not find.

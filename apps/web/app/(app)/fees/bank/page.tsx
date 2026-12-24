@@ -27,7 +27,7 @@ const day = (iso: string) => dayWords(iso);
 // Bank tally (docs/loop/notes/school-os.md §3, SO-bank-tally): the bank's lines against the recorded transfers. Office only: the 'everything' group.
 export default async function BankTallyPage({ searchParams }: Props) {
   await requireStaff();
-  if (!(await namesMayShow())) return <NotYours what="Bank tally" />;
+  if (!(await namesMayShow())) return <NotYours what="Bank statement" />;
   // the staff reach refuses first, in its own words (its tests name them); then the line's right (ADR 0198)
   await needRight("fees");
   const q = await searchParams;
@@ -103,7 +103,7 @@ export default async function BankTallyPage({ searchParams }: Props) {
     rows.length ? <DataTable label={label} columns={columns} rows={rows} rowKey={key} limit={rows.length} more={{ page: 1, href: () => "/fees/bank" }} /> : <EmptyState>{empty}</EmptyState>;
 
   return (
-    <Screen trail={<Crumbs parts={[{ label: "Fees", href: "/fees" }]} here="Bank tally" />} stage="Bank tally" title="Bank tally" purpose="The bank's lines against the transfers the office recorded.">
+    <Screen trail={<Crumbs parts={[{ label: "Fees", href: "/fees" }]} here="Bank statement" />} stage="Bank statement" title="Bank statement" purpose="The bank's lines against the transfers the office recorded.">
       {read && read.length === 4 ? <Notice tone="neem">Statement read: {read[0]} money-in lines, {read[1]} new ({read[2]} were already here), {read[3]} proposed.</Notice> : null}
       {q.said ? <Notice tone="terracotta" alert>{q.said}</Notice> : null}
       {q.refused === "note" ? <Notice tone="terracotta" alert>Say why: nothing was changed.</Notice> : null}

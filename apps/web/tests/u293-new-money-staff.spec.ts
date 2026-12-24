@@ -118,17 +118,21 @@ test("4. Money and Staff are one line each, with one row of tabs", async ({ page
   await owner.goto("/my-day");
   await owner.locator("nav[data-rail]").getByRole("link", { name: "Money", exact: true }).click();
   const money = owner.getByRole("navigation", { name: "Money", exact: true });
-  await expect(money.getByRole("link")).toHaveText(["Fees", "Daycare and clubs", "Transport", "Bank tally", "Claims", "Salaries, bills and profit"]);
+  await expect(money.getByRole("link")).toHaveText(["Fees", "Daycare and clubs", "Transport", "Bank statement", "Claims", "Salaries, bills and profit"]);
   for (const [tab, at] of [["Claims", "/money/approve"], ["Salaries, bills and profit", "/setup/finance/pay"], ["Daycare and clubs", "/fees/care"]] as const) {
     await money.getByRole("link", { name: tab }).click();
     await owner.waitForURL((u) => u.pathname === at);
     await expect(money.locator("[aria-current=page]"), at).toHaveText(tab);
     await expect(owner.locator("nav[data-rail] a[aria-current=page]"), at).toHaveAccessibleName(/^Money/);
   }
+  // where a newcomer looks for what is running out: School setup has a door to Stock, which stays the one page
+  await owner.goto("/setup");
+  await owner.getByRole("link", { name: "Open Stock" }).click();
+  await owner.waitForURL((u) => u.pathname === "/stock");
   await owner.context().close();
   // the coordinator keeps fees and holds no finance: no claims to approve, no salaries; their own claims carry no Money tabs
   await page.goto("/fees");
-  await expect(page.getByRole("navigation", { name: "Money", exact: true }).getByRole("link")).toHaveText(["Fees", "Daycare and clubs", "Transport", "Bank tally"]);
+  await expect(page.getByRole("navigation", { name: "Money", exact: true }).getByRole("link")).toHaveText(["Fees", "Daycare and clubs", "Transport", "Bank statement"]);
   await page.goto("/money");
   await expect(page.getByRole("navigation", { name: "Money", exact: true })).toHaveCount(0);
   await page.locator("nav[data-rail]").getByRole("link", { name: "Staff", exact: true }).click();

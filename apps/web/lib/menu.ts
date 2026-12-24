@@ -166,7 +166,7 @@ export const SECTIONS: readonly Section[] = [
       { label: "Fees", href: "/fees", match: ["/fees"], guide: false, needs: "fees" },
       { label: "Daycare and clubs", href: "/fees/care", match: ["/fees/care"], guide: false, needs: "care" },
       { label: "Transport", href: "/fees/transport", match: ["/fees/transport"], guide: false, needs: "fees" },
-      { label: "Bank tally", href: "/fees/bank", match: ["/fees/bank"], guide: false, needs: "fees" },
+      { label: "Bank statement", href: "/fees/bank", match: ["/fees/bank"], guide: false, needs: "fees" },
       // the claims waiting for a founder's yes, and paying them; a person's own claims stay in their menu (`money`)
       { label: "Claims", href: "/money/approve", match: ["/money/approve", "/money/pay"], guide: false, needs: "finance", also: ["/money"] },
       { label: "Salaries, bills and profit", href: "/setup/finance/pay", match: ["/setup/finance"], guide: false, needs: "finance", also: ["/setup/finance"] },
