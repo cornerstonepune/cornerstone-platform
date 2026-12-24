@@ -44,12 +44,12 @@ test("an expired link or one whose number was taken away shows run out and no bu
   }
 });
 
-test("the link's own parent, already signed in, gets no warning", async ({ browser }) => {
+test("the link's own parent, already signed in, goes straight to the family's page (ADR 0297)", async ({ browser }) => {
   const token = await aWaLink(sql, d.tenant, d.mother, d.phone);
   const mine = await parentSignedIn(browser, d.mother, d.phone);
   const page = await mine.newPage();
   await page.goto(`/login/parent/open?token=${token}`);
-  await expect(page.getByText(`This link is for the number ending ${d.phone.slice(-4)}.`)).toBeVisible();
+  await expect(page).toHaveURL(/\/parent$/);
   await expect(page.getByText("You are signed in for the number ending")).toHaveCount(0);
   await mine.close();
 });

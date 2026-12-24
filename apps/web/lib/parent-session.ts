@@ -55,6 +55,14 @@ export async function linkFor(token: string): Promise<{ parent: string; end: str
   return row ? { parent: row.parent_id, end: row.number_end } : null;
 }
 
+/** The parent an OLD sign-in link was made for: used, out of time or replaced, it signs in nobody, but it still says who to
+ *  send a new one to. Null for no token or one the school never made. */
+export async function oldLinkParent(token: string): Promise<string | null> {
+  if (!token) return null;
+  const [row] = await sql<{ parent_id: string }[]>`select parent_id::text from parent_wa_link where token_hash = ${tokenHash(token)}`;
+  return row?.parent_id ?? null;
+}
+
 /** The signed-in parent (the cookie read with `parentNamed`, never `sessionEmail`): the cookie's "<id>:<phone>", kept only while `pii.parent_by_phone(<tenant>, phone)` is that id;
  *  else null (no cookie, edited, expired, or the number now nobody's or another parent's). */
 export async function currentParent(): Promise<Parent | null> {

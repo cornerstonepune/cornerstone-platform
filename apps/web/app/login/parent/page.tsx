@@ -1,9 +1,10 @@
 import { BareFrame } from "@/components/app-frame";
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { Form } from "@/components/form";
 import { Notice } from "@/components/parts";
-import { PARENT_LINK_COOKIE, currentParent, linkFor } from "@/lib/parent-session";
-import { openParentPage } from "./actions";
+import { PARENT_LINK_COOKIE, currentParent, linkFor, oldLinkParent } from "@/lib/parent-session";
+import { askForNewLink, openParentPage } from "./actions";
 
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
 
@@ -21,15 +22,20 @@ type Props = { searchParams: Promise<Record<string, string | undefined>> };
 //   this link's number instead." Then the one button, "Open my family's page" — a <form action={openParentPage}>
 //   (./actions.ts) with that one submit button, no fields — in place of how to ask for a link. Never more than four
 //   digits of any number.
+// A phone already signed in never meets this page for its own link or an old one: it goes to `/parent` (24 Dec 2026: parents tap the
+// same WhatsApp message again). Only a good link for ANOTHER parent stops it, with the notice above.
+// An old link whose parent the school knows gets one button, "Ask for a new link" (./actions.ts `askForNewLink`); `?asked=1` says it went.
 // Without the cookie `?view=open` shows the page as it is now.
 export default async function ParentSignIn({ searchParams }: Props) {
   const q = await searchParams;
-  const token = q.view === "open" ? (await cookies()).get(PARENT_LINK_COOKIE)?.value : undefined;
+  const token = q.view === "open" || q.gone ? (await cookies()).get(PARENT_LINK_COOKIE)?.value : undefined;
   const link = token ? await linkFor(token) : null;
   const end = link?.end ?? null;
   const press = link !== null;
   const gone = Boolean(q.gone) || (Boolean(token) && link === null);
-  const me = link ? await currentParent() : null;
+  const me = await currentParent();
+  if (me && (!link || link.parent === me.id)) redirect("/parent");
+  const canAsk = token && !link ? (await oldLinkParent(token)) !== null : false;
   const mine = me ? me.phone.slice(-4) : null;
   return (
     <BareFrame>
@@ -42,7 +48,16 @@ export default async function ParentSignIn({ searchParams }: Props) {
           <Notice tone="bamboo">This link has run out. Message the school on WhatsApp for a new one.</Notice>
         </div>
       ) : null}
-      {press ? (
+      {q.asked ? (
+        <div className="mt-[var(--space-4)]">
+          <Notice tone="neem">The office has your message. A new link will come on WhatsApp, to the number the school has for you.</Notice>
+        </div>
+      ) : canAsk ? (
+        <div className="card mt-[var(--space-4)] grid gap-[var(--space-3)]">
+          <p>Or ask the school&apos;s office for a new link here. It will come on WhatsApp, to the number the school has for you.</p>
+          <Form action={askForNewLink} submit="Ask for a new link" main fields={[]} />
+        </div>
+      ) : press ? (
         <div className="card mt-[var(--space-4)] grid gap-[var(--space-3)]">
           <p className="text-[var(--ink-muted)]">
             This link is for the number ending {end}. If that is not your number, do not press it: message the school on WhatsApp from your own phone.
