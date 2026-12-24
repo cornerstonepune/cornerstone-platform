@@ -232,6 +232,29 @@ def daycare(conn: db.Conn, t) -> None:
     print(f"daycare: {len(kids)} children booked for {this:%b %Y}")
 
 
+def transport(conn: db.Conn, t) -> None:
+    """One bus route and four children of G3 to G5 on it, charged for this month, so Fees has families who owe for transport (ADR 0296)."""
+    this = date.today().replace(day=1)
+    route = db.one(
+        conn,
+        "insert into transport_route (tenant_id, name, stops, monthly_fee, recorded_by)"
+        " values (%s, 'East route', 'Lake gate, Market corner, Hill road', 3500, 'demo.office@example.test') returning id",
+        (t,),
+    )["id"]
+    kids = conn.execute(
+        "select c.id as child_id from child_now c join school_class k on k.id = c.class_id"
+        " where c.active and k.grade_code in ('G3', 'G4', 'G5') order by c.id limit 4"
+    ).fetchall()
+    for i, k in enumerate(kids):
+        stop = ("Lake gate", "Market corner", "Hill road")[i % 3]
+        conn.execute(
+            "select transport_place_set(%s, %s, %s, %s, true, %s, 'demo.office@example.test')",
+            (t, k["child_id"], route, this, stop),
+        )
+    conn.execute("select transport_charge(%s, %s, null, 'demo.office@example.test')", (t, this))
+    print(f"transport: {len(kids)} children on one route for {this:%b %Y}")
+
+
 # (name, youngest age in months, rupees a month, places or None, [(weekday, starts, ends)]) — made up, for the parent's
 # Clubs page; no child holds a place, so a walkthrough joins one
 CLUBS = [
@@ -316,6 +339,7 @@ def main() -> None:
         one_campus(conn, t)
         daycare(conn, t)
         clubs(conn, t)
+        transport(conn, t)
         attendance(conn, t)
         conn.commit()
         seed_story.tell(conn, t)
