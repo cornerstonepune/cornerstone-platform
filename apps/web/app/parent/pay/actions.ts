@@ -3,6 +3,7 @@
 import { randomUUID } from "node:crypto";
 import { engineSend } from "@/lib/engine";
 import { sql } from "@/lib/db";
+import { COVERS, type Covers } from "@/lib/fee-services";
 import { tokenHash } from "@/lib/password-links";
 import { requireParent } from "@/lib/parent-session";
 import { schoolToday } from "@/lib/school-clock";
@@ -10,7 +11,7 @@ import { parentPay } from "../data";
 
 /** What the claim form sends: the amount in rupees, the day paid ("YYYY-MM-DD"), the UTR / transaction number, and one
  *  screenshot as base64 with its file ending (".jpg" after `readBill` shrinks a photo, else the file's own). */
-export type ClaimInput = { covers: "care" | "all" | null; amount: string; paid_on: string; reference: string; screenshot: { b64: string; ext: string } | null };
+export type ClaimInput = { covers: Covers | "all" | null; amount: string; paid_on: string; reference: string; screenshot: { b64: string; ext: string } | null };
 /** `error`: refused, in words that never repeat the reference; nothing was filed. `sent`: the claim is filed; `kept` says
  *  whether the screenshot reached the private store (false: the engine could not be reached or refused it). */
 export type ClaimSaid = { error: string } | { sent: { amount: number; reference: string }; kept: boolean };
@@ -61,11 +62,12 @@ export async function claimPayment(input: ClaimInput, token?: string): Promise<C
   const pay = await parentPay(parent);
   if ((pay?.claims ?? []).filter((c) => c.status === "submitted").length >= MOST_WAITING) return { error: WAIT };
 
-  // what the money is for (ADR 0283): the parent says when both are owed; when only daycare and clubs are, it is for them
+  // what the money is for (ADR 0296): the parent says when more than one is owed; when only one is, it is for that; "all" is shared out by the database
   const owed = [...(pay?.lines ?? []), ...(pay?.coming ?? [])];
-  const mixed = owed.some((l) => l.care) && owed.some((l) => !l.care);
-  if (mixed && input.covers !== "care" && input.covers !== "all") return { error: "Not sent. Choose what this payment is for." };
-  const covers = (mixed ? input.covers === "care" : owed.length > 0) && owed.some((l) => l.care) ? "care" : null;
+  const kinds = COVERS.filter((k) => owed.some((l) => l.covers === k));
+  const said = kinds.find((k) => k === input.covers);
+  if (kinds.length > 1 && !said && input.covers !== "all") return { error: "Not sent. Choose what this payment is for." };
+  const covers = kinds.length > 1 ? (said ?? null) : (kinds[0] ?? null);
   const [made] = await sql<{ id: string }[]>`select pii.parent_claim_payment(${parent}, ${amount}, ${paid_on}, ${reference}, ${randomUUID()}, ${covers}) as id`;
   let kept = false;
   try {

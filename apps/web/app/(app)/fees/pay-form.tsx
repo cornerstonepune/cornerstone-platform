@@ -1,10 +1,11 @@
+import { forOptions } from "@/lib/fee-services";
 import { ActionButton } from "@/components/ui/action";
 import { recordPayment } from "./actions";
 import type { Option } from "./data";
 
 const MUTED = "text-[length:var(--text-label)] text-[var(--ink-muted)]";
 /** What the Fees list was narrowed to, sent along so a saved payment comes back to the same list. */
-export const KEPT = ["q", "status", "year", "page", "grade", "class", "age"] as const;
+export const KEPT = ["q", "status", "year", "page", "grade", "class", "age", "service"] as const;
 
 /** Why a payment was not saved, in words. */
 export const PAY_REFUSED: Record<string, string> = {
@@ -46,12 +47,10 @@ export function PayForm({ family, families, years, day, keep, to }: { family: st
         <input name="paid_on" type="date" defaultValue={day} required />
       </label>
       <label className="b-field">
-        For year
-        <select name="for_year" aria-label="For year" defaultValue="">
-          <option value="">Oldest charge first</option>
-          <option value="care">Daycare and clubs</option>
-          {years.map((y) => (
-            <option key={y} value={y}>{y}</option>
+        What it is for
+        <select name="for_year" aria-label="What it is for" defaultValue="">
+          {forOptions(years).map(([v, words]) => (
+            <option key={v} value={v}>{words}</option>
           ))}
         </select>
       </label>
@@ -75,7 +74,7 @@ export function PayForm({ family, families, years, day, keep, to }: { family: st
       <div>
         <ActionButton kind="pay" primary>Save payment</ActionButton>
       </div>
-      <p className={MUTED}>Saved payments can&apos;t be edited. A mistake is reversed with a correcting entry.</p>
+      <p className={MUTED}>School fees, transport, and daycare and clubs each get their own receipt. Saved payments can&apos;t be edited. A mistake is reversed with a correcting entry.</p>
     </form>
   );
 }

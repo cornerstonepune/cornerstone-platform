@@ -10,6 +10,7 @@ export type Tally = { latest: string | null; lines: number; matched: number; asi
 
 const LAST = () => sql`pii.family_name(f.id)`;
 
+// One transfer for school fees and transport is two payments (ADR 0296): the bank's side of it is the first, with their sum.
 // A line is "proposed" only while its payment still stands (the engine's _DEAD rule): not a reversal, not reversed, in no match.
 const STANDS = () => sql`exists (select 1 from fee_payment sp where sp.id = l.proposed_payment_id and sp.reverses is null
   and not exists (select 1 from fee_payment r where r.reverses = sp.id) and not exists (select 1 from fee_bank_match sm where sm.payment_id = sp.id))`;
@@ -28,7 +29,7 @@ export async function tally(): Promise<Tally> {
            (select count(*)::int from pii.fee_bank_line l where l.tenant_id = ${school()} and not ${STANDS()}
               and not exists (select 1 from fee_bank_match m where m.line_id = l.id)) as "noPayment",
            (select count(*)::int from fee_payment p
-             where p.tenant_id = ${school()} and p.reverses is null and p.route in ('transfer', 'cheque')
+             where p.tenant_id = ${school()} and p.reverses is null and p.part_of is null and p.route in ('transfer', 'cheque')
                and p.paid_on <= (select max(to_on) from fee_bank_statement where tenant_id = ${school()})
                and not exists (select 1 from fee_payment r where r.reverses = p.id)
                and not exists (select 1 from fee_bank_match m where m.payment_id = p.id)
@@ -53,9 +54,9 @@ export async function noPayment(): Promise<NoPayment[]> {
 
 export async function notInBank(): Promise<NotInBank[]> {
   return sql<NotInBank[]>`
-    select p.id::text, f.id::text as "familyId", ${LAST()} as last, p.paid_on::text as "paidOn", p.route, p.reference, p.amount::text
+    select p.id::text, f.id::text as "familyId", ${LAST()} as last, p.paid_on::text as "paidOn", p.route, p.reference, fee_transfer_amount(p.id)::text as amount
     from fee_payment p join family f on f.id = p.family_id
-    where p.tenant_id = ${school()} and p.reverses is null and p.route in ('transfer', 'cheque')
+    where p.tenant_id = ${school()} and p.reverses is null and p.part_of is null and p.route in ('transfer', 'cheque')
       and p.paid_on <= (select max(to_on) from fee_bank_statement where tenant_id = ${school()})
       and not exists (select 1 from fee_payment r where r.reverses = p.id)
       and not exists (select 1 from fee_bank_match m where m.payment_id = p.id)

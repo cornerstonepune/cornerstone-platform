@@ -37,7 +37,7 @@ export async function riders(month: string, actor: string): Promise<Rider[]> {
     select p.id::text as "placeId", p.child_id::text as "childId", g.code as grade, g.name as "gradeName", r.name as route, r.id::text as "routeId",
            p.stop, to_char(p.from_month, 'YYYY-MM') as "from", to_char(p.to_month, 'YYYY-MM') as until,
            l.amount::float8 as charged,
-           coalesce(l.id is not null and exists (select 1 from fee_due_step s where s.family_id = l.family_id and s.plan_id = l.plan_id
+           coalesce(l.id is not null and exists (select 1 from fee_service_step s where s.family_id = l.family_id and s.plan_id = l.plan_id and s.service = 'transport'
              and s.due_on = l.due_on and s.paid >= s.amount), false) as paid
     from transport_place p
     join transport_route r on r.id = p.route_id

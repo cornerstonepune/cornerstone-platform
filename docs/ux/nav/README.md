@@ -23,7 +23,7 @@ trained gets from the first screen to a job.
 | File | What it does |
 |---|---|
 | `crawl.mjs` | Signs in as one role on a school that is not live, opens every place that can be reached, presses every button that opens something, and writes the map: every place, every door, what each shows. Playwright. It refuses a live address: it presses buttons, and settles some of what waits (answers to check). Seed a fresh school for each map. |
-| `jobs.json` | 51 everyday jobs in plain words: who does it, how often, how many clicks it may take, and what on the map counts as "there". The one file to edit when a job is missing or a target moves. |
+| `jobs.json` | 52 everyday jobs in plain words: who does it, how often, how many clicks it may take, and what on the map counts as "there". The one file to edit when a job is missing or a target moves. |
 | `pages.json` | Every page, under the one thing it is about, with that thing's home. |
 | `ways.json` | The presses each job takes, for each role that does it. Written by `score.py --ways` from a map, which keeps a way that still stands and is as short, or by hand. A step's `type` is what to type in the field it presses. |
 | `check.mjs` | Holds pages, jobs and ways to the rule, without a browser. In CI's `web` job. |

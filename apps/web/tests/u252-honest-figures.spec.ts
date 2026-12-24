@@ -56,8 +56,8 @@ test("2. the parent's Fees page and Home show each year on its own, never the tw
   const context = await parentSignedIn(browser, d.mother, d.phone);
   const page = await context.newPage();
   await page.goto("/parent/pay");
-  const older = page.getByRole("region", { name: "Fees 2026-27" });
-  const newer = page.getByRole("region", { name: "Fees 2027-28" });
+  const older = page.getByRole("region", { name: "School fees 2026-27" });
+  const newer = page.getByRole("region", { name: "School fees 2027-28" });
   await expect(older).toContainText("₹11,000");
   await expect(newer).toContainText("₹1,02,500");
   await expect(newer).toContainText("₹92,500"); // still to pay on 2027-28 alone
@@ -65,8 +65,8 @@ test("2. the parent's Fees page and Home show each year on its own, never the tw
   await expect(page.getByText("Fees for the year", { exact: true })).toHaveCount(0);
   await expect(page.getByText("₹1,13,500")).toHaveCount(0); // the two years added up
   await page.goto("/parent");
-  await expect(page.getByText("Fees 2026-27")).toBeVisible();
-  await expect(page.getByText("Fees 2027-28")).toBeVisible();
+  await expect(page.getByText("School fees 2026-27")).toBeVisible();
+  await expect(page.getByText("School fees 2027-28")).toBeVisible();
   await expect(page.getByText("This school year")).toHaveCount(0);
   await context.close();
 });

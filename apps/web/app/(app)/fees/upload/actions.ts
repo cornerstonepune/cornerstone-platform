@@ -37,8 +37,8 @@ async function load(actor: string) {
 /** The payments already recorded for these families only (as `keyOf`): nothing of a family the file does not name leaves the database. */
 async function recordedFor(q: typeof sql, families: string[]) {
   const paid = await q<{ family: string; amount: string; on: string; reference: string | null }[]>`
-    select family_id::text as family, amount::text, paid_on::text as on, reference from fee_payment
-    where tenant_id = ${school()} and family_id::text = any(${[...new Set(families)]}::text[])`;
+    select family_id::text as family, (case when reverses is null then fee_transfer_amount(id) else amount end)::text as amount, paid_on::text as on, reference from fee_payment
+    where tenant_id = ${school()} and part_of is null and family_id::text = any(${[...new Set(families)]}::text[])`;
   return new Set(paid.map((p) => keyOf(p.family, { amount: p.amount, paidOn: p.on, reference: p.reference ?? "" })));
 }
 
@@ -91,10 +91,9 @@ export async function savePayments(_prev: SaveState, form: FormData): Promise<Sa
       const again = chosen.findIndex((c, i) => !rows[i].again && recorded.has(keyOf(c.to, { amount: rows[i].amount, paidOn: rows[i].paid_on, reference: c.reference })));
       if (again >= 0) throw new Refused(`row ${chosen[again].row} is already recorded`);
       const done = await tx`
-        insert into fee_payment (tenant_id, family_id, amount, paid_on, route, reference, bank, recorded_by)
-        select ${school()}, x.family::uuid, x.amount, x.paid_on, x.route, x.reference, x.bank, ${me.email}
+        select fee_payment_add(${school()}, x.family::uuid, x.amount, x.paid_on, x.route, x.reference, x.bank, null, ${me.email})::text as id
         from jsonb_to_recordset(${JSON.stringify(rows)}::text::jsonb) as x(family text, amount numeric, paid_on date, route text, reference text, bank text)`;
-      if (done.count !== rows.length) throw new Refused("a family went missing between the check and the save");
+      if (done.length !== rows.length || done.some((d) => !d.id)) throw new Refused("a family went missing between the check and the save");
     });
   } catch (e) {
     if (e instanceof Refused) return { notice: `Nothing was saved: ${e.message}. Check the file again.` };

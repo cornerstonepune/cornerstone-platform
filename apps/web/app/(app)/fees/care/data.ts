@@ -17,8 +17,8 @@ export type Claim = {
   amount: string; // what the parent says they paid
   paidOn: string; // ISO
   reference: string;
-  care: boolean; // the parent says it is for daycare and clubs (ADR 0283)
-  owedNow: string; // what it is for: the family's daycare and clubs up to the end of next month, else pii.parent_account(parent).due_now
+  covers: string | null; // what the parent says it is for: school, transport or care (daycare and clubs); null: all of it (ADR 0296)
+  owedNow: string; // what is owed of what it is for (daycare and clubs up to the end of next month), else pii.parent_account(parent).due_now
   usedBefore: boolean; // the reference is on another claim or a fee_payment of this school
   gap: string; // owedNow - amount, the database's number (negative: claimed more than owed)
 };
@@ -120,19 +120,20 @@ export const ZONE = () => sql`(select value #>> '{}' from config where tenant_id
 const CLAIM = () => sql`
   cl.id::text, (cl.created_at at time zone ${ZONE()})::date::text as sent,
   p.family_id::text as "familyId", btrim(pp.first_name || ' ' || pp.last_name) as parent, nullif(p.relation, '') as relation,
-  coalesce(cl.covers = 'care', false) as care, cl.amount::text, cl.paid_on::text as "paidOn", cl.reference,
+  cl.covers, cl.amount::text, cl.paid_on::text as "paidOn", cl.reference,
   due.due_now::text as "owedNow", (due.due_now - cl.amount)::text as gap,
   (exists (select 1 from pii.payment_claim o where o.tenant_id = cl.tenant_id and o.id <> cl.id and lower(btrim(o.reference)) = lower(btrim(cl.reference)))
    or exists (select 1 from fee_payment fp where fp.tenant_id = cl.tenant_id and lower(btrim(fp.reference)) = lower(btrim(cl.reference))
-              and fp.id is distinct from cl.fee_payment_id)) as "usedBefore"`;
+              and coalesce(fp.part_of, fp.id) is distinct from cl.fee_payment_id)) as "usedBefore"`;
 const FROM = () => sql`
   from pii.payment_claim cl
   join pii.parent pp on pp.parent_id = cl.parent_id
   join parent p on p.id = cl.parent_id
   cross join lateral (
-    select case when cl.covers = 'care'
+    select case when cl.covers is not null
       then (select coalesce(sum(l.left_to_pay), 0) from fee_lines_left('infinity', cl.family_id) l
-            where l.care and l.due_on < (date_trunc('month', ${today()}::date) + interval '2 months')::date)
+            where fee_covers(l.service) = cl.covers
+              and l.due_on < case when cl.covers = 'care' then (date_trunc('month', ${today()}::date) + interval '2 months')::date else ${today()}::date + 1 end)
       else (select a.due_now from pii.parent_account(cl.parent_id) a) end as due_now) due`;
 
 /** The school's submitted claims, oldest first. */

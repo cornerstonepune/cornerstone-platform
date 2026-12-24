@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { EntityLink } from "@/components/entity-link";
+import { COVERS_WORDS, receiptTitle, type Covers } from "@/lib/fee-services";
 import { rupees } from "@/lib/money-format";
 import { dateWords } from "@/lib/week";
 
@@ -13,6 +14,8 @@ export type Receipt = {
   /** the day an earlier receipt (an E number, ADR 0252) was issued, for a payment made before receipts began */
   issuedOn?: string | null;
   from: string[]; kids: string[];
+  /** what the payment was for (ADR 0296): school, transport or care; null on a receipt from before payments were kept apart */
+  covers?: string | null;
   /** the official receipt's letterhead lines and the signatory's signature (config fees.receipt_header / fees.receipt_signature) */
   letterhead?: string[]; signature?: { png: string; name: string | null } | null;
   /** the family and its children, where the page may link their names (ADR 0186); a receipt drawn without it is plain words */
@@ -44,10 +47,11 @@ export function modeWords(r: Pick<Receipt, "route" | "reference" | "bank" | "sta
 }
 
 /** The official receipt (Nimish 17 Dec), as the parent's PDF draws it (packages/engine/engine/fees/receipt_pdf.py): the logo and the
- *  school's letterhead, FEE RECEIPT with its number and day, who paid for whom, the amount in figures and words, how it was paid, its
+ *  school's letterhead, its title (what it is for) with its number and day, who paid for whom, the amount in figures and words, how it was paid, its
  *  lines and total, and the authorised signatory's signature. Black on white, the brand's clay on the title and the rule only, so it
  *  reads the same printed. */
 export function Receipt({ r }: { r: Receipt }) {
+  const covers = r.covers && r.covers in COVERS_WORDS ? COVERS_WORDS[r.covers as Covers] : null;
   const issuer = r.letterhead?.[0] ?? r.school;
   return (
     <>
@@ -63,7 +67,7 @@ export function Receipt({ r }: { r: Receipt }) {
             ))}
           </div>
           <div className="b-rcpt-what">
-            <p className="b-rcpt-kind">FEE RECEIPT</p>
+            <p className="b-rcpt-kind">{receiptTitle(r.covers)}</p>
             <p className="b-rcpt-no">Receipt {r.no}</p>
             <p className="b-rcpt-when">{whenWords(r)}</p>
           </div>
@@ -94,7 +98,7 @@ export function Receipt({ r }: { r: Receipt }) {
             </tr>
           </tbody>
         </table>
-        {r.balanceAfter === null ? null : <p className="m-0">Balance after this payment: <span className="b-num">{rupees(r.balanceAfter)}</span></p>}
+        {r.balanceAfter === null ? null : <p className="m-0">{covers ? `${covers} still to pay after this payment` : "Balance after this payment"}: <span className="b-num">{rupees(r.balanceAfter)}</span></p>}
         {r.issuedOn ? (
           <p className="b-rcpt-note">
             Issued {dateWords(r.issuedOn)} for a payment made before the school began numbering receipts.

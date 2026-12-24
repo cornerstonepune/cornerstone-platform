@@ -15,7 +15,8 @@ import { PayForm } from "./pay-form";
 import { Saved, sameRef, sendLinks } from "./saved";
 import { agreeFee, correctCharge, correctPayment, reversePayment, settleCheck } from "./[family]/actions";
 import { ROUTE, dmy, reminder, rs, waHref, type Option, type Recorded, type Year } from "./data";
-import { agreements, oneAccount, type Agreement, type Line } from "./[family]/data";
+import { agreements, oneAccount, wholeOf, type Agreement, type Line } from "./[family]/data";
+import { SERVICE_WORDS, forWords, type FeeService } from "@/lib/fee-services";
 import { AgreeFee } from "./agree-fee";
 import { requireRight } from "@/lib/rights";
 import { FixPayment } from "./fix-payment";
@@ -30,7 +31,7 @@ const ROW = "flex flex-wrap items-baseline justify-between gap-[var(--space-2)]"
 const days = (from: string, to: string) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
 const cents = (n: number) => Math.round(n * 100) / 100;
 
-type Keep = { q?: string; status?: string; year?: string; page?: string; grade?: string; class?: string; age?: string };
+type Keep = { q?: string; status?: string; year?: string; page?: string; grade?: string; class?: string; age?: string; service?: string };
 
 /** The family's drawer (SO-fee-desk v2): what is open to check, the year's exact calculation (each child's lines, owed, each payment, paid, balance, due now), the instalments, then the payment form. `id` is a family, or "new" to choose one. `here` is this drawer's address, where a correction or a check comes back to. */
 export async function FeeDrawer({ id, early, plan, families, years, actor, keep, closeHref, here, day, refused, said, done, tab, receipt }: {
@@ -50,11 +51,15 @@ export async function FeeDrawer({ id, early, plan, families, years, actor, keep,
   // anyone with the fees right may change a line (ADR 0185); a reversal, a sibling benefit, a one-time fee and a line already reversed are not changed here
   const fixable = (p: { reverses: string | null; reversedBy: string | null; route: string }) => !p.reverses && !p.reversedBy && p.route !== "brought_forward";
   const correctable = (l: Line) => !l.reverses && !l.reversedBy && l.kind !== "benefit" && l.kind !== "one_time";
+  // each service's instalments on their own (ADR 0296), paid or late by that service's own money
+  const several = (a?.services.length ?? 0) > 1;
   const steps = a
-    ? [...Map.groupBy([...a.charges].sort((x, y) => x.dueOn.localeCompare(y.dueOn)), (c) => c.dueOn)].map(([on, g]) => {
+    ? [...Map.groupBy([...a.charges].sort((x, y) => x.dueOn.localeCompare(y.dueOn)), (c) => `${c.service} ${c.dueOn}`).values()].map((g) => {
+        const { service, dueOn: on } = g[0];
         const left = days(a.today, on);
-        const state: [State, string] = cents(a.cum.get(on) ?? 0) <= a.paid ? ["feePaid", "Paid"] : left <= 0 ? ["feeOverdue", "Overdue"] : left <= plan.soon ? ["feeSoon", `Due in ${left} day${left === 1 ? "" : "s"}`] : ["notYet", "Not yet due"];
-        return { on, label: [...new Set(g.map((c) => c.label))].join(", "), amount: sum(g), state };
+        const step = a.steps.find((s) => s.service === service && s.on === on);
+        const state: [State, string] = !step || step.amount <= step.paid ? ["feePaid", "Paid"] : left <= 0 ? ["feeOverdue", "Overdue"] : left <= plan.soon ? ["feeSoon", `Due in ${left} day${left === 1 ? "" : "s"}`] : ["notYet", "Not yet due"];
+        return { service, on, label: [...new Set(g.map((c) => c.label))].join(", "), amount: sum(g), state };
       })
     : [];
   const [hereBase, hereQuery] = here.split("?");
@@ -93,9 +98,21 @@ export async function FeeDrawer({ id, early, plan, families, years, actor, keep,
     </span>
   ) : null;
   type Sum = { key: string; label: React.ReactNode; on: string; amount: number; tone?: "ok" | "late"; strong?: boolean; state?: React.ReactNode };
+  const stepRow = (s: (typeof steps)[number]): Sum => ({ key: `${s.service} ${s.on}`, label: s.label, on: dmy(s.on), amount: s.amount, tone: s.state[0] === "feePaid" ? "ok" : s.state[0] === "feeOverdue" ? "late" : undefined, state: <StatusChip state={s.state[0]} words={s.state[1]} /> });
+  const left = (n: number, late: number) => (n > 0 ? <>{rs(n)} left{late > 0 ? <span className="text-[var(--state-late)]">, {rs(late)} overdue</span> : null}</> : n < 0 ? `${rs(-n)} in credit` : "paid up");
+  // a heading for each service with what it comes to and what is left, its instalments under it, then the year's totals
+  const folds = a && several
+    ? [
+        ...a.services.map((s) => ({
+          key: s.service as string, open: true,
+          head: <span><strong>{SERVICE_WORDS[s.service]}</strong> <span className={MUTED}>{rs(s.owed)} · {left(s.balance, s.overdue)}</span></span>,
+          rows: steps.filter((x) => x.service === s.service).map(stepRow),
+        })),
+      ]
+    : [];
   const sumRows: Sum[] = a
     ? [
-        ...steps.map((s): Sum => ({ key: s.on, label: s.label, on: dmy(s.on), amount: s.amount, tone: s.state[0] === "feePaid" ? "ok" : s.state[0] === "feeOverdue" ? "late" : undefined, state: <StatusChip state={s.state[0]} words={s.state[1]} /> })),
+        ...(several ? [] : steps.map((s) => stepRow(s))),
         { key: "owed", label: <strong>Owed</strong>, on: "", amount: a.owed, strong: true },
         // the Due now row carries its own action: WhatsApp to each parent, with the pay link while the switch is on
         { key: "due", label: "Due now", on: a.overdue > 0 && a.since ? dmy(a.since) : "", amount: a.overdue, tone: a.overdue > 0 ? "late" : undefined,
@@ -127,7 +144,8 @@ export async function FeeDrawer({ id, early, plan, families, years, actor, keep,
         remainingWords={a.balance < 0 ? "Paid ahead" : a.overdue > 0 ? `Remaining · ${rs(a.overdue)} overdue` : "Remaining"}
       />
       {/* one table (Nimish 14 Dec): each instalment, then the year's totals; every amount in one right-aligned column, every state in one */}
-      <DataTable label="Instalments and balance" columns={sumCols} rows={sumRows} rowKey={(r) => r.key} />
+      <DataTable label="Instalments and balance" columns={sumCols} rows={several ? [] : sumRows} rowKey={(r) => r.key}
+        folds={several ? [...folds, { key: "all", open: true, head: <strong>Everything together</strong>, rows: sumRows }] : undefined} />
     </section>
   ) : null;
   // a child's agreed fee (ADR 0228): the school's fee, the agreed fee and the concession, each change with why, who and when; and, for
@@ -185,6 +203,7 @@ export async function FeeDrawer({ id, early, plan, families, years, actor, keep,
     { key: "change", label: "Change", width: "6.5rem", keep: true, value: (r) => (mayAgree && isLine(r) && correctable(r) ? "Change" : null),
       cell: (r) => (mayAgree && isLine(r) && correctable(r) && a ? <ChangeLine id={r.id} family={id} from={`${here}&tab=fee`} amount={r.amount} owed={a.balance} label={r.label} action={correctCharge} /> : null) },
   ];
+  const kinds = (ls: Line[]): FeeService[] => (a?.services ?? []).map((s) => s.service).filter((k) => ls.some((l) => l.service === k && !l.reverses && !l.reversedBy));
   const current = (ls: Line[]) => ls.filter((l) => !l.reverses && !l.reversedBy).sort((x, y) => x.dueOn.localeCompare(y.dueOn));
   const changed = byChild.flatMap(([, ls]) => ls.filter((l) => l.reverses || l.reversedBy)).sort((x, y) => x.dueOn.localeCompare(y.dueOn));
   // each child's lines under a heading row (with the agreed fee), the child's subtotal last ("Subtotal": the heading row names, and links, the child); then the year's total; each line changed in place (ADR 0185 item 11)
@@ -209,7 +228,13 @@ export async function FeeDrawer({ id, early, plan, families, years, actor, keep,
             </span>
           ),
           // the plan as it stands: cancelled lines and their reversals net to nothing and go to History below
-          rows: [...current(ls), { id: `${child}|subtotal`, total: "Subtotal", amount: sum(ls) }] as FeeRow[],
+          // each service's lines together with their own subtotal, when the child has more than one
+          rows: [
+            ...(kinds(ls).length > 1
+              ? kinds(ls).flatMap((k) => { const of = ls.filter((l) => l.service === k); return [...current(of), { id: `${child}|${k}`, total: SERVICE_WORDS[k], amount: sum(of) }]; })
+              : current(ls)),
+            { id: `${child}|subtotal`, total: "Subtotal", amount: sum(ls) },
+          ] as FeeRow[],
         })),
         ...(changed.length
           ? [{ key: "history", open: false, head: <span className={MUTED}>History · {changed.length} cancelled or reversed lines</span>, rows: changed as FeeRow[] }]
@@ -233,6 +258,7 @@ export async function FeeDrawer({ id, early, plan, families, years, actor, keep,
               <span className={ROW}>
               <span>
                 {dmy(p.paidOn)} · {ROUTE[p.route] ?? p.route}{p.reference ? ` · ${p.reference}` : ""}
+                {p.services.length ? <strong className="block">{forWords(p.services)}</strong> : null}
                 <span className={`${MUTED} block`}>
                   {p.receipt ? <Link href={`/fees/receipts?r=${encodeURIComponent(p.receipt)}`}>{p.receipt}</Link> : p.route === "brought_forward" ? "Brought forward, no receipt" : "No receipt"}
                 </span>
@@ -240,7 +266,7 @@ export async function FeeDrawer({ id, early, plan, families, years, actor, keep,
                   <span className={`${MUTED} flex flex-wrap items-center gap-[var(--space-2)]`}>
                     <Link href={`/fees/receipts/print?r=${encodeURIComponent(p.receipt)}`}>Print</Link>
                     {/* a fee-sheet receipt has no date of its own: its WhatsApp words come from the receipt (ADR 0252), through the route */}
-                    {p.route === "brought_forward" ? null : sendLinks(id, a.send, p.receipt, p.amount, p.paidOn)}
+                    {p.route === "brought_forward" ? null : sendLinks(id, a.send, p.receipt, p.amount, p.paidOn, p.services.length === 1 ? p.services[0] : null)}
                     <ReceiptSend no={p.receipt} wa={p.route === "brought_forward" ? a.send.parents : []} email={a.send.emailable} back={`${here}&tab=payments`} />
                   </span>
                 ) : null}
@@ -249,7 +275,8 @@ export async function FeeDrawer({ id, early, plan, families, years, actor, keep,
               </span>
               {p.reverses || p.reversedBy ? <span className={MUTED}>{p.reverses ? "Reversal" : "Reversed"}{(p.reverses ? p.note : p.reversedNote) ? ` · ${p.reverses ? p.note : p.reversedNote}` : ""}</span> : null}
               {p.twin ? <span role="note" className="text-[length:var(--text-label)] text-[var(--state-late)]">{sameRef(p.twin)}</span> : null}
-              {fixable(p) ? <FixPayment p={p} family={id} from={`${here}&tab=payments`} families={families} years={years} reverse={reversePayment} correct={correctPayment} /> : null}
+              {fixable(p) && p.part ? <span className={MUTED}>Part of {rs(p.whole)}: Fix is on its first line.</span> : null}
+              {fixable(p) && !p.part ? <FixPayment p={wholeOf(p)} family={id} from={`${here}&tab=payments`} families={families} years={years} reverse={reversePayment} correct={correctPayment} /> : null}
             </li>
           ))}
         </ul>
