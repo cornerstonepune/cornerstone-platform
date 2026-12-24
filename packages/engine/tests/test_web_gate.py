@@ -45,7 +45,12 @@ BY_LINK = re.compile(r"\bemailFor\(")
 # What holds them is the WhatsApp link, spent in one statement by `openWaLink` (lib/parent-session.ts).
 PARENT_OPEN_PAGES = {"app/login/parent/page.tsx"}
 PARENT_OPEN_ROUTES = {"app/login/parent/open/route.ts"}
-PARENT_OPEN_ACTIONS = {"app/login/parent/actions.ts::openParentPage", "app/parent/actions.ts::signOutParent"}
+PARENT_OPEN_ACTIONS = {
+    "app/login/parent/actions.ts::openParentPage",
+    # an old link's "Ask for a new link" (ADR 0297): files one ticket a day for the office, signs nobody in
+    "app/login/parent/actions.ts::askForNewLink",
+    "app/parent/actions.ts::signOutParent",
+}
 BY_WA_LINK = re.compile(r"\bopenWaLink\(")
 # The pay link page (ADR 0227): open to anyone holding the link, never a session; its parent is only the one the link's
 # hash gives back (`pii.pay_link_parent`), and with none it shows the ended page.
