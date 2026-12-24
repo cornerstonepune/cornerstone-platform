@@ -175,7 +175,8 @@ export default async function FeesPage({ searchParams }: Props) {
           : f.status === "soon" ? ["feeSoon", f.days ? `Due in ${f.days} day${f.days === 1 ? "" : "s"}` : "Due today"]
           : f.status === "full" ? ["feePaid", f.otherDue.length ? `${plan.label} paid` : undefined] // "Paid in full" only when no other year is due either
           : ["feeUpToDate", undefined];
-        return <StatusChip state={state} words={words} />;
+        // "2026-27 paid" is wider than the cell with the menu open: it wraps there, inside its chip
+        return <StatusChip state={state} words={words} wrap={f.status === "full" && f.otherDue.length > 0} />;
       },
     },
     { key: "balance", width: "8.75rem", label: "Balance", keep: true, num: true, lead: true, value: (f) => f.balance, cell: (f) => <Balance f={f} /> },
