@@ -5,6 +5,7 @@ import { feeHome } from "../answers";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireStaff } from "@/lib/auth";
+import { forChoice } from "@/lib/fee-services";
 import { sql, together } from "@/lib/db";
 import { namesMayShow, school, today } from "@/lib/queries-coordinator";
 
@@ -44,6 +45,9 @@ async function finish(back: string, add: () => PromiseLike<{ count: number }>, s
   return redirect(to(back, said));
 }
 
+/** The payment and every other part of the same transfer (ADR 0296): it came in as one, so it is reversed, corrected, cleared or bounced as one. */
+const OF = (id: string) => sql`coalesce(o.part_of, o.id) = (select coalesce(w.part_of, w.id) from fee_payment w where w.id = ${id})`;
+
 /** The office reverses a payment, with a note saying why. */
 export async function reversePayment(form: FormData): Promise<void> {
   const { me, id, back, family } = await start(form, await requireStaff());
@@ -55,7 +59,7 @@ export async function reversePayment(form: FormData): Promise<void> {
     () => sql`
       insert into fee_payment (tenant_id, family_id, amount, paid_on, route, reference, bank, reverses, note, recorded_by)
       select tenant_id, family_id, -amount, ${today()}, route, reference, bank, id, ${note}::text, ${me.email}::text
-      from fee_payment where id = ${id} and tenant_id = ${school()} and family_id = ${family}`,
+      from fee_payment o where ${OF(id)} and tenant_id = ${school()} and family_id = ${family}`,
     "done=reversed",
   );
 }
@@ -79,9 +83,9 @@ export async function correctPayment(form: FormData): Promise<void> {
   const [there] = await sql`select 1 from family where id = ${target} and tenant_id = ${school()}`;
   if (!there) redirect(to(back, "refused=gone"));
   let plan: string | null = null;
-  const covers = forYear === "care" ? "care" : null; // for daycare and clubs, not a year (ADR 0283)
-  if (forYear && !covers) {
-    const [p] = await sql<{ id: string }[]>`select id::text from fee_plan where year_label = ${forYear} and tenant_id = ${school()}`;
+  const { covers, year } = forChoice(forYear); // what the money is for (ADR 0296)
+  if (year) {
+    const [p] = await sql<{ id: string }[]>`select id::text from fee_plan where year_label = ${year} and tenant_id = ${school()}`;
     if (!p) redirect(to(back, "refused=payment"));
     plan = p.id;
   }
@@ -92,16 +96,14 @@ export async function correctPayment(form: FormData): Promise<void> {
         const [old] = await tx<{ on: string }[]>`
           insert into fee_payment (tenant_id, family_id, amount, paid_on, route, reference, bank, reverses, note, recorded_by)
           select tenant_id, family_id, -amount, ${today()}, route, reference, bank, id, ${`Corrected: ${note}`}::text, ${me.email}::text
-          from fee_payment where id = ${id} and tenant_id = ${school()} and family_id = ${family} and reverses is null and route <> 'brought_forward'
+          from fee_payment o where ${OF(id)} and tenant_id = ${school()} and family_id = ${family} and reverses is null and route <> 'brought_forward'
           returning (select o.paid_on::text from fee_payment o where o.id = ${id}) as on`;
         if (!old) return { count: 0 };
-        const added = await tx`
-          insert into fee_payment (tenant_id, family_id, amount, paid_on, route, reference, bank, note, recorded_by, plan_id, covers)
-          select ${school()}, f.id, ${amount}, ${paidOn}, ${route}, ${reference || null}, ${bank || null},
-                 ${`Corrects the payment of ${old.on}: ${note}`}::text, ${me.email}::text, ${plan}::uuid, ${covers}::text
-          from family f where f.id = ${target} and f.tenant_id = ${school()}`;
+        const [added] = await tx<{ id: string | null }[]>`
+          select fee_payment_add(${school()}, ${target}, ${amount}, ${paidOn}, ${route}, ${reference || null}, ${bank || null},
+                                 ${`Corrects the payment of ${old.on}: ${note}`}, ${me.email}, ${plan}, ${covers})::text as id`;
         // a family that is not this school's: nothing of the two is kept
-        if (added.count === 0) throw Object.assign(new Error("not this school's family"), { code: "P0001" });
+        if (!added?.id) throw Object.assign(new Error("not this school's family"), { code: "P0001" });
         return { count: 1 };
       }),
     "done=corrected",
@@ -130,11 +132,13 @@ export async function markCheque(form: FormData): Promise<void> {
   await mustHold("fees");
   const event = text(form, "event");
   if (event !== "cleared" && event !== "bounced") redirect(back);
-  const [p] = await sql<{ amount: string }[]>`select amount::text from fee_payment where id = ${id} and tenant_id = ${school()} and family_id = ${family} and route = 'cheque'`;
+  const [p] = await sql<{ amount: string }[]>`select fee_transfer_amount(coalesce(part_of, id))::text as amount from fee_payment where id = ${id} and tenant_id = ${school()} and family_id = ${family} and route = 'cheque'`;
   if (!p) redirect(back);
   await finish(
     back,
-    () => sql`insert into fee_cheque_event (tenant_id, payment_id, event, on_date, recorded_by) values (${school()}, ${id}, ${event}, ${today()}, ${me.email})`,
+    () => sql`
+      insert into fee_cheque_event (tenant_id, payment_id, event, on_date, recorded_by)
+      select tenant_id, id, ${event}, ${today()}, ${me.email} from fee_payment o where ${OF(id)} and tenant_id = ${school()} and family_id = ${family} and reverses is null`,
     event === "bounced" ? `done=bounced&amount=${encodeURIComponent(p.amount)}` : "done=cleared",
   );
 }

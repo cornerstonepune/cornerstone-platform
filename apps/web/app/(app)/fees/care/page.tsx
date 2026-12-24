@@ -14,6 +14,7 @@ import { StatusChip } from "@/components/status-chip";
 import { Button } from "@/components/ui/button";
 import { requireStaff } from "@/lib/auth";
 import { EngineDown, ENGINE_RESTARTING } from "@/lib/engine";
+import { COVERS_WORDS, type Covers } from "@/lib/fee-services";
 import { dayWords } from "@/lib/money-claims";
 import { namesMayShow } from "@/lib/queries-coordinator";
 import type { Column } from "@/lib/ux-rules";
@@ -30,7 +31,7 @@ type Props = { searchParams: Promise<Record<string, string | undefined>> };
 const HERE = "/fees/care";
 const MUTED = "text-[length:var(--text-label)] text-[var(--ink-muted)]";
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
-const FOR = (r: Claim) => (r.care ? "Daycare, clubs" : "School fees");
+const FOR = (r: Claim) => (r.covers && r.covers in COVERS_WORDS ? COVERS_WORDS[r.covers as Covers] : "All that is owed");
 const TABS = [["claims", "Payments to check"], ["bookings", "Bookings"], ["clubs", "Clubs"], ["tell", "Tell parents"], ["rates", "Rates"]] as const;
 const NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const monthWords = (m: string) => `${NAMES[Number(m.slice(5)) - 1]} ${m.slice(0, 4)}`;
@@ -199,8 +200,8 @@ export default async function CarePage({ searchParams }: Props) {
                   </p>
                   <p>Reference {open.reference} · {open.usedBefore ? "used before" : "not seen before"}</p>
                   <p>Paid on {dayWords(open.paidOn)} by the parent{open.relation ? ` (${open.relation})` : ""}</p>
-                  <p>For {open.care ? "daycare and clubs" : "school fees, or both"}</p>
-                  <p>Owed now {open.care ? "for daycare and clubs " : ""}{rs(open.owedNow)}</p>
+                  <p>For {FOR(open).toLowerCase()}</p>
+                  <p>Owed now {open.covers ? `for ${FOR(open).toLowerCase()} ` : ""}{rs(open.owedNow)}</p>
                   {open.status === "submitted" ? (
                     <div className="mt-[var(--space-3)] flex flex-wrap items-start gap-[var(--space-4)]">
                       <form action={decideClaim} className="flex flex-wrap items-end gap-[var(--space-2)]">

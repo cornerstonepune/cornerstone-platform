@@ -19,7 +19,8 @@ import { ROUTE, feeFamilies, newestPlan, planYears } from "../data";
 import { ChangeLine } from "../change-line";
 import { FixPayment } from "../fix-payment";
 import { ChequeMark, ReverseLine } from "./confirm";
-import { oneAccount, type Line, type Pay } from "./data";
+import { oneAccount, wholeOf, type Line, type Pay } from "./data";
+import { FEE_SERVICES, SERVICE_WORDS, forWords } from "@/lib/fee-services";
 import { needRight, requireRight } from "@/lib/rights";
 
 type Props = { params: Promise<{ family: string }>; searchParams: Promise<Record<string, string | undefined>> };
@@ -61,11 +62,14 @@ export default async function FamilyFeesPage({ params, searchParams }: Props) {
     : q.done === "cleared" ? <Notice tone="neem">Cheque cleared.</Notice>
     : null;
 
+  // a service whose every line was reversed still shows them
+  const accounts = FEE_SERVICES.flatMap((service) => a.services.find((s) => s.service === service) ?? (a.charges.some((l) => l.service === service) ? [{ service, owed: 0, paid: 0, balance: 0, overdue: 0 }] : []));
+  const several = accounts.length > 1; // each of the four on its own (ADR 0296); a family with one keeps the plain list
   const chargeChip = (l: Line) => {
     if (l.reverses) return <StatusChip state="notDone" words={`reversed: ${l.note ?? ""}`} compact wrap />;
     if (l.reversedBy) return <StatusChip state="notDone" words={`reversed: ${l.reversedNote ?? ""}`} compact wrap />;
     if (l.kind === "benefit") return <StatusChip state="approved" words={l.benefit === "sibling" ? "benefit · younger child" : l.benefit === "pay_in_full" ? "benefit · paid in full" : `benefit · ${l.benefit}`} compact />;
-    if (a.overdue > 0 && l.dueOn < a.today) return <StatusChip state="overdue" compact />;
+    if (l.late) return <StatusChip state="overdue" compact />;
     return null;
   };
   const correctable = (l: Line) => !l.reverses && !l.reversedBy && l.kind !== "benefit" && l.kind !== "one_time";
@@ -75,7 +79,7 @@ export default async function FamilyFeesPage({ params, searchParams }: Props) {
     { key: "line", width: "11rem", label: "Line", keep: true, value: (l) => l.label },
     { key: "due", width: "8rem", label: "Due", keep: true, value: (l) => dateWords(l.dueOn) },
     { key: "amount", width: "8rem", label: "Amount", keep: true, num: true, value: (l) => money(l.amount) },
-    { key: "state", width: "11rem", label: "State", status: true, value: (l) => (l.reverses || l.reversedBy || l.kind === "benefit" || (a.overdue > 0 && l.dueOn < a.today) ? "chip" : ""), cell: chargeChip },
+    { key: "state", width: "11rem", label: "State", status: true, value: (l) => (l.reverses || l.reversedBy || l.kind === "benefit" || l.late ? "chip" : ""), cell: chargeChip },
     { key: "act", label: "What to do", keep: true, value: (l) => (l.reverses || l.reversedBy ? "" : "Reverse"),
       cell: (l) =>
         l.reverses || l.reversedBy ? null : (
@@ -98,6 +102,7 @@ export default async function FamilyFeesPage({ params, searchParams }: Props) {
   const payColumns: Column<Pay>[] = [
     { key: "date", label: "Date", keep: true, value: (p) => dateWords(p.paidOn) },
     { key: "route", label: "Route", keep: true, value: (p) => `${ROUTE[p.route] ?? p.route}${p.route === "cheque" && p.bank ? ` · ${p.bank}` : ""}` },
+    { key: "for", width: "10rem", label: "For", keep: true, value: (p) => forWords(p.services) || null },
     { key: "ref", label: "Reference", keep: true, value: (p) => p.reference },
     { key: "amount", width: "8rem", label: "Amount", keep: true, num: true, value: (p) => money(p.amount) },
     { key: "state", width: "11rem", label: "State", status: true, value: (p) => (p.reverses || p.reversedBy || p.event || p.route === "cheque" ? "chip" : ""), cell: payChip },
@@ -107,10 +112,10 @@ export default async function FamilyFeesPage({ params, searchParams }: Props) {
       keep: true,
       value: (p) => (standing(p) ? "Reverse" : ""),
       cell: (p) =>
-        !standing(p) ? null : (
+        !standing(p) ? null : p.part ? <span className={MUTED}>Part of {money(p.whole)}, fixed on its first line</span> : (
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            {p.route === "cheque" && !p.event ? <ChequeMark id={p.id} family={family} amount={p.amount} action={markCheque} /> : null}
-            {p.route !== "brought_forward" ? <FixPayment p={p} family={family} from="" families={families} years={years} reverse={reversePayment} correct={correctPayment} />
+            {p.route === "cheque" && !p.event ? <ChequeMark id={p.id} family={family} amount={p.whole} action={markCheque} /> : null}
+            {p.route !== "brought_forward" ? <FixPayment p={wholeOf(p)} family={family} from="" families={families} years={years} reverse={reversePayment} correct={correctPayment} />
               : <ReverseLine id={p.id} family={family} label={`Brought forward ${dateWords(p.paidOn)}`} amount={-p.amount} owed={a.balance} action={reversePayment} />}
           </div>
         ),
@@ -159,7 +164,14 @@ export default async function FamilyFeesPage({ params, searchParams }: Props) {
         </Section>
       ) : null}
       <Section label="What is owed" title="What is owed" count={a.charges.length}>
-        <DataTable label="What is owed" columns={owedColumns} rows={a.charges} rowKey={(l) => l.id} limit={Math.max(1, a.charges.length)} more={{ page: 1, href: () => "" }} />
+        <DataTable label="What is owed" columns={owedColumns} rows={several ? [] : a.charges}
+          folds={several ? accounts.map((s) => ({
+            key: s.service,
+            open: true,
+            head: <span><strong>{SERVICE_WORDS[s.service]}</strong> <span className={MUTED}>{money(s.owed)} owed · {s.balance > 0 ? <>{money(s.balance)} left{s.overdue > 0 ? <span className="text-[var(--state-late)]">, {money(s.overdue)} overdue</span> : null}</> : "paid up"}</span></span>,
+            rows: a.charges.filter((l) => l.service === s.service),
+          })) : undefined}
+          rowKey={(l) => l.id} limit={Math.max(1, a.charges.length)} more={{ page: 1, href: () => "" }} />
       </Section>
       <Section label="What is paid" title="What is paid" count={a.payments.length}>
         <DataTable label="What is paid" columns={payColumns} rows={a.payments} rowKey={(p) => p.id} limit={Math.max(1, a.payments.length)} more={{ page: 1, href: () => "" }} />

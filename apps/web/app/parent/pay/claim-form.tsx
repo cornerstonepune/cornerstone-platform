@@ -5,19 +5,22 @@ import { useRef, useState, useTransition } from "react";
 import { Notice } from "@/components/parts";
 import { ActionButton } from "@/components/ui/action";
 import { readBill, type Bill } from "@/lib/bill-file";
+import { COVERS_WORDS, type Covers } from "@/lib/fee-services";
 import { rs } from "@/lib/money-format";
 import { claimPayment, readScreenshot, type ClaimSaid } from "./actions";
 
 const MOST = 5 * 2 ** 20; // a photo the browser makes smaller may start this large; a PDF must be under 2.5 MB (ADR 0169 item 4)
 
 /** "After you pay" (SO-care frame 6): the amount, the day, the reference and one screenshot, sent to the office. The claim
- *  moves no balance. `mixed`: school fees and daycare or clubs are both owed, so the parent says which this payment is for
- *  (ADR 0283; `care`: what daycare and clubs come to). The lines read "Checking" once it is sent. */
-export function ClaimForm({ due, care, mixed, today, token }: { due: number; care: number; mixed: boolean; today: string; token?: string }) {
+ *  moves no balance. `parts`: what is owed of each of school fees, transport, and daycare and clubs; when there
+ *  are two or more, the parent says which this payment is for (ADR 0296). The lines read "Checking" once it is sent. */
+export function ClaimForm({ due, parts, today, token }: { due: number; parts: { covers: Covers; amount: number }[]; today: string; token?: string }) {
   const router = useRouter();
   const [amount, setAmount] = useState(String(due));
-  const [covers, setCovers] = useState<"care" | "all" | null>(null);
-  const asked = covers === "care" ? care : due; // the amount shown until the parent or the screenshot says another
+  const [covers, setCovers] = useState<Covers | "all" | null>(null);
+  const mixed = parts.length > 1;
+  const of = (k: Covers | "all" | null) => parts.find((p) => p.covers === k)?.amount ?? due;
+  const asked = of(covers); // the amount shown until the parent or the screenshot says another
   const [paidOn, setPaidOn] = useState(today);
   const [reference, setReference] = useState("");
   const [file, setFile] = useState<File | null>(null);
@@ -118,7 +121,7 @@ export function ClaimForm({ due, care, mixed, today, token }: { due: number; car
         {mixed ? (
           <fieldset className="grid gap-[var(--space-1)]">
             <legend>What is this payment for?</legend>
-            {([["care", `Daycare and clubs, ${rs(care)}`], ["all", "School fees, or both"]] as const).map(([k, words]) => (
+            {[...parts.map((p) => [p.covers, `${COVERS_WORDS[p.covers]}, ${rs(p.amount)}`] as const), ["all", `All of it, ${rs(due)}`] as const].map(([k, words]) => (
               <label key={k} className="flex min-h-11 items-center gap-[var(--space-2)]">
                 <input
                   type="radio"
@@ -127,7 +130,7 @@ export function ClaimForm({ due, care, mixed, today, token }: { due: number; car
                   checked={covers === k}
                   onChange={() => {
                     setCovers(k);
-                    if (!typed.current.amount && !filledBy.current.amount) setAmount(String(k === "care" ? care : due));
+                    if (!typed.current.amount && !filledBy.current.amount) setAmount(String(of(k)));
                   }}
                 />
                 {words}

@@ -9,7 +9,8 @@ import { ActionLink } from "@/components/ui/action";
 import { requireRight } from "@/lib/rights";
 import type { Column } from "@/lib/ux-rules";
 import { correctCharge, correctPayment, reversePayment } from "./[family]/actions";
-import { oneAccount, type Line } from "./[family]/data";
+import { oneAccount, wholeOf, type Line } from "./[family]/data";
+import { SERVICE_WORDS, forWords } from "@/lib/fee-services";
 import { ChangeLine } from "./change-line";
 import { ROUTE, dmy, familyPayments, feeFamilies, newestPlan, planYears, reminder, rs, waHref, type FamilyPayment } from "./data";
 import { FixPayment } from "./fix-payment";
@@ -59,6 +60,7 @@ export async function FamilyPayments({ id }: { id: string }) {
   const columns: Column<FamilyPayment>[] = [
     { key: "on", label: "Paid on", keep: true, width: "8rem", value: (p) => dmy(p.paidOn) },
     { key: "amount", label: "Amount", keep: true, num: true, width: "8rem", value: (p) => rs(p.amount) },
+    { key: "for", label: "For", keep: true, width: "10rem", value: (p) => forWords(p.services) || null },
     { key: "how", label: "How", width: "12rem", value: (p) => [ROUTE[p.route] ?? p.route, p.reference].filter(Boolean).join(" · ") },
     {
       key: "receipt", label: "Receipt", keep: true, width: "10rem", value: (p) => p.receipt ?? (p.reversed ? "reversed" : "no receipt"),
@@ -70,11 +72,11 @@ export async function FamilyPayments({ id }: { id: string }) {
     },
     {
       key: "fix", label: "If it is wrong", keep: true, value: (p) => (p.reversed || p.route === "brought_forward" ? null : "Fix"),
-      cell: (p) => (p.reversed || p.route === "brought_forward" ? null : <FixPayment p={p} family={id} from={here(id)} families={families} years={years} reverse={reversePayment} correct={correctPayment} />),
+      cell: (p) => (p.reversed || p.route === "brought_forward" ? null : p.part ? <span className={MUTED}>Part of {rs(p.whole)}, fixed on its first line</span> : <FixPayment p={wholeOf(p)} family={id} from={here(id)} families={families} years={years} reverse={reversePayment} correct={correctPayment} />),
     },
   ];
   return (
-    <Section title="Payments" count={rows.length} label="Payments" why="Every payment from this family, newest first. WhatsApp opens the chat with the receipt's words filled in; email shows you the email before it goes. Fix puts a wrong payment right and keeps the old line.">
+    <Section title="Payments" count={rows.length} label="Payments" why="Every payment from this family, newest first. One transfer for school fees and transport is a line, and a receipt, for each. WhatsApp opens the chat with the receipt's words filled in; email shows you the email before it goes. Fix puts a wrong payment right and keeps the old line.">
       {rows.length ? <DataTable label="Payments" columns={columns} rows={rows} rowKey={(p) => p.id} limit={rows.length} more={{ page: 1, href: () => "" }} /> : <EmptyState>No payment yet.</EmptyState>}
     </Section>
   );
@@ -84,7 +86,7 @@ export async function FamilyPayments({ id }: { id: string }) {
 export async function FamilyCharges({ id, actor, years, today }: { id: string; actor: string; years: string[]; today: string }) {
   const [plan, may, ...accounts] = await Promise.all([newestPlan(), requireRight("fee_terms"), ...years.map((y) => oneAccount(id, actor, y))]);
   const got = accounts.filter((a) => a !== null);
-  type Row = Line & { late: boolean; owed: number };
+  type Row = Line & { owed: number };
   const columns: Column<Row>[] = [
     { key: "child", label: "Child", keep: true, width: "10rem", value: (l) => l.child || "The family", cell: (l) => (l.child ? <EntityLink kind="child" id={l.childId}>{l.child}</EntityLink> : "The family") },
     { key: "line", label: "For", keep: true, value: (l) => l.label },
@@ -99,18 +101,19 @@ export async function FamilyCharges({ id, actor, years, today }: { id: string; a
   return (
     <>
       {got.length ? (
-        <Section title="What is charged" label="What is charged" why="Every fee line as it stands now. A changed or cancelled line is kept in the fee account's history." aside={<Link href={`/fees/${id}`}>Open the fee account</Link>}>
+        <Section title="What is charged" label="What is charged" why="Every fee line as it stands now, school fees, transport, daycare and clubs each on their own. A changed or cancelled line is kept in the fee account's history." aside={<Link href={`/fees/${id}`}>Open the fee account</Link>}>
           <DataTable
             label="What is charged"
             columns={columns}
             rows={[]}
             rowKey={(l) => l.id}
-            folds={got.map((a) => ({
-              key: a.year,
+            // a fold for each service of each year (ADR 0296): what is late in one never colours another
+            folds={got.flatMap((a) => a.services.map((s) => ({
+              key: `${a.year} ${s.service}`,
               open: got.length === 1 || a.year === plan?.label,
-              head: <span><strong>{a.year}</strong> <span className={MUTED}>{rs(a.owed)} charged, {a.balance > 0 ? `${rs(a.balance)} left` : "paid up"}</span></span>,
-              rows: a.charges.filter((l) => !l.reverses && !l.reversedBy).map((l) => ({ ...l, late: a.since !== null && l.dueOn >= a.since && l.dueOn <= a.today, owed: a.balance })),
-            }))}
+              head: <span><strong>{SERVICE_WORDS[s.service]} {a.year}</strong> <span className={MUTED}>{rs(s.owed)} charged, {s.balance > 0 ? `${rs(s.balance)} left` : "paid up"}</span></span>,
+              rows: a.charges.filter((l) => l.service === s.service && !l.reverses && !l.reversedBy).map((l) => ({ ...l, owed: a.balance })),
+            })))}
           />
         </Section>
       ) : null}

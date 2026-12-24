@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { forOptions } from "@/lib/fee-services";
 import { rs } from "@/lib/money-format";
 
 type Option = { id: string; name: string };
@@ -13,7 +14,6 @@ const dmy = (iso: string) => {
   return `${d}-${MONTHS[Number(m) - 1] ?? m}-${y}`;
 };
 const WORD: Record<string, string> = { transfer: "Transfer", cheque: "Cheque", cash: "Cash" };
-const FOR = (y: string | null) => (y === "care" ? "daycare and clubs" : y || "oldest charge first"); // "care": daycare and clubs, not a year (ADR 0283)
 const MUTED = "text-[length:var(--text-label)] text-[var(--ink-muted)]";
 
 /** A wrong payment fixed in place, never deleted (ADR 0185 item 14). Fix → Reverse (why) or Correct (what it should have been, and why),
@@ -35,6 +35,7 @@ export function FixPayment({ p, family, from, families, years, reverse, correct 
   const [bank, setBank] = useState(p.bank ?? "");
   const [year, setYear] = useState(p.forYear ?? "");
   const list = families.some((f) => f.id === family) ? families : [{ id: family, name: "This family" }, ...families];
+  const says = (v: string) => (v ? forOptions(years).find(([k]) => k === v)?.[1] ?? v : "the oldest charge first");
   const clean = amount.replace(/[,\s]/g, "");
 
   const review = () => {
@@ -67,7 +68,7 @@ export function FixPayment({ p, family, from, families, years, reverse, correct 
     if (route !== p.route) changes.push(`${WORD[p.route] ?? p.route} → ${WORD[route]}`);
     if (reference.trim() !== (p.reference ?? "")) changes.push(`Reference ${p.reference || "none"} → ${reference.trim() || "none"}`);
     if (bank.trim() !== (p.bank ?? "")) changes.push(`Bank ${p.bank || "none"} → ${bank.trim() || "none"}`);
-    if (year !== (p.forYear ?? "")) changes.push(`For ${FOR(p.forYear)} → ${FOR(year)}`);
+    if (year !== (p.forYear ?? "")) changes.push(`For ${says(p.forYear ?? "")} → ${says(year)}`);
   }
   const unchanged = mode === "correct" && changes.length === 1 && Number(clean) === p.amount;
 
@@ -98,7 +99,7 @@ export function FixPayment({ p, family, from, families, years, reverse, correct 
             </p>
           )}
           <p className={MUTED}>
-            {p.receipt ? `Receipt ${p.receipt} is marked cancelled. ` : ""}
+            {p.receipt ? `Receipt ${p.receipt} ${p.receipt.includes(" and ") ? "are" : "is"} marked cancelled. ` : ""}
             {mode === "correct" ? "The old payment is reversed and the fixed one recorded, both with your reason and name." : "A reversing line is added with your reason and name; nothing is deleted."} · {why}
           </p>
           <div className="flex flex-wrap gap-[var(--space-2)]">
@@ -142,11 +143,9 @@ export function FixPayment({ p, family, from, families, years, reverse, correct 
                 <input value={bank} onChange={(e) => setBank(e.target.value)} />
               </label>
               <label className="b-field">
-                For year
+                What it is for
                 <select value={year} onChange={(e) => setYear(e.target.value)}>
-                  <option value="">Oldest charge first</option>
-                  <option value="care">Daycare and clubs</option>
-                  {years.map((y) => <option key={y} value={y}>{y}</option>)}
+                  {forOptions(years).map(([v, words]) => <option key={v} value={v}>{words}</option>)}
                 </select>
               </label>
             </>

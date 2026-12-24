@@ -98,6 +98,7 @@ def receipt(conn, payment_id, by: str = BY) -> receipt_pdf.Receipt:
         issued_on=r["issued_at"].date(),
         known_by=r["known_by"],
         cancelled=cancelled,
+        covers=r["covers"],
         **_official(conn, r["tenant_id"]),
     )
 
@@ -128,7 +129,7 @@ def email_words(r: receipt_pdf.Receipt, first: str, template: dict | None = None
     values = {
         "first": first,
         "receipt": r.no,
-        "amount": receipt_pdf.rupees(r.amount),
+        "amount": receipt_pdf.rupees(r.amount) + receipt_pdf.FOR.get(r.covers or "", ""),
         "when": when,
         "school": r.school,
     }

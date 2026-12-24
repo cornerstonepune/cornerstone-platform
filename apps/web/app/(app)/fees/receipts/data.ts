@@ -104,7 +104,7 @@ export type Parent = { id: string; first: string; phone: string | null; email: s
 export async function one(no: string, actor: string): Promise<(Receipt & { paymentId: string; parents: Parent[]; sent: string | null; link: { family: string; kids: string[] }; waWords: string }) | null> {
   const [r] = await sql<(Omit<Receipt, "from" | "kids" | "school"> & { family: string; paymentId: string; sent: string | null })[]>`
     select r.receipt_no as no, r.paid_on::text as "paidOn", r.amount::float8 as amount, r.receipt_words as words, r.route, r.reference, r.bank,
-           r.receipt_applied as applied, r.receipt_balance_after::float8 as "balanceAfter", r.status, r.cancelled_why as "why", r.cancelled_on::text as "on", r.family_id::text as family,
+           r.covers, r.receipt_applied as applied, r.receipt_balance_after::float8 as "balanceAfter", r.status, r.cancelled_why as "why", r.cancelled_on::text as "on", r.family_id::text as family,
            r.basis, r.known_by::text as "knownBy", case when r.receipt_no like '%/E%' then r.issued_at::date::text end as "issuedOn",
            r.payment_id::text as "paymentId", ${sentWords(sql`r.payment_id`)} as sent
     from fee_receipt r where r.tenant_id = ${school()} and r.receipt_no = ${no}`;

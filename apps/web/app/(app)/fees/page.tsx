@@ -18,9 +18,11 @@ import { Button } from "@/components/ui/button";
 import { requireStaff } from "@/lib/auth";
 import { namesMayShow } from "@/lib/queries-coordinator";
 import type { Column } from "@/lib/ux-rules";
-import { AGES, classOptions, feeFamilies, feeLines, feeSummary, gradeTable, needCheck, newestPlan, planYears, dmy, recorded, reminder, rs, todayText, type Cut, type FeeLine, type GradeRow, type Status } from "./data";
+import { SERVICE_WORDS } from "@/lib/fee-services";
+import { AGES, classOptions, feeFamilies, feeLines, feeSummary, gradeTable, needCheck, newestPlan, planYears, dmy, recorded, reminder, rs, serviceCounts, todayText, type Cut, type FeeLine, type GradeRow, type Status } from "./data";
 import { oneAccount } from "./[family]/data";
 import { FeeDrawer } from "./drawer";
+import { Balance, ServiceTags } from "./service";
 import { ReceiptSend } from "./receipts/send-icons";
 import { emailOn, emailWaiting, emailWords, one } from "./receipts/data";
 import { Notice } from "@/components/parts";
@@ -73,8 +75,10 @@ export default async function FeesPage({ searchParams }: Props) {
   early?.catch(() => undefined); // awaited (and its failure shown) by the drawer; this only stops an unawaited rejection if the page fails first
   // a receipt opened in place, at its family (Nimish 18 Dec: no page of its own); /fees/receipts?r= opens the same
   const opened = drawer && drawer !== "new" && q.receipt ? one(q.receipt.slice(0, 40), me.email) : null;
+  const services = await serviceCounts(plan);
+  const service = services.find((s) => s.service === q.service)?.service;
   const [grades, classes, fams, day, done, checks] = await Promise.all([
-    gradeTable(plan),
+    gradeTable(plan, service),
     classOptions(plan),
     drawer ? feeFamilies(plan) : [],
     todayText(),
@@ -86,6 +90,7 @@ export default async function FeesPage({ searchParams }: Props) {
     klass: classes.find((c) => c.id === q.class)?.id,
     age: AGES.find((a) => a === q.age),
     joining: q.joining === "new" ? "new" : undefined,
+    service,
   };
   const [all, found, roll, feesRoll] = await Promise.all([feeSummary(plan, cut), feeLines(plan, q.q ?? "", me.email, cut), schoolRoll(), feeRoll(plan.id)]);
   const rcpt = opened ? await opened : null;
@@ -114,7 +119,7 @@ export default async function FeesPage({ searchParams }: Props) {
     const owing = found.flatMap((r) => r.otherDue.filter((o) => o.year === y));
     return { year: y, families: owing.length, sum: String(owing.reduce((n, o) => n + Number(o.amount), 0)) };
   });
-  const keep = { q: q.q, status, year, grade: cut.grade, class: cut.klass, age: cut.age, joining: cut.joining, view };
+  const keep = { q: q.q, status, year, grade: cut.grade, class: cut.klass, age: cut.age, joining: cut.joining, view, service };
   const total: GradeRow = {
     code: null, name: "Total", children: grades.rows.reduce((n, g) => n + g.children, 0), billed: grades.owed, collected: grades.paid, overdue: grades.rows.reduce((n, g) => n + g.overdue, 0),
     ages: [0, 1, 2, 3].map((i) => grades.rows.reduce((n, g) => n + g.ages[i], 0)) as GradeRow["ages"],
@@ -173,7 +178,7 @@ export default async function FeesPage({ searchParams }: Props) {
         return <StatusChip state={state} words={words} />;
       },
     },
-    { key: "balance", width: "6.5rem", label: "Balance", keep: true, num: true, lead: true, value: (f) => f.balance, cell: (f) => rs(f.balance) },
+    { key: "balance", width: "8.75rem", label: "Balance", keep: true, num: true, lead: true, value: (f) => f.balance, cell: (f) => <Balance f={f} /> },
     { key: "paid", width: "6.5rem", label: "Paid", keep: true, num: true, value: (f) => f.paid,
       cell: (f) => {
         const share = Number(f.owed) > 0 ? (Number(f.paid) / Number(f.owed)) * 100 : 100;
@@ -265,10 +270,11 @@ export default async function FeesPage({ searchParams }: Props) {
       {drawer ? <FeeDrawer receipt={receipt} id={drawer} early={early} plan={plan} families={fams} years={years} actor={me.email} keep={keep} closeHref={href(keep)} here={open(drawer)} day={day} refused={q.refused} said={q.done} done={done} tab={q.tab} /> : null}
       {/* the year's families and children against the school's roll, so 120 here and 132 on Families read as one whole (ADR 0271) */}
       <RollLine roll={roll} fees={feesRoll} />
+      <ServiceTags services={services} chosen={service} to={(one) => href({ ...keep, service: one, drawer: undefined })} />
       <StatTiles
         label="Fees summary"
         stats={[
-          { id: "owed", line: `Owed for the year · ${families(all.families)}`, value: short(all.owed), icon: "money", tone: "quiet" },
+          { id: "owed", line: `${service ? `${SERVICE_WORDS[service]} for the year` : "Owed for the year"} · ${families(all.families)}`, value: short(all.owed), icon: "money", tone: "quiet" },
           { id: "paid", line: `Collected · ${families(all.payers)}`, value: short(all.paid), icon: "done", tone: "ok" },
           { id: "late", line: `Past due · ${families(all.late)}`, value: short(all.lateSum), icon: "late", tone: all.late ? "act" : "quiet", href: href({ ...keep, status: "overdue", drawer: undefined }) },
           ...(all.soon ? [{ id: "soon", line: `Due in ${plan.soon} days · ${families(all.soon)}`, value: short(all.soonSum), icon: "to-confirm" as const, tone: "wait" as const, href: href({ ...keep, status: "soon", drawer: undefined }) }] : []),
@@ -300,7 +306,7 @@ export default async function FeesPage({ searchParams }: Props) {
               // a child whose programme for this year is their first at the school (intake "new": admitted, ADR 0230)
               { name: "joining", label: "Joining", value: cut.joining, all: "Everyone", options: [["new", `New joiners in ${plan.label}`] as const] },
             ]}
-            keep={{ year }}
+            keep={{ year, service }}
             search={{ name: "q", value: q.q, placeholder: "Find a parent or child" }}
             segments={[
               {

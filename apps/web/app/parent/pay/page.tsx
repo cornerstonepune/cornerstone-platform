@@ -2,7 +2,7 @@ import { ParentFrame, ParentHead } from "@/components/parent-frame";
 import { Notice } from "@/components/parts";
 import { rs } from "@/lib/money-format";
 import { parentPage } from "@/lib/parent-session";
-import { parentAccount, parentFeeTerms, parentPay, parentYears } from "../data";
+import { parentAccount, parentFeeTerms, parentPay, parentFees } from "../data";
 import { PayCards } from "./pay-cards";
 import { StatementTable, parentStatement, statementSoFar } from "../receipts/payments";
 import { schoolToday } from "@/lib/school-clock";
@@ -14,7 +14,7 @@ const whole = (n: number | string) => rs(n);
 
 export default async function ParentPayPage() {
   const me = await parentPage();
-  const [pay, account, everything, terms, years] = await Promise.all([parentPay(me.id), parentAccount(me.id), parentStatement(me.id), parentFeeTerms(me.id), parentYears(me.id)]);
+  const [pay, account, everything, terms, fees] = await Promise.all([parentPay(me.id), parentAccount(me.id), parentStatement(me.id), parentFeeTerms(me.id), parentFees(me.id)]);
   const statement = statementSoFar(everything);
   const lines = pay?.lines ?? [];
   const newest = pay?.claims[0];
@@ -29,7 +29,7 @@ export default async function ParentPayPage() {
         </Notice>
       ) : null}
 
-      <PayCards pay={pay} account={account} today={today} terms={terms} years={years} />
+      <PayCards pay={pay} account={account} today={today} terms={terms} fees={fees} />
 
       <section aria-label="Statement" className="mt-[var(--space-5)] grid gap-[var(--space-2)]">
         <h2 className="text-[length:var(--text-title-section)] font-semibold">Statement</h2>

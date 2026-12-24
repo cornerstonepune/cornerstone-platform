@@ -2,6 +2,7 @@
  {"id": "fee-record", "who": ["founder"], "area": "Money", "often": 5, "max": 2, "say": "A parent has just paid school fees by bank transfer. Record that payment against their family.", "done": [["^/fees\\?drawer=", ""], ["^/fees", "^Record payment"], ["^/setup/families", "^Record a payment"]]},
  {"id": "fee-receipt", "who": ["founder"], "area": "Money", "often": 5, "max": 3, "say": "Send a parent the receipt for a fee they have paid.", "done": [["^/fees|^/setup/families", "^(Email|WhatsApp) ?\\w*$"]], "not": "Kavita Mother"},
  {"id": "fee-owed", "who": ["founder"], "area": "Money", "often": 4, "max": 2, "say": "See which families are late paying their fees.", "done": [["^/fees$", "^Overdue|^Past due"]]},
+ {"id": "fee-service-owed", "who": ["founder"], "area": "Money", "often": 3, "max": 2, "say": "See which families still owe for transport or daycare.", "done": [["^/fees", "^(Transport|Daycare) \\d"]]},
  {"id": "fee-remind", "who": ["founder"], "area": "Money", "often": 3, "max": 2, "say": "Remind a family that their fee is late.", "done": [["^/fees", "^Remind"]]},
  {"id": "fee-bank", "who": ["founder"], "area": "Money", "often": 2, "max": 2, "say": "Upload this month's bank statement so payments match up.", "done": [["^/fees/bank$", "Upload statement"]]},
  {"id": "care-check", "who": ["founder"], "area": "Money", "often": 3, "max": 2, "say": "See who has booked daycare for January.", "done": [["^/fees/care\\?(show=bookings)", ""], ["^/fees/care$", "^Next month$"]]},

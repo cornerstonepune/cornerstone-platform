@@ -89,6 +89,7 @@ WEB_CALLS = {
     "parent_family_name",
     "family_name",
     "parent_fee_years",  # the parent's fees one year at a time (live review 17-18 Dec: two years were added up as one)
+    "parent_fee_accounts",  # ... and one thing at a time: school fees, transport, daycare, clubs (ADR 0296)
     "parent_requests",
     "file_parent_request",
     "office_requests",
@@ -169,6 +170,11 @@ WEB_CALLS = {
     "pay_link_parent",  # the pay link page: a link's hash to its parent, while the switch is on (ADR 0227)
     "parent_statement",  # a parent reads their own family's charges and payments (ADR 0215)
     "payment_claim_decide",
+    "fee_payment_add",  # the one way a payment is recorded: a row, and a receipt, for each thing it pays (ADR 0296)
+    "fee_service",  # which of the four a charge is, and which of the three a payment for it is: words only, reads nothing (ADR 0296)
+    "fee_covers",
+    "fee_transfer_amount",  # what came in as one transfer, whichever of its rows asks (ADR 0296)
+    "fee_receipt_services",  # what a receipt is for, read from its own lines (ADR 0296)
     # leave and cover (ADR 0167): each rule one door, called by the person's phone and the coordinator's page
     "leave_ask",
     "leave_decide",
