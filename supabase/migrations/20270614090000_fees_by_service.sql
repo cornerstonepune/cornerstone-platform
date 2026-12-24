@@ -14,14 +14,14 @@
 -- Written to run twice.
 
 create or replace function public.fee_service(p_service text, p_booking uuid, p_club uuid, p_transport uuid) returns text
-language sql immutable as $$
+language sql immutable set search_path = public, pg_temp as $$
   select case when p_service = 'daycare' or p_booking is not null then 'daycare'
               when p_service = 'after_school' or p_club is not null then 'clubs'
               when p_service = 'transport' or p_transport is not null then 'transport'
               else 'school' end
 $$;
 create or replace function public.fee_covers(p_service text) returns text
-language sql immutable as $$ select case when p_service in ('daycare', 'clubs') then 'care' else p_service end $$;
+language sql immutable set search_path = public, pg_temp as $$ select case when p_service in ('daycare', 'clubs') then 'care' else p_service end $$;
 
 alter table fee_payment add column if not exists part_of uuid references fee_payment(id);
 create index if not exists fee_payment_part_idx on fee_payment (part_of) where part_of is not null;
