@@ -111,9 +111,9 @@ test("one flat table: a grade switch with no every-grade, stage and topic tags w
   expect((await gradesOn(page)).on).toBe("G2");
   const n = Number((await stages.locator("[aria-current=true] b").innerText()).replace(/,/g, ""));
   const shown = await table(page).locator("tr[data-assessment]").count();
-  // said only when rows are left out: with fewer papers than a page holds there is none to wait for
-  const said = page.locator("[data-hidden-rows]");
-  const rest = (await said.count()) ? Number(await said.getAttribute("data-hidden-rows")) : 0;
+  // nothing hidden (ten papers or fewer) is no line at all: asking it for its number would wait out the whole test
+  const more = page.locator("[data-hidden-rows]");
+  const rest = (await more.count()) ? Number(await more.getAttribute("data-hidden-rows")) : 0;
   expect(shown + rest).toBe(n);
 });
 

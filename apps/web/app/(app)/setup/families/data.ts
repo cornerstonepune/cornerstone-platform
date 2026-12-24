@@ -1,3 +1,4 @@
+import { FEE_SERVICES, type FeeService } from "@/lib/fee-services";
 import { sql } from "@/lib/db";
 import { school, today } from "@/lib/queries-coordinator";
 
@@ -11,10 +12,12 @@ export type Who = { relation: string | null; first: string | null; last: string 
 /** A fee year of one family: what is billed, paid and left, and the date of the oldest step already past its date and unpaid (ISO), or null. */
 /** One family's fee year: `late` is what is unpaid on steps already due (a part of `balance`; the rest falls due later). */
 export type Money = { owed: number; paid: number; balance: number; late: number; lateSince: string | null };
+/** The same for one thing the year charges: school fees, transport, daycare or clubs (ADR 0296). */
+export type ServiceMoney = Money & { plan: string; service: FeeService };
 export type Plan = { id: string; label: string };
 export type FamilyLine = {
   /** the family's name, the one rule (ADR 0271, `pii.family_name`): the children's surname, else the first parent's */
-  id: string; name: string | null; parents: Who[]; kids: Kid[]; only: string[]; money: Record<string, Money>; daycare: { first: string; hours: number }[]; clubs: string[]; tickets: Record<string, number>;
+  id: string; name: string | null; parents: Who[]; kids: Kid[]; only: string[]; money: Record<string, Money>; services: ServiceMoney[]; daycare: { first: string; hours: number }[]; clubs: string[]; tickets: Record<string, number>;
 };
 export type Ticket = { family: string; kind: string; n: number };
 export type Stats = { families: number; children: number; siblings: number; daycare: number; tickets: number; plans: (Plan & { owed: number; paid: number; balance: number })[] };
@@ -156,7 +159,7 @@ export async function familyList(q: string, next: Next | null, plans: Plan[], ti
   const ids = [...new Set(parents.map((p) => p.family))];
   if (!ids.length) return [];
   const planIds = plans.map((p) => p.id);
-  const [names, kids, only, money, daycare, clubs] = await Promise.all([
+  const [names, kids, only, money, services, daycare, clubs] = await Promise.all([
     sql<{ family: string; name: string | null }[]>`select id::text as family, nullif(pii.family_name(id), '') as name from family where id in ${sql(ids)}`,
     sql<(Kid & { family: string })[]>`
       select fc.family_id::text as family, fc.child_id::text as id, n.first_name as first, ag.name as ng, ag.code as ngc, ac.name as nc, bg.name as xg, bg.code as xgc, bc.name as xc, b.set_by as xs,
@@ -185,6 +188,14 @@ export async function familyList(q: string, next: Next | null, plans: Plan[], ti
           ) l on true
           where a.family_id in ${sql(ids)} and a.plan_id in ${sql(planIds)}`
       : Promise.resolve([]),
+    planIds.length
+      ? sql<(ServiceMoney & { family: string })[]>`
+          select s.family_id::text as family, s.plan_id::text as plan, s.service, sum(s.amount)::float8 as owed, sum(s.paid)::float8 as paid, sum(s.amount - s.paid)::float8 as balance,
+                 coalesce(sum(s.amount - s.paid) filter (where s.due_on <= ${today()} and s.amount > s.paid), 0)::float8 as late,
+                 (min(s.due_on) filter (where s.due_on <= ${today()} and s.amount > s.paid))::text as "lateSince"
+          from fee_service_step s where s.family_id in ${sql(ids)} and s.plan_id in ${sql(planIds)}
+          group by s.family_id, s.plan_id, s.service having sum(s.amount) <> 0 or sum(s.paid) <> 0`
+      : Promise.resolve([]),
     sql<{ family: string; first: string; hours: string }[]>`
       select fc.family_id::text as family, n.first_name as first, b.hours_a_day::text as hours
       from care_booking b join family_child fc on fc.child_id = b.child_id cross join lateral pii.read_child(fc.child_id, ${actor}) n
@@ -199,7 +210,7 @@ export async function familyList(q: string, next: Next | null, plans: Plan[], ti
       where fc.family_id in ${sql(ids)} and cp.from_month <= (date_trunc('month', ${today()}) + interval '1 month')::date and (cp.to_month is null or cp.to_month >= greatest(cp.from_month, date_trunc('month', ${today()})::date))`,
   ]);
   const by = <T extends { family: string }>(rows: T[]) => Map.groupBy(rows, (r) => r.family);
-  const [K, O, D, C, T, P] = [by(kids), by(only), by(daycare), by(clubs), by(tickets), by(parents)];
+  const [K, O, D, C, T, P, S] = [by(kids), by(only), by(daycare), by(clubs), by(tickets), by(parents), by(services)];
   const N = new Map(names.map((n) => [n.family, n.name]));
   return ids
     .map((id): FamilyLine => ({
@@ -215,6 +226,7 @@ export async function familyList(q: string, next: Next | null, plans: Plan[], ti
         return { kids, only: (O.get(id) ?? []).map((o) => o.first).filter((n) => !held.has(n.trim().toLowerCase())) };
       })(),
       money: Object.fromEntries(money.filter((m) => m.family === id).map((m) => [m.plan, { owed: Number(m.owed), paid: Number(m.paid), balance: Number(m.balance), late: Number(m.late), lateSince: m.lateSince }])),
+      services: FEE_SERVICES.flatMap((service) => (S.get(id) ?? []).filter((s) => s.service === service)),
       daycare: (D.get(id) ?? []).map((d) => ({ first: d.first, hours: Number(d.hours) })),
       clubs: (C.get(id) ?? []).map((c) => c.name),
       tickets: Object.fromEntries((T.get(id) ?? []).map((t) => [t.kind, t.n])),

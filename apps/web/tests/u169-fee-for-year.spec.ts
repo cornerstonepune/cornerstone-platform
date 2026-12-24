@@ -39,9 +39,9 @@ test("1. a payment marked for 2027-28 clears 2027-28, not the older year @core",
   await expect(page.getByText("Owed ₹1,50,000.00 · paid ₹77,500.00")).toBeVisible();
   await page.goto(`/fees?year=2026-27&q=${encodeURIComponent(`Arjun${TAG}`)}&drawer=${f.family}`);
   const form = page.locator("form").filter({ has: page.getByRole("button", { name: "Save payment" }) });
-  await expect(form.getByLabel("For year")).toHaveValue("");
+  await expect(form.getByLabel("What it is for")).toHaveValue("");
   await form.getByLabel("Amount (₹)").fill("25000");
-  await form.getByLabel("For year").selectOption({ label: "2027-28" });
+  await form.getByLabel("What it is for").selectOption({ label: "School fees 2027-28" });
   await form.getByLabel("Reference (UTR, cheque or receipt no.)").fill(`UTR${TAG}`);
   await form.getByRole("button", { name: "Save payment" }).click();
   await expect(page.getByText(/₹25,000(\.00)? recorded for the/)).toBeVisible();
@@ -54,7 +54,7 @@ test("1. a payment marked for 2027-28 clears 2027-28, not the older year @core",
 test("2. a year that is not one of the school's is refused and nothing is recorded", async ({ page }) => {
   await page.goto(`/fees?year=2026-27&q=${encodeURIComponent(`Arjun${TAG}`)}&drawer=${f.family}`);
   const form = page.locator("form").filter({ has: page.getByRole("button", { name: "Save payment" }) });
-  await form.getByLabel("For year").evaluate((s: HTMLSelectElement) => {
+  await form.getByLabel("What it is for").evaluate((s: HTMLSelectElement) => {
     s.add(new Option("1999-00", "1999-00"));
     s.value = "1999-00";
   });

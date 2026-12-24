@@ -20,6 +20,7 @@ import { PrintChosen } from "@/components/print-chosen";
 import { Tip } from "@/components/tip";
 import { ContactPeek } from "@/components/contact-peek";
 import { requireStaff } from "@/lib/auth";
+import { SERVICE_WORDS } from "@/lib/fee-services";
 import { formStatus } from "@/lib/joining-form";
 import { namesMayShow } from "@/lib/queries-coordinator";
 import type { Column } from "@/lib/ux-rules";
@@ -145,6 +146,8 @@ export default async function FamiliesPage({ searchParams }: Props) {
       cell: (f) => {
         const m: Money | undefined = f.money[p.id];
         if (!m) return null;
+        const late = f.services.filter((s) => s.plan === p.id && s.late > 0);
+        const split = late.some((s) => s.service !== "school") ? late : [];
         // what is paid with its bar right under it (the percent is in its title: one line less a row), then what is left (late in red, else what is still to come)
         return (
           <div className="fam-money">
@@ -162,7 +165,8 @@ export default async function FamiliesPage({ searchParams }: Props) {
                 className="fam-ln fam-late"
                 title={[m.lateSince ? `Late since ${dayMon(m.lateSince)}` : "", m.balance > m.late ? `${rs(m.balance - m.late)} more to come` : ""].filter(Boolean).join("; ") || undefined}
               >
-                <span className="num">{rs(Math.min(m.late, m.balance))}</span> late
+                {/* what is late, each on its own line when it is more than school fees (ADR 0296) */}
+                {split.length ? split.map((s) => <span key={s.service} className="block"><span className="num">{rs(s.late)}</span> late, {SERVICE_WORDS[s.service].toLowerCase()}</span>) : <><span className="num">{rs(Math.min(m.late, m.balance))}</span> late</>}
                 {m.balance > m.late ? <span className="sr-only">, {rs(m.balance - m.late)} to come</span> : null}
               </div>
             ) : (

@@ -2,7 +2,8 @@ import { sql } from "@/lib/db";
 import { EngineDown, engineSend } from "@/lib/engine";
 import { school, today } from "@/lib/queries-coordinator";
 import { sendTo } from "./receipts/data";
-import { twinJoin, twinOf, type Twin } from "./[family]/data";
+import { payFor, twinJoin, twinOf, type Twin } from "./[family]/data";
+import { FEE_SERVICES, type FeeService } from "@/lib/fee-services";
 import { rs } from "@/lib/money-format";
 
 // Fee desk (School-OS F2, ADR 0144). Owed, paid and balance of the year shown come from the view `fee_year_account`, the dates and what is left of each from
@@ -20,15 +21,18 @@ export type FeeLine = {
   receipt: string | null; receipts: number; waTo: { id: string; first: string } | null; emailable: boolean; receiptSent: string | null;
   /** what is past its date in the school's other fee years, each year on its own (24 Dec: a family clear for this year read as paid up while its next year's seat fee was late) */
   otherDue: { year: string; amount: number; since: string }[];
+  /** the balance and what is late of each service, for a family with more than one (ADR 0296); empty when the list is of one service */
+  parts: { service: FeeService; balance: number; overdue: number }[];
 };
 export type Summary = { families: number; payers: number; owed: string; paid: string; balance: string; late: number; lateSum: string; soon: number; soonSum: string; soonOn: string | null };
 export type Option = { id: string; name: string };
-/** What the desk is narrowed to (ADR 0176): a grade code, a class id, an overdue age (`AGES`). Each one empty: not narrowed. */
-export type Cut = { grade?: string; klass?: string; age?: string; joining?: "new" };
+/** What the desk is narrowed to (ADR 0176): a grade code, a class id, an overdue age (`AGES`), one service (ADR 0296: every figure is then that
+ *  service's alone). Each one empty: not narrowed. */
+export type Cut = { grade?: string; klass?: string; age?: string; joining?: "new"; service?: FeeService };
 export const AGES = ["30", "60", "90", "90+"] as const;
 export const cutOn = (c: Cut) => Boolean(c.grade || c.klass || c.age || c.joining);
 export type GradeRow = { code: string | null; name: string; children: number; billed: number; collected: number; overdue: number; ages: [number, number, number, number] };
-export type Recorded = { family: string; amount: string; last: string | null; balance: string; no: string | null; paidOn: string; send: Awaited<ReturnType<typeof sendTo>>; twin: Twin | null };
+export type Recorded = { family: string; amount: string; last: string | null; balance: string; receipts: { no: string; amount: number; covers: string | null }[]; paidOn: string; send: Awaited<ReturnType<typeof sendTo>>; twin: Twin | null };
 
 /** The school's fee plan for the year asked for, else the one whose period holds today, else its newest by start. */
 export async function newestPlan(year?: string): Promise<Year | null> {
@@ -54,21 +58,32 @@ export const dmy = (iso: string): string => {
   return `${d}-${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][Number(m) - 1]}-${y}`;
 };
 
+/** The due dates the desk reads: the whole family's (ADR 0161), or one service's alone (ADR 0296). */
+const STEPS = (service?: FeeService) => (service ? sql`(select x.* from fee_service_step x where x.service = ${service})` : sql`fee_due_step`);
+/** The year's accounts the same way: owed, paid and balance. */
+const ACCOUNTS = (service?: FeeService) =>
+  service
+    ? sql`(select x.tenant_id, x.family_id, x.plan_id, sum(x.amount) as owed, sum(x.paid) as paid, sum(x.amount - x.paid) as balance
+           from fee_service_step x where x.service = ${service} group by x.tenant_id, x.family_id, x.plan_id having sum(x.amount) <> 0 or sum(x.paid) <> 0)`
+    : sql`fee_year_account`;
+
 /** One year's account per family, as CTEs `acc` (owed, paid, balance, overdue, due_so_far, since, next_on, next_amt) over the views of ADR 0161. */
-const yearAcc = (plan: Year) => sql`
+const yearAcc = (plan: Year, service?: FeeService) => sql`
   late as (
     select s.family_id, sum(greatest(0, s.amount - s.paid)) as overdue, sum(s.amount) as due_so_far, min(s.due_on) filter (where s.amount > s.paid) as since
-    from fee_due_step s where s.tenant_id = ${school()} and s.plan_id = ${plan.id} and s.due_on <= ${today()} group by s.family_id
+    from ${STEPS(service)} s where s.tenant_id = ${school()} and s.plan_id = ${plan.id} and s.due_on <= ${today()} group by s.family_id
   ), acc as (
     select a.family_id, a.owed, a.paid, a.balance, coalesce(l.overdue, 0) as overdue, coalesce(l.due_so_far, 0) as due_so_far, l.since, nx.due_on as next_on, nx.rest as next_amt
-    from fee_year_account a
+    from ${ACCOUNTS(service)} a
     left join late l on l.family_id = a.family_id
     left join lateral (
-      select s.due_on, s.amount - s.paid as rest from fee_due_step s
+      select s.due_on, s.amount - s.paid as rest from ${STEPS(service)} s
       where s.family_id = a.family_id and s.plan_id = a.plan_id and s.amount > s.paid order by s.due_on limit 1
     ) nx on true
     where a.tenant_id = ${school()} and a.plan_id = ${plan.id}
   )`;
+
+const cutService = (service?: FeeService) => (service ? sql`and fee_service(c.service, c.care_booking_id, c.club_place_id, c.transport_place_id) = ${service}` : sql``);
 
 /**
  * Each charged child's year (ADR 0176): CTE `ch` = billed, paid and unpaid as the child's shares of the family's steps (ADR 0161: a step's amount, paid and
@@ -80,10 +95,12 @@ const yearAcc = (plan: Year) => sql`
 const kids = (plan: Year, c: Cut) => sql`
   yr as (select id, starts_on from academic_year where tenant_id = ${school()} and label = ${plan.label}),
   cn as (
-    select family_id, child_id, due_on, greatest(0, sum(amount)) as p from fee_charge where tenant_id = ${school()} and plan_id = ${plan.id} group by family_id, child_id, due_on
+    select family_id, child_id, due_on, greatest(0, sum(amount)) as p from fee_charge
+    where tenant_id = ${school()} and plan_id = ${plan.id} ${c.service ? sql`and fee_service(service, care_booking_id, club_place_id, transport_place_id) = ${c.service}
+      and reverses is null and not exists (select 1 from fee_charge x where x.reverses = fee_charge.id)` : sql``} group by family_id, child_id, due_on
   ), stp as (
     select s.family_id, cn.child_id, s.due_on, s.amount * cn.p / n.net as amt, least(s.paid, s.amount) * cn.p / n.net as paid, greatest(0, s.amount - s.paid) * cn.p / n.net as unpaid
-    from fee_due_step s
+    from ${STEPS(c.service)} s
     join (select family_id, due_on, sum(p) as net from cn group by family_id, due_on) n on n.family_id = s.family_id and n.due_on = s.due_on
     join cn on cn.family_id = s.family_id and cn.due_on = s.due_on
     where s.tenant_id = ${school()} and s.plan_id = ${plan.id} and s.amount > 0 and n.net > 0 and cn.p > 0
@@ -95,7 +112,7 @@ const kids = (plan: Year, c: Cut) => sql`
              (select e.class_id::text from enrolment e join school_class sc on sc.id = e.class_id and sc.academic_year_id = yr.id
               where e.child_id = c.child_id and e.from_date <= yr.starts_on and (e.to_date is null or e.to_date >= yr.starts_on) limit 1) as class_id
       from fee_charge c left join yr on true left join year_programme yp on yp.child_id = c.child_id and yp.academic_year_id = yr.id
-      where c.tenant_id = ${school()} and c.plan_id = ${plan.id}
+      where c.tenant_id = ${school()} and c.plan_id = ${plan.id} ${cutService(c.service)}
       group by c.family_id, c.child_id, yp.grade_code, yp.intake, yr.id, yr.starts_on
       having bool_or(c.kind <> 'reversal' and not exists (select 1 from fee_charge r where r.reverses = c.id))
     ) b
@@ -115,16 +132,16 @@ const kids = (plan: Year, c: Cut) => sql`
   )`;
 
 /** One row per grade with a child charged in the year, in the grade's order, then "No grade" (a child with no programme for the year, charges with no child) when it has money, the year's totals and the credit no step holds (ADR 0176 item 2). */
-export async function gradeTable(plan: Year): Promise<{ rows: GradeRow[]; credit: number; owed: number; paid: number }> {
+export async function gradeTable(plan: Year, service?: FeeService): Promise<{ rows: GradeRow[]; credit: number; owed: number; paid: number }> {
   const rows = await sql<{ code: string; name: string; children: number; billed: string; collected: string; overdue: string; a: string; b: string; c: string; d: string }[]>`
-    with ${kids(plan, {})}
+    with ${kids(plan, { service })}
     select g.code, coalesce(g.name, 'No grade') as name, count(distinct ch.child_id)::int as children, sum(ch.billed)::text as billed, sum(ch.paid)::text as collected, sum(ch.ov)::text as overdue,
            sum(ch.o30)::text as a, sum(ch.o60)::text as b, sum(ch.o90)::text as c, sum(ch.o91)::text as d
     from ch left join grade g on g.tenant_id = ${school()} and g.code = ch.grade_code group by g.code, g.name, g.ord order by g.ord nulls last`;
   const [{ credit }] = await sql<{ credit: string }[]>`
-    select coalesce(sum(greatest(0, paid - amount)), 0)::text as credit from fee_due_step where tenant_id = ${school()} and plan_id = ${plan.id}`;
+    select coalesce(sum(greatest(0, paid - amount)), 0)::text as credit from ${STEPS(service)} s where tenant_id = ${school()} and plan_id = ${plan.id}`;
   const [year] = await sql<{ owed: string; paid: string }[]>`
-    select coalesce(sum(owed), 0)::text as owed, coalesce(sum(paid), 0)::text as paid from fee_year_account where tenant_id = ${school()} and plan_id = ${plan.id}`;
+    select coalesce(sum(owed), 0)::text as owed, coalesce(sum(paid), 0)::text as paid from ${ACCOUNTS(service)} a where tenant_id = ${school()} and plan_id = ${plan.id}`;
   return {
     owed: Number(year.owed), paid: Number(year.paid),
     rows: rows.filter((r) => r.code || [r.billed, r.collected, r.overdue].some((v) => Math.round(Number(v)) !== 0)).map((r) => ({ code: r.code, name: r.name, children: r.children, billed: Number(r.billed), collected: Number(r.collected), overdue: Number(r.overdue), ages: [Number(r.a), Number(r.b), Number(r.c), Number(r.d)] })),
@@ -157,7 +174,7 @@ export async function feeSummary(plan: Year, cut: Cut = {}): Promise<Summary> {
     return r;
   }
   const [r] = await sql<Summary[]>`
-    with ${yearAcc(plan)},
+    with ${yearAcc(plan, cut.service)},
     soon as (select * from acc where overdue = 0 and next_amt > 0 and next_on <= ${today()} + ${plan.soon}::int)
     select count(*)::int as families, count(*) filter (where paid > 0)::int as payers,
            coalesce(sum(owed), 0)::text as owed, coalesce(sum(paid), 0)::text as paid, coalesce(sum(balance), 0)::text as balance,
@@ -178,7 +195,7 @@ export async function feeLines(plan: Year, q: string, actor: string, cut: Cut = 
       from parent p join pii.parent pp on pp.parent_id = p.id
       where p.tenant_id = ${school()}
       order by p.family_id, p.created_at, p.id
-    ), ${yearAcc(plan)}${on ? sql`, ${kids(plan, cut)}` : sql``}, shown as (
+    ), ${yearAcc(plan, cut.service)}${on ? sql`, ${kids(plan, cut)}` : sql``}, shown as (
       select a.family_id from acc a
       where (${on ? sql`a.family_id in (select family_id from sel)` : sql`true`}) and (${want} = ''
           or exists (select 1 from parent p join pii.parent pp on pp.parent_id = p.id
@@ -212,7 +229,7 @@ export async function feeLines(plan: Year, q: string, actor: string, cut: Cut = 
                    case when bool_or(s.channel = 'email' and s.state = 'sent') then 'emailed'
                         when bool_or(s.channel = 'email' and s.state = 'queued') then 'email waiting' end), '')
               from fee_receipt_send s where s.payment_id = rc.payment_id) as "receiptSent",
-           coalesce(od.years, '[]') as "otherDue"
+           coalesce(od.years, '[]') as "otherDue", coalesce(pt.parts, '[]') as parts
     from rows r left join first_parent fp on fp.family_id = r.family_id
     left join lateral (
       select x.receipt_no, x.payment_id, count(*) over () as n from fee_receipt x
@@ -225,12 +242,26 @@ export async function feeLines(plan: Year, q: string, actor: string, cut: Cut = 
       select o.family_id, jsonb_agg(jsonb_build_object('year', o.year_label, 'amount', o.rest, 'since', o.since) order by o.year_label) as years
       from (
         select s.family_id, fp.year_label, sum(s.amount - s.paid) as rest, min(s.due_on) as since
-        from fee_due_step s join fee_plan fp on fp.id = s.plan_id
+        from ${STEPS(cut.service)} s join fee_plan fp on fp.id = s.plan_id
         where s.tenant_id = ${school()} and s.plan_id <> ${plan.id} and s.due_on <= ${today()} and s.amount > s.paid group by s.family_id, fp.year_label
       ) o group by o.family_id
     ) od on od.family_id = r.family_id
+    ${cut.service ? sql`cross join (select '[]'::jsonb as parts) pt` : sql`left join (
+      select o.family_id, jsonb_agg(jsonb_build_object('service', o.service, 'balance', o.balance, 'overdue', o.overdue) order by array_position(${[...FEE_SERVICES]}::text[], o.service)) as parts
+      from (
+        select s.family_id, s.service, sum(s.amount - s.paid) as balance, coalesce(sum(greatest(0, s.amount - s.paid)) filter (where s.due_on <= ${today()}), 0) as overdue
+        from fee_service_step s where s.tenant_id = ${school()} and s.plan_id = ${plan.id} group by s.family_id, s.service having sum(s.amount) <> 0 or sum(s.paid) <> 0
+      ) o group by o.family_id having count(*) > 1
+    ) pt on pt.family_id = r.family_id`}
     order by case when r.overdue > 0 then 0 when r.next_amt > 0 and r.next_on <= ${today()} + ${plan.soon}::int then 1 when r.balance > 0 then 2 else 3 end,
              r.overdue desc, r.balance desc, lower(fp.last_name) nulls last, r.family_id`;
+}
+
+/** How many families the year charges for each service, those it charges at all (ADR 0296). */
+export async function serviceCounts(plan: Year): Promise<{ service: FeeService; families: number }[]> {
+  return sql<{ service: FeeService; families: number }[]>`
+    select s.service, count(distinct s.family_id)::int as families from fee_service_step s
+    where s.tenant_id = ${school()} and s.plan_id = ${plan.id} and (s.amount <> 0 or s.paid <> 0) group by s.service order by array_position(${[...FEE_SERVICES]}::text[], s.service)`;
 }
 
 /** Every family with a charge, for the form's list, named by its first parent as on Families. */
@@ -251,7 +282,9 @@ export const todayText = async (): Promise<string> => (await sql<{ d: string }[]
 /** A payment just recorded, for the notice: its amount, the family's last name and the family's balance now, every year. */
 export async function recorded(id: string): Promise<Recorded | null> {
   const [r] = await sql<(Omit<Recorded, "send" | "twin"> & { twinLast: string | null; twinAmount: number | null; twinOn: string | null })[]>`
-    select p.amount::text as amount, p.receipt_no as no, p.paid_on::text as "paidOn", p.family_id::text as family,
+    select fee_transfer_amount(p.id)::text as amount,
+           (select coalesce(jsonb_agg(jsonb_build_object('no', w.receipt_no, 'amount', w.amount, 'covers', w.covers) order by w.receipt_seq), '[]')
+              from fee_payment w where (w.id = p.id or w.part_of = p.id) and w.receipt_no is not null) as receipts, p.paid_on::text as "paidOn", p.family_id::text as family,
            coalesce((select a.balance from fee_account a where a.family_id = p.family_id and a.tenant_id = p.tenant_id), 0)::text as balance,
            pii.family_name(p.family_id) as last,
            t.last as "twinLast", t.amount as "twinAmount", t.on as "twinOn"
@@ -263,18 +296,21 @@ export async function recorded(id: string): Promise<Recorded | null> {
   return { ...rest, twin: twinOf({ twinLast, twinAmount, twinOn }), send: await sendTo(r.family) };
 }
 
-export type FamilyPayment = { id: string; paidOn: string; route: string; reference: string | null; bank: string | null; forYear: string | null; amount: number; receipt: string | null; reversed: boolean };
+export type FamilyPayment = {
+  id: string; paidOn: string; route: string; reference: string | null; bank: string | null; forYear: string | null; amount: number; receipt: string | null; reversed: boolean;
+  /** what it is for, and the transfer it came in (see `Pay`, [family]/data.ts) */
+  services: string[]; whole: number; part: boolean; receipts: string | null;
+};
 
 /** One family's payments, newest first, for its own page: a payment put right (reversed) stays in the list and has no receipt to send. */
 export async function familyPayments(family: string): Promise<FamilyPayment[]> {
-  return sql<FamilyPayment[]>`
+  const rows = await sql<FamilyPayment[]>`
     select p.id::text, p.paid_on::text as "paidOn", p.route, p.reference, p.bank, p.amount::float8 as amount,
-           case when p.covers = 'care' then 'care' else y.year_label end as "forYear",
-           (p.reverses is not null or r.id is not null) as reversed,
-           case when p.reverses is null and r.id is null then coalesce(p.receipt_no, (select x.receipt_no from fee_receipt_earlier x where x.payment_id = p.id)) end as receipt
+           ${payFor()}, (p.reverses is not null or r.id is not null) as reversed
     from fee_payment p left join fee_payment r on r.reverses = p.id left join fee_plan y on y.id = p.plan_id
     where p.family_id = ${family} and p.tenant_id = ${school()}
-    order by p.paid_on desc, p.created_at desc, p.id`;
+    order by p.paid_on desc, p.created_at desc, p.receipt_seq, p.id`;
+  return rows.map((p) => (p.reversed ? { ...p, receipt: null } : p));
 }
 
 /** The setup card's line: families with a charge in the newest plan, and how many are overdue. */

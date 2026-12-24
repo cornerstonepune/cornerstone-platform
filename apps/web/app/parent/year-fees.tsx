@@ -1,7 +1,8 @@
 import { ShareBar } from "@/components/share-bar";
 import { StatusChip } from "@/components/status-chip";
 import { rs } from "@/lib/money-format";
-import type { ParentYear } from "./data";
+import { SERVICE_WORDS } from "@/lib/fee-services";
+import type { ParentFees } from "./data";
 
 const PAPER = {
   ok: "border-[var(--state-ok)] bg-[var(--state-ok-bg)]",
@@ -10,14 +11,15 @@ const PAPER = {
   quiet: "border-[var(--line)] bg-[var(--ground)]",
 } as const;
 
-/** One fee year, on its own paper (Nimish 24 Dec 2026: "clearly shown differently for both years; 26-27 should be green, 27-28 should be
- *  red"): green when the year is paid, red when some of it is due now, plain when nothing of it is due yet. What is due now and what
- *  comes later are two figures, so a whole year never reads as late. Home and Fees draw the same block; years are never added up.
+/** One thing one year charges (school fees, transport, daycare or clubs; ADR 0296), on its own paper (Nimish 24 Dec 2026: "clearly shown differently for both years; 26-27 should be green, 27-28 should be
+ *  red"): green when it is paid, red when some of it is due now, plain when nothing of it is due yet. What is due now and what
+ *  comes later are two figures, so a whole year never reads as late. Home and Fees draw the same block; two are never added up.
  *  `checking`: everything due waits on the office's check of a payment the parent sent: amber, not red.
  *  `region`: a landmark of its own (the Fees page); inside Home's Fees card it is a group. */
-export function YearFees({ year: y, checking, region }: { year: ParentYear; checking?: boolean; region?: boolean }) {
+export function FeesBlock({ fees: y, checking, region }: { fees: ParentFees; checking?: boolean; region?: boolean }) {
   const later = Math.max(0, Math.round((y.balance - y.due_now) * 100) / 100);
   const state = y.due_now > 0 ? (checking ? "wait" : "late") : y.balance <= 0 ? "ok" : "quiet";
+  const title = `${SERVICE_WORDS[y.service]} ${y.year_label}`;
   const Box = region ? "section" : "div";
   const figure = (label: string, amount: number, ink: string) => (
     <div className="grid">
@@ -26,9 +28,9 @@ export function YearFees({ year: y, checking, region }: { year: ParentYear; chec
     </div>
   );
   return (
-    <Box role={region ? undefined : "group"} aria-label={`Fees ${y.year_label}`} data-year-state={state} className={`grid gap-[var(--space-2)] rounded-[var(--radius-control)] border p-[var(--space-3)] ${PAPER[state]}`}>
+    <Box role={region ? undefined : "group"} aria-label={title} data-fees-state={state} className={`grid gap-[var(--space-2)] rounded-[var(--radius-control)] border p-[var(--space-3)] ${PAPER[state]}`}>
       <div className="flex flex-wrap items-center justify-between gap-[var(--space-2)]">
-        <h3 className="font-semibold">Fees {y.year_label}</h3>
+        <h3 className="font-semibold">{title}</h3>
         {state === "ok" ? (
           <StatusChip state="feePaid" words="Fully paid" compact />
         ) : state === "late" ? (
@@ -48,8 +50,9 @@ export function YearFees({ year: y, checking, region }: { year: ParentYear; chec
       {/* the track keeps its grey: a state's own tint would vanish on the block's paper; nothing paid is no bar */}
       {y.paid > 0 ? <ShareBar share={y.owed > 0 ? (y.paid / y.owed) * 100 : 100} big label={`${rs(y.paid)} of ${rs(y.owed)} paid`} /> : null}
       <p className="text-[length:var(--text-secondary)] text-[var(--ink-muted)]">
-        The year&apos;s fees are <span className="num">{rs(y.owed)}</span>
+        The bill is <span className="num">{rs(y.owed)}</span>
         {y.due_now > 0 && later > 0 && y.paid > 0 ? <>, <span className="num">{rs(y.balance)}</span> still to pay</> : null}.
+        {y.due_now <= 0 && y.next_due && y.next_amount > 0 ? <> Next: <span className="num">{rs(y.next_amount)}</span> on {new Date(`${y.next_due}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" })}.</> : null}
       </p>
     </Box>
   );

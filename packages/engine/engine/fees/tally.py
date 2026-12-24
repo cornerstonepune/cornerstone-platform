@@ -104,9 +104,9 @@ def _is_money(amount: Decimal) -> bool:
     return amount.is_finite() and 0 < amount < 10**10 and amount == amount.quantize(Decimal("0.01"))
 
 
-# A payment a bank line may still be proposed or matched to: not a reversal, not reversed, in no match.
+# A payment a bank line may still be matched to: not a reversal, not reversed, in no match, and not a part of another (ADR 0296).
 _STANDING = (
-    "p.reverses is null and not exists (select 1 from fee_payment r where r.reverses = p.id)"
+    "p.reverses is null and p.part_of is null and not exists (select 1 from fee_payment r where r.reverses = p.id)"
     " and not exists (select 1 from fee_bank_match m where m.payment_id = p.id)"
 )
 # A line with no match: the person has not decided it.
@@ -321,7 +321,7 @@ def propose(conn: db.Conn, tenant: db.Id) -> int:
         named = [
             p
             for p in conn.execute(
-                "select p.id, p.amount, btrim(p.reference) as ref from fee_payment p where p.tenant_id = %s"
+                "select p.id, fee_transfer_amount(p.id) as amount, btrim(p.reference) as ref from fee_payment p where p.tenant_id = %s"
                 " and p.route in ('transfer', 'cheque') and "
                 + _STANDING
                 + " and length(btrim(p.reference)) >= 6"
@@ -351,7 +351,7 @@ def propose(conn: db.Conn, tenant: db.Id) -> int:
     for line in left:
         found = conn.execute(
             "select p.id from fee_payment p where p.tenant_id = %s and p.route in ('transfer', 'cheque')"
-            " and " + _STANDING + " and p.amount = %s and abs(p.paid_on - %s) <= %s"
+            " and " + _STANDING + " and fee_transfer_amount(p.id) = %s and abs(p.paid_on - %s) <= %s"
             " and not exists (select 1 from pii.fee_bank_line o where o.proposed_payment_id = p.id and o.id <> %s"
             " and " + _UNDECIDED + ")",
             (tenant, line["amount"], line["line_on"], days, line["id"]),
