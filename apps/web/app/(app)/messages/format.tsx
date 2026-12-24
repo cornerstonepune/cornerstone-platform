@@ -77,7 +77,7 @@ export function EmailWords({ md }: { md: string }) {
     }
   }
   flush();
-  return <div className="grid gap-[var(--space-2)]">{blocks}</div>;
+  return <div className="grid gap-[var(--space-2)] break-words [&>*]:min-w-0">{blocks}</div>;
 }
 
 /** The words as WhatsApp shows them: *bold*, _italic_, lists as typed, a link as its words then the address. */
