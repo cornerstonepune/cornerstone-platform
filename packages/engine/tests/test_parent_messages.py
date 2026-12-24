@@ -6,10 +6,12 @@ approval queued. Made-up families and fake Meta and Gmail; rolled back."""
 import os
 import uuid
 
+import httpx
 import psycopg.errors
 import pytest
 
 from engine.adapters.meta import MetaError
+from engine.adapters.own_link import OwnLinkError, OwnLinks
 from engine.core import db
 from engine.desk import messages
 from tests import rows
@@ -54,6 +56,21 @@ class FakeMeta:
     def send_template(self, to, name, header):
         self.sent.append((to, name))
         return "wamid.1"
+
+
+class FakeOwn:
+    """The website's answers: a link a send, None for a parent with no number, or no answer at all."""
+
+    Error = OwnLinkError
+
+    def __init__(self, none_for=(), down=False):
+        self.none_for, self.down, self.asked = set(none_for), down, []
+
+    def link(self, send_id=None):
+        self.asked.append(send_id)
+        if self.down:
+            raise OwnLinkError("the console did not answer (ConnectError)")
+        return None if send_id in self.none_for else f"https://c.example.test/parent/x-{send_id or 'sample'}"
 
 
 def school(c):
@@ -174,7 +191,7 @@ def test_the_engine_asks_meta_then_sends_what_was_queued_and_records_a_refusal(c
     rows.asking_as(c, s["owner"])
     m = draft(c, s, channels=("email", "whatsapp"))
     meta, mail = FakeMeta(), FakeMail()
-    messages.tick(c, s["t"], meta, mail, commit=False)
+    messages.tick(c, s["t"], meta, mail, FakeOwn(), commit=False)
     assert meta.asked and meta.asked[0][0] == messages.template_name(m)
     assert (
         c.execute("select template_state from parent_message where id = %s", (m,)).fetchone()[
@@ -183,11 +200,13 @@ def test_the_engine_asks_meta_then_sends_what_was_queued_and_records_a_refusal(c
         == "approved"  # asked, then read back in the same minute
     )
     tag = s["coord"]["email"].split("-")[-1].split("@")[0]
-    said = messages.send_test(c, s["t"], m, s["owner"]["ask_as"], "9876500099", "me@example.test", meta, mail)
+    said = messages.send_test(
+        c, s["t"], m, s["owner"]["ask_as"], "9876500099", "me@example.test", meta, mail, FakeOwn()
+    )
     assert said == {"email": None, "whatsapp": None}
     c.execute("select public.message_approve(%s)", (m,))
     refuse = FakeMail(refuse=[f"a1-{tag}@example.test"])
-    done = messages.tick(c, s["t"], meta, refuse, commit=False)
+    done = messages.tick(c, s["t"], meta, refuse, FakeOwn(), commit=False)
     assert (done["email"], done["whatsapp"], done["failed"], done["finished"]) == (2, 1, 1, 1)
     states = {
         r["state"]: r["n"]
@@ -215,3 +234,116 @@ def test_the_words_become_an_email_and_whatsapps_own_marks():
         None,
         None,
     ]
+
+
+# ------------------------------------------------------------------ each parent's own link (ADR 0300)
+
+
+OWN_WORDS = "Hello {parent},\n\nThis is your own link: {link}.\nIt does not run out."
+
+
+def own_draft(c, s, channels=("email",)):
+    return c.execute(
+        "select public.message_draft('Your own link', %s, null, %s, %s::jsonb) as id",
+        (OWN_WORDS, list(channels), psycopg.types.json.Jsonb({"classes": [s["cls"]]})),
+    ).fetchone()["id"]
+
+
+def sends(c, m):
+    return c.execute(
+        """select s.id, s.state, s.error, pp.email, pp.first_name from parent_message_send s
+           join pii.parent pp on pp.parent_id = s.parent_id where s.message_id = %s""",
+        (m,),
+    ).fetchall()
+
+
+def test_each_parent_gets_their_own_name_and_link_and_never_anothers(c):
+    s = school(c)
+    rows.asking_as(c, s["owner"])
+    m = own_draft(c, s)
+    mail, own = FakeMail(), FakeOwn()
+    said = messages.send_test(
+        c, s["t"], m, s["owner"]["ask_as"], None, "me@example.test", FakeMeta(), mail, own
+    )
+    assert said == {"email": None} and own.asked == [
+        None
+    ]  # a test asks for the sample, never a parent's link
+    assert "x-sample" in mail.sent[0][2] and "Hello Parent," in mail.sent[0][2]
+    c.execute("select public.message_approve(%s)", (m,))
+    queued = sends(c, m)
+    without = next(q["id"] for q in queued if q["first_name"] == "b0")
+    mail = FakeMail()
+    done = messages.tick(c, s["t"], FakeMeta(), mail, FakeOwn(none_for=[without]), commit=False)
+    assert (done["email"], done["failed"], done["finished"]) == (2, 1, 1)
+    got = {to: html for to, _, html in mail.sent}
+    for q in queued:
+        if q["id"] == without:
+            assert q["email"] not in got
+            continue
+        address = f"https://c.example.test/parent/x-{q['id']}"
+        assert f'<a href="{address}">{address}</a>.' in got[q["email"]]  # the full stop is not in the address
+        assert f"Hello {q['first_name']}," in got[q["email"]]
+        assert not any(str(o["id"]) in got[q["email"]] for o in queued if o["id"] != q["id"])
+        assert "{" not in got[q["email"]]
+    assert {q["error"] for q in sends(c, m) if q["id"] == without} == {
+        "no phone number on record, so no link of their own"
+    }
+    # the links are kept nowhere: the message still holds only the place for one
+    assert c.execute("select body from parent_message where id = %s", (m,)).fetchone()["body"] == OWN_WORDS
+
+
+def test_while_the_website_does_not_answer_the_links_wait_and_other_messages_go(c):
+    s = school(c)
+    rows.asking_as(c, s["owner"])
+    m = own_draft(c, s)
+    down = FakeOwn(down=True)
+    who = (s["t"], m, s["owner"]["ask_as"], None, "me@example.test")
+    said = messages.send_test(c, *who, FakeMeta(), FakeMail(), down)
+    assert "cannot be made" in said["email"]
+    savepoint_raises(c, "select public.message_approve(%s)", (m,), "send a test first")
+    messages.send_test(c, *who, FakeMeta(), FakeMail(), FakeOwn())
+    plain = draft(c, s, channels=("email",))
+    messages.send_test(c, s["t"], plain, *who[2:], FakeMeta(), FakeMail(), down)
+    for x in (m, plain):
+        c.execute("select public.message_approve(%s)", (x,))
+    mail = FakeMail()
+    done = messages.tick(c, s["t"], FakeMeta(), mail, FakeOwn(down=True), commit=False)
+    assert (done["email"], done["failed"]) == (3, 0) and all("news" in html for _, _, html in mail.sent)
+    assert {q["state"] for q in sends(c, m)} == {"queued"}
+    assert messages.tick(c, s["t"], FakeMeta(), mail, FakeOwn(), commit=False)["email"] == 3
+
+
+def test_words_with_a_parents_own_link_are_never_sent_to_meta(c):
+    s = school(c)
+    rows.asking_as(c, s["owner"])
+    m = own_draft(c, s, channels=("whatsapp",))
+    meta = FakeMeta()
+    messages.tick(c, s["t"], meta, FakeMail(), FakeOwn(), commit=False)
+    assert meta.asked == []
+    assert (
+        c.execute("select template_state from parent_message where id = %s", (m,)).fetchone()[
+            "template_state"
+        ]
+        == "rejected"
+    )
+
+
+def test_the_engine_asks_the_console_with_its_key_and_says_nothing_of_a_refusal():
+    seen = []
+
+    def console(request):
+        seen.append(request)
+        return (
+            httpx.Response(200, json={"link": "https://c.example.test/parent/x"})
+            if len(seen) == 1
+            else (httpx.Response(401, json={"detail": "secret words"}))
+        )
+
+    own = OwnLinks("https://c.example.test", "k", httpx.Client(transport=httpx.MockTransport(console)))
+    assert own.link("s1") == "https://c.example.test/parent/x"
+    assert (str(seen[0].url), seen[0].headers["x-engine-key"]) == ("https://c.example.test/api/own-link", "k")
+    with pytest.raises(OwnLinkError, match="HTTP 401") as no:
+        own.link("s1")
+    assert "secret" not in str(no.value)
+    with pytest.raises(OwnLinkError, match="address"):
+        OwnLinks(None, "k").link()

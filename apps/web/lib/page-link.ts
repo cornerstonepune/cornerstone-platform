@@ -24,14 +24,17 @@ const inAddress = (name: string | null) =>
   (name ?? "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 30).replace(/-+$/, "") || "family";
 
 /** The parent's link, ready to send, stamped as sent by `actor`; null when the school has no number that gives this parent back. The
- *  caller has checked who is asking. */
-export async function lastingLink(parent: string, actor: string): Promise<string | null> {
+ *  caller has checked who is asking; with nobody signed in (the engine's door, ADR 0300) it says the parent's family itself, since the
+ *  parent table shows its rows to staff only. */
+export async function lastingLink(parent: string, actor: string, family: string | null = null): Promise<string | null> {
   const site = siteUrl();
   if (!site) return null;
   const [row] = await sql<{ name: string | null; closed: number }[]>`
-    select pii.family_name(p.family_id) as name,
-           (select count(*)::int from parent_wa_link w where w.parent_id = p.id and w.expires_at is null and w.used_at is not null) as closed
-    from parent p where p.id = ${parent} and p.tenant_id = (select id from tenant where slug = ${TENANT_SLUG})`;
+    select pii.family_name(f.id) as name,
+           (select count(*)::int from parent_wa_link w where w.parent_id = ${parent} and w.expires_at is null and w.used_at is not null) as closed
+    from (select coalesce(${family}::uuid, (select p.family_id from parent p where p.id = ${parent}
+                                              and p.tenant_id = (select id from tenant where slug = ${TENANT_SLUG}))) as id) f
+    where f.id is not null`;
   if (!row) return null;
   const key = keyFor(parent, row.closed);
   try {

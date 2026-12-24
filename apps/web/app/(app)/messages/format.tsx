@@ -26,7 +26,14 @@ export function audienceOf(a: Audience): Audience {
   return out;
 }
 
-const TOKEN = /(\*\*[^*]+\*\*|(?<![\w*])_[^_]+_(?![\w*])|\[[^\]]+\]\(https:\/\/[^\s)]+\)|https:\/\/[^\s<]+)/g;
+/** A notice's words may hold each parent's first name and own link (ADR 0300), filled in by the engine as the email goes. */
+export const hasOwn = (md: string): boolean => /\{(parent|link)\}/.test(md);
+/** Anything else in curly brackets, which would go out as typed: a slip for one of the two. */
+export const strayOwn = (md: string): string | null => /\{(?!parent\}|link\})[^{}\n]*\}/.exec(md)?.[0] ?? null;
+/** The words with a made-up parent's name and link, for a preview. */
+const sample = (md: string): string => md.replaceAll("{parent}", "Priya").replaceAll("{link}", "https://console.cornerstoneschool.in/parent/family-name-…");
+
+const TOKEN = /(\*\*[^*]+\*\*|(?<![\w*])_[^_]+_(?![\w*])|\[[^\]]+\]\(https:\/\/[^\s)]+\)|https:\/\/[^\s<]*[^\s<.,;:!?)*_])/g;
 
 /** One line's marks as the email shows them. */
 function inline(line: string): ReactNode[] {
@@ -55,7 +62,7 @@ export function EmailWords({ md }: { md: string }) {
     para = [];
     items = [];
   };
-  for (const line of md.trim().split("\n")) {
+  for (const line of sample(md).trim().split("\n")) {
     const b = /^\s*[-*] (.*)$/.exec(line);
     const n = /^\s*\d+[.)] (.*)$/.exec(line);
     if (b || n) {

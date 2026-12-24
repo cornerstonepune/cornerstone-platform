@@ -4,10 +4,8 @@
   Only wiring: finding the parent and filing is `desk/requests.py`'s.
 - `POST /desk/chatwoot` (ADR 0147 item 6): Chatwoot's webhook, signed by Chatwoot instead of the engine's key; routing
   is `desk/router.py`'s.
-- `/desk/chats…` (ADR 0150 items 3-5, #1108): the educators' parent tickets page (SO-class-desk), with the engine's
-  key. The website passes the caller's class labels (or `every` for the coordinator and head); who may see which chat,
-  and what is said, is `desk/inbox.py`'s. Chatwoot is reached through `get_chat`, the one place the adapter is built.
-  Nothing here logs a phone, a label list or a parent's words.
+- `/desk/chats…` (ADR 0150): the educators' parent tickets page. The website passes the caller's class labels (or `every`);
+  who may see which chat is `desk/inbox.py`'s. Nothing here logs a phone, a label list or a parent's words.
 """
 
 import datetime as dt
@@ -24,11 +22,12 @@ from pydantic import BaseModel
 from engine.adapters.chatwoot import Chatwoot, ChatwootError
 from engine.adapters.mail import Mail
 from engine.adapters.meta import Meta
+from engine.adapters.own_link import OwnLinks
 from engine.adapters.push import Push
 from engine.api.deps import get_conn, require_engine_key
 from engine.api.idempotency import InProgress, run_idempotent
 from engine.core import db
-from engine.desk import alerts, classify, inbox, messages, page_code, requests, router, tickets
+from engine.desk import alerts, classify, escalate, inbox, messages, page_code, requests, router, tickets
 
 log = logging.getLogger("engine.desk")
 keyed = APIRouter(prefix="/desk", dependencies=[Depends(require_engine_key)])
@@ -387,6 +386,7 @@ def message_test(message_id: str, body: MessageTest, conn=Depends(get_conn, scop
             (body.email or "").strip() or None,
             Meta.from_env(),
             Mail.from_env(sender_env="PARENT_MAIL_FROM"),
+            OwnLinks.from_env(escalate.site_url(os.environ)),
             os.getenv("PARENT_MAIL_REPLY_TO") or None,
         )
     except LookupError:
