@@ -88,17 +88,19 @@ test("what waits is one grid grouped by urgency, most urgent group first, each r
     await expect(row.locator("a.b-kact"), "the one next action").toHaveCount(1);
   }
   // the clash card opens the timetable on the first clash's class and fortnight, not on whichever class has lessons first
+  // (a school row's kind is `school-clash`; `clash` is a finished one, in Done, which has no next action)
   const [clash] = await sql<{ fn: number; class: string }[]>`select f.number as fn, t.places -> 0 ->> 'class' as class from timetable_clash t
     join fortnight f on f.id = t.fortnight_id where not t.accepted and f.ends_on >= current_date and jsonb_array_length(t.places) > 0
     order by f.starts_on, t.kind, t.detail limit 1`;
-  const clashCard = page.locator('[data-card-kind="clash"]');
+  const clashCard = page.locator('[data-card-kind="school-clash"]');
   if (clash && (await clashCard.count())) {
     const href = await clashCard.locator("xpath=ancestor::tr[1]").locator("a.b-kact").getAttribute("href");
     expect(href, "the clash's own class").toContain(`class=${clash.class}`);
     expect(href, "the clash's own fortnight").toContain(`fn=${clash.fn}`);
   }
   await expect(page.locator("main tbody tr[data-kind]:visible"), "no task shows until a row is opened").toHaveCount(0);
-  await cards.first().click();
+  // a school row (clashes, drafts) is one count and its page; the rows of a class's work open into their tasks
+  await cards.and(page.locator(':not([data-card-kind^="school-"])')).first().click();
   await expect(panel(page).locator("table")).toBeVisible();
   for (const row of await panel(page).locator("tbody tr[data-kind]").all()) {
     await expect(row.locator("[data-status]"), "a priority chip").toHaveCount(1);

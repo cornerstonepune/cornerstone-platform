@@ -1,6 +1,7 @@
 import Link from "@/components/link";
 import { ActionLink } from "@/components/ui/action";
 import { DayTabs } from "../my-day/day-tabs";
+import { waitingOnMe } from "../my-day/on-me";
 import { DataTable } from "@/components/data-table";
 import { DetailPanel, parseOpen } from "@/components/detail-panel";
 import { EmptyState } from "@/components/empty-state";
@@ -18,6 +19,7 @@ import { classWords } from "@/lib/voice-types";
 import { pageOf } from "@/lib/ux-rules";
 import { noteOf, noteOpened, noteTitle, OpenNote } from "./note-panel";
 import { needRight } from "@/lib/rights";
+import { onMe, workOpen } from "@/lib/work";
 
 // Notes (UI-3a; page charter Part C, "Notes / A note": a Workspace; ADR 0213). On the left every note of her classes, waiting, confirmed and
 // left unconfirmed, as one grid, the late first; choosing one opens it on the right (`?open=note:<id>&tab=`), its marks to confirm, or (a confirmed one) to
@@ -50,7 +52,9 @@ export default async function Notes({ searchParams }: { searchParams: Promise<Q>
   const week: Week = q.week && q.week in WEEKS ? (q.week as Week) : "fortnight";
   const state = q.state && q.state in STATES ? q.state : undefined;
   const classes = q.class ? my.classes.filter((c) => c.id === q.class) : my.classes;
-  const [today, zone] = await Promise.all([schoolToday(), schoolZone()]);
+  const [today, zone, mine] = await Promise.all([schoolToday(), schoolZone(), workOpen().then((open) => (open ? onMe() : null)).catch(() => null)]);
+  // the notes that go to parents after a test are signed on their own page: people look for them here, among their notes (ADR 0293, 24 Dec)
+  const toParents = coord || !mine ? 0 : mine.reduce((n, r) => n + (r.kind === "notes" ? (r.n ?? 0) : 0), 0);
   const [span, skip] = [WEEKS[week][1], week === "last" ? 7 : 0];
   const days = Array.from({ length: span }, (_, i) => day(today, i + skip));
   const got = coord
@@ -94,14 +98,23 @@ export default async function Notes({ searchParams }: { searchParams: Promise<Q>
             <Link href={href({ state: "unconfirmed" })} className="btn secondary">
               Show the late notes
             </Link>
-          ) : oldest ? (
-            <ActionLink kind="sign" primary href={openHref(oldest.note_id)} scroll={false}>
-              Confirm the oldest
-            </ActionLink>
           ) : (
-            <ActionLink kind="make" primary href="/my-day">
-              Record on a lesson
-            </ActionLink>
+            <>
+              {toParents ? (
+                <ActionLink kind="sign" href="/children/assessments/parent-notes">
+                  Sign {toParents} {toParents === 1 ? "note" : "notes"} to parents
+                </ActionLink>
+              ) : null}
+              {oldest ? (
+                <ActionLink kind="sign" primary href={openHref(oldest.note_id)} scroll={false}>
+                  Confirm the oldest
+                </ActionLink>
+              ) : (
+                <ActionLink kind="make" primary href="/my-day">
+                  Record on a lesson
+                </ActionLink>
+              )}
+            </>
           )
         }
         next={{ href: "/my-day", label: "Today" }}
@@ -134,7 +147,7 @@ export default async function Notes({ searchParams }: { searchParams: Promise<Q>
           />
         }
       >
-        <DayTabs notes={pool.filter((n) => group(n) === "to_confirm").length} />
+        <DayTabs notes={pool.filter((n) => group(n) === "to_confirm").length} onMe={mine ? { count: waitingOnMe(mine) } : undefined} />
         <FilterBar
           action="/notes"
           segments={{

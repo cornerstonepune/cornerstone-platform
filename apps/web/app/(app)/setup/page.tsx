@@ -2,6 +2,7 @@ import Link from "@/components/link";
 import { Screen } from "@/components/app-frame";
 import { DataTable } from "@/components/data-table";
 import { Doors, type Door } from "@/components/doors";
+import { stockCampuses } from "@/lib/stock-access";
 import { myRights } from "@/lib/rights";
 import { requireStaff } from "@/lib/auth";
 import { screenHref } from "@/lib/built";
@@ -25,12 +26,13 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
   const me = await requireStaff();
   const rights = await myRights();
   const coordinator = await namesMayShow();
-  const [counts, fam, fees, changes, money] = await Promise.all([
+  const [counts, fam, fees, changes, money, stores] = await Promise.all([
     coordinator ? setupCounts() : null,
     coordinator ? familyCounts() : null,
     coordinator ? feeCounts() : null,
     coordinator && changesView ? changedLately(30) : [],
     maySetMoneyRules(me.email),
+    stockCampuses(me.email),
   ]);
   const every: Area[] = [
     { title: "Staff", icon: "educator", area: "teach", holds: "Who works here", now: counts ? `${n(counts.staff)} staff · ${n(counts.grantsOpen)} ${counts.grantsOpen === 1 ? "class or role" : "classes and roles"} held` : "", href: screenHref("staff") ?? "/setup/staff", show: coordinator && counts !== null },
@@ -47,6 +49,8 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
     { title: "Finance setup", icon: "receipts", area: "run", holds: "Legal entities, and PF, tax and GST for each", now: "", href: "/setup/finance", show: rights.includes("finance") },
     { title: "Documents", icon: "form", area: "papers", holds: "Fee structures, policies and forms", now: "", href: "/setup/documents", show: true },
     { title: "Catalogue", icon: "materials", area: "run", holds: "Every material, and its category", now: "", href: "/setup/catalogue", show: true },
+    // Stock is in a person's own menu; a newcomer looks for what is running out here, beside the Catalogue (ADR 0293, 24 Dec)
+    { title: "Stock", icon: "stock", area: "run", holds: "What is in the store, running out and to buy", now: "", href: "/stock", show: rights.includes("stock") && !!stores?.length },
     { title: "How it works", icon: "help", area: "run", holds: "What the site does, and what it leaves to you", now: "", href: "/setup/how-it-works", show: true },
   ];
   const areas = every.filter((a) => a.show);

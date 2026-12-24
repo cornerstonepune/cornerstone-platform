@@ -132,7 +132,7 @@ test("5. the Work line counts what waits and the count falls when a task is done
     await page.goto("/my-day");
     const badge = page.locator('nav[data-rail] [data-testid="work-waiting"]');
     await expect(badge).toBeVisible();
-    return Number(await badge.innerText());
+    return Number(await badge.getAttribute("data-n"));
   };
   const before = await count();
   expect(before).toBeGreaterThanOrEqual(2);

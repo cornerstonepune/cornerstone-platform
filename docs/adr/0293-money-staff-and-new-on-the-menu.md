@@ -25,6 +25,13 @@ inside School setup, which an educator does not have.
 
 No address moved and no right changed: a switch on Roles and access closes the same pages it did.
 
+## Since
+24 Dec 2026, from the first-time users' walk on the finished console (58 of 74 jobs reached, 45 before), each missed job walked three times more to
+tell a misleading word from bad luck. A link goes where people looked; no page moved and none was added:
+- **Bank tally** is **Bank statement**, the words on the paper in a person's hand (they went to Upload payments instead).
+- **Stock** has a door on School setup and a link, What is running out, on the Catalogue, for whoever keeps a store. Its line stays in their own menu.
+- An educator's **Notes** offers the notes to parents that wait to be signed, beside their own; and My jobs no longer drops out of the tabs there.
+
 ## Rejected
 - Moving the pages to /money/… and /staff/…: every link, bookmark and test would move for a change nobody sees.
 - A "More" fold in the menu: what is folded away is what the first-time users did not find.

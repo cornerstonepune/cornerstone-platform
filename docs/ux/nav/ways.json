@@ -5,7 +5,7 @@
   "fee-owed": [{"press": "Money", "to": "/fees"}],
   "fee-service-owed": [{"press": "Money", "to": "/fees"}],
   "fee-remind": [{"press": "Money", "to": "/fees"}],
-  "fee-bank": [{"press": "Money", "to": "/fees"}, {"press": "Bank tally", "to": "/fees/bank"}],
+  "fee-bank": [{"press": "Money", "to": "/fees"}, {"press": "Bank statement", "to": "/fees/bank"}],
   "care-check": [{"press": "Money", "to": "/fees"}, {"press": "Daycare and clubs", "to": "/fees/care"}],
   "claim-approve": [{"press": "Money", "to": "/fees"}, {"press": "Claims", "to": "/money/approve"}],
   "finance-pl": [{"press": "Money", "to": "/fees"}, {"press": "Salaries# bills and profit", "to": "/setup/finance/pay"}, {"press": "Profit and loss", "to": "/setup/finance/profit"}],
@@ -35,7 +35,7 @@
   "one-one": [{"press": "Your name: account", "to": "/my-day> Your name: account"}, {"press": "#:#s", "to": "/staff/one-to-one"}, {"press": "Start", "to": "/staff/one-to-one/new?with=*", "row": true}],
   "staff-add": [{"press": "Staff", "to": "/setup/staff"}],
   "staff-rights": [{"press": "Staff", "to": "/setup/staff"}, {"press": "Roles and access", "to": "/setup/roles"}],
-  "stock-low": [{"press": "Your name: account", "to": "/my-day> Your name: account"}, {"press": "Stock", "to": "/stock"}],
+  "stock-low": [{"press": "School setup", "to": "/setup"}, {"press": "Open Stock", "to": "/stock"}],
   "doc-find": [{"press": "Documents", "to": "/setup/documents"}],
   "report-bug": [{"press": "Report a problem or suggest something", "to": "/feedback"}]
  },
@@ -72,7 +72,7 @@
   "leave-decide": [{"press": "New", "to": "/my-day> New"}, {"press": "Leave", "to": "/staff/leave"}],
   "claim-new": [{"press": "New", "to": "/my-day> New"}, {"press": "Expense claim", "to": "/money/new"}],
   "one-one": [{"press": "Your name: account", "to": "/my-day> Your name: account"}, {"press": "#:#s", "to": "/staff/one-to-one"}, {"press": "Start", "to": "/staff/one-to-one/new?with=*", "row": true}],
-  "stock-low": [{"press": "Your name: account", "to": "/my-day> Your name: account"}, {"press": "Stock", "to": "/stock"}],
+  "stock-low": [{"press": "School setup", "to": "/setup"}, {"press": "Open Stock", "to": "/stock"}],
   "doc-find": [{"press": "Documents", "to": "/setup/documents"}],
   "report-bug": [{"press": "Report a problem or suggest something", "to": "/feedback"}]
  },

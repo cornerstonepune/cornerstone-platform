@@ -63,7 +63,7 @@ test("1. the educator's bell, menu line and Tickets tab count what waits on them
   await expect(bell.locator("[data-bell-count]")).toHaveAttribute("data-bell-count", "2");
   await expect(bell.locator("[data-bell-count]")).toHaveAttribute("data-late", "");
   await expect(bell.getByRole("button")).toContainText("2 parents waiting on you, 1 late");
-  await expect(page.locator("[data-testid=tickets-waiting]:visible").first()).toHaveText("2");
+  await expect(page.locator("[data-testid=tickets-waiting]:visible").first()).toHaveAttribute("data-n", "2");
   await expect(page.locator("[data-messages-tabs]").getByRole("link", { name: /^Parents/ }).locator("[data-count]")).toHaveAttribute("data-count", "2"); // ADR 0265: the Parents tab of Messages
   await bell.getByRole("button").click();
   const rows = bell.locator("[data-bell-ticket]");

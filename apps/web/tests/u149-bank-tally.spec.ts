@@ -51,7 +51,7 @@ const region = (page: import("@playwright/test").Page, name: string) => page.get
 
 test("1. the office uploads a statement: a line is proposed, one has no payment, the cheque is not in the bank", async ({ page }) => {
   await page.goto("/fees/bank");
-  await expect(page.getByRole("heading", { level: 1, name: "Bank tally" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Bank statement" })).toBeVisible();
   await page.getByLabel("Bank statement (CSV)").setInputFiles({ name: `statement-${TAG}.csv`, mimeType: "text/csv", buffer: Buffer.from(STATEMENT) });
   await page.getByRole("button", { name: "Upload statement" }).click();
   await expect(page.getByText(/Statement read: 2 money-in lines, 2 new \(0 were already here\), \d+ proposed\./)).toBeVisible();

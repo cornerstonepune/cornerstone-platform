@@ -21,7 +21,8 @@ export const DOORS = {
   // the clashes are accepted on the timetable's fortnight, in its Conflicts tab, which lists one class's: `at` names the fortnight and
   // class of the first clash not accepted, or the page would open on the first class with lessons (a clash card had no button: u65, 22 Dec 2026)
   moves: (at?: { fn: number; class: string }): Door => ({ screen: "moves", live: `/timetable?${q({ view: "fortnight", tab: "conflicts", ...(at ? { fn: String(at.fn), class: at.class } : {}) })}` }),
-  draft: (): Door => ({ screen: "draft", live: null }),
+  // a draft timetable is approved on its fortnight: `fn` is the first one waiting (the row had no way on, ADR 0294)
+  draft: (fn?: number): Door => ({ screen: "draft", live: `/timetable?${q({ view: "fortnight", ...(fn ? { fn: String(fn) } : {}) })}` }),
   activity: (code: string): Door => ({ screen: "activity", params: { code }, live: `/setup/activities/${encodeURIComponent(code)}` }),
   fortnight: (n: number): Door => ({ screen: "fortnight", params: { n: String(n) }, live: null }),
 };

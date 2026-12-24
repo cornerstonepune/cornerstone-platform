@@ -119,6 +119,7 @@ test("the menu is four groups, and only What needs doing carries the count of wh
 });
 
 test("Today lists everything that waits as rows, and each task's button opens that one item", async ({ page }) => {
+  test.setTimeout(180_000); // every card of the board is opened in turn, one page each, as in the test after it
   await page.goto(workAt("classpaper", `&class=${SECTION}`));
   await expect(page.getByText(/For others|For you/)).toHaveCount(0);
 
