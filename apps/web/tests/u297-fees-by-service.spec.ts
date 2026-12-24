@@ -4,7 +4,8 @@
  *   2 the parent's Home and Fees have an account for each, and what is due is a list for each
  *   3 the parent pays transport alone: the claim says so, the office accepts it, transport is paid and nothing else moves
  *   4 the office records one transfer for all that is left: a payment and a receipt for each, one Fix for the whole transfer
- *   5 the family's own page has a line for each, and the parent's receipts say what each is for
+ *   5 a claim whose reference is already on a payment is marked "used before", so one transfer is never counted twice
+ *   6 the family's own page has a line for each, and the parent's receipts say what each is for
  * Made-up rows only (tests/care-rows.ts); money is never deleted.
  */
 import { expect, test } from "@playwright/test";
@@ -124,7 +125,16 @@ test("4. one transfer for school fees and daycare is a payment and a receipt for
   expect(await left()).toEqual(owed);
 });
 
-test("5. the family's page has a line for each, and the parent's receipt says what it is for", async ({ page, browser }) => {
+test("5. a claim with the reference of a payment already recorded says so", async ({ page }) => {
+  const [{ id }] = await sql<{ id: string }[]>`select pii.parent_claim_payment(${d.mother}, 100, internal.school_day(${d.tenant}, now()), ${` bus${TAG} `}, gen_random_uuid(), 'school')::text as id`;
+  await page.goto(`/fees/care?claim=${id}`);
+  await expect(page.getByRole("region", { name: "Claim" })).toContainText("used before");
+  // its own claim, accepted, is not counted against itself
+  const [own] = await sql<{ n: number }[]>`select count(*)::int as n from fee_payment where family_id = ${d.family} and reference = ${`BUS${TAG}`}`;
+  expect(own.n).toBe(1);
+});
+
+test("6. the family's page has a line for each, and the parent's receipt says what it is for", async ({ page, browser }) => {
   await page.goto(`/setup/families/${d.family}?tab=fees`);
   const byYear = page.getByRole("region", { name: "Fees by year" });
   await expect(byYear.getByRole("row").filter({ hasText: "Transport" }).first()).toContainText("paid up");

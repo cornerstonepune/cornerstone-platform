@@ -39,7 +39,7 @@ export const twinJoin = () => sql`
          and not exists (select 1 from fee_payment x where x.reverses = p.id)`;
 /** What a payment `p` (its year `y`) is for, as the payment form's own choice (lib/fee-services.ts); its receipt; and the transfer it is part of (ADR 0296). */
 export const payFor = () => sql`
-    case when p.covers = 'school' then coalesce(y.year_label, 'school') else coalesce(p.covers, y.year_label) end as "forYear",
+    case when p.covers = 'school' then coalesce(y.year_label, 'school') else coalesce(p.covers, 'all ' || y.year_label) end as "forYear",
     coalesce(p.receipt_no, (select x.receipt_no from fee_receipt_earlier x where x.payment_id = p.id)) as receipt,
     fee_receipt_services(coalesce(p.covers, (select o.covers from fee_payment o where o.id = p.reverses)), coalesce(p.receipt_applied, (select x.receipt_applied from fee_receipt_earlier x where x.payment_id = p.id), '[]')) as services,
     case when p.reverses is null then fee_transfer_amount(coalesce(p.part_of, p.id)) else p.amount end::float8 as whole, p.part_of is not null as part,

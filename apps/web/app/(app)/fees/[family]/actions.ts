@@ -45,8 +45,10 @@ async function finish(back: string, add: () => PromiseLike<{ count: number }>, s
   return redirect(to(back, said));
 }
 
-/** The payment and every other part of the same transfer (ADR 0296): it came in as one, so it is reversed, corrected, cleared or bounced as one. */
-const OF = (id: string) => sql`coalesce(o.part_of, o.id) = (select coalesce(w.part_of, w.id) from fee_payment w where w.id = ${id})`;
+/** The payment and every other part of the same transfer (ADR 0296): it came in as one, so it is reversed, corrected, cleared or bounced as one.
+ *  A part reversed on its own already is passed over; the one asked for never is, so the database still refuses it a second time. */
+const OF = (id: string) => sql`coalesce(o.part_of, o.id) = (select coalesce(w.part_of, w.id) from fee_payment w where w.id = ${id})
+  and (o.id = ${id} or not exists (select 1 from fee_payment x where x.reverses = o.id))`;
 
 /** The office reverses a payment, with a note saying why. */
 export async function reversePayment(form: FormData): Promise<void> {

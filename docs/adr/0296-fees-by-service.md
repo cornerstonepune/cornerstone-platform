@@ -23,6 +23,14 @@ could read that it had gone to an older school fee.
 5. Nothing recorded before is changed: those payments keep no `covers`, count exactly as they did, and their receipts keep their number,
    title and lines. The view reads what they were for from their own lines (`fee_receipt_services`).
 
+6. `fee_payment.receipt_covers` says which receipts are of one thing: a daycare payment's receipt from before this (ADR 0283) has `covers`
+   too, but its balance is the whole family's, so it keeps its old title and words.
+
+## Known and left
+- A payment named for one thing and larger than what is owed of it puts the rest on the oldest other charge, and that rest moves again when
+  the next payment comes (ADR 0283 item 6, so that a prepaid month still finds its booking). A later receipt's lines can then differ from
+  the account. Totals stay right, and one transfer shared out by `fee_payment_add` never does this.
+
 ## Rejected
 - Splitting payments already recorded: it would cancel receipts parents hold.
 - One receipt with a section for each: Nimish chose separate receipts.

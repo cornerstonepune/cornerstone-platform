@@ -134,6 +134,28 @@ def test_a_payment_from_before_keeps_its_receipt_and_its_place(owing):
     assert "FEE RECEIPT</p>" in receipt_pdf.body(receipts.receipt(c, old))
 
 
+def test_a_daycare_receipt_from_before_keeps_its_title(owing):
+    """From 22 Dec a payment could already say `care`, and its receipt's balance was the whole family's (ADR 0283)."""
+    c, s = owing
+    c.execute("alter table fee_payment disable trigger user")
+    old = c.execute(
+        "insert into fee_payment (tenant_id, family_id, amount, paid_on, route, recorded_by, covers, receipt_no, receipt_fy, receipt_seq,"
+        " receipt_words, receipt_applied, receipt_balance_after) values (%s, %s, 6000, '2026-12-23', 'transfer', 'a test', 'care',"
+        " 'CS/26-27/0900', '26-27', 900, 'x', '[]', 66500) returning id",
+        (s["tenant"], s["family"]),
+    ).fetchone()["id"]
+    c.execute("alter table fee_payment enable trigger user")
+    r = c.execute("select covers, services from fee_receipt where payment_id = %s", (old,)).fetchone()
+    assert (r["covers"], r["services"]) == (None, ["care"])
+
+
+def test_a_payment_marked_for_a_year_put_right_stays_where_it_was(owing):
+    """ "Everything in <year>": no `covers`, the year named: the bus it had paid stays paid."""
+    c, s = owing
+    add(c, s, 66500, plan=s["plan"])
+    assert left(c, s) == {"school": 0, "transport": 0, "daycare": 6000}
+
+
 def test_the_parents_accounts_add_up_to_the_familys(owing):
     c, s = owing
     parent = c.execute(

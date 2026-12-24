@@ -25,12 +25,14 @@ language sql immutable as $$ select case when p_service in ('daycare', 'clubs') 
 
 alter table fee_payment add column if not exists part_of uuid references fee_payment(id);
 create index if not exists fee_payment_part_idx on fee_payment (part_of) where part_of is not null;
+alter table fee_payment add column if not exists receipt_covers text;
 alter table fee_payment drop constraint if exists fee_payment_covers_check;
 alter table fee_payment add constraint fee_payment_covers_check check (covers in ('school', 'transport', 'care'));
 alter table pii.payment_claim drop constraint if exists payment_claim_covers_check;
 alter table pii.payment_claim add constraint payment_claim_covers_check check (covers in ('school', 'transport', 'care'));
 comment on column fee_payment.covers is 'what the money is for: school (school fees), transport, care (daycare and clubs) (ADR 0296); null: the year it names, else the oldest charge first.';
 comment on column fee_payment.part_of is 'the first row of the same transfer, cheque or cash payment, when it was for more than one of school fees, transport, daycare and clubs (ADR 0296).';
+comment on column fee_payment.receipt_covers is 'what its receipt is titled for and its balance is of; null on a receipt from before 24 Dec 2026, whose balance is the whole family''s (ADR 0296).';
 comment on column pii.payment_claim.covers is 'what the parent says the money is for: school, transport, care (daycare and clubs) (ADR 0296); null: all of it.';
 
 -- a result's columns can only change by making the function again
@@ -213,7 +215,7 @@ declare
   before numeric;
 begin
   if num_nonnulls(new.receipt_no, new.receipt_fy, new.receipt_seq, new.receipt_words, new.receipt_applied,
-                  new.receipt_balance_after) > 0 then
+                  new.receipt_balance_after, new.receipt_covers) > 0 then
     raise exception 'a receipt is made by the database when its payment is recorded, never written by hand';
   end if;
   if new.amount <= 0 or new.route = 'brought_forward' then  -- a reversal, or money brought forward (ADR 0177): no receipt
@@ -242,6 +244,7 @@ begin
       then internal.receipt_applied_left(new.family_id, new.amount, new.covers, new.plan_id)
     else internal.receipt_applied(new.family_id, new.amount, before) end;
   -- a receipt for one of the three says what is still to pay of that one, never of the others
+  new.receipt_covers := new.covers;
   new.receipt_balance_after := (case
     when new.covers is not null then greatest(0, (select coalesce(sum(l.left_to_pay), 0) from fee_lines_left('infinity', new.family_id) l
                                                   where fee_covers(l.service) = new.covers) - new.amount)
@@ -528,7 +531,7 @@ select p.tenant_id, p.id as payment_id, p.family_id, p.receipt_no, p.receipt_fy,
        case when e.event = 'bounced' then 'bounced' when r.id is not null then 'reversed' end as cancelled_why,
        case when e.event = 'bounced' then e.on_date when r.id is not null then r.paid_on end as cancelled_on,
        null::text as basis, null::date as known_by,
-       p.covers, fee_receipt_services(p.covers, p.receipt_applied) as services
+       p.receipt_covers as covers, fee_receipt_services(p.covers, p.receipt_applied) as services
 from fee_payment p
 left join fee_payment r on r.reverses = p.id
 left join fee_cheque_event e on e.payment_id = p.id
@@ -543,7 +546,7 @@ select p.tenant_id, p.id, p.family_id, x.receipt_no, x.receipt_fy, x.receipt_seq
             else 'issued' end,
        case when e.event = 'bounced' then 'bounced' when r.id is not null then 'reversed' end,
        case when e.event = 'bounced' then e.on_date when r.id is not null then r.paid_on end,
-       x.basis, x.known_by, p.covers, fee_receipt_services(p.covers, x.receipt_applied)
+       x.basis, x.known_by, null::text, fee_receipt_services(p.covers, x.receipt_applied)
 from fee_receipt_earlier x
 join fee_payment p on p.id = x.payment_id
 left join fee_payment r on r.reverses = p.id

@@ -35,7 +35,7 @@ export function FixPayment({ p, family, from, families, years, reverse, correct 
   const [bank, setBank] = useState(p.bank ?? "");
   const [year, setYear] = useState(p.forYear ?? "");
   const list = families.some((f) => f.id === family) ? families : [{ id: family, name: "This family" }, ...families];
-  const says = (v: string) => (v ? forOptions(years).find(([k]) => k === v)?.[1] ?? v : "the oldest charge first");
+  const says = (v: string) => (v ? forOptions(years, p.forYear).find(([k]) => k === v)?.[1] ?? v : "the oldest charge first");
   const clean = amount.replace(/[,\s]/g, "");
 
   const review = () => {
@@ -145,7 +145,7 @@ export function FixPayment({ p, family, from, families, years, reverse, correct 
               <label className="b-field">
                 What it is for
                 <select value={year} onChange={(e) => setYear(e.target.value)}>
-                  {forOptions(years).map(([v, words]) => <option key={v} value={v}>{words}</option>)}
+                  {forOptions(years, p.forYear).map(([v, words]) => <option key={v} value={v}>{words}</option>)}
                 </select>
               </label>
             </>

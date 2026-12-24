@@ -124,7 +124,7 @@ const CLAIM = () => sql`
   due.due_now::text as "owedNow", (due.due_now - cl.amount)::text as gap,
   (exists (select 1 from pii.payment_claim o where o.tenant_id = cl.tenant_id and o.id <> cl.id and lower(btrim(o.reference)) = lower(btrim(cl.reference)))
    or exists (select 1 from fee_payment fp where fp.tenant_id = cl.tenant_id and lower(btrim(fp.reference)) = lower(btrim(cl.reference))
-              and fp.id is distinct from cl.fee_payment_id and fp.part_of is distinct from cl.fee_payment_id)) as "usedBefore"`;
+              and coalesce(fp.part_of, fp.id) is distinct from cl.fee_payment_id)) as "usedBefore"`;
 const FROM = () => sql`
   from pii.payment_claim cl
   join pii.parent pp on pp.parent_id = cl.parent_id
