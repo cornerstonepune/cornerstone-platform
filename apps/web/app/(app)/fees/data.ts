@@ -18,6 +18,8 @@ export type FeeLine = {
   /** the family's newest standing receipt and how many it has; the parent its WhatsApp goes to (mother first, a real mobile);
    *  whether any parent has an email; how the newest was sent so far (Nimish 17 Dec: send a receipt from the Fees list) */
   receipt: string | null; receipts: number; waTo: { id: string; first: string } | null; emailable: boolean; receiptSent: string | null;
+  /** what is past its date in the school's other fee years, each year on its own (24 Dec: a family clear for this year read as paid up while its next year's seat fee was late) */
+  otherDue: { year: string; amount: number; since: string }[];
 };
 export type Summary = { families: number; payers: number; owed: string; paid: string; balance: string; late: number; lateSum: string; soon: number; soonSum: string; soonOn: string | null };
 export type Option = { id: string; name: string };
@@ -209,7 +211,8 @@ export async function feeLines(plan: Year, q: string, actor: string, cut: Cut = 
            (select nullif(concat_ws(' · ', case when bool_or(s.channel = 'whatsapp') then 'WhatsApp opened' end,
                    case when bool_or(s.channel = 'email' and s.state = 'sent') then 'emailed'
                         when bool_or(s.channel = 'email' and s.state = 'queued') then 'email waiting' end), '')
-              from fee_receipt_send s where s.payment_id = rc.payment_id) as "receiptSent"
+              from fee_receipt_send s where s.payment_id = rc.payment_id) as "receiptSent",
+           coalesce(od.years, '[]') as "otherDue"
     from rows r left join first_parent fp on fp.family_id = r.family_id
     left join lateral (
       select x.receipt_no, x.payment_id, count(*) over () as n from fee_receipt x
@@ -218,6 +221,14 @@ export async function feeLines(plan: Year, q: string, actor: string, cut: Cut = 
       order by coalesce(x.receipt_applied @> jsonb_build_array(jsonb_build_object('year', ${plan.label}::text)), false) desc,
                x.paid_on desc, x.issued_at desc, x.receipt_no desc limit 1
     ) rc on true
+    left join (
+      select o.family_id, jsonb_agg(jsonb_build_object('year', o.year_label, 'amount', o.rest, 'since', o.since) order by o.year_label) as years
+      from (
+        select s.family_id, fp.year_label, sum(s.amount - s.paid) as rest, min(s.due_on) as since
+        from fee_due_step s join fee_plan fp on fp.id = s.plan_id
+        where s.tenant_id = ${school()} and s.plan_id <> ${plan.id} and s.due_on <= ${today()} and s.amount > s.paid group by s.family_id, fp.year_label
+      ) o group by o.family_id
+    ) od on od.family_id = r.family_id
     order by case when r.overdue > 0 then 0 when r.next_amt > 0 and r.next_on <= ${today()} + ${plan.soon}::int then 1 when r.balance > 0 then 2 else 3 end,
              r.overdue desc, r.balance desc, lower(fp.last_name) nulls last, r.family_id`;
 }

@@ -6,6 +6,7 @@ import { ActionAnchor } from "@/components/ui/action";
 import { rs } from "@/lib/money-format";
 import { UPI_DAY_LIMIT, upiNote, upiPayLink, upiQr } from "@/lib/upi";
 import type { FeeTerms, ParentAccount, ParentPay, ParentYear } from "../data";
+import { YearFees } from "../year-fees";
 import { ClaimForm } from "./claim-form";
 import { CopyButton } from "./copy-button";
 
@@ -51,15 +52,7 @@ export async function PayCards({ pay, account, today, token, terms = [], years =
         <div className="grid gap-[var(--space-3)]">
           {/* one box per fee year: two years (and a daycare month) are never added up as "the year" (live review, 17-18 Dec) */}
           {account
-            ? years.map((y) => (
-                <ParentCard key={y.year_label} title={`Fees ${y.year_label}`} cue="fees">
-                  <PaidSplit paid={rs(y.paid)} remainingWords="Still to pay" remaining={rs(Math.max(y.balance, 0))} credit={y.balance < 0 ? rs(-y.balance) : undefined} share={y.owed > 0 ? (y.paid / y.owed) * 100 : 100} rest={y.due_now > 0 ? rest : "quiet"} />
-                  <dl className="grid grid-cols-[auto_1fr] gap-x-[var(--space-4)] gap-y-[var(--space-1)] border-t border-[var(--line)] pt-[var(--space-2)]">
-                    <dt className="text-[var(--ink-muted)]">Charged</dt>
-                    <dd className="num text-right">{rs(y.owed)}</dd>
-                  </dl>
-                </ParentCard>
-              ))
+            ? years.map((y) => <YearFees key={y.year_label} year={y} region checking={rest === "wait"} />)
             : null}
           {account && years.length === 0 ? (
             <ParentCard title="Your fees" cue="fees">

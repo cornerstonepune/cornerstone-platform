@@ -109,6 +109,11 @@ export default async function FeesPage({ searchParams }: Props) {
     : all.soon && all.soonOn
       ? `No family is overdue. ${families(all.soon)} owe${all.soon === 1 ? "s" : ""} ${rs(all.soonSum)} by ${dmy(all.soonOn)}.`
       : "No family is overdue.";
+  // the year on screen is not all a family owes: what is past its date in another year has its own tile, a year at a time (24 Dec)
+  const otherYears = [...new Set(found.flatMap((r) => r.otherDue.map((o) => o.year)))].sort().map((y) => {
+    const owing = found.flatMap((r) => r.otherDue.filter((o) => o.year === y));
+    return { year: y, families: owing.length, sum: String(owing.reduce((n, o) => n + Number(o.amount), 0)) };
+  });
   const keep = { q: q.q, status, year, grade: cut.grade, class: cut.klass, age: cut.age, joining: cut.joining, view };
   const total: GradeRow = {
     code: null, name: "Total", children: grades.rows.reduce((n, g) => n + g.children, 0), billed: grades.owed, collected: grades.paid, overdue: grades.rows.reduce((n, g) => n + g.overdue, 0),
@@ -163,7 +168,7 @@ export default async function FeesPage({ searchParams }: Props) {
         const [state, words]: [State, string | undefined] =
           f.status === "overdue" ? ["feeOverdue", undefined]
           : f.status === "soon" ? ["feeSoon", f.days ? `Due in ${f.days} day${f.days === 1 ? "" : "s"}` : "Due today"]
-          : f.status === "full" ? ["feePaid", undefined]
+          : f.status === "full" ? ["feePaid", f.otherDue.length ? `${plan.label} paid` : undefined] // "Paid in full" only when no other year is due either
           : ["feeUpToDate", undefined];
         return <StatusChip state={state} words={words} />;
       },
@@ -184,9 +189,17 @@ export default async function FeesPage({ searchParams }: Props) {
     // no Owed column: it is Paid + Balance, and the paid bar says the year's total (Nimish 17 Dec: no duplicate information)
     {
       // one line: what is due next and when, the days late in the state's colour; the instalment's name is the cell's title
-      key: "next", width: "8.75rem", label: "Next due", keep: true, value: (f) => f.nextOn,
+      key: "next", width: "8.75rem", label: "Next due", keep: true, value: (f) => f.nextOn ?? f.otherDue[0]?.since ?? null,
       cell: (f) => {
-        if (!f.nextOn) return null;
+        // another year's late money, under this year's own: the amount, how late, and which year it is for
+        const others = f.otherDue.map((o) => (
+          <span key={o.year} data-other-year={o.year} className="grid whitespace-nowrap" title={`Past its date in ${o.year}, the oldest due ${dmy(o.since)}. Open Details to see that year.`}>
+            <span className="num">{rs(o.amount)}</span>
+            <span className="text-[length:var(--text-label)] font-semibold text-[var(--state-late)]">{between(day, o.since) === 0 ? "today" : `${daysWord(between(o.since, day))} late`}</span>
+            <span className={MUTED}>for {o.year}</span>
+          </span>
+        ));
+        if (!f.nextOn) return others.length ? <div className="grid gap-[var(--space-1)]">{others}</div> : null;
         // late money is said as one figure: everything past its date, from the oldest late date (live review 18 Dec: the oldest
         // instalment alone, "₹2,20,000 · 18 days late", sat beside a larger overdue balance and read as a second, different late figure)
         const late = Number(f.overdue) > 0 && f.since;
@@ -194,7 +207,7 @@ export default async function FeesPage({ searchParams }: Props) {
         const amt = late ? f.overdue : (f.nextAmt ?? "0");
         const left = between(day, on);
         const [words, tone] = left < 0 ? [`${daysWord(-left)} late`, "text-[var(--state-late)]"] : left === 0 ? ["today", "text-[var(--state-wait)]"] : [`in ${daysWord(left)}`, left <= plan.soon ? "text-[var(--state-wait)]" : "text-[var(--ink-muted)]"];
-        return (
+        const own = (
           // three short lines, each never wrapped and each inside the cell (Nimish 18 Dec: "₹2,20,000 · 18 days late" on one line ran
           // into the Receipt column): the amount, how late or how soon in the state's colour, then the date
           <span className="grid whitespace-nowrap" title={late ? `Everything past its date, the oldest due ${dmy(on)}` : `${f.nextLabel ?? "Instalment"}, due ${dmy(on)}`}>
@@ -203,6 +216,7 @@ export default async function FeesPage({ searchParams }: Props) {
             <span className={MUTED}>{late ? `since ${dmy(on)}` : dmy(on)}</span>
           </span>
         );
+        return others.length ? <div className="grid gap-[var(--space-1)]">{own}{others}</div> : own;
       },
     },
     {
@@ -258,6 +272,7 @@ export default async function FeesPage({ searchParams }: Props) {
           { id: "paid", line: `Collected · ${families(all.payers)}`, value: short(all.paid), icon: "done", tone: "ok" },
           { id: "late", line: `Past due · ${families(all.late)}`, value: short(all.lateSum), icon: "late", tone: all.late ? "act" : "quiet", href: href({ ...keep, status: "overdue", drawer: undefined }) },
           ...(all.soon ? [{ id: "soon", line: `Due in ${plan.soon} days · ${families(all.soon)}`, value: short(all.soonSum), icon: "to-confirm" as const, tone: "wait" as const, href: href({ ...keep, status: "soon", drawer: undefined }) }] : []),
+          ...otherYears.map((o) => ({ id: `other-${o.year}`, line: `Past due for ${o.year} · ${families(o.families)}`, value: short(o.sum), icon: "late" as const, tone: "act" as const, href: href({ ...keep, year: o.year, status: "overdue", drawer: undefined }) })),
         ]}
       />
       {view ? (
@@ -298,7 +313,7 @@ export default async function FeesPage({ searchParams }: Props) {
                   { value: "overdue", label: "Overdue", count: count("overdue"), state: "act" as const },
                   { value: "soon", label: `Due in ${plan.soon} days`, count: count("soon"), state: "wait" as const },
                   { value: "ok", label: "Up to date", count: count("ok"), state: "ok" as const },
-                  { value: "full", label: "Paid in full", count: count("full"), state: "ok" as const },
+                  { value: "full", label: found.some((r) => r.status === "full" && r.otherDue.length) ? `${plan.label} paid` : "Paid in full", count: count("full"), state: "ok" as const },
                 ],
               },
               {

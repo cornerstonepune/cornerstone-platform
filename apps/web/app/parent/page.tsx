@@ -1,4 +1,3 @@
-import { Fragment } from "react";
 import Link from "@/components/link";
 import { NoticeLine } from "@/components/notice-line";
 import { ParentCard, ParentFrame, ParentHead } from "@/components/parent-frame";
@@ -9,7 +8,6 @@ import { ParentGo, ParentGos } from "@/components/parent-go";
 import { Notice } from "@/components/parts";
 import { ActionLink } from "@/components/ui/action";
 import { ParentLessons } from "@/components/parent-lessons";
-import { PaidSplit } from "@/components/share-bar";
 import { ServiceChip } from "@/components/service-chip";
 import { StatusChip } from "@/components/status-chip";
 import { rs } from "@/lib/money-format";
@@ -18,6 +16,7 @@ import { addDays, schoolWeekOf, tally, weekdayName } from "@/lib/parent-week";
 import { dayIn, schoolZone } from "@/lib/school-clock";
 import { subjectLooks } from "@/lib/subject-looks";
 import { parentForm, stillToFill } from "@/lib/joining-form";
+import { YearFees } from "./year-fees";
 import { parentCareStatus, parentDays, parentHome, parentNotices, parentYears, parentWeek, type CareStatus, type SentRequest, type WeekLesson } from "./data";
 
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
@@ -45,11 +44,8 @@ const SEND = [
 // needs): Fees, Tomorrow, From the school, Your children, What you sent. Two columns on a computer, one on a phone; a box with nothing in it
 // is left out, never shown empty, except Fees, Your children and What you sent, which always have a next step.
 // Fees says one thing about money, in one place (#B4: Home once said "Nothing is due now" in the head beside "Remaining ₹3,21,750" in the
-// box): what is due now, or "Nothing is due now. Thank you." with the next payment, then the year's bar and the three figures.
-// Fees (ticket item 7): a balance below nought is the family's credit: that row reads "In credit" (in place of "Balance")
-// with `rs(-balance)`, never a negative amount; the "paid up" chip stays. `signOutParent` is left as it is.
-// The Balance row's chip (#1100, Nimish 7 Dec), exactly one of: due now > 0 → "due now" (toCheck; the amount is said once, above: ADR 0271);
-// else balance > 0 → "not due yet" (a grey `quiet` state of STATES, with `words`); else → "paid up" (approved).
+// box): what is due now, or "Nothing is due now. Thank you." with the next payment, then each fee year on its own (year-fees.tsx): green when
+// paid, red when some of it is due now, "not due yet" otherwise. A family that paid more than it owes reads "In credit", never a negative.
 export default async function ParentHomePage({ searchParams }: Props) {
   const q = await searchParams;
   const me = await parentPage();
@@ -75,10 +71,7 @@ export default async function ParentHomePage({ searchParams }: Props) {
   const PAID = { paid: ["approved", "Paid"], checking: ["waiting", "Checking"], not_paid: ["feeOverdue", "Not paid"] } as const;
   const dueNow = Number(account?.due_now ?? 0);
   const balance = Number(account?.balance ?? 0);
-  // the paid split: paid is green; what remains is red when due now, amber when the next payment is within a week, quiet otherwise
   const owed = Number(account?.owed ?? 0);
-  const soon = account?.next_due ? (new Date(account.next_due).getTime() - new Date().getTime()) / 864e5 <= 7 : false;
-  const rest = dueNow > 0 ? "act" : balance > 0 && soon ? "wait" : "quiet";
 
   const gradeOf = (id: string) => thisCare.get(id)?.grade ?? nextCare.get(id)?.grade;
   const grade = shown ? gradeOf(shown.child_id) : null;
@@ -158,30 +151,15 @@ export default async function ParentHomePage({ searchParams }: Props) {
                 Then <span className="num">{rs(account.next_amount ?? 0)}</span> on {day(account.next_due, { day: "numeric", month: "long" }, zone)}.
               </p>
             ) : null}
-            {owed <= 0 ? null : <PaidSplit paid={rs(account.paid)} remainingWords="Still to pay" remaining={rs(Math.max(balance, 0))} share={owed > 0 ? (Number(account.paid) / owed) * 100 : 100} rest={rest} />}
-              <dl className="grid grid-cols-[auto_1fr] gap-x-[var(--space-4)] gap-y-[var(--space-1)] border-t border-[var(--line)] pt-[var(--space-2)]">
-                {/* each fee year on its own line: two years are never added up as "the year" (live review, 17-18 Dec) */}
-                {years.map((y) => (
-                  <Fragment key={y.year_label}>
-                    <dt className="text-[var(--ink-muted)]">{`Fees ${y.year_label}`}</dt>
-                    <dd className="num text-right">
-                      {rs(y.paid)} <span className="text-[var(--ink-muted)]">paid of</span> {rs(y.owed)}
-                    </dd>
-                  </Fragment>
-                ))}
-                <dt className="text-[var(--ink-muted)]">{balance < 0 ? "In credit" : "Balance"}</dt>
-                <dd className="flex flex-wrap items-center justify-end gap-[var(--space-1)] text-right">
-                  {dueNow > 0 ? (
-                    <StatusChip state="toCheck" words="due now" compact />
-                  ) : balance > 0 ? (
-                    <StatusChip state="notYet" words="not due yet" compact />
-                  ) : (
-                    <StatusChip state="approved" words="paid up" compact />
-                  )}
-                  {/* money still owed already shows as "Still to pay" in the bar above: the row carries only its state (live review 18 Dec) */}
-                  {owed > 0 && balance > 0 ? null : <span className="num">{rs(balance < 0 ? -balance : balance)}</span>}
-                </dd>
-              </dl>
+            {/* each fee year on its own paper, never one bar of two years (Nimish 24 Dec) */}
+              {years.map((y) => (
+                <YearFees key={y.year_label} year={y} />
+              ))}
+              {balance < 0 && !years.some((y) => y.balance < 0) ? (
+                <p>
+                  In credit <span className="num font-semibold text-[var(--state-ok)]">{rs(-balance)}</span>
+                </p>
+              ) : null}
               <div className="flex flex-wrap items-center gap-[var(--space-3)] pt-[var(--space-1)]">
                 {balance > 0 ? (
                   <ActionLink kind="pay" href="/parent/pay" primary={dueNow > 0}>
