@@ -27,7 +27,7 @@ test.afterAll(async () => {
 const asks = () =>
   sql<{ parent_id: string; type_code: string }[]>`select parent_id::text, type_code from pii.parent_request where family_id in (${d.family}, ${d.other.family})`;
 
-test("1. a phone already signed in goes straight to the family's page @core", async ({ browser }) => {
+test("1. a phone already signed in goes straight to the family's page", async ({ browser }) => {
   const spent = await aWaLink(sql, d.tenant, d.mother, d.phone, { used: true });
   const good = await aWaLink(sql, d.tenant, d.mother, d.phone);
   const phone = await parentSignedIn(browser, d.mother, d.phone);
