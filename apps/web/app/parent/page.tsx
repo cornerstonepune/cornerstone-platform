@@ -16,8 +16,8 @@ import { addDays, schoolWeekOf, tally, weekdayName } from "@/lib/parent-week";
 import { dayIn, schoolZone } from "@/lib/school-clock";
 import { subjectLooks } from "@/lib/subject-looks";
 import { parentForm, stillToFill } from "@/lib/joining-form";
-import { YearFees } from "./year-fees";
-import { parentCareStatus, parentDays, parentHome, parentNotices, parentYears, parentWeek, type CareStatus, type SentRequest, type WeekLesson } from "./data";
+import { FeesBlock } from "./year-fees";
+import { parentCareStatus, parentDays, parentHome, parentNotices, parentFees, parentWeek, type CareStatus, type SentRequest, type WeekLesson } from "./data";
 
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
 
@@ -44,12 +44,12 @@ const SEND = [
 // needs): Fees, Tomorrow, From the school, Your children, What you sent. Two columns on a computer, one on a phone; a box with nothing in it
 // is left out, never shown empty, except Fees, Your children and What you sent, which always have a next step.
 // Fees says one thing about money, in one place (#B4: Home once said "Nothing is due now" in the head beside "Remaining ₹3,21,750" in the
-// box): what is due now, or "Nothing is due now. Thank you." with the next payment, then each fee year on its own (year-fees.tsx): green when
+// box): what is due now, or "Nothing is due now. Thank you." with the next payment, then school fees, transport, daycare and clubs of each year on their own (year-fees.tsx): green when
 // paid, red when some of it is due now, "not due yet" otherwise. A family that paid more than it owes reads "In credit", never a negative.
 export default async function ParentHomePage({ searchParams }: Props) {
   const q = await searchParams;
   const me = await parentPage();
-  const [{ children, account, sent, family }, years] = await Promise.all([parentHome(me.id), parentYears(me.id)]);
+  const [{ children, account, sent, family }, fees] = await Promise.all([parentHome(me.id), parentFees(me.id)]);
   // the shown child: ?child=<id> when it is one of the family's, else the first
   const shown = children.find((c) => c.child_id === q.child) ?? children[0];
   const zone = await schoolZone();
@@ -151,11 +151,11 @@ export default async function ParentHomePage({ searchParams }: Props) {
                 Then <span className="num">{rs(account.next_amount ?? 0)}</span> on {day(account.next_due, { day: "numeric", month: "long" }, zone)}.
               </p>
             ) : null}
-            {/* each fee year on its own paper, never one bar of two years (Nimish 24 Dec) */}
-              {years.map((y) => (
-                <YearFees key={y.year_label} year={y} />
+            {/* each year and each thing it charges on its own paper, never one bar of two (Nimish 24 Dec, ADR 0296) */}
+              {fees.map((f) => (
+                <FeesBlock key={f.year_label + f.service} fees={f} />
               ))}
-              {balance < 0 && !years.some((y) => y.balance < 0) ? (
+              {balance < 0 && !fees.some((f) => f.balance < 0) ? (
                 <p>
                   In credit <span className="num font-semibold text-[var(--state-ok)]">{rs(-balance)}</span>
                 </p>

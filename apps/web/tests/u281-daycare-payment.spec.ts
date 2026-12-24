@@ -84,5 +84,5 @@ test("3. the parent has nothing more to pay for daycare, and still sees the scho
 
 test("4. the office can record a payment for daycare and clubs", async ({ page }) => {
   await page.goto(`/fees?drawer=${d.family}`);
-  await expect(page.getByLabel("For year").first().locator("option", { hasText: "Daycare and clubs" })).toHaveCount(1);
+  await expect(page.getByLabel("What it is for").first().locator("option", { hasText: "Daycare and clubs" })).toHaveCount(1);
 });

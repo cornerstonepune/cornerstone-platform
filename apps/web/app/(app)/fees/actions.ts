@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireStaff } from "@/lib/auth";
 import { sql } from "@/lib/db";
+import { forChoice } from "@/lib/fee-services";
 import { namesMayShow, school } from "@/lib/queries-coordinator";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -16,7 +17,7 @@ export async function recordPayment(form: FormData): Promise<void> {
   await mustHold("fees");
   if (!(await namesMayShow())) redirect(HERE);
   const family = String(form.get("family") ?? "");
-  const keep = (["q", "status", "year", "page", "grade", "class", "age"] as const).flatMap((k) => (String(form.get(k) ?? "").trim() ? [`${k}=${encodeURIComponent(String(form.get(k)).trim())}`] : []));
+  const keep = (["q", "status", "year", "page", "grade", "class", "age", "service"] as const).flatMap((k) => (String(form.get(k) ?? "").trim() ? [`${k}=${encodeURIComponent(String(form.get(k)).trim())}`] : []));
   // recorded on the family's own page: the answer, and the receipt to send, are there
   const home = form.get("to") === "family" && UUID.test(family) ? `/setup/families/${family}?tab=fees&` : null;
   const back = (what: string): never => redirect(home ? home + what : `${HERE}?${[UUID.test(family) ? `drawer=${family}` : "drawer=new", ...keep, what].join("&")}`);
@@ -33,20 +34,18 @@ export async function recordPayment(form: FormData): Promise<void> {
   if (route === "cheque" && !reference) back("refused=cheque");
   if (route === "cash" && !reference) back("refused=cash");
   let planId: string | null = null;
-  const covers = forYear === "care" ? "care" : null; // for daycare and clubs, not a year (ADR 0283)
-  if (forYear && !covers) {
-    const [p] = await sql<{ id: string }[]>`select id::text from fee_plan where year_label = ${forYear} and tenant_id = ${school()}`;
+  const { covers, year } = forChoice(forYear); // what the money is for (ADR 0296)
+  if (year) {
+    const [p] = await sql<{ id: string }[]>`select id::text from fee_plan where year_label = ${year} and tenant_id = ${school()}`;
     if (!p) back("refused=year");
     planId = p.id;
   }
   let id: string;
   try {
-    const [r] = await sql<{ id: string }[]>`
-      insert into fee_payment (tenant_id, family_id, amount, paid_on, route, reference, bank, recorded_by, plan_id, covers)
-      select ${school()}, f.id, ${amount}, ${paidOn}, ${route}, ${reference || null}, ${bank || null}, ${me.email}, ${planId}, ${covers}
-      from family f where f.id = ${family} and f.tenant_id = ${school()}
-      returning id::text`;
-    if (!r) return back("refused=family");
+    // money for more than one thing is a payment, and a receipt, for each: the database shares it out
+    const [r] = await sql<{ id: string | null }[]>`
+      select fee_payment_add(${school()}, ${family}, ${amount}, ${paidOn}, ${route}, ${reference || null}, ${bank || null}, null, ${me.email}, ${planId}, ${covers})::text as id`;
+    if (!r?.id) return back("refused=family");
     id = r.id;
   } catch {
     return back("refused=other");

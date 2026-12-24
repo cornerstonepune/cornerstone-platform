@@ -40,7 +40,7 @@ select * from (values
   ('attendance: a day in both attendance tables',
      (select count(*) from attendance a join register_mark r on r.child_id = a.child_id and r.on_date = a.on_date)),
   ('money: a transfer reference counted twice',
-     (select count(*) from (select lower(btrim(reference)) from live_pay where route = 'transfer' and btrim(coalesce(reference, '')) <> ''
+     (select count(*) from (select lower(btrim(reference)) from live_pay where route = 'transfer' and part_of is null and btrim(coalesce(reference, '')) <> ''
       group by 1 having count(*) > 1) x)),
   ('money: the same instalment charged twice',
      (select count(*) from (select plan_id, child_id, instalment_seq from live_charge where kind = 'instalment'

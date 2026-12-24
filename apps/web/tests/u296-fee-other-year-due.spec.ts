@@ -72,11 +72,11 @@ test("4. the parent sees each year apart: the paid one and the one with money du
   const page = await context.newPage();
   for (const [path, role] of [["/parent", "group"], ["/parent/pay", "region"]] as const) {
     await page.goto(path);
-    const older = page.getByRole(role, { name: "Fees 2026-27" });
-    const newer = page.getByRole(role, { name: "Fees 2027-28" });
+    const older = page.getByRole(role, { name: "School fees 2026-27" });
+    const newer = page.getByRole(role, { name: "School fees 2027-28" });
     await expect(older).toContainText("Fully paid");
-    await expect(older).toHaveAttribute("data-year-state", "ok");
-    await expect(newer).toHaveAttribute("data-year-state", "late");
+    await expect(older).toHaveAttribute("data-fees-state", "ok");
+    await expect(newer).toHaveAttribute("data-fees-state", "late");
     await expect(newer).toContainText(/To pay now\s*₹20,000/);
     if (path === "/parent") await expect(page.getByText("₹25,000")).toHaveCount(0); // the two years added up (Fees has its statement)
   }

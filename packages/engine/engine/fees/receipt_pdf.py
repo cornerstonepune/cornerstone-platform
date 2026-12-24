@@ -18,6 +18,14 @@ import pymupdf
 A5 = pymupdf.paper_rect("a5")
 MARGIN = 36  # points: half an inch
 
+# the title says what the payment was for (ADR 0296), the same words as the console's (apps/web/lib/fee-services.ts)
+TITLES = {
+    "school": "SCHOOL FEE RECEIPT",
+    "transport": "TRANSPORT RECEIPT",
+    "care": "DAYCARE AND CLUBS RECEIPT",
+}
+FOR = {"school": " for school fees", "transport": " for transport", "care": " for daycare and clubs"}
+
 BASIS_WORDS = "As per school records"  # an earlier payment the school's sheet holds with no date or reference (ADR 0252)
 
 LOGO = Path(__file__).with_name(
@@ -70,6 +78,7 @@ class Receipt:
         str, ...
     ] = ()  # the issuer's legal name, address, PAN...: only what config holds, never made up
     signature: bytes | None = None  # the signatory's PNG
+    covers: str | None = None  # school, transport or care (ADR 0296); None on a receipt from before
     signatory: str | None = None  # the signatory's name, shown above "Authorised signatory"
 
 
@@ -127,7 +136,7 @@ def body(r: Receipt) -> str:
     return f"""
 <table class="head" style="width:100%"><tr>
 <td style="width:58%"><img src="logo.png" width="150"/>{letter}</td>
-<td style="width:42%"><p class="kind">FEE RECEIPT</p><p class="meta"><b>{e(r.no)}</b></p><p class="meta">{e(when)}</p></td>
+<td style="width:42%"><p class="kind">{TITLES.get(r.covers or "", "FEE RECEIPT")}</p><p class="meta"><b>{e(r.no)}</b></p><p class="meta">{e(when)}</p></td>
 </tr></table>
 <div class="rule"></div>
 {stamp}

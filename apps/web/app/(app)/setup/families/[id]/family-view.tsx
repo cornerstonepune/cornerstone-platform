@@ -12,6 +12,7 @@ import { FamilyCharges, FamilyPayments, RecordHere, RemindHere } from "@/app/(ap
 import { nextMonth } from "@/app/(app)/fees/care/data";
 import { inviteCard } from "@/app/(app)/fees/care/tell";
 import { TellButton } from "@/app/(app)/fees/care/tell-button";
+import { SERVICE_WORDS, type FeeService } from "@/lib/fee-services";
 import { formStatus } from "@/lib/joining-form";
 import { myRights } from "@/lib/rights";
 import { schoolToday } from "@/lib/school-clock";
@@ -162,12 +163,13 @@ export async function FamilyView({ id, family, next, tab, me, refused }: { id: s
     },
   ];
 
-  // Fees: one row a year, the bill, what is paid (its bar under it), what is left and what of it is late
-  type Year = Plan & { m: Money | undefined };
+  // Fees: one row for each thing a year charges (school fees, transport, daycare, clubs; ADR 0296): the bill, what is paid (its bar under it), what is left and what of it is late
+  type Year = Plan & { service: FeeService; m: Money | undefined };
   // only the years that charge this family: a year with no fee line is no row
-  const years: Year[] = plans.map((p) => ({ ...p, m: line?.money[p.id] })).filter((y) => y.m);
+  const years: Year[] = plans.flatMap((p) => (line?.services ?? []).filter((s) => s.plan === p.id).map((s) => ({ ...p, service: s.service, m: s })));
   const feeColumns: Column<Year>[] = [
     { key: "year", label: "Year", keep: true, width: "7rem", value: (y) => y.label },
+    { key: "for", label: "For", keep: true, width: "8rem", value: (y) => SERVICE_WORDS[y.service] },
     { key: "bill", label: "Bill for the year", keep: true, num: true, width: "10rem", value: (y) => (y.m ? rs(y.m.owed) : "no fees") },
     {
       key: "paid", label: "Paid", keep: true, num: true, width: "12rem", value: (y) => (y.m ? y.m.paid : null),
@@ -262,17 +264,17 @@ export async function FamilyView({ id, family, next, tab, me, refused }: { id: s
           <Section
             title="Fees"
             label="Fees by year"
-            why="Paid of the year's bill. The bar fills as it is paid: green from 75%, amber from 50%, red under 50%."
+            why="School fees, transport, daycare and clubs each on their own line, paid of the year's bill. The bar fills as it is paid: green from 75%, amber from 50%, red under 50%."
           >
             {years.length ? (
-              <DataTable label="Fees by year" columns={feeColumns} rows={years} rowKey={(y) => y.id} limit={Math.max(1, years.length)} more={{ page: 1, href: () => "" }} />
+              <DataTable label="Fees by year" columns={feeColumns} rows={years} rowKey={(y) => `${y.id}-${y.service}`} limit={Math.max(1, years.length)} more={{ page: 1, href: () => "" }} />
             ) : (
               <EmptyState>No fee is charged to this family{family.children.some((c) => c.nd || c.xd) ? ": daycare is billed by the month, under Fees › Daycare and clubs." : "."}</EmptyState>
             )}
             {years.some((y) => feeTone(y) === "act") ? <p className={`${MUTED} mt-2`}>Less than half of a year&rsquo;s bill is paid.</p> : null}
           </Section>
           {money ? <FamilyPayments id={id} /> : null}
-          {money ? <FamilyCharges id={id} actor={me} years={years.map((y) => y.label)} today={today} /> : null}
+          {money ? <FamilyCharges id={id} actor={me} years={[...new Set(years.map((y) => y.label))]} today={today} /> : null}
         </div>
         <div className="grid gap-[var(--space-6)] pt-[var(--space-3)]">
           <Section title="Onboarding form" count={`${formRows.filter((r) => r.j?.signed_at).length} of ${formRows.length} signed`} why="The form the parent fills in the parent app after admission: health, contacts, home. Send opens the parent's WhatsApp with the link." label="Onboarding form">

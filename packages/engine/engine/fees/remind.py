@@ -31,6 +31,12 @@ class Line:
     label: str
     amount: Decimal
     due_on: date
+    service: str = "school"  # what it is for (`fee_service`, ADR 0296)
+    left: Decimal | None = None  # what is still to pay of it
+
+
+# the four things a family is charged for, in the order a message says them (ADR 0296)
+SERVICES = {"school": "School fees", "transport": "Transport", "daycare": "Daycare", "clubs": "Clubs"}
 
 
 @dataclass(frozen=True)
@@ -97,6 +103,9 @@ def message(
         Warm regards,
         Cornerstone School office
 
+    When the lines are for more than one of school fees, transport, daycare and clubs (ADR 0296), each has its lines under
+    its own name, with '- <name> due: <what is left of them>' last, and an empty line after it.
+
     With `pay_link`, one more line 'Pay here by UPI or bank transfer: <link>' sits just before 'Warm regards,' (ADR 0227).
 
     Lines joined with '\\n'. No other words: no 'paid so far' (the 2026-27 load holds unpaid lines only, ADR 0158;
@@ -106,10 +115,21 @@ def message(
     else:
         joined = children[0] if len(children) == 1 else f"{', '.join(children[:-1])} and {children[-1]}"
         about = f"the fees for {joined}."
-    rows = [
-        f"- {ln.child}: {ln.label} {rupees(ln.amount)}" if ln.child else f"- {ln.label} {rupees(ln.amount)}"
-        for ln in lines
-    ]
+    rows = []
+    groups = [(k, [ln for ln in lines if ln.service == k]) for k in SERVICES]
+    groups = [(k, of) for k, of in groups if of]
+    for k, of in groups:
+        if len(groups) > 1:
+            rows.append(SERVICES[k])
+        rows += [
+            f"- {ln.child}: {ln.label} {rupees(ln.amount)}"
+            if ln.child
+            else f"- {ln.label} {rupees(ln.amount)}"
+            for ln in of
+        ]
+        if len(groups) > 1:
+            left = sum((ln.amount if ln.left is None else ln.left for ln in of), Decimal(0))
+            rows += [f"- {SERVICES[k]} due: {rupees(left)}", ""]
     tail = [f"- Balance due: {rupees(due)}"]
     if lines:
         tail.append(f"- Due date: {_day(min(ln.due_on for ln in lines))}")
@@ -260,10 +280,10 @@ def _family_reminders(
 
 def _lines(conn: db.Conn, family: str, today: date, by: str) -> tuple[list[object], list[Line]]:
     got = conn.execute(
-        "select c.child_id, c.label, c.amount, c.due_on from fee_charge c"
-        " where c.family_id = %s and c.due_on <= %s" + LIVE + " and exists (select 1 from"
-        " fee_lines_left('infinity', c.family_id) s where s.charge_id = c.id and s.left_to_pay > 0)",
-        (family, today),
+        "select c.child_id, c.label, c.amount, c.due_on, s.service, s.left_to_pay from fee_charge c"
+        " join fee_lines_left('infinity', %s) s on s.charge_id = c.id and s.left_to_pay > 0"
+        " where c.family_id = %s and c.due_on <= %s" + LIVE,
+        (family, family, today),
     ).fetchall()
     first: dict[object, str] = {}
     for g in got:
@@ -272,7 +292,17 @@ def _lines(conn: db.Conn, family: str, today: date, by: str) -> tuple[list[objec
             first[cid] = db.one(conn, "select * from pii.read_child(%s, %s)", (cid, by))["first_name"]
     pairs = sorted(
         (
-            (g["child_id"], Line(first.get(g["child_id"], ""), g["label"], g["amount"], g["due_on"]))
+            (
+                g["child_id"],
+                Line(
+                    first.get(g["child_id"], ""),
+                    g["label"],
+                    g["amount"],
+                    g["due_on"],
+                    g["service"],
+                    g["left_to_pay"],
+                ),
+            )
             for g in got
         ),
         key=lambda t: (t[1].child, t[1].due_on, t[1].label),

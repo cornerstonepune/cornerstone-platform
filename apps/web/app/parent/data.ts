@@ -1,3 +1,4 @@
+import type { Covers, FeeService } from "@/lib/fee-services";
 import { cache } from "react";
 import { sql } from "@/lib/db";
 import { school } from "@/lib/queries-coordinator";
@@ -44,21 +45,17 @@ export async function parentAccount(parent: string): Promise<ParentAccount | nul
   return row ?? null;
 }
 
-/** One fee year of the parent's family (ADR 0161: a payment clears the oldest charge first, across years): what the year
- *  charges (`owed`, daycare months in it included), its share of the family's payments, what is left, and what of it is due
- *  by today. Oldest year first; a year with nothing charged is left out. */
-export type ParentYear = { year_label: string; owed: number; paid: number; balance: number; due_now: number };
+/** One account of the parent's family (ADR 0296): one thing one fee year charges (school fees, transport, daycare or clubs), its share of
+ *  the family's payments, what is left, what of it is due by today and its next payment. Oldest year first, school fees first in a year. */
+export type ParentFees = { year_label: string; service: FeeService; owed: number; paid: number; balance: number; due_now: number; next_due: string | null; next_amount: number };
 
-/** The family's fee years, through `pii.parent_fee_years(parent)` (the same split as `fee_year_account`, for one family).
- *  The Fees page and Home show each year on its own, so two years are never added up as "the year" (live review, 17-18 Dec). */
-export async function parentYears(parent: string): Promise<ParentYear[]> {
-  const rows = await sql<{ year_label: string; owed: string; paid: string; due_now: string }[]>`
-    select year_label, owed::text, paid::text, due_now::text from pii.parent_fee_years(${parent})`;
-  return rows.map((r) => {
-    const owed = Number(r.owed);
-    const paid = Number(r.paid);
-    return { year_label: r.year_label, owed, paid, balance: Math.round((owed - paid) * 100) / 100, due_now: Number(r.due_now) };
-  });
+/** The family's accounts, through `pii.parent_fee_accounts(parent)`. The Fees page and Home show each on its own: two years are never
+ *  added up (live review, 17-18 Dec), nor are school fees, transport, daycare and clubs (Nimish 24 Dec). */
+export async function parentFees(parent: string): Promise<ParentFees[]> {
+  const rows = await sql<Omit<ParentFees, "balance">[]>`
+    select year_label, service, owed::float8 as owed, paid::float8 as paid, due_now::float8 as due_now, next_due::text, coalesce(next_amount, 0)::float8 as next_amount
+    from pii.parent_fee_accounts(${parent})`;
+  return rows.map((r) => ({ ...r, balance: Math.round((r.owed - r.paid) * 100) / 100 }));
 }
 
 /** The parent's page in three reads, side by side: `pii.parent_children`, `pii.parent_account`, `pii.parent_requests`
@@ -82,7 +79,8 @@ export type DueLine = {
   service: "school" | "daycare" | "after_school" | "transport";
   label: string;
   child_first_name: string | null;
-  care: boolean; // daycare or a club: a payment can be for these alone (ADR 0283)
+  account: FeeService;
+  covers: Covers; // a payment can be for this alone (ADR 0296)
   due_on: string;
   amount: number;
   state: "checking" | "not_paid";
