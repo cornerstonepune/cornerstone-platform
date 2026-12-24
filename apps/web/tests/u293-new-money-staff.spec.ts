@@ -125,16 +125,18 @@ test("4. Money and Staff are one line each, with one row of tabs", async ({ page
     await expect(money.locator("[aria-current=page]"), at).toHaveText(tab);
     await expect(owner.locator("nav[data-rail] a[aria-current=page]"), at).toHaveAccessibleName(/^Money/);
   }
-  // where a newcomer looks for what is running out: School setup has a door to Stock, which stays the one page
-  await owner.goto("/setup");
-  await owner.getByRole("link", { name: "Open Stock" }).click();
-  await owner.waitForURL((u) => u.pathname === "/stock");
   await owner.context().close();
   // the coordinator keeps fees and holds no finance: no claims to approve, no salaries; their own claims carry no Money tabs
   await page.goto("/fees");
   await expect(page.getByRole("navigation", { name: "Money", exact: true }).getByRole("link")).toHaveText(["Fees", "Daycare and clubs", "Transport", "Bank statement"]);
   await page.goto("/money");
   await expect(page.getByRole("navigation", { name: "Money", exact: true })).toHaveCount(0);
+  // where a newcomer looks for what is running out: School setup has a door to Stock, and the Catalogue a link; Stock stays the one page
+  for (const [from, name] of [["/setup", "Open Stock"], ["/setup/catalogue", "What is running out"]] as const) {
+    await page.goto(from);
+    await page.getByRole("link", { name }).click();
+    await page.waitForURL((u) => u.pathname === "/stock");
+  }
   await page.locator("nav[data-rail]").getByRole("link", { name: "Staff", exact: true }).click();
   const staff = page.getByRole("navigation", { name: "Staff", exact: true });
   for (const [tab, at] of [["Leave and cover", "/staff/leave"], ["1:1s", "/staff/one-to-one"], ["People", "/setup/staff"]] as const) {

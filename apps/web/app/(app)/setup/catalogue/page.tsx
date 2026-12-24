@@ -9,6 +9,8 @@ import { ActionLink } from "@/components/ui/action";
 import { requireStaff } from "@/lib/auth";
 import { commonWords, searchItems } from "@/lib/catalogue-data";
 import { catalogueAt, countOf, groupName, needsFirst, NEEDS, NEEDS_VALUE, type Group, type Item } from "@/lib/catalogue-words";
+import { myRights } from "@/lib/rights";
+import { stockCampuses } from "@/lib/stock-access";
 import type { Column } from "@/lib/ux-rules";
 import { CategoryForm } from "./category-form";
 import { TeachWord } from "./teach-word";
@@ -44,7 +46,8 @@ export default async function CataloguePage({ searchParams }: { searchParams: Pr
   const me = await requireStaff();
   const q = await searchParams;
   const asked = (q.q ?? "").trim();
-  const got = await searchItems(me.email, asked);
+  const [got, stores, rights] = await Promise.all([searchItems(me.email, asked), stockCampuses(me.email), myRights()]);
+  const keeps = rights.includes("stock") && !!stores?.length;
   if (!got.ok)
     return (
       <Screen stage="" title="Catalogue" purpose={PURPOSE} next={{ href: "/setup", label: "Setup" }}>
@@ -74,7 +77,15 @@ export default async function CataloguePage({ searchParams }: { searchParams: Pr
       title="Catalogue"
       purpose={PURPOSE}
       next={{ href: "/setup", label: "Setup" }}
-      action={can.categorise ? <ActionLink kind="upload" href="/setup/catalogue/upload">Upload items (.csv)</ActionLink> : undefined}
+      action={
+        can.categorise || keeps ? (
+          <>
+            {/* the list says what the school uses; how much is left is Stock's to say (ADR 0293, 24 Dec) */}
+            {keeps ? <Link href="/stock" className="btn secondary">What is running out</Link> : null}
+            {can.categorise ? <ActionLink kind="upload" href="/setup/catalogue/upload">Upload items (.csv)</ActionLink> : null}
+          </>
+        ) : undefined
+      }
     >
       <FilterBar
         action="/setup/catalogue"
