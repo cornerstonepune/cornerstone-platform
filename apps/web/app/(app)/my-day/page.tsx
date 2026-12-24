@@ -46,7 +46,7 @@ import { AskOnMe } from "./ask-on-me";
 // One table per view (ADR 0213, P6; Nimish 10 Dec): tabs choose my lessons for the chosen day (each subject in its colour, a lesson opening
 // on the right to what to prepare) or what waits on me (`?show=work`: one grid grouped by urgency, with Done for the period chosen); Notes is
 // the third tab. The day, the view, the period and every filter are in the address, so a link says what it shows.
-const DOOR: Record<Wait["key"], () => Door> = { clash: DOORS.moves, draft: DOORS.draft, late: DOORS.notes, undone: DOORS.staff, materials: DOORS.materials };
+const DOOR: Record<Wait["key"], () => Door> = { clash: DOORS.moves, draft: () => DOORS.draft(), late: DOORS.notes, undone: DOORS.staff, materials: DOORS.materials };
 
 export default async function MyDay({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const me = await requireStaff();
@@ -91,7 +91,9 @@ export default async function MyDay({ searchParams }: { searchParams: Promise<Re
   const schoolRows = anyFilter(f) || !counts?.ok ? [] : waiting(counts.value);
   // the clash card opens the timetable on the class and fortnight of the first clash, read only when there is one
   const clashAt = schoolRows.some((w) => w.key === "clash" && w.n > 0) ? await firstOpenClash(today).catch(() => null) : null;
-  const cards = waitingCards(narrowTasks(tasks ?? [], f), schoolRows, (w) => door(w.key === "clash" ? DOORS.moves(clashAt ?? undefined) : DOOR[w.key]()), (k) => todayAt(q, { open: `wait:${k}` }));
+  const draftAt = counts?.ok ? counts.value.drafts.rows[0]?.fortnight : undefined;
+  const doorOf = (w: Wait) => (w.key === "clash" ? DOORS.moves(clashAt ?? undefined) : w.key === "draft" ? DOORS.draft(draftAt) : DOOR[w.key]());
+  const cards = waitingCards(narrowTasks(tasks ?? [], f), schoolRows, (w) => door(doorOf(w)), (k) => todayAt(q, { open: `wait:${k}` }));
   const finished = await finishedP;
   const board = lanes(cards, doneCards(narrowDone(finished, { section: f.section, kinds: kinds ?? undefined })));
   const chosen = parseOpen(q.open);

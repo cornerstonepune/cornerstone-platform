@@ -21,3 +21,6 @@ New spec files (u290 to u296) changed which files share a runner, and with that 
 - u213 waited for "n more" under the table, which a grade with ten papers or fewer does not have (#1834 fixed it the same way; its lines stand).
 - u15's walk of every card took 28.8 of its 30 seconds: it has the time its neighbour has.
 - u180 (one paid bar on the parent's home, a block a year since #1832) came right with #1834.
+- u65 looked for the clash row by the name a finished clash has (`clash`, in Done), so its check of the clash's own class and fortnight had never run. It finds
+  the waiting row now (`school-clash`), and that check passes. It also showed that "Timetable drafts to approve" on My day had no way on: it opens the first
+  waiting fortnight, where a draft is approved.
