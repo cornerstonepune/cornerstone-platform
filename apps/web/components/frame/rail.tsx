@@ -54,6 +54,10 @@ function Badge() {
   );
 }
 
+/** The number on an icon is drawn from `data-n`, never written as text in the link: written, it is part of the words a person sees there
+ *  ("14 Messages") that the link's name leaves out (WCAG 2.5.3). Its words are the link's description. */
+const DRAWN = "before:content-[attr(data-n)]";
+
 /** What waits on the person in Parents' tickets (ADR 0236), on the line (or tab) that holds the ticket queue: a count, red when any of
  *  it is late; its words in an element the link names as its description. Nothing while nothing waits. */
 const TICKETS = "/children/parents";
@@ -83,11 +87,10 @@ function TicketBadge({ dot }: { dot?: boolean }) {
       data-testid="tickets-waiting"
       data-count="Tickets"
       data-late={w.late ? "" : undefined}
+      data-n={w.n.toLocaleString("en-IN")}
       aria-hidden="true"
-      className={`${dot ? "absolute -top-[var(--space-1)] -right-[var(--space-2)]" : "rail-count ml-auto"} rounded-[var(--radius-pill)] px-[var(--space-1)] text-[length:var(--text-label)] font-semibold tabular-nums ${look}`}
-    >
-      {w.n.toLocaleString("en-IN")}
-    </span>
+      className={`${DRAWN} ${dot ? "absolute -top-[var(--space-1)] -right-[var(--space-2)]" : "rail-count ml-auto"} rounded-[var(--radius-pill)] px-[var(--space-1)] text-[length:var(--text-label)] font-semibold tabular-nums ${look}`}
+    />
   );
 }
 
@@ -122,11 +125,10 @@ function WorkBadge({ dot }: { dot?: boolean }) {
     <span
       data-testid="work-waiting"
       data-count="Work"
+      data-n={w.total.toLocaleString("en-IN")}
       aria-hidden="true"
-      className={`${dot ? "absolute -top-[var(--space-1)] -right-[var(--space-2)]" : "rail-count ml-auto"} rounded-[var(--radius-pill)] bg-[var(--action-soft)] px-[var(--space-1)] text-[length:var(--text-label)] font-semibold text-[var(--action-soft-ink)] tabular-nums`}
-    >
-      {w.total.toLocaleString("en-IN")}
-    </span>
+      className={`${DRAWN} ${dot ? "absolute -top-[var(--space-1)] -right-[var(--space-2)]" : "rail-count ml-auto"} rounded-[var(--radius-pill)] bg-[var(--action-soft)] px-[var(--space-1)] text-[length:var(--text-label)] font-semibold text-[var(--action-soft-ink)] tabular-nums`}
+    />
   );
 }
 

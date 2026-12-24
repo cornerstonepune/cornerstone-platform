@@ -15,6 +15,7 @@ import postgres from "postgres";
 import { TEST_STAFF } from "./global-setup";
 import { aClass } from "./rows";
 import { panel, workAt } from "./today-work";
+import { isoWeek } from "../lib/week";
 
 const sql = postgres(process.env.DATABASE_URL!, { max: 2 });
 const CLASS = "U31-CLASS";
@@ -34,7 +35,19 @@ const KINDS = [
   "Equations with × and ÷",
 ];
 
+/** Two papers of the class's own, an addition one and a division one, so its grade has a choice of topics whatever other specs left behind. */
+const PAPERS = [["U31ADD001", "ADD.3D2D"], ["U31DIV001", "DIV.FACTS"]] as const;
+async function twoTopics(): Promise<void> {
+  const kids = await aClass(sql, CLASS, "G3", ["Ruhi", "Sam"]);
+  for (const [qr, skill] of PAPERS)
+    await sql`
+      insert into sheet_instance (tenant_id, qr_code, sheet_template_id, child_id, week, section, kind, print_status, approved_by, approved_at)
+      select tenant_id, ${qr}, id, ${kids.Ruhi}, to_date(${isoWeek()}, 'IYYY-"W"IW'), ${CLASS}, 'assessment', 'printed', 'u31', now()
+      from sheet_template where source = 'library' and retired_at is null and band = 'G3' and skill_set_code = ${skill} order by code limit 1`;
+}
+
 test.afterAll(async () => {
+  await sql`delete from sheet_instance where qr_code in ${sql(PAPERS.map(([qr]) => qr))}`;
   await sql`update school_class set taught = '{}' where label = ${CLASS}`;
   await sql.end();
 });
@@ -72,6 +85,7 @@ test("curriculum lists the six topics, and a class is taught a topic from its ro
 test("no chip names a kind of question, or a topic with nothing taught at the class's grade", async ({ page }) => {
   // Children has none any more (goals/ux10-declutter.yaml); Assessments has the topics as tags with counts over its one table (Nimish,
   // 10 Dec 2026), each the topic of papers made from what is taught, so a tag is one of the six or "No topic yet", never a kind of question
+  await twoTopics();
   const grades = await sql<{ band: string }[]>`select distinct band from sheet_template where band in ('G1','G2','G3','G4') order by band`;
   let seen = 0;
   for (const { band } of grades) {

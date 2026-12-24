@@ -67,17 +67,18 @@ export async function curriculumRows(scope: Scope): Promise<{ rows: CurriculumRo
     // it at: a skill whose Easy level the school files under Grade 1 is not Grade 1's for a child who answered at Medium
     // (goals/ux8a-numbers-true.yaml). An answer with no question behind it has no level, and counts under the skill's grade.
     sql<{ code: string; grade: string; kids: string[] }[]>`
-      select ss.code, a.grade, array_agg(distinct s.child_id::text) as kids
-      from child_skill_state s join child_now c on c.id = s.child_id and c.active and s.kind = 'written'
+      with placed as materialized ( -- the answers read once: a lateral over the view read them again for every child and skill (0.8 s on live)
+        select distinct e.child_id, e.placed_rung, ir.item_id
+        from evidence_placed e left join item_result ir on ir.id = e.item_result_id
+        where e.confirmed_by is not null)
+      select ss.code, coalesce(l.grade, ss.grade) as grade, array_agg(distinct s.child_id::text) as kids
+      from placed p
+      join child_skill_state s on s.child_id = p.child_id and s.rung_code = p.placed_rung and s.kind = 'written' and s.n_events > 0
+      join child_now c on c.id = s.child_id and c.active
       join skill ss on ss.tenant_id = s.tenant_id and ss.rung_code = s.rung_code
-      cross join lateral (
-        select distinct coalesce(l.grade, ss.grade) as grade
-        from evidence_placed e
-        left join item_result ir on ir.id = e.item_result_id
-        left join item i on i.id = ir.item_id and i.skill_set_code = ss.code
-        left join skill_level l on l.tenant_id = ss.tenant_id and l.skill_code = ss.code and l.difficulty = i.difficulty
-        where e.child_id = s.child_id and e.placed_rung = s.rung_code and e.confirmed_by is not null) a
-      where s.n_events > 0 and ${inScope(scope, sql`c.section`)} group by ss.code, a.grade`,
+      left join item i on i.id = p.item_id and i.skill_set_code = ss.code
+      left join skill_level l on l.tenant_id = ss.tenant_id and l.skill_code = ss.code and l.difficulty = i.difficulty
+      where ${inScope(scope, sql`c.section`)} group by 1, 2`,
     taughtByGrade(scope),
     untaughtByGrade(scope),
     schoolLevels(),
