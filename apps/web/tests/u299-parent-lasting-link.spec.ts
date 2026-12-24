@@ -2,11 +2,12 @@
  * U299 — a parent's lasting link (ADR 0298). Never layout.
  *   1 fetching it (a preview) opens nothing; a phone presses once, and tapping it again goes straight to the family's page
  *   2 the same link opens on another phone too (Nimish's choice, 24 Dec 2026)
- *   3 the office cancels: the link opens nothing, the phone is signed out, and a new link is another one
- *   4 a wrong key, or the family's name alone, opens nothing
- * Made-up rows only (tests/parent-desk-rows.ts).
+ *   3 with the check on (ADR 0299), another phone shows a code to send on WhatsApp, and opens by itself once the parent's number sent it
+ *   4 the office cancels: the link opens nothing, the phone is signed out, and a new link is another one
+ *   5 a wrong key, or the family's name alone, opens nothing
+ * Made-up rows only (tests/parent-desk-rows.ts); the parent's WhatsApp message is played by the door the engine calls.
  */
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Browser, type Page } from "@playwright/test";
 import postgres from "postgres";
 import { aDesk, aWaLink, forgetDesk, signedOut, type DeskRows } from "./parent-desk-rows";
 
@@ -18,11 +19,17 @@ let d: DeskRows;
 let link = "";
 let mine: Awaited<ReturnType<typeof signedOut>>;
 
+const SCHOOL = "919000000000";
+/** The school's number the code goes to: with one the check is on, with none it is off. */
+const checking = (number: string) =>
+  sql`update config set value = to_jsonb(${number}::text) where key = 'parent.whatsapp_number' and tenant_id = ${d.tenant}`;
+
 test.beforeAll(async ({ browser }) => {
   d = await aDesk(sql, TAG);
   mine = await signedOut(browser);
 });
 test.afterAll(async () => {
+  await checking("");
   await mine.close();
   await sql`delete from parent_wa_link where parent_id = ${d.mother}`;
   await forgetDesk(sql, d);
@@ -65,7 +72,35 @@ test("2. another phone opens it too, and the first stays signed in", async ({ br
   await context.close();
 });
 
-test("3. the office cancels it: nothing opens, the phone is signed out, a new link is another one", async ({ page, browser }) => {
+async function another(browser: Browser) {
+  const context = await signedOut(browser);
+  const phone = await context.newPage();
+  await phone.goto(link);
+  await expect(phone.getByRole("button", { name: OPEN })).toHaveCount(0);
+  expect(await phone.content()).not.toContain(`Riya${TAG}`);
+  await phone.getByRole("button", { name: "Open it on this phone too" }).click();
+  const send = phone.getByRole("link", { name: "Send the message" });
+  const to = new URL((await send.getAttribute("href"))!);
+  expect(to.pathname).toBe(`/${SCHOOL}`);
+  return { context, phone, code: to.searchParams.get("text")!.match(/^Please open my family's page on this phone too\. Code (\d{6})$/)![1] };
+}
+
+test("3. with the new-phone check on, another phone opens only after the parent's own WhatsApp sends its code (ADR 0299)", async ({ browser }) => {
+  await checking(SCHOOL);
+  const { context, phone, code } = await another(browser);
+  const says = async (number: string) =>
+    (await sql<{ ok: boolean }[]>`select pii.confirm_page_link(${d.tenant}, ${number}, ${code}) as ok`)[0].ok;
+  expect(await says(d.other.phone)).toBe(false);
+  expect(await (await context.request.get("/login/parent/yes")).json()).toEqual({ yes: false });
+  expect(await signedIn(context)).toBe(false);
+  expect(await says(d.phone)).toBe(true);
+  await expect(phone).toHaveURL(/\/parent$/, { timeout: 15_000 });
+  await expect(phone.getByText(`Riya${TAG}`).first()).toBeVisible();
+  await context.close();
+  await checking("");
+});
+
+test("4. the office cancels it: nothing opens, the phone is signed out, a new link is another one", async ({ page, browser }) => {
   // a phone an old one-time link signed in is signed out as well
   const old = await signedOut(browser);
   const oldPhone = await old.newPage();
@@ -95,7 +130,7 @@ test("3. the office cancels it: nothing opens, the phone is signed out, a new li
   link = next;
 });
 
-test("4. a wrong key or the name alone opens nothing", async ({ browser }) => {
+test("5. a wrong key or the name alone opens nothing", async ({ browser }) => {
   const context = await signedOut(browser);
   const page = await context.newPage();
   await page.goto(link.replace(/.{4}$/, "aaaa"));

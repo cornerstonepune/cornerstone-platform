@@ -1,7 +1,7 @@
 # ADR 0298: A parent has one lasting link
 
 Status: accepted (Nimish, 24 Dec 2026: "why does this link need to expire ... ideally a parent link should be proper, with an address
-that identifies them"; item 4 is his choice on the card of 24 Dec, "Link alone opens it")
+that identifies them"; item 4 is his choice on the card of 24 Dec, "Link alone opens it", changed the same day by ADR 0299)
 Supersedes ADR 0175 items 2, 3 and 5 (48 hours, once). Amends ADR 0147 item 2 and ADR 0284 (the message's words on the link).
 Goal: none, proved by apps/web/tests/u299-parent-lasting-link.spec.ts and packages/engine/tests/test_parent_lasting_link.py
 

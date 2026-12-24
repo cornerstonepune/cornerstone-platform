@@ -28,7 +28,7 @@ from engine.adapters.push import Push
 from engine.api.deps import get_conn, require_engine_key
 from engine.api.idempotency import InProgress, run_idempotent
 from engine.core import db
-from engine.desk import alerts, classify, inbox, messages, requests, router, tickets
+from engine.desk import alerts, classify, inbox, messages, page_code, requests, router, tickets
 
 log = logging.getLogger("engine.desk")
 keyed = APIRouter(prefix="/desk", dependencies=[Depends(require_engine_key)])
@@ -282,8 +282,9 @@ def _message_created(conn, chat: Chatwoot, event: dict) -> dict:
 
 
 def _parent_wrote(conn, tenant: db.Id, chat: Chatwoot, conversation: int, event: dict) -> str:
-    """The ticket's step for a parent's message; a ticket that opens or reopens alerts the phones of those who see it
-    (ADR 0237). Inside the message's once-only record, so a retried webhook alerts nobody again."""
+    """The ticket's step for a parent's message; one that opens or reopens alerts the phones of those who see it, once."""
+    if page_code.arrived(conn, tenant, chat, conversation, event, classify.said(event)):
+        return "phone_confirmed"
     known = tickets.known(conn, tenant, tickets.sender_phone(event))
     said = tickets.parent_wrote(conn, tenant, chat, conversation, is_parent=known, words=classify.said(event))
     if said in ("opened", "reopened", "raised"):
