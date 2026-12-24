@@ -44,18 +44,12 @@ BY_LINK = re.compile(r"\bemailFor\(")
 # token off the address, the press that spends the link, and signing out (it only forgets the caller's own cookie).
 # What holds them is the WhatsApp link, spent in one statement by `openWaLink` (lib/parent-session.ts).
 PARENT_OPEN_PAGES = {"app/login/parent/page.tsx"}
-# (and ADR 0298: a lasting link's address, which only moves its key into a cookie, and the yes or no a waiting phone asks)
-PARENT_OPEN_ROUTES = {
-    "app/login/parent/open/route.ts",
-    "app/parent/[link]/route.ts",
-    "app/login/parent/yes/route.ts",
-}
+# (and ADR 0298: a lasting link's address, which only moves its key into a cookie)
+PARENT_OPEN_ROUTES = {"app/login/parent/open/route.ts", "app/parent/[link]/route.ts"}
 PARENT_OPEN_ACTIONS = {
     "app/login/parent/actions.ts::openParentPage",
     # an old link's "Ask for a new link" (ADR 0297): files one ticket a day for the office, signs nobody in
     "app/login/parent/actions.ts::askForNewLink",
-    # another phone asks to open a lasting link (ADR 0298): it writes the ask down and opens nothing
-    "app/login/parent/actions.ts::askThisPhone",
     "app/parent/actions.ts::signOutParent",
 }
 BY_WA_LINK = re.compile(r"\bopenWaLink\(")

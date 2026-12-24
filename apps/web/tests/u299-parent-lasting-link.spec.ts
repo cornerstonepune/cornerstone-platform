@@ -1,12 +1,12 @@
 /**
  * U299 — a parent's lasting link (ADR 0298). Never layout.
- *   1 fetching it (a preview) opens nothing; the first phone presses once, and tapping it again goes straight to the family's page
- *   2 another phone is not let in: it shows a code to send on WhatsApp, and opens by itself once the parent's number has sent it
+ *   1 fetching it (a preview) opens nothing; a phone presses once, and tapping it again goes straight to the family's page
+ *   2 the same link opens on another phone too (Nimish's choice, 24 Dec 2026)
  *   3 the office cancels: the link opens nothing, the phone is signed out, and a new link is another one
  *   4 a wrong key, or the family's name alone, opens nothing
- * Made-up rows only (tests/parent-desk-rows.ts); the parent's WhatsApp message is played by the door the engine calls.
+ * Made-up rows only (tests/parent-desk-rows.ts).
  */
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import postgres from "postgres";
 import { aDesk, aWaLink, forgetDesk, signedOut, type DeskRows } from "./parent-desk-rows";
 
@@ -36,7 +36,7 @@ const officeTakes = async (page: Page) => {
 };
 const signedIn = async (c: Awaited<ReturnType<typeof signedOut>>) => (await c.cookies()).some((k) => k.name === "cs_parent");
 
-async function firstPhone(page: Page) {
+test("1. a phone opens it with one press, then it goes straight in @core", async ({ page }) => {
   link = await officeTakes(page);
   await fetch(link); // WhatsApp's preview
   const phone = await mine.newPage();
@@ -48,34 +48,20 @@ async function firstPhone(page: Page) {
   const cookie = (await mine.cookies()).find((c) => c.name === "cs_parent")!;
   expect(cookie.expires * 1000).toBeGreaterThan(Date.now() + 300 * 86_400_000);
   await phone.close();
-}
+});
 
-test("1. the first phone opens it with one press, then it goes straight in", ({ page }) => firstPhone(page));
-
-async function another(browser: Browser) {
+test("2. another phone opens it too, and the first stays signed in", async ({ browser }) => {
   const context = await signedOut(browser);
   const phone = await context.newPage();
   await phone.goto(link);
-  await expect(phone.getByRole("button", { name: OPEN })).toHaveCount(0);
   expect(await phone.content()).not.toContain(`Riya${TAG}`);
-  await phone.getByRole("button", { name: "Open it on this phone too" }).click();
-  const send = phone.getByRole("link", { name: "Send the message" });
-  const to = new URL((await send.getAttribute("href"))!);
-  expect(to.pathname).toBe("/919156378364");
-  return { context, phone, code: to.searchParams.get("text")!.match(/^Please open my family's page on this phone too\. Code (\d{6})$/)![1] };
-}
-
-test("2. another phone opens only after the parent's own WhatsApp sends its code @core", async ({ page, browser }) => {
-  if (!link) await firstPhone(page); // the core runs this test alone
-  const { context, phone, code } = await another(browser);
-  const says = async (number: string) =>
-    (await sql<{ ok: boolean }[]>`select pii.confirm_page_link(${d.tenant}, ${number}, ${code}) as ok`)[0].ok;
-  expect(await says(d.other.phone)).toBe(false);
-  expect(await (await context.request.get("/login/parent/yes")).json()).toEqual({ yes: false });
-  expect(await signedIn(context)).toBe(false);
-  expect(await says(d.phone)).toBe(true);
-  await expect(phone).toHaveURL(/\/parent$/, { timeout: 15_000 });
+  await phone.getByRole("button", { name: OPEN }).click();
+  await expect(phone).toHaveURL(/\/parent$/);
   await expect(phone.getByText(`Riya${TAG}`).first()).toBeVisible();
+  const first = await mine.newPage();
+  await first.goto("/parent");
+  await expect(first).toHaveURL(/\/parent$/);
+  await first.close();
   await context.close();
 });
 

@@ -2,17 +2,13 @@
 // phone changes. Its key is worked out from the site's secret, the parent and how many of their links were closed before, so it is kept
 // nowhere: the database holds only its sha-256.
 
-import { createHmac, randomBytes, randomInt } from "node:crypto";
+import { createHmac } from "node:crypto";
 import { sql, TENANT_SLUG } from "./db";
 import { KEY_CHARS, KEY_LENGTH } from "./page-link-shape";
 import type { Parent } from "./parent-session";
 import { tokenHash } from "./password-links";
 import { secret } from "./session-cookie";
 import { siteUrl } from "./site-url";
-
-/** Holds an asking phone's secret and code ("<secret>.<code>") while the parent sends the code from WhatsApp: httpOnly, path /login/parent. */
-export const ASK_COOKIE = "cs_parentask";
-export const ASK_MINUTES = 15;
 
 function keyFor(parent: string, closed: number): string {
   const mac = createHmac("sha256", secret()).update(`parent-page|${parent}|${closed}`).digest();
@@ -44,44 +40,20 @@ export async function lastingLink(parent: string, actor: string): Promise<string
   return `${site}/parent/${inAddress(row.name)}-${key}`;
 }
 
-/** Who a lasting link is for, read without opening it, and whether a phone has opened it already; null when it opens nothing. */
-export async function pageLinkFor(key: string): Promise<{ parent: string; end: string; opened: boolean } | null> {
+/** Who a lasting link is for, read without opening it; null when it opens nothing. */
+export async function pageLinkFor(key: string): Promise<{ parent: string; end: string } | null> {
   if (!key) return null;
-  const [row] = await sql<{ parent_id: string; number_end: string; opened: boolean }[]>`
-    select parent_id, number_end, opened from pii.page_link(${tokenHash(key)})`;
-  return row ? { parent: row.parent_id, end: row.number_end, opened: row.opened } : null;
+  const [row] = await sql<{ parent_id: string; number_end: string }[]>`
+    select parent_id, number_end from pii.page_link(${tokenHash(key)})`;
+  return row ? { parent: row.parent_id, end: row.number_end } : null;
 }
 
-/** Opens a lasting link: the first phone, or the one whose ask the parent's WhatsApp confirmed. Null, and nothing changes, otherwise. */
-export async function openPageLink(key: string, ask: string | undefined): Promise<Parent | null> {
+/** Opens a lasting link, on any phone. Null, and nothing changes, once it is closed. */
+export async function openPageLink(key: string): Promise<Parent | null> {
   if (!key) return null;
   const [row] = await sql<{ link_id: string; parent_id: string; phone: string }[]>`
-    select link_id, parent_id, phone from pii.open_page_link(${tokenHash(key)}, ${ask ? tokenHash(ask.split(".")[0]) : null})`;
+    select link_id, parent_id, phone from pii.open_page_link(${tokenHash(key)})`;
   return row ? { id: row.parent_id, phone: row.phone, link: row.link_id } : null;
-}
-
-/** A new ask for this phone → the ASK_COOKIE's value, or null when the link takes none (closed, or never opened: it needs none). */
-export async function askToOpen(key: string): Promise<string | null> {
-  const mine = randomBytes(24).toString("base64url");
-  const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
-  const [row] = await sql<{ ok: boolean }[]>`select pii.ask_page_link(${tokenHash(key)}, ${tokenHash(mine)}, ${code}) as ok`;
-  return row?.ok ? `${mine}.${code}` : null;
-}
-
-/** Whether the parent's WhatsApp has confirmed this phone's ask. */
-export async function confirmed(key: string, ask: string): Promise<boolean> {
-  if (!key || !ask) return false;
-  const [row] = await sql<{ yes: boolean }[]>`select pii.page_link_confirmed(${tokenHash(key)}, ${tokenHash(ask.split(".")[0])}) as yes`;
-  return row?.yes === true;
-}
-
-/** The school's WhatsApp chat with this ask's message written in, or null when the school has set no number. The engine reads the code by
- *  these words (engine/desk/page_code.py). */
-export async function codeChat(ask: string): Promise<string | null> {
-  const [row] = await sql<{ n: string | null }[]>`
-    select value #>> '{}' as n from config where key = 'parent.whatsapp_number' and tenant_id = (select id from tenant where slug = ${TENANT_SLUG})`;
-  if (!row?.n) return null;
-  return `https://wa.me/${row.n}?text=${encodeURIComponent(`Please open my family's page on this phone too. Code ${ask.split(".")[1]}`)}`;
 }
 
 /** The parents of a family who hold a lasting link that opens, for the office's Cancel. */

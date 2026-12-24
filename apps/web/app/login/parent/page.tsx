@@ -4,10 +4,8 @@ import { redirect } from "next/navigation";
 import { Form } from "@/components/form";
 import { Notice } from "@/components/parts";
 import { PARENT_LINK_COOKIE, currentParent, linkFor, oldLinkParent } from "@/lib/parent-session";
-import { ASK_COOKIE, codeChat, pageLinkFor } from "@/lib/page-link";
-import { ActionAnchor } from "@/components/ui/action";
-import { askForNewLink, askThisPhone, openParentPage } from "./actions";
-import { WaitForYes } from "./wait-for-yes";
+import { pageLinkFor } from "@/lib/page-link";
+import { askForNewLink, openParentPage } from "./actions";
 
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
 
@@ -28,19 +26,13 @@ type Props = { searchParams: Promise<Record<string, string | undefined>> };
 // A phone already signed in never meets this page for its own link or an old one: it goes to `/parent` (24 Dec 2026: parents tap the
 // same WhatsApp message again). Only a good link for ANOTHER parent stops it, with the notice above.
 // An old link whose parent the school knows gets one button, "Ask for a new link" (./actions.ts `askForNewLink`); `?asked=1` says it went.
-// A lasting link (ADR 0298, app/parent/[link]/route.ts) shows the same button on its first phone. Once a phone has opened it, another one
-// is asked to send a ready-written WhatsApp message with a code from the number on record; the page then opens by itself.
+// A lasting link (ADR 0298, app/parent/[link]/route.ts) shows the same button, on any phone.
 // Without the cookie `?view=open` shows the page as it is now.
 export default async function ParentSignIn({ searchParams }: Props) {
   const q = await searchParams;
   const token = q.view === "open" || q.gone ? (await cookies()).get(PARENT_LINK_COOKIE)?.value : undefined;
-  const lasting = token ? await pageLinkFor(token) : null;
-  const link = lasting ?? (token ? await linkFor(token) : null);
+  const link = token ? ((await pageLinkFor(token)) ?? (await linkFor(token))) : null;
   const end = link?.end ?? null;
-  // a lasting link another phone has opened: this one is checked first (ADR 0298)
-  const check = lasting?.opened ?? false;
-  const ask = check ? (await cookies()).get(ASK_COOKIE)?.value : undefined;
-  const chat = ask ? await codeChat(ask) : null;
   const press = link !== null;
   const gone = Boolean(q.gone) || (Boolean(token) && link === null);
   const me = await currentParent();
@@ -69,11 +61,9 @@ export default async function ParentSignIn({ searchParams }: Props) {
         </div>
       ) : press ? (
         <div className="card mt-[var(--space-4)] grid gap-[var(--space-3)]">
-          {check ? null : (
-            <p className="text-[var(--ink-muted)]">
-              This link is for the number ending {end}. If that is not your number, do not press it: message the school on WhatsApp from your own phone.
-            </p>
-          )}
+          <p className="text-[var(--ink-muted)]">
+            This link is for the number ending {end}. If that is not your number, do not press it: message the school on WhatsApp from your own phone.
+          </p>
           {me && link && me.id !== link.parent ? (
             <Notice tone="bamboo">
               {mine === end
@@ -81,27 +71,7 @@ export default async function ParentSignIn({ searchParams }: Props) {
                 : `You are signed in for the number ending ${mine}. Pressing opens the page for the number ending ${end} instead.`}
             </Notice>
           ) : null}
-          {!check ? (
-            <Form action={openParentPage} submit="Open my family's page" main fields={[]} />
-          ) : chat ? (
-            <>
-              <p>
-                Tap the button and press send in WhatsApp. It must come from the number ending {end}. Then come back to this page.
-              </p>
-              <ActionAnchor kind="send" icon="whatsapp" primary href={chat} target="_blank" rel="noopener">
-                Send the message
-              </ActionAnchor>
-              <p>
-                Code <strong className="num">{ask?.split(".")[1]}</strong>
-              </p>
-              <WaitForYes open={openParentPage} />
-            </>
-          ) : (
-            <>
-              <p>This link is for the number ending {end}, and it is already open on another phone. To keep your children&apos;s page private, we check each new phone once, on WhatsApp.</p>
-              <Form action={askThisPhone} submit="Open it on this phone too" main fields={[]} />
-            </>
-          )}
+          <Form action={openParentPage} submit="Open my family's page" main fields={[]} />
         </div>
       ) : (
         <div className="card mt-[var(--space-4)] grid gap-[var(--space-2)]">
