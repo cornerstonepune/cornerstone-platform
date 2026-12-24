@@ -1,8 +1,8 @@
 /**
- * U175 — the office hands a parent their sign-in link (ADR 0175, #1232). Never layout.
- *   1 the office presses "Copy sign-in link" on a parent with a phone: the page shows the link once, with its words; a
- *     signed-out browser opens it, presses "Open my family's page" and is that parent; the link then has run out;
- *     the row lasts 48 hours and names who made it; the token itself is in no row
+ * U175 — the office hands a parent their own link (ADR 0175, and ADR 0298: it lasts). Never layout.
+ *   1 the office presses "Copy sign-in link" on a parent with a phone: the page shows the link, the family's name in it; a signed-out
+ *     browser opens it, presses "Open my family's page" and is that parent; pressed again the link is the same; the row has no end
+ *     and names who made it; the key itself is in no row
  *   2 a parent with no phone has no "Copy sign-in link"
  * Made-up rows only (tests/parent-desk-rows.ts); the office is the signed-in coordinator.
  */
@@ -32,46 +32,32 @@ test.afterAll(async () => {
   await sql.end();
 });
 
-test("1. the office copies a parent's link; it signs that parent in once @core", async ({
-  page,
-  browser,
-}) => {
-  await page.goto(`/setup/families/${d.family}`);
-  await page
-    .getByRole("button", { name: `Copy sign-in link Priya${TAG}` })
-    .click();
-  const field = page.getByRole("textbox", { name: /sign-in link/i });
-  await expect(field).toBeVisible();
-  const link = await field.inputValue();
-  expect(link).toMatch(/\/login\/parent\/open\?token=[\w-]{40,}$/);
-  await expect(page.getByText(/Works once, for 48 hours/)).toBeVisible();
-  await expect(page).not.toHaveURL(/token=/);
-  const token = new URL(link).searchParams.get("token")!;
-  const [row] = await sql<
-    { hours: number; made_by: string | null; raw: number }[]
-  >`
-    select extract(epoch from expires_at - created_at)::int / 3600 as hours, made_by,
-           (select count(*)::int from parent_wa_link where token_hash = ${token}) as raw
-    from parent_wa_link where token_hash = ${createHash("sha256").update(token).digest("hex")}`;
-  expect(row.hours).toBe(48);
-  expect(row.made_by).toBe("e2e@cornerstone.test");
-  expect(row.raw).toBe(0);
+test("1. the office copies a parent's lasting link; it signs that parent in", async ({ page, browser }) => {
+  const take = async () => {
+    await page.goto(`/setup/families/${d.family}`);
+    await page.getByRole("button", { name: `Copy sign-in link Priya${TAG}` }).click();
+    const field = page.getByRole("textbox", { name: /sign-in link/i });
+    await expect(field).toBeVisible();
+    return field.inputValue();
+  };
+  const link = await take();
+  expect(link).toMatch(/\/parent\/[a-z0-9-]+-[a-z2-9]{16}$/);
+  await expect(page.getByText(/It does not run out/)).toBeVisible();
+  const key = link.slice(-16);
+  expect(page.url()).not.toContain(key);
+  const [row] = await sql<{ ends: string | null; made_by: string | null; raw: number }[]>`
+    select expires_at::text as ends, made_by, (select count(*)::int from parent_wa_link where token_hash = ${key}) as raw
+    from parent_wa_link where token_hash = ${createHash("sha256").update(key).digest("hex")}`;
+  expect(row).toEqual({ ends: null, made_by: "e2e@cornerstone.test", raw: 0 });
 
   const ctx = await signedOut(browser);
   const parent = await ctx.newPage();
-  await parent.goto(`/login/parent/open?token=${token}`);
+  await parent.goto(link);
   await parent.getByRole("button", { name: "Open my family's page" }).click();
   await expect(parent).toHaveURL(/\/parent$/);
   await expect(parent.getByText(`Riya${TAG}`).first()).toBeVisible();
-  const again = await signedOut(browser);
-  const second = await again.newPage();
-  await second.goto(`/login/parent/open?token=${token}`);
-  await expect(second.getByText(/This link has run out/)).toBeVisible();
-  await expect(
-    second.getByText(/ask the school's office for a new link/i).first(),
-  ).toBeVisible();
   await ctx.close();
-  await again.close();
+  expect(await take()).toBe(link);
 });
 
 test("2. a parent with no phone has no Copy sign-in link", async ({ page }) => {

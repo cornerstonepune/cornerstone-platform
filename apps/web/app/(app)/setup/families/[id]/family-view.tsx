@@ -25,6 +25,7 @@ import { choices, familyList, feePlans, nextYear, oneFamily, openQuestions, type
 import { seeAsParent } from "./actions";
 import { AddBirthday } from "./add-birthday";
 import { Correct } from "./correct";
+import { liveLinks } from "@/lib/page-link";
 import { SignInLink } from "./sign-in-link";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -48,6 +49,7 @@ export async function FamilyView({ id, family, next, tab, me, refused }: { id: s
   const [options, plans, joining, rights, asked] = await Promise.all([choices(), feePlans(), formStatus(), myRights(), openQuestions(id, me)]);
   // the same line as the family's row on Families: money, daycare and clubs, read once
   const [line] = await familyList("", next, plans, [], me, id);
+  const live = new Set((await liveLinks(id)).map((l) => l.parent));
   // the parent's daycare and clubs message in one press, while next month's booking is open (ADR 0280)
   const month = rights.includes("care") ? await nextMonth() : null;
   const card = month ? await inviteCard(month) : null;
@@ -154,7 +156,7 @@ export async function FamilyView({ id, family, next, tab, me, refused }: { id: s
               </button>
             </form>
             {booking ? <TellButton href={`/fees/care/invite/${p.id}?month=${booking}`} parent={p.first} words="Send daycare booking link" /> : null}
-            <SignInLink family={id} parent={p.id} first={p.first} />
+            <SignInLink family={id} parent={p.id} first={p.first} live={live.has(p.id)} />
           </div>
         ) : (
           <span className={MUTED}>no phone, so no app</span>

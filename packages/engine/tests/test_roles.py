@@ -192,6 +192,13 @@ WEB_CALLS = {
     "fee_add_charge",
     "year_place",
     "care_late_fee",  # the office presses a daycare late fee; the database computes it (ADR 0174 item 1)
+    # a parent's lasting link (ADR 0298): the office takes and cancels it; the sign-in page reads, asks and opens
+    "office_page_link",
+    "close_page_links",
+    "page_link",
+    "open_page_link",
+    "ask_page_link",
+    "page_link_confirmed",
     "office_wa_link",  # the office makes a parent's sign-in link, the hash only, 48 hours (ADR 0175)
     "office_add_birthday",  # the office adds a child's missing birthday, never changes one (ADR 0248 item 1)
     "child_birthday_known",  # the family page asks yes/no, never the date (ADR 0248 item 1)

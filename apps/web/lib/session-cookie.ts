@@ -61,11 +61,14 @@ function session(raw: string | undefined, now: number): { email: string; issued:
   return { email: Buffer.from(email, "base64url").toString(), issued: Number(expiry) - SESSION_DAYS * 86_400_000 };
 }
 
-/** The `cs_parent` value naming this parent identity ("<parent id>:<phone>"), good for SESSION_DAYS from `now`:
- *  `${body}.${mac}` with body = `${base64url(identity)}.${now + SESSION_DAYS days in ms}` and mac signed over
+/** How long a phone opened by a lasting link stays signed in (ADR 0298): the longest a browser keeps a cookie. */
+export const PHONE_DAYS = 400;
+
+/** The `cs_parent` value naming this parent identity ("<parent id>:<phone>", and ":<link id>" when a lasting link opened it), good for
+ *  `days` from `now`: `${body}.${mac}` with body = `${base64url(identity)}.${now + days in ms}` and mac signed over
  *  PARENT_PURPOSE + body (above). */
-export function parentValue(identity: string, now = Date.now()): string {
-  const body = `${Buffer.from(identity).toString("base64url")}.${now + SESSION_DAYS * 86_400_000}`;
+export function parentValue(identity: string, now = Date.now(), days = SESSION_DAYS): string {
+  const body = `${Buffer.from(identity).toString("base64url")}.${now + days * 86_400_000}`;
   return `${body}.${sign(PARENT_PURPOSE + body)}`;
 }
 
@@ -80,6 +83,9 @@ export function parentNamed(raw: string | undefined, now = Date.now()): string |
   if (Number(expiry) < now) return null;
   return Buffer.from(name, "base64url").toString();
 }
+
+/** When a good one-time link's `cs_parent` value was signed: its expiry is SESSION_DAYS after that moment. */
+export const parentIssued = (raw: string): number => Number(raw.split(".")[1]) - SESSION_DAYS * 86_400_000;
 
 // The office's "see as parent" view (ADR 0172 item 3): `cs_parent_view`, one hour, its own purpose so no other cookie's
 // value passes as one nor one of these as another. Identity "<parent id>:<staff email>".
