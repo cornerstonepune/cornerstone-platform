@@ -7,3 +7,4 @@
 - Office Fees list: a family clear for the year on screen but late in another reads "2026-27 paid", and Next due names the other year's
   amount. A tile, "Past due for 2027-28", says how many families and how much, and opens them. "Paid in full" now means no year is late.
 - Tests: `u296` (nightly; the core budget is full).
+- Live 24 Dec, seen on Mishka's family (office list and parent Home). After it: the "2026-27 paid" chip wraps inside its cell when the menu is open.
