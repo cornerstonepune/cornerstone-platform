@@ -1,12 +1,13 @@
 "use client";
 
 import NextLink from "next/link";
-import { Suspense, use, useEffect, useId, useRef, useState } from "react";
+import { Suspense, useEffect, useId, useRef, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Icon } from "@/lib/icons";
 import { guideFor } from "@/lib/guide-path";
 import { RAIL_COOKIE, RAIL_GROUPS, barOrder, locate } from "@/lib/menu";
 import { BrandMark } from "../brand-mark";
+import { Count, TicketCount, Words, WorkCount, holdsTickets, holdsWork } from "./rail-counts";
 import { useWalk, type FrameSection } from "./walk";
 
 // The menu (ADR 0171, Nimish 8 Dec 2026; amended 10 Dec): a left rail grouped by the person's job. From 901 px it is a strip by default, each icon
@@ -25,121 +26,6 @@ function useHere(): string | undefined {
 function useLines(): { sections: readonly FrameSection[]; lit?: string; here?: string } {
   const { sections, lit } = useWalk();
   return { sections, lit, here: useHere() };
-}
-
-/** The count is the link's description, not its name: the badge is drawn in the link, its words sit beside it (aria-describedby, on a span
- *  that is always there, so the reference never dangles). It arrives after the page (`useWalk().waiting`). */
-function Count({ id }: { id: string }) {
-  return (
-    <>
-      <Suspense fallback={null}>
-        <Badge />
-      </Suspense>
-      <span id={id} className="sr-only">
-        <Suspense fallback={null}>
-          <Words />
-        </Suspense>
-      </span>
-    </>
-  );
-}
-
-function Badge() {
-  const n = use(useWalk().waiting);
-  if (!n) return null;
-  return (
-    <span data-testid="waiting" data-count="Today" aria-hidden="true" className="rail-count ml-auto rounded-[var(--radius-pill)] bg-[var(--action-soft)] px-[var(--space-1)] text-[length:var(--text-label)] font-normal text-[var(--action-soft-ink)] tabular-nums">
-      {n.toLocaleString("en-IN")}
-    </span>
-  );
-}
-
-/** The number on an icon is drawn from `data-n`, never written as text in the link: written, it is part of the words a person sees there
- *  ("14 Messages") that the link's name leaves out (WCAG 2.5.3). Its words are the link's description. */
-const DRAWN = "before:content-[attr(data-n)]";
-
-/** What waits on the person in Parents' tickets (ADR 0236), on the line (or tab) that holds the ticket queue: a count, red when any of
- *  it is late; its words in an element the link names as its description. Nothing while nothing waits. */
-const TICKETS = "/children/parents";
-const holdsTickets = (s: FrameSection) => s.pages.some((p) => p.href === TICKETS);
-
-function TicketCount({ id, dot }: { id: string; dot?: boolean }) {
-  return (
-    <>
-      <Suspense fallback={null}>
-        <TicketBadge dot={dot} />
-      </Suspense>
-      <span id={id} className="sr-only">
-        <Suspense fallback={null}>
-          <TicketWords />
-        </Suspense>
-      </span>
-    </>
-  );
-}
-
-function TicketBadge({ dot }: { dot?: boolean }) {
-  const w = use(useWalk().tickets);
-  if (!w.n) return null;
-  const look = w.late ? "bg-[var(--state-late)] text-[var(--ground)]" : "bg-[var(--action-soft)] text-[var(--action-soft-ink)]";
-  return (
-    <span
-      data-testid="tickets-waiting"
-      data-count="Tickets"
-      data-late={w.late ? "" : undefined}
-      data-n={w.n.toLocaleString("en-IN")}
-      aria-hidden="true"
-      className={`${DRAWN} ${dot ? "absolute -top-[var(--space-1)] -right-[var(--space-2)]" : "rail-count ml-auto"} rounded-[var(--radius-pill)] px-[var(--space-1)] text-[length:var(--text-label)] font-semibold tabular-nums ${look}`}
-    />
-  );
-}
-
-function TicketWords() {
-  const w = use(useWalk().tickets);
-  return w.n ? <>{`${w.n.toLocaleString("en-IN")} parents waiting${w.late ? `, ${w.late} late` : ""}`}</> : null;
-}
-
-/** What waits on the person in Work (ADR 0262), on the Work line: unread chats, mentions, and tasks late or due today, as one number; its words in an element
- *  the link names as its description. Nothing while nothing waits. */
-const holdsWork = (s: FrameSection) => s.key === "work";
-
-function WorkCount({ id, dot }: { id: string; dot?: boolean }) {
-  return (
-    <>
-      <Suspense fallback={null}>
-        <WorkBadge dot={dot} />
-      </Suspense>
-      <span id={id} className="sr-only">
-        <Suspense fallback={null}>
-          <WorkWords />
-        </Suspense>
-      </span>
-    </>
-  );
-}
-
-function WorkBadge({ dot }: { dot?: boolean }) {
-  const w = use(useWalk().work);
-  if (!w.total) return null;
-  return (
-    <span
-      data-testid="work-waiting"
-      data-count="Work"
-      data-n={w.total.toLocaleString("en-IN")}
-      aria-hidden="true"
-      className={`${DRAWN} ${dot ? "absolute -top-[var(--space-1)] -right-[var(--space-2)]" : "rail-count ml-auto"} rounded-[var(--radius-pill)] bg-[var(--action-soft)] px-[var(--space-1)] text-[length:var(--text-label)] font-semibold text-[var(--action-soft-ink)] tabular-nums`}
-    />
-  );
-}
-
-function WorkWords() {
-  const w = use(useWalk().work);
-  return w.total ? <>{`${w.total.toLocaleString("en-IN")} waiting in Work: ${w.chats} unread chats, ${w.mentions} mentions, ${w.tasks} tasks late or due today`}</> : null;
-}
-
-function Words() {
-  const n = use(useWalk().waiting);
-  return n ? <>{n.toLocaleString("en-IN")} waiting</> : null;
 }
 
 const isOn = (s: FrameSection, lit?: string, here?: string) => s.key === lit || s.pages.some((p) => p.href === here);
