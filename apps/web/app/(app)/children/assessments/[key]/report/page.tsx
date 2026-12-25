@@ -10,7 +10,7 @@ import { StatusChip } from "@/components/status-chip";
 import { StatTiles } from "@/components/stat-tile";
 import { requireStaff } from "@/lib/auth";
 import { deadline } from "@/lib/deadline";
-import { assessmentHref, paperHref } from "@/lib/assessment-ui";
+import { assessmentHref } from "@/lib/assessment-ui";
 import { loadReport, MARKS, tally, type ReportAnswer, type ReportCopy } from "@/lib/queries-assessment-report";
 import { classNotes, runOf, WHY } from "@/lib/assessment-note";
 import { Notice } from "@/components/parts";
@@ -237,7 +237,7 @@ export default async function ClassReportPage({ params, searchParams }: { params
           <p data-report-waiting className="b-caption">
             {rolls(waiting)} not signed off yet: joins the report once signed off.{" "}
             {waiting.map((c) => (
-              <Link key={c.roll} href={paperHref(key, c.roll)}>Check Sr. No. {c.roll}</Link>
+              <Link key={c.paper} href={c.paper}>Check Sr. No. {c.roll}</Link>
             ))}
           </p>
         ) : null}

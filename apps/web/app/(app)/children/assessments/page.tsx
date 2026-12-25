@@ -128,7 +128,7 @@ export default async function AssessmentsPage({ searchParams }: Props) {
       return { href: `${HERE}/parent-notes?${new URLSearchParams({ assessment: r.key, state: "sign" })}`, label: `Sign ${toSign} ${toSign === 1 ? "note" : "notes"}`, kind: "sign" as ActionKind };
     const href =
       k === "approve" || k === "print" ? assessmentHref(r.key)
-      : k === "check" ? (r.a.judgeRoll ? paperHref(r.key, r.a.judgeRoll) : `${assessmentHref(r.key)}?go=check`)
+      : k === "check" ? (r.a.judgeRoll ? paperHref(r.key, r.a.judgeRoll, r.a.judgeCopy) : `${assessmentHref(r.key)}?go=check`)
       : k === "signoff" ? `${assessmentHref(r.key)}?go=check`
       : k === "results" ? `${assessmentHref(r.key)}/report`
       : openAt(r, k === "upload" ? "upload" : "copies");

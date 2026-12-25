@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 import { Card } from "@/components/cards";
 import Link from "@/components/link";
 import { StatusChip } from "@/components/status-chip";
-import { paperHref } from "@/lib/assessment-ui";
 import { dateWords } from "@/lib/week";
 import { DataTable } from "@/components/data-table";
 import type { SignedNote } from "@/lib/assessment-note";
@@ -57,11 +56,11 @@ export type ReportNote = { signed: SignedNote | null; signer: string | null; zon
  *  2. what the answers tell us (strong points, where the effort goes next, one thing to try at home: the educator's signed note, inside the report);
  *  3. every question in one table (the question, the right answer, what the child wrote, the likely mistake, what it tells us).
  *  The child's page, the print page and the class's print-all draw it. */
-export function ChildReport({ keyOf, copy, title, note }: { keyOf: string; copy: ReportCopy; title?: string; note?: ReportNote }) {
+export function ChildReport({ copy, title, note }: { copy: ReportCopy; title?: string; note?: ReportNote }) {
   if (!copy.settled)
     return (
       <p data-not-settled>
-        Not signed off yet. <Link href={paperHref(keyOf, copy.roll)}>Check this paper</Link>
+        Not signed off yet. <Link href={copy.paper}>Check this paper</Link>
       </p>
     );
   const t = tally(copy.answers);

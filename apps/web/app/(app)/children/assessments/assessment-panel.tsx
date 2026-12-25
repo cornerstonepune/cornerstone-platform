@@ -7,7 +7,7 @@ import type { Session } from "@/lib/auth";
 import { GROUPS, groupOf, groupRow } from "@/lib/copy-groups";
 import { deadline } from "@/lib/deadline";
 import { paperList, type PaperListRow } from "@/lib/queries-papers";
-import { assessmentHref, paperHref } from "@/lib/assessment-ui";
+import { assessmentHref, copyHref } from "@/lib/assessment-ui";
 import { ReadBox } from "./upload/read-box";
 
 // An assessment in the board's detail panel (page charter B6): Copies (each child's copy and where it stands) · Upload (the drop zone and
@@ -26,11 +26,11 @@ const roll = (p: PaperListRow) => (p.roll_no ? `Sr. No. ${p.roll_no}` : p.qr);
 const byRoll = (a: PaperListRow, b: PaperListRow) => Number(a.roll_no ?? 1e9) - Number(b.roll_no ?? 1e9) || a.qr.localeCompare(b.qr);
 
 /** One copy as a line: its Sr. No. (opening the child's paper), what it says beside it, and its chip. */
-function CopyLine({ k, p, children, chip = true }: { k: string; p: PaperListRow; children?: ReactNode; chip?: boolean }) {
+function CopyLine({ k, p, all, children, chip = true }: { k: string; p: PaperListRow; all: readonly PaperListRow[]; children?: ReactNode; chip?: boolean }) {
   const g = groupRow(groupOf(p));
   return (
     <li className="flex flex-wrap items-center gap-2 py-1" data-copy={p.roll_no ?? p.qr} data-group={g.key}>
-      {p.roll_no ? <Link href={paperHref(k, p.roll_no)}>{roll(p)}</Link> : <span>{roll(p)}</span>}
+      {p.roll_no ? <Link href={copyHref(k, p, all)}>{roll(p)}</Link> : <span>{roll(p)}</span>}
       {children}
       {chip ? <StatusChip state={g.state} compact round /> : null}
     </li>
@@ -74,7 +74,7 @@ export async function assessmentPanel(
           );
           return (
             <li key={p.id} data-copy={p.roll_no ?? p.qr} data-group={g} data-judge={g === "judge" ? p.waiting : undefined}>
-              {p.roll_no ? <Link href={paperHref(row.key, p.roll_no)} className="b-copyrow">{body}</Link> : <span className="b-copyrow">{body}</span>}
+              {p.roll_no ? <Link href={copyHref(row.key, p, copies)} className="b-copyrow">{body}</Link> : <span className="b-copyrow">{body}</span>}
             </li>
           );
         })}
@@ -103,9 +103,9 @@ export async function assessmentPanel(
   const checkTab = judge.length || check.length ? (
     <ul aria-label="Answers waiting" data-check>
       {[...judge, ...check].map((p) => (
-        <CopyLine key={p.id} k={row.key} p={p}>
+        <CopyLine key={p.id} k={row.key} p={p} all={copies}>
           <span>{p.waiting ? `${p.waiting} ${p.waiting === 1 ? "answer" : "answers"} to judge` : groupOf(p) === "signoff" ? "checked, to sign off" : "to check"}</span>
-          {p.roll_no ? <ActionLink kind="check" small href={paperHref(row.key, p.roll_no)} data-check-paper="">Check this paper</ActionLink> : null}
+          {p.roll_no ? <ActionLink kind="check" small href={copyHref(row.key, p, copies)} data-check-paper="">Check this paper</ActionLink> : null}
         </CopyLine>
       ))}
     </ul>
@@ -120,7 +120,7 @@ export async function assessmentPanel(
       <p><Link href={`${assessmentHref(row.key)}/report`} data-class-report="">Class report</Link></p>
       <ul aria-label="Results" data-results>
         {results.map((p) => (
-          <CopyLine key={p.id} k={row.key} p={p} chip={false}>
+          <CopyLine key={p.id} k={row.key} p={p} all={copies} chip={false}>
             <span className="b-num">{p.right} of {p.scored}</span>
             {p.roll_no ? <Link href={`${assessmentHref(row.key)}/report/${encodeURIComponent(p.roll_no)}`}>Report</Link> : null}
             {p.child_id ? <Link href={`/growth/${p.child_id}`} data-child-link="">The child</Link> : null}

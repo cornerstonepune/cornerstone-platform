@@ -21,7 +21,7 @@ import { readAs, reading, waits } from "@/lib/reading-words";
 import { sql } from "@/lib/db";
 import { childNames } from "@/lib/queries-children";
 import { assessmentSkillPage, misconceptionNames, setSkills } from "@/lib/queries";
-import { assessmentHref, openIdOf, paperHref } from "@/lib/assessment-ui";
+import { assessmentHref, copyHref, openIdOf, paperHref } from "@/lib/assessment-ui";
 import { assessmentPanel } from "../../assessment-panel";
 import { dateWords, weekWords } from "@/lib/week";
 import { Tag } from "./tag";
@@ -81,7 +81,7 @@ export default async function PaperPage({ params, searchParams }: Props) {
   const set = rest.join("~");
   const all = await deadline(paperList({ kind, class: section || undefined, week: week || undefined, set: set || undefined }, me.email, me, "roll"));
   const mine = all.rows.filter((p) => p.roll_no === roll && !p.spare && !p.extra);
-  // one child can hold two copies of one assessment (an earlier paper done twice), and both then share this address: the copy that holds the
+  // two copies can share this address (an earlier paper done twice, or a child since moved to a class where the number is theirs): the copy that holds the
   // answer the address names is the one opened, so "Check this paper" on My day lands on that paper and not on its twin
   const [named] = mine.length > 1 && UUID.test(q.answer ?? "") ? await sql<{ id: string }[]>`select c.sheet_instance_id as id from item_result r join capture c on c.id = r.capture_id where r.id = ${q.answer!}::uuid` : [];
   const sheet = mine.find((p) => p.id === named?.id) ?? mine.find((p) => p.qr === q.copy) ?? mine.find((p) => p.stage !== "replaced") ?? mine[0];
@@ -144,7 +144,8 @@ export default async function PaperPage({ params, searchParams }: Props) {
   const around = await deadline(paperScreensOf(siblings.filter((x) => x.id !== sheet.id).map((x) => x.id), me));
   // a paper's address is its assessment and Sr. No.: a twin copy at the same address is an extra, never a way on, so the way on skips it
   const own = paperHref(key, roll);
-  const ways = siblings.map((x) => around.get(x.id)).map((h) => (h && h !== own ? h : undefined));
+  const itself = copyHref(key, sheet, mine);
+  const ways = siblings.map((x) => around.get(x.id)).map((h) => (h && h.split("?")[0] !== own ? h : undefined));
   const before = ways.slice(0, at).filter(Boolean).pop();
   const after = ways.slice(at + 1).find(Boolean);
   const skillName = Object.fromEntries(skills.map((x) => [x.code, x.name]));
@@ -190,9 +191,9 @@ export default async function PaperPage({ params, searchParams }: Props) {
   // the papers of this assessment that are back, in roll order: this one's place among them, and the next one back and not signed off
   const back = all.rows.filter((p) => !p.spare && !p.extra && p.roll_no && p.answers > 0 && BACK.includes(p.stage));
   const place = back.findIndex((p) => p.id === sheet.id);
-  const todo = back.filter((p) => p.stage !== "signed off" && p.roll_no !== roll);
+  const todo = back.filter((p) => p.stage !== "signed off" && p.id !== sheet.id);
   const next = todo.find((p) => back.indexOf(p) > place) ?? todo[0];
-  const nextAt = next ? { href: paperHref(key, next.roll_no ?? ""), words: `Paper ${back.indexOf(next) + 1} of ${back.length}` } : undefined;
+  const nextAt = next ? { href: copyHref(key, next, back), words: `Paper ${back.indexOf(next) + 1} of ${back.length}` } : undefined;
 
   // a paper read and not yet signed off is signed off here; any other leads back to its assessment
   const signable = (sheet.stage === "checked" || sheet.stage === "scanned") && answers.length > 0;
@@ -214,8 +215,8 @@ export default async function PaperPage({ params, searchParams }: Props) {
       {nextAt ? <Link href={nextAt.href}>The next paper to check</Link> : null}
     </nav>
   );
-  const prevBack = back.slice(0, place).filter((p) => p.roll_no !== roll).pop();
-  const nextBack = back.slice(place + 1).find((p) => p.roll_no !== roll);
+  const prevBack = back.slice(0, Math.max(place, 0)).pop();
+  const nextBack = back[place + 1];
   const checking = (
     <div className="grid gap-[var(--space-3)]" data-part="this-paper">
       <section aria-label="Paper details" data-section="details" className="card">
@@ -236,9 +237,9 @@ export default async function PaperPage({ params, searchParams }: Props) {
           </dl>
           {place >= 0 ? (
             <nav className="flex flex-wrap items-center gap-2" aria-label="Papers back in this assessment">
-              {prevBack ? <Link href={paperHref(key, prevBack.roll_no ?? "")} className="btn secondary" data-prev-back="">← Previous</Link> : null}
+              {prevBack ? <Link href={copyHref(key, prevBack, back)} className="btn secondary" data-prev-back="">← Previous</Link> : null}
               <span className="b-muted">Paper {place + 1} of {back.length} back</span>
-              {nextBack ? <Link href={paperHref(key, nextBack.roll_no ?? "")} className="btn secondary" data-next-back="">Next paper back →</Link> : null}
+              {nextBack ? <Link href={copyHref(key, nextBack, back)} className="btn secondary" data-next-back="">Next paper back →</Link> : null}
             </nav>
           ) : null}
         </div>
@@ -313,7 +314,7 @@ export default async function PaperPage({ params, searchParams }: Props) {
     me,
     { key, openKey: `assessment:${openIdOf(key)}`, title: `${whoWords}'s paper`, line: [sheet.band ? g.name(sheet.band) : null, level || null, sheet.qr].filter(Boolean).join(" · "), files, next: { href: assessmentHref(key), label: "The assessment" } },
     { kind, section, week, set },
-    { closeHref: paperHref(key, roll), here: paperHref(key, roll), tab: q.tab ?? "check", read: q.read, why: q.why, pages: q.pages, reading: false },
+    { closeHref: itself, here: itself, tab: q.tab ?? "check", read: q.read, why: q.why, pages: q.pages, reading: false },
     { actions: null, more: { check: checking }, replace: ["check"] },
   );
 

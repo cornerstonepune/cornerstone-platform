@@ -5,7 +5,6 @@ import { StatusChip } from "@/components/status-chip";
 import { Notice } from "@/components/parts";
 import { Button } from "@/components/ui/button";
 import { HEADS, PARTS, WHY, type Got } from "@/lib/assessment-note";
-import { paperHref } from "@/lib/assessment-ui";
 import { dateWords } from "@/lib/week";
 import { approveNote, writeNote } from "./note-actions";
 import { NotePart } from "./note-part";
@@ -20,13 +19,15 @@ const signedAt = (at: string | null, zone: string) => {
 /** The note for the parent, first on a child's report (ADR 0182 item 4): three parts of bullets, the child's name put in for [child] here, from pii,
  *  so no model ever saw it. A draft until one educator, having read it here, signs it (ADR 0196): their name, the time and these exact words. */
 export function AssessmentNote({
-  got, name, child, keyOf, roll, run, error, approvedBy, zone,
+  got, name, child, keyOf, roll, paper, run, error, approvedBy, zone,
 }: {
   got: Got | string;
   name: string;
   child: string;
   keyOf: string;
   roll: string;
+  /** the way to the child's paper */
+  paper: string;
   run: { status: string; error: string | null } | null;
   error?: string;
   /** the approver's name, where the staff list holds it */
@@ -74,7 +75,7 @@ export function AssessmentNote({
       {typeof got === "string" ? <Notice tone="bamboo">{got}</Notice> : null}
       {typeof got !== "string" && !note ? (
         !got.signedOff ? (
-          <EmptyState next={{ href: paperHref(keyOf, roll), label: "Check this paper" }}>No answer of {name}&apos;s is signed off yet, so there is nothing to write from.</EmptyState>
+          <EmptyState next={{ href: paper, label: "Check this paper" }}>No answer of {name}&apos;s is signed off yet, so there is nothing to write from.</EmptyState>
         ) : !got.ready ? (
           <EmptyState>The AI that writes this note has not passed its quality check yet, so nothing can be written until it does.</EmptyState>
         ) : (

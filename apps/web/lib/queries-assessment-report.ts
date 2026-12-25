@@ -3,6 +3,7 @@ import type { Session } from "@/lib/auth";
 import { assessmentList, paperList } from "@/lib/queries-papers";
 import { paperAnswers, type CaptureAnswer } from "@/lib/queries-read";
 import { misconceptionNames } from "@/lib/queries";
+import { copyHref } from "@/lib/assessment-ui";
 import { mistakeName } from "@/lib/mistake-name";
 import { childNames } from "@/lib/queries-children";
 import { qLabel } from "@/app/(app)/children/assessments/[key]/[roll]/question-label";
@@ -26,7 +27,7 @@ export type ReportAnswer = {
 export type WorkStep = { a: number; op: string; b: number; got: number; right: number };
 export type WorkBack = { code: string; step: number; steps: WorkStep[]; stopped: boolean } | { code?: undefined };
 export type ReportCopy = {
-  roll: string; childId: string | null; name: string; level: string; template: string; settled: boolean; signedOn: string | null; answers: ReportAnswer[];
+  roll: string; /** the way to its paper */ paper: string; childId: string | null; name: string; level: string; template: string; settled: boolean; signedOn: string | null; answers: ReportAnswer[];
   /** the diagnosis (ADR 0182): each part of the paper, each named mistake, wrong answers with no cause named, what the level asks, the objectives */
   /** the thresholds (`report.*`, `state.repeat_min`) were all in `config`: when not, no diagnosis is made */ thresholded: boolean; parts: PartResult[]; errors: ErrorSeen[]; noCause: number; looksLike: string | null; objectives: string[]; objectivesLinked: boolean;
 };
@@ -111,6 +112,7 @@ export async function loadReport(key: string, me: Session, roll?: string): Promi
     const answers = (read.get(p.id) ?? []).sort((x, y) => at(x) - at(y));
     return {
       roll: p.roll_no!,
+      paper: copyHref(key, p, live),
       childId: p.child_id,
       name: (p.child_id && names.get(p.child_id)) || "",
       level: p.level ?? "",
