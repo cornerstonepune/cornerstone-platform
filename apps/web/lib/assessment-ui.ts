@@ -17,6 +17,14 @@ type Rolled = { qr: string; roll_no: string | null };
 export const copyHref = (key: string, p: Rolled, all: readonly Rolled[]) =>
   paperHref(key, p.roll_no ?? "", all.some((o) => o.qr !== p.qr && o.roll_no === p.roll_no) ? p.qr : null);
 
+/** One child's report on it. `child` names the child where the Sr. No. alone names two; with it, the Sr. No. in the address is only read by people. */
+export const reportHref = (key: string, roll: string, child?: string | null) => `${assessmentHref(key)}/report/${encodeURIComponent(roll)}${child ? `?child=${child}` : ""}`;
+type Held = { child_id: string | null; roll_no: string | null };
+/** Two children of one assessment hold this paper's Sr. No. */
+export const rollShared = (p: Held, all: readonly Held[]) => all.some((o) => o.child_id !== p.child_id && o.roll_no === p.roll_no);
+/** The address of the report of the very child who holds `p`, among the assessment's papers `all` (as `copyHref` is for the paper). */
+export const childReportHref = (key: string, p: Held, all: readonly Held[]) => reportHref(key, p.roll_no ?? "", rollShared(p, all) ? p.child_id : null);
+
 /** An assessment as the board's address names it in `?open=assessment:<id>` (page charter A2): a short fingerprint of its key (FNV-1a,
  *  eight hex digits), since a key can hold characters an `open=` id does not (a set of chosen areas is written as JSON). The board finds
  *  the row whose key has it; the full page keeps the key itself. */

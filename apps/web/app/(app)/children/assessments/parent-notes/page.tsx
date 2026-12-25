@@ -8,7 +8,7 @@ import { FilterBar } from "@/components/filter-bar";
 import { StatusChip, type State } from "@/components/status-chip";
 import { requireStaff } from "@/lib/auth";
 import { deadline } from "@/lib/deadline";
-import { assessmentHref } from "@/lib/assessment-ui";
+import { reportHref } from "@/lib/assessment-ui";
 import { assessmentList } from "@/lib/queries-papers";
 import { childNames } from "@/lib/queries-children";
 import { needRight } from "@/lib/rights";
@@ -84,7 +84,7 @@ export default async function ParentNotesPage({ searchParams }: { searchParams: 
     const s = new URLSearchParams(Object.entries({ ...q, page: p > 1 ? String(p) : undefined }).filter((e): e is [string, string] => !!e[1])).toString();
     return `${HERE}${s ? `?${s}` : ""}`;
   };
-  const open = (r: Row) => `${assessmentHref(r.key)}/report/${encodeURIComponent(r.roll)}`;
+  const open = (r: Row) => reportHref(r.key, r.roll, r.child_id);
 
   const columns: Column<Row>[] = [
     { key: "child", label: "Child", keep: true, value: (r) => r.name, cell: (r) => <EntityLink kind="child" id={r.child_id}>{r.name}</EntityLink> },

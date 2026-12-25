@@ -31,13 +31,13 @@ const safeDecode = (v: string) => {
   }
 };
 
-const rolls = (cs: readonly { roll: string }[]) => `Sr. No. ${cs.map((c) => c.roll).join(", ")}`;
+const rolls = (cs: readonly ReportCopy[]) => `Sr. No. ${cs.map((c) => c.said).join(", ")}`;
 /** "Sr. No. 1, 3", each number a link to that child's report. */
-const Rolls = ({ base, rs }: { base: string; rs: readonly string[] }) => (
+const Rolls = ({ cs }: { cs: readonly ReportCopy[] }) => (
   <>
     Sr. No.{" "}
-    {rs.map((r, i) => (
-      <span key={r}>{i ? ", " : ""}<Link href={`${base}/report/${encodeURIComponent(r)}`}>{r}</Link></span>
+    {cs.map((c, i) => (
+      <span key={c.id}>{i ? ", " : ""}<Link href={c.report}>{c.said}</Link></span>
     ))}
   </>
 );
@@ -66,17 +66,17 @@ const classSummary = (read: readonly ReportCopy[]) => {
 
 /** The small groups to teach next: each part or kind a child got under the not-yet share of, and each mistake two or more children made. */
 const teachGroups = (read: readonly ReportCopy[], errs: ReturnType<typeof classErrors>) => {
-  const out: { key: string; title: string; why: string; who: string[] }[] = [];
+  const out: { key: string; title: string; why: string; who: ReportCopy[] }[] = [];
   const parts = [...new Map(read.flatMap((c) => c.parts).map((p) => [p.code, p])).values()];
   for (const p of parts) {
     const kinds = [...new Map(read.flatMap((c) => c.parts.filter((x) => x.code === p.code).flatMap((x) => x.kinds)).map((k) => [k.code, k])).values()];
     if (kinds.length)
       for (const k of kinds) {
-        const who = read.filter((c) => c.parts.some((x) => x.code === p.code && x.kinds.some((y) => y.code === k.code && y.right / y.of < 0.5))).map((c) => c.roll);
+        const who = read.filter((c) => c.parts.some((x) => x.code === p.code && x.kinds.some((y) => y.code === k.code && y.right / y.of < 0.5)));
         if (who.length) out.push({ key: `kind:${k.code}`, title: k.words, why: "Got fewer than half of these right on this paper.", who });
       }
     else {
-      const who = read.filter((c) => c.parts.some((x) => x.code === p.code && x.verdict === "not-yet")).map((c) => c.roll);
+      const who = read.filter((c) => c.parts.some((x) => x.code === p.code && x.verdict === "not-yet"));
       if (who.length) out.push({ key: `part:${p.code}`, title: p.words.replace(/\.$/, ""), why: "Got fewer than half of these right on this paper.", who });
     }
   }
@@ -86,11 +86,11 @@ const teachGroups = (read: readonly ReportCopy[], errs: ReturnType<typeof classE
 
 /** Each named mistake across the class: who has it, commonest first. */
 const classErrors = (done: readonly ReportCopy[]) => {
-  const by = new Map<string, { code: string; name: string; description: string; repair: string; who: string[] }>();
+  const by = new Map<string, { code: string; name: string; description: string; repair: string; who: ReportCopy[] }>();
   for (const c of done)
     for (const e of c.errors) {
       const had = by.get(e.code) ?? { code: e.code, name: e.name, description: e.description, repair: e.repair, who: [] };
-      by.set(e.code, { ...had, who: [...had.who, c.roll] });
+      by.set(e.code, { ...had, who: [...had.who, c] });
     }
   return [...by.values()].sort((a, b) => b.who.length - a.who.length || a.name.localeCompare(b.name));
 };
@@ -162,7 +162,7 @@ export default async function ClassReportPage({ params, searchParams }: { params
                 <div key={g.key} className="ar-obj" data-teach={g.key} {...(g.key.startsWith("mistake:") ? { "data-again": "" } : {})}>
                   <div className="ar-mh"><b>{g.title}</b> <span className="b-muted">{g.who.length} {g.who.length === 1 ? "child" : "children"}</span></div>
                   <span className="b-muted">{g.why}</span>
-                  <span><Rolls base={base} rs={g.who} /></span>
+                  <span><Rolls cs={g.who} /></span>
                 </div>
               )) : <p className="b-muted">Every child got it on this paper: nothing to teach again from it.</p>}
             </Card>
@@ -170,7 +170,7 @@ export default async function ClassReportPage({ params, searchParams }: { params
               <h3>Check these papers before reading them</h3>
               {checks.length ? (
                 <div className="ar-obj" data-check-papers>
-                  <b>{checks.map((c) => `Sr. No. ${c.roll}`).join(", ")}: mostly blank</b>
+                  <b>{checks.map((c) => `Sr. No. ${c.said}`).join(", ")}: mostly blank</b>
                   <span className="b-muted">More than {Math.round(BLANK_SHARE * 100)}% of the answers are blank. That may be a scan or reading gap, not the child: open the paper and confirm. These papers get no verdict until then.</span>
                 </div>
               ) : null}
@@ -189,12 +189,12 @@ export default async function ClassReportPage({ params, searchParams }: { params
             <DataTable
               label="Every child"
               rows={read}
-              rowKey={(c) => c.roll}
+              rowKey={(c) => c.id}
               more={{ page: 1, href: () => "#" }}
               limit={Math.max(read.length, 1)}
               extras={{ attrs: (c) => ({ "data-child-row": c.roll }) }}
               columns={[
-                { key: "child", label: "Child", value: (c) => `Sr. No. ${c.roll}${c.name ? ` · ${c.name}` : ""}`, cell: (c) => <Link href={`${base}/report/${encodeURIComponent(c.roll)}`}>Sr. No. {c.roll}{c.name ? ` · ${c.name}` : ""}</Link> },
+                { key: "child", label: "Child", value: (c) => `Sr. No. ${c.roll}${c.name ? ` · ${c.name}` : ""}`, cell: (c) => <Link href={c.report}>Sr. No. {c.roll}{c.name ? ` · ${c.name}` : ""}</Link> },
                 ...kindCols.map((k) => ({ key: `k-${k.code}`, label: k.words, num: true, width: "9rem", value: (c: ReportCopy) => { const x = c.parts.flatMap((p) => p.kinds).find((y) => y.code === k.code); return x ? `${x.right} of ${x.of}` : null; } })),
                 { key: "right", label: "Right", num: true, width: "7rem", value: (c) => `${tally(c.answers).right} of ${tally(c.answers).scored}`, cell: (c) => <Share n={tally(c.answers).right} of={tally(c.answers).scored} /> },
                 { key: "verdict", label: "On this paper", status: true, width: "12rem", value: (c) => worst(c) ?? "", cell: (c) => { const v = worst(c); return v ? <StatusChip state={VERDICT_STATE[v]} words={v === "got-it" ? "Got it" : undefined} compact /> : null; } },
@@ -237,7 +237,7 @@ export default async function ClassReportPage({ params, searchParams }: { params
           <p data-report-waiting className="b-caption">
             {rolls(waiting)} not signed off yet: joins the report once signed off.{" "}
             {waiting.map((c) => (
-              <Link key={c.paper} href={c.paper}>Check Sr. No. {c.roll}</Link>
+              <Link key={c.paper} href={c.paper}>Check Sr. No. {c.said}</Link>
             ))}
           </p>
         ) : null}
@@ -278,7 +278,7 @@ export default async function ClassReportPage({ params, searchParams }: { params
                     return {
                       id: c.roll,
                       label: `Sr. No. ${c.roll}${c.name ? ` · ${c.name}` : ""}`,
-                      href: `${base}/report/${encodeURIComponent(c.roll)}`,
+                      href: c.report,
                       cells: own.map((a) => (a ? MARKS[a.mark] : "notSeen")),
                       marks: own.map((a) => a?.mark ?? "none"),
                       score: `${s.right}/${s.scored}`,

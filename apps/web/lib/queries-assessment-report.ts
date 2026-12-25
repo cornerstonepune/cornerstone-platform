@@ -3,7 +3,7 @@ import type { Session } from "@/lib/auth";
 import { assessmentList, paperList } from "@/lib/queries-papers";
 import { paperAnswers, type CaptureAnswer } from "@/lib/queries-read";
 import { misconceptionNames } from "@/lib/queries";
-import { copyHref } from "@/lib/assessment-ui";
+import { childReportHref, copyHref, rollShared } from "@/lib/assessment-ui";
 import { mistakeName } from "@/lib/mistake-name";
 import { childNames } from "@/lib/queries-children";
 import { qLabel } from "@/app/(app)/children/assessments/[key]/[roll]/question-label";
@@ -27,7 +27,7 @@ export type ReportAnswer = {
 export type WorkStep = { a: number; op: string; b: number; got: number; right: number };
 export type WorkBack = { code: string; step: number; steps: WorkStep[]; stopped: boolean } | { code?: undefined };
 export type ReportCopy = {
-  roll: string; /** the way to its paper */ paper: string; childId: string | null; name: string; level: string; template: string; settled: boolean; signedOn: string | null; answers: ReportAnswer[];
+  /** the child, once in a report: the child's id, else the Sr. No. */ id: string; roll: string; /** the Sr. No. as a line of them says it, with the name where two children share it */ said: string; /** the way to its report */ report: string; /** the way to its paper */ paper: string; childId: string | null; name: string; level: string; template: string; settled: boolean; signedOn: string | null; answers: ReportAnswer[];
   /** the diagnosis (ADR 0182): each part of the paper, each named mistake, wrong answers with no cause named, what the level asks, the objectives */
   /** the thresholds (`report.*`, `state.repeat_min`) were all in `config`: when not, no diagnosis is made */ thresholded: boolean; parts: PartResult[]; errors: ErrorSeen[]; noCause: number; looksLike: string | null; objectives: string[]; objectivesLinked: boolean;
 };
@@ -59,8 +59,9 @@ export const tally = (xs: readonly { mark: Mark }[]): Tally => {
 
 const byRoll = (a: { roll: string }, b: { roll: string }) => Number(a.roll) - Number(b.roll) || a.roll.localeCompare(b.roll);
 
-/** The assessment `key`, as the person may see it, or null where it is not theirs (the page then says not found). */
-export async function loadReport(key: string, me: Session, roll?: string): Promise<Report | null> {
+/** The assessment `key`, as the person may see it, or null where it is not theirs (the page then says not found). `who` keeps one child:
+ *  by the child where the address names one, else by the Sr. No. (two children may share one, the signed-off paper then first). */
+export async function loadReport(key: string, me: Session, who?: { roll: string; child?: string }): Promise<Report | null> {
   const [kind, section, week, ...rest] = key.split("~");
   const set = rest.join("~");
   if (!kind || key.split("~").length < 4) return null;
@@ -73,10 +74,12 @@ export async function loadReport(key: string, me: Session, roll?: string): Promi
   // a signed-off copy is never dropped for an unsigned one; otherwise the later copy in the list stands
   const one = new Map<string, (typeof live)[number]>();
   for (const p of live) {
-    const had = one.get(p.roll_no!);
-    if (!had || had.stage !== "signed off" || p.stage === "signed off") one.set(p.roll_no!, p);
+    // by the child, never the Sr. No.: a child since moved to another class can hold one a child of this class has too
+    const had = one.get(p.child_id ?? p.roll_no!);
+    if (!had || had.stage !== "signed off" || p.stage === "signed off") one.set(p.child_id ?? p.roll_no!, p);
   }
-  const copiesOf = [...one.values()].filter((p) => roll === undefined || p.roll_no === roll);
+  const kept = [...one.values()];
+  const copiesOf = kept.filter((p) => !who || (who.child ? p.child_id === who.child : p.roll_no === who.roll));
   const ids = copiesOf.map((p) => p.id);
   const [facts, names, mistakes] = await Promise.all([
     ids.length
@@ -110,11 +113,15 @@ export async function loadReport(key: string, me: Session, roll?: string): Promi
     const items = fact.get(p.id)?.items ?? [];
     const at = (x: CaptureAnswer) => (items.indexOf(x.item_id!) < 0 ? items.length : items.indexOf(x.item_id!));
     const answers = (read.get(p.id) ?? []).sort((x, y) => at(x) - at(y));
+    const name = (p.child_id && names.get(p.child_id)) || "";
     return {
+      id: p.child_id ?? p.roll_no!,
       roll: p.roll_no!,
+      said: name && rollShared(p, kept) ? `${p.roll_no} (${name})` : p.roll_no!,
+      report: childReportHref(key, p, kept),
       paper: copyHref(key, p, live),
       childId: p.child_id,
-      name: (p.child_id && names.get(p.child_id)) || "",
+      name,
       level: p.level ?? "",
       template: fact.get(p.id)?.template ?? "",
       settled,
@@ -145,7 +152,7 @@ export async function loadReport(key: string, me: Session, roll?: string): Promi
     };
   });
   await diagnose(copies);
-  return { key, title: assessmentTitle(a), copies: copies.sort(byRoll) };
+  return { key, title: assessmentTitle(a), copies: copies.sort((a, b) => byRoll(a, b) || Number(b.settled) - Number(a.settled) || a.name.localeCompare(b.name)) };
 }
 
 type Facts = {

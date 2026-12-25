@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { assessmentHref } from "@/lib/assessment-ui";
+import { assessmentHref, reportHref } from "@/lib/assessment-ui";
 import { deciding, mustBeMine } from "@/lib/decides";
 import { EngineDown, engineSend } from "@/lib/engine";
 import { PARTS, loadNote, noteUrl, type Part } from "@/lib/assessment-note";
@@ -93,7 +93,8 @@ export async function rewriteNote(_: Said, f: FormData): Promise<Said> {
   return { ok: true };
 }
 
-const land = (key: string, roll: string, q: string) => redirect(`${assessmentHref(key)}/report/${encodeURIComponent(roll)}?${q}`);
+// back to this child's report, by the child: the Sr. No. alone may name two
+const land = (key: string, roll: string, child: string, q: string) => redirect(`${reportHref(key, roll, child)}&${q}`);
 
 /** The note is written from the child's signed-off answers: the engine answers at once and writes after, so the page watches the run. */
 export async function writeNote(f: FormData): Promise<void> {
@@ -105,7 +106,7 @@ export async function writeNote(f: FormData): Promise<void> {
   const r = await engineSend(noteUrl(child, key) as `/child/${string}/assessment/${string}/note`, { by: me.email }).catch(() => null);
   const run = r?.ok ? ((await r.json().catch(() => null)) as { run_id?: string } | null)?.run_id : null;
   revalidatePath(`${assessmentHref(key)}/report`, "layout");
-  land(key, roll, run ? `writing=${run}` : `error=${r?.status ?? "down"}`);
+  land(key, roll, child, run ? `writing=${run}` : `error=${r?.status ?? "down"}`);
 }
 
 /** One note signed, in the educator's name, on the words their page showed (`sha`), after they ticked that they read it (ADR 0196). */
@@ -115,12 +116,12 @@ export async function approveNote(f: FormData): Promise<void> {
   const roll = String(f.get("roll") ?? "");
   const sha = String(f.get("sha") ?? "");
   if (!UUID.test(note) || !/^[0-9a-f]{64}$/.test(sha)) redirect(`${assessmentHref(key)}/report`);
-  if (f.get("read") !== "yes") land(key, roll, "error=unread");
+  if (f.get("read") !== "yes") land(key, roll, child, "error=unread");
   const me = await deciding(kindOf(key));
   await mine(me, key, child);
   const r = await engineSend(`${noteUrl(child, key)}/${note}/approve`, { by: me.email, sha }).catch(() => null);
   revalidatePath(`${assessmentHref(key)}/report`, "layout");
-  land(key, roll, r?.ok ? "approved=1" : `error=${r?.status ?? "down"}`);
+  land(key, roll, child, r?.ok ? "approved=1" : `error=${r?.status ?? "down"}`);
 }
 
 const classKey = (f: FormData) => {
