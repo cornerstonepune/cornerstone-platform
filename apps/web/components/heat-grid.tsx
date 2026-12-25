@@ -14,7 +14,7 @@ export function HeatGrid({ days, rows, empty = "No days to show yet", iconOnly }
       {days.map((d) => <span key={d} className="b-h">{d}</span>)}
       {scored ? <span className="b-h">Score</span> : null}
       {rows.map((r) => (
-        <div key={r.label} className="contents" data-row={r.id}>
+        <div key={r.href ?? r.label} className="contents" data-row={r.id}>
         {r.href ? <a href={r.href} className="b-h">{r.label}</a> : <span className="b-h">{r.label}</span>}
         {r.cells.map((c, i) => {
           const body = (

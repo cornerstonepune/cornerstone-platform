@@ -7,7 +7,7 @@ import type { Session } from "@/lib/auth";
 import { GROUPS, groupOf, groupRow } from "@/lib/copy-groups";
 import { deadline } from "@/lib/deadline";
 import { paperList, type PaperListRow } from "@/lib/queries-papers";
-import { assessmentHref, copyHref } from "@/lib/assessment-ui";
+import { assessmentHref, childReportHref, copyHref } from "@/lib/assessment-ui";
 import { ReadBox } from "./upload/read-box";
 
 // An assessment in the board's detail panel (page charter B6): Copies (each child's copy and where it stands) · Upload (the drop zone and
@@ -122,7 +122,7 @@ export async function assessmentPanel(
         {results.map((p) => (
           <CopyLine key={p.id} k={row.key} p={p} all={copies} chip={false}>
             <span className="b-num">{p.right} of {p.scored}</span>
-            {p.roll_no ? <Link href={`${assessmentHref(row.key)}/report/${encodeURIComponent(p.roll_no)}`}>Report</Link> : null}
+            {p.roll_no ? <Link href={childReportHref(row.key, p, results)}>Report</Link> : null}
             {p.child_id ? <Link href={`/growth/${p.child_id}`} data-child-link="">The child</Link> : null}
           </CopyLine>
         ))}
