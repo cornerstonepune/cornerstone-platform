@@ -14,6 +14,7 @@
   "family-link": [{"press": "Families", "to": "/setup/families"}, {"press": "a name in the list", "to": "/setup/families?open=family:*", "row": true}],
   "family-msgs": [{"press": "Families", "to": "/setup/families"}, {"press": "a name in the list", "to": "/setup/families?open=family:*", "row": true}, {"press": "Messages · # waiting", "to": "/setup/families?open=family:*&tab=messages"}],
   "notice": [{"press": "New", "to": "/my-day> New"}, {"press": "Notice to parents", "to": "/notices"}],
+  "notice-own-link": [{"press": "New", "to": "/my-day> New"}, {"press": "Notice to parents", "to": "/notices"}],
   "parent-reply": [{"press": "Reply", "to": "/children/parents?t=*", "row": true}],
   "staff-chat": [{"press": "# more parent questions", "to": "/children/parents"}, {"press": "Staff", "to": "/work/chat"}],
   "child-skill": [{"press": "Children", "to": "/children"}, {"press": "a class", "to": "/children?cls=*", "row": true}, {"press": "Skills of a child", "to": "/growth/[id]?tab=papers", "row": true}],
@@ -42,6 +43,7 @@
  "coordinator": {
   "family-phone": [{"press": "Families", "to": "/setup/families"}, {"press": "a name in the list", "to": "/setup/families?open=family:*", "row": true}],
   "notice": [{"press": "New", "to": "/my-day> New"}, {"press": "Notice to parents", "to": "/notices"}],
+  "notice-own-link": [{"press": "New", "to": "/my-day> New"}, {"press": "Notice to parents", "to": "/notices"}],
   "parent-reply": [{"press": "Reply", "to": "/children/parents?t=*", "row": true}],
   "staff-chat": [{"press": "# more parent questions", "to": "/children/parents"}, {"press": "Staff", "to": "/work/chat"}],
   "child-skill": [{"press": "Children", "to": "/children"}, {"press": "a class", "to": "/children?cls=*", "row": true}, {"press": "Skills of a child", "to": "/growth/[id]?tab=papers", "row": true}],

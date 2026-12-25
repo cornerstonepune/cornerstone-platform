@@ -11,6 +11,7 @@ from collections.abc import Callable
 from engine.adapters.chatwoot import Chatwoot, ChatwootError
 from engine.adapters.mail import Mail
 from engine.adapters.meta import Meta
+from engine.adapters.own_link import OwnLinks
 from engine.adapters.push import Push
 from engine.core import db
 from engine.desk import escalate, messages, tickets
@@ -90,6 +91,7 @@ def messages_once(url: str | None = None) -> dict[str, int] | None:
                 tenant,
                 Meta.from_env(),
                 Mail.from_env(sender_env="PARENT_MAIL_FROM"),
+                OwnLinks.from_env(escalate.site_url(os.environ)),
                 os.getenv("PARENT_MAIL_REPLY_TO") or None,
             )
             conn.commit()

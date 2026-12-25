@@ -8,6 +8,8 @@ supabase/migrations/20270427090000_parent_messages.sql); this module
 The words are a little Markdown (**bold**, _italic_, "- " and "1. " lists, [words](https://…) links), turned here into
 an email's HTML and plain text and into WhatsApp's own marks. An address is read from `pii.parent` at the moment it is
 used and is never logged, stored elsewhere or put in an error.
+
+An email's words may hold {parent} and {link} (ADR 0300): each parent's first name and own link, filled in as it is sent.
 """
 
 import html
@@ -25,7 +27,9 @@ FOOTER = "Cornerstone School"
 _BOLD = re.compile(r"\*\*(.+?)\*\*")
 _ITALIC = re.compile(r"(?<![\w*])_(.+?)_(?![\w*])")
 _LINK = re.compile(r"\[([^\]]+)\]\((https://[^\s)]+)\)")
-_URL = re.compile(r"(?<![\"'(>])(https://[^\s<]+)")
+_URL = re.compile(
+    r"(?<![\"'(>])(https://[^\s<]*[^\s<.,;:!?)*_])"
+)  # not the full stop or the ** after an address
 _BULLET = re.compile(r"^\s*[-*] (.*)$")
 _NUMBER = re.compile(r"^\s*\d+[.)] (.*)$")
 
@@ -41,6 +45,20 @@ def to_text(md: str) -> str:
     out = _LINK.sub(lambda m: f"{m.group(1)} ({m.group(2)})", md)
     out = _BOLD.sub(lambda m: m.group(1), out)
     return _ITALIC.sub(lambda m: m.group(1), out).strip()
+
+
+_OWN = re.compile(r"\{(parent|link)\}")
+
+
+def has_own(m: dict) -> bool:
+    """Whether a message's words change with each parent."""
+    return bool(_OWN.search(m["body"]))
+
+
+def filled(m: dict, first_name: str | None, link: str | None) -> dict:
+    """The message with one parent's name and link in its words; marks in a name would change the words, so they go."""
+    said = {"parent": re.sub(r"[*_\[\]]", "", first_name or "").strip() or "Parent", "link": link or ""}
+    return {**m, "body": _OWN.sub(lambda hit: said[hit.group(1)], m["body"])}
 
 
 def _inline(line: str) -> str:
@@ -140,6 +158,12 @@ def whatsapp_to(phone: str | None) -> str | None:
 
 def _submit(conn, meta, m: dict) -> None:
     name = template_name(m["id"])
+    if has_own(m):  # the website refuses this too: WhatsApp sends everyone the same approved words
+        conn.execute(
+            "update parent_message set template_state = 'rejected', template_reason = %s where id = %s",
+            ("a parent's own name and link go by email only", m["id"]),
+        )
+        return
     try:
         handle = None
         if m["file_mime"]:
@@ -187,6 +211,15 @@ def _header(meta, m: dict) -> dict | None:
     return {"type": kind, "id": _media[key], "filename": m["file_name"]}
 
 
+def _own_words(own, m: dict, first_name: str | None, send_id=None) -> tuple[dict, str | None]:
+    """The message in one parent's words → it, and why it cannot go (None: it can). Raises `own.Error` when the website,
+    which makes the links, did not answer."""
+    if "{link}" not in m["body"]:
+        return filled(m, first_name, None), None
+    link = own.link(send_id)
+    return filled(m, first_name, link), None if link else "no phone number on record, so no link of their own"
+
+
 def _email(mail, m: dict, to: str, reply_to: str | None) -> str | None:
     attach = (m["file_name"], m["file_mime"], bytes(m["file_body"])) if m["file_mime"] else None
     return mail.send_one(
@@ -197,6 +230,14 @@ def _email(mail, m: dict, to: str, reply_to: str | None) -> str | None:
         attach,
         reply_to,
     )
+
+
+def _email_one(mail, own, m: dict, q: dict, reply_to: str | None) -> str | None:
+    """One queued email in its parent's own words → why it was not sent (None: sent)."""
+    if not q["email"]:
+        return "no email address"
+    mine, why = _own_words(own, m, q["first_name"], q["id"])
+    return why or _email(mail, mine, q["email"], reply_to)
 
 
 def _whatsapp(meta, m: dict, phone: str | None) -> str | None:
@@ -223,10 +264,12 @@ def send_test(
     email: str | None,
     meta,
     mail,
+    own,
     reply_to: str | None = None,
 ) -> dict[str, str | None]:
     """Sends a draft to the writer's own phone and email → each way tried and why it failed (None: sent). The message is
-    `tested` (gate one) only when every way it goes by was sent here. WhatsApp waits for Meta's approval of the words."""
+    `tested` (gate one) only when every way it goes by was sent here. WhatsApp waits for Meta's approval of the words.
+    Where the words hold a parent's own link, the test carries a sample that opens nobody's page."""
     m = conn.execute(MESSAGE + " where id = %s and tenant_id = %s", (message_id, tenant)).fetchone()
     if m is None:
         raise LookupError("no such message")
@@ -234,7 +277,13 @@ def send_test(
         raise ValueError("this message was already approved or stopped")
     said: dict[str, str | None] = {}
     if "email" in m["channels"]:
-        said["email"] = _email(mail, m, email, reply_to) if email else "give an email address for the test"
+        try:
+            mine, _ = _own_words(own, m, None)
+            said["email"] = (
+                _email(mail, mine, email, reply_to) if email else "give an email address for the test"
+            )
+        except own.Error as no:
+            said["email"] = f"the parents' links cannot be made: {no}"
     if "whatsapp" in m["channels"]:
         if m["template_state"] != "approved":
             said["whatsapp"] = {
@@ -253,25 +302,31 @@ def send_test(
     return said
 
 
-def tick(conn, tenant, meta, mail, reply_to: str | None = None, commit: bool = True) -> dict[str, int]:
+def _templates(conn, tenant, meta, done: dict[str, int]) -> None:
+    """WhatsApp words Meta has not seen are asked for, and those it is reading are read back."""
+    for m in conn.execute(
+        MESSAGE
+        + """ where tenant_id = %s and state = 'draft' and 'whatsapp' = any (channels)
+                                       and template_state is null order by created_at limit 5""",
+        (tenant,),
+    ).fetchall():
+        _submit(conn, meta, m)
+        done["submitted"] += 1
+    for m in conn.execute(
+        MESSAGE + " where tenant_id = %s and template_state = 'submitted' limit 20", (tenant,)
+    ).fetchall():
+        _poll(conn, meta, m)
+        done["polled"] += 1
+
+
+def tick(conn, tenant, meta, mail, own, reply_to: str | None = None, commit: bool = True) -> dict[str, int]:
     """One minute's work: templates asked for and read back, then up to BATCH queued sends each way within the day's caps,
     then messages with nothing left queued marked sent → counts of each. `commit`: each send is committed as it
-    happens (False only in a test's rolled-back transaction)."""
+    happens (False only in a test's rolled-back transaction). `own` gives a parent's own link; while the website does not
+    answer, the sends that need one wait for the next minute."""
     done = {"submitted": 0, "polled": 0, "email": 0, "whatsapp": 0, "failed": 0, "finished": 0}
     if meta.configured:
-        for m in conn.execute(
-            MESSAGE
-            + """ where tenant_id = %s and state = 'draft' and 'whatsapp' = any (channels)
-                                           and template_state is null order by created_at limit 5""",
-            (tenant,),
-        ).fetchall():
-            _submit(conn, meta, m)
-            done["submitted"] += 1
-        for m in conn.execute(
-            MESSAGE + " where tenant_id = %s and template_state = 'submitted' limit 20", (tenant,)
-        ).fetchall():
-            _poll(conn, meta, m)
-            done["polled"] += 1
+        _templates(conn, tenant, meta, done)
     caps = {
         "email": MAIL_DAY
         - db.one(
@@ -288,20 +343,29 @@ def tick(conn, tenant, meta, mail, reply_to: str | None = None, commit: bool = T
         if room <= 0:
             continue
         queued = conn.execute(
-            """select s.id, s.message_id, pp.email, pp.phone from parent_message_send s
+            """select s.id, s.message_id, pp.email, pp.phone, pp.first_name from parent_message_send s
                join parent_message m on m.id = s.message_id and m.state = 'sending'
                join pii.parent pp on pp.parent_id = s.parent_id
                where s.tenant_id = %s and s.channel = %s and s.state = 'queued' order by s.created_at limit %s""",
             (tenant, way, room),
         ).fetchall()
         messages: dict = {}
+        waiting: set = set()  # messages whose links the website could not make this minute
         for q in queued:
             m = messages.get(q["message_id"]) or db.one(conn, MESSAGE + " where id = %s", (q["message_id"],))
             messages[q["message_id"]] = m
-            if way == "email":
-                why = _email(mail, m, q["email"], reply_to) if q["email"] else "no email address"
-            else:
-                why = _whatsapp(meta, m, q["phone"])
+            if m["id"] in waiting:
+                continue
+            try:
+                why = (
+                    _email_one(mail, own, m, q, reply_to)
+                    if way == "email"
+                    else _whatsapp(meta, m, q["phone"])
+                )
+            except own.Error as no:
+                log.warning("a message with each parent's own link waits: %s", no)
+                waiting.add(m["id"])
+                continue
             conn.execute(
                 """update parent_message_send set state = %s, error = %s, sent_at = case when %s then now() end,
                    updated_at = now() where id = %s""",

@@ -8,7 +8,7 @@ import { requireStaff } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { engineSend } from "@/lib/engine";
 import { mustHold } from "@/lib/rights";
-import { audienceOf, type Audience } from "./format";
+import { audienceOf, hasOwn, strayOwn, type Audience } from "./format";
 
 export type Said = { ok: boolean; said: string; id?: string };
 export type Reach = { families: number; emails: number; phones: number; whatsapp_left: number; no_address: number };
@@ -43,6 +43,11 @@ export async function saveDraft(f: FormData): Promise<Said> {
     name = file.name.slice(-120);
     body = Buffer.from(await file.arrayBuffer());
   }
+  const said = String(f.get("words") ?? "");
+  const stray = strayOwn(said);
+  if (stray) return { ok: false, said: `${stray} would go out as typed. Use {parent} for a parent's name and {link} for their own link.` };
+  // the Home page and WhatsApp show everyone the same words (ADR 0300)
+  if (hasOwn(said) && f.getAll("way").some((w) => w !== "email")) return { ok: false, said: "A parent's own name and link go by email only. Pick Email alone." };
   let audience: Audience;
   try {
     audience = JSON.parse(String(f.get("audience") ?? "{}")) as Audience;
@@ -51,7 +56,7 @@ export async function saveDraft(f: FormData): Promise<Said> {
   }
   try {
     const [r] = await sql<{ id: string }[]>`
-      select public.message_draft(${String(f.get("title") ?? "")}, ${String(f.get("words") ?? "")}, ${String(f.get("link") ?? "") || null},
+      select public.message_draft(${String(f.get("title") ?? "")}, ${said}, ${String(f.get("link") ?? "") || null},
         ${f.getAll("way").map(String)}::text[], ${sql.json(audienceOf(audience))}, ${name}, ${mime}, ${body})::text as id`;
     revalidatePath(HERE);
     return { ok: true, said: "Kept as a draft. Send yourself the test next.", id: r.id };

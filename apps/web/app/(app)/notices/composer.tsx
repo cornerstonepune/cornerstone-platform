@@ -17,7 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Icon } from "@/lib/icons";
 import { reachFor, saveDraft, type Reach } from "../messages/actions";
 import type { Choices } from "../messages/data";
-import { EmailWords, WhatsAppWords, toWhatsApp, whatsAppWarnings, type Audience } from "../messages/format";
+import { EmailWords, hasOwn, WhatsAppWords, toWhatsApp, whatsAppWarnings, type Audience } from "../messages/format";
 import { familiesFor, publishNotice } from "./actions";
 import { AiDraft } from "./ai-draft";
 
@@ -41,7 +41,7 @@ export function Composer({ choices, number, forClass }: { choices: Choices; numb
   // a class's Home page notice goes to its whole grade, so a class that shares its grade starts on Email, which goes to that class alone
   const cls = choices.classes.find((c) => c.id === forClass);
   const shared = !!cls && choices.classes.some((c) => c.grade === cls.grade && c.id !== cls.id);
-  const [ways, setWays] = useState<string[]>([shared ? "email" : "home"]);
+  const [pickedWays, setWays] = useState<string[]>([shared ? "email" : "home"]);
   const [a, setA] = useState<Audience>({ email_parents: "both", whatsapp_parents: "one", ...(cls ? { grades: [cls.grade] } : {}), ...(cls && shared ? { classes: [cls.id] } : {}) });
   const [reach, setReach] = useState<Reach | null>(null);
   const [picked, setView] = useState<"whatsapp" | "email" | "home">("home");
@@ -49,6 +49,8 @@ export function Composer({ choices, number, forClass }: { choices: Choices; numb
   const [publishing, setPublishing] = useState<number | null>(null);
   const [busy, start] = useTransition();
 
+  const own = hasOwn(body); // each parent's own name or link in the words: email alone can carry it (ADR 0300)
+  const ways = own ? ["email"] : pickedWays;
   const has = (w: string) => ways.includes(w);
   const outside = has("email") || has("whatsapp");
   const view = has(picked) ? picked : ((ways[0] ?? "home") as typeof picked);
@@ -75,6 +77,12 @@ export function Composer({ choices, number, forClass }: { choices: Choices; numb
       if (k === "grades" && off) next.classes = (x.classes ?? []).filter((c) => choices.classes.find((g) => g.id === c)?.grade !== id);
       return next;
     });
+  const put = (what: string) => {
+    const t = words.current;
+    const [s, e] = t ? [t.selectionStart, t.selectionEnd] : [body.length, body.length];
+    setBody(`${body.slice(0, s)}${what}${body.slice(e)}`);
+    requestAnimationFrame(() => (t?.focus(), t?.setSelectionRange(s + what.length, s + what.length)));
+  };
   const mark = (before: string, after = before, line = false) => {
     const t = words.current;
     if (!t) return;
@@ -135,6 +143,12 @@ export function Composer({ choices, number, forClass }: { choices: Choices; numb
               </Button>
               <Button type="button" variant="outline" onClick={() => mark("[", "](https://)")}>
                 Add a link
+              </Button>
+              <Button type="button" variant="outline" onClick={() => put("{parent}")}>
+                Parent’s name
+              </Button>
+              <Button type="button" variant="outline" onClick={() => put("{link}")}>
+                Parent’s own link
               </Button>
             </div>
             <textarea ref={words} id="notice-words" name="words" maxLength={1000} rows={8} required value={body} onChange={(e) => setBody(e.target.value)} className="py-[var(--space-2)]" />
@@ -214,16 +228,17 @@ export function Composer({ choices, number, forClass }: { choices: Choices; numb
             <div className="flex flex-wrap gap-[var(--space-1)]" data-way-pick="">
               {WAYS.map((w) => (
                 <label key={w.id} className="b-chip-radio" title={w.says}>
-                  <input type="checkbox" className="sr-only" checked={has(w.id)} onChange={() => setWays((x) => (x.includes(w.id) ? (x.length > 1 ? x.filter((y) => y !== w.id) : x) : [...x, w.id]))} />
+                  <input type="checkbox" className="sr-only" checked={has(w.id)} disabled={own && w.id !== "email"} onChange={() => setWays((x) => (x.includes(w.id) ? (x.length > 1 ? x.filter((y) => y !== w.id) : x) : [...x, w.id]))} />
                   <Icon name={w.icon} size={16} />
                   {w.label}
                 </label>
               ))}
               <label className="b-chip-radio" title="Home page, email and WhatsApp">
-                <input type="checkbox" className="sr-only" checked={ways.length === ALL.length} onChange={() => setWays(ways.length === ALL.length ? ["home"] : ALL)} />
+                <input type="checkbox" className="sr-only" checked={ways.length === ALL.length} disabled={own} onChange={() => setWays(ways.length === ALL.length ? ["home"] : ALL)} />
                 All
               </label>
             </div>
+            {own ? <Notice tone="bamboo">Each parent gets their own name and link, so this goes by email only.</Notice> : null}
             {has("email") ? (
               <Row label="Email to">
                 <Pick radio on={a.email_parents !== "one"} toggle={() => setA((x) => ({ ...x, email_parents: "both" }))} label="Both parents" />

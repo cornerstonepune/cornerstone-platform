@@ -11,6 +11,8 @@ export function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname;
   // a parent's own lasting link (ADR 0298): the route behind it signs nobody in
   if (isPageLink(path)) return NextResponse.next();
+  // the engine's one door here (ADR 0300): no session, the route itself checks the engine's key
+  if (path === "/api/own-link") return NextResponse.next();
   if (path === "/parent" || path.startsWith("/parent/")) {
     let parent: string | null = null;
     try {

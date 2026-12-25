@@ -32,6 +32,8 @@ OPEN_PAGES = {"app/login/page.tsx"}
 OPEN_ROUTES = {"app/login/link/route.ts"}
 # open to anyone, and holds nothing: one value-less `select 1`, answered 200 or 503 with no other word (outage of 2026-12-07)
 HEALTH_ROUTE = "app/health/route.ts"
+# the engine's one door on the site (ADR 0300): no person's session, the engine's key instead, checked before anything is read
+ENGINE_ROUTES = {"app/api/own-link/route.ts"}
 OPEN_ACTIONS = {
     "lib/auth-actions.ts::signIn",
     "lib/auth-actions.ts::signOut",
@@ -96,7 +98,13 @@ def test_every_page_checks_who_is_asking():
 
 
 def test_every_route_checks_who_is_asking():
-    assert _unchecked("route.ts", OPEN_ROUTES | PARENT_OPEN_ROUTES | {HEALTH_ROUTE}) == []
+    assert _unchecked("route.ts", OPEN_ROUTES | PARENT_OPEN_ROUTES | ENGINE_ROUTES | {HEALTH_ROUTE}) == []
+    # the engine's door checks its key before anything else
+    for route in sorted(ENGINE_ROUTES):
+        src = (WEB / route).read_text()
+        (body,) = re.findall(r"^export async function POST\(.*?\{\n(.*?)^\}", src, re.M | re.S)
+        assert body.lstrip().startswith("if (!fromEngine(request)) return"), f"{route} answers before the key"
+        assert "timingSafeEqual(" in src and "process.env.ENGINE_KEY" in src
 
 
 def test_every_server_action_checks_who_is_asking():
