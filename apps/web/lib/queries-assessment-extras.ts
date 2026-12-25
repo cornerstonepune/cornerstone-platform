@@ -7,6 +7,16 @@ import { matchFiles } from "./assessment-steps";
 import { papersCte, setKeySql, weekSql } from "./queries-papers";
 import { paperHref } from "./assessment-ui";
 
+const kidsCte = () => sql`kids as materialized (select id, roll_no, section from child_now)`;
+/** Whether another child's paper of the same assessment has this one's roll number (a child since moved to a class where it is theirs): the
+ *  paper's address then names the copy. `p` is a row of the copy's child, roll, kind, class, week and set;
+ *  `kids` is read once for all of them, by the query it stands in. */
+const sharesRoll = (p: ReturnType<typeof sql>) => sql`exists (
+  select 1 from sheet_instance o join sheet_template ot on ot.id = o.sheet_template_id join kids och on och.id = o.child_id
+  where o.print_status <> 'void' and o.child_id <> ${p}.child_id and och.roll_no = ${p}.roll and coalesce(o.kind, 'earlier') = ${p}.kind
+    and coalesce(o.section, och.section) is not distinct from ${p}.section and ${weekSql("o", "ot")} is not distinct from ${p}.week
+    and ${setKeySql("o", "ot")} is not distinct from ${p}.set)`;
+
 const CODE = /^CS[0-9A-F]{6}$/i;
 
 /** The newest name an educator gave each assessment, by its key; an assessment never named has none (append-only:
@@ -80,12 +90,14 @@ export async function paperScreensOf(ids: string[], me: Who): Promise<Map<string
   if (!ids.length) return new Map();
   // the copies' own rows, the way papersCte names them (kind, class, week, set): not papersCte itself, which works out every paper
   // in the school first (a child's page asked it for a handful of copies: ~1 s of the page on live, 10 Dec 2026)
-  const rows = await sql<{ id: string; kind: string; section: string | null; week: string | null; set: string | null; roll: string | null }[]>`
-    select si.id, coalesce(si.kind, 'earlier') as kind, coalesce(si.section, ch.section) as section, ${weekSql("si", "t")} as week,
+  const rows = await sql<{ id: string; kind: string; section: string | null; week: string | null; set: string | null; roll: string | null; copy: string | null }[]>`
+    with ${kidsCte()}, mine as materialized (
+    select si.id, si.child_id, si.qr_code, coalesce(si.kind, 'earlier') as kind, coalesce(si.section, ch.section) as section, ${weekSql("si", "t")} as week,
            ${setKeySql("si", "t")} as set, ch.roll_no as roll
     from sheet_instance si join sheet_template t on t.id = si.sheet_template_id join child_now ch on ch.id = si.child_id
-    where si.id = any(${ids}::uuid[]) and si.print_status <> 'void' and ${seesSheet(me, sql`si.id`)}`;
-  return new Map(rows.filter((r) => r.roll).map((r) => [r.id, paperHref([r.kind, r.section ?? "", r.week ?? "", r.set ?? ""].join("~"), r.roll!)]));
+    where si.id = any(${ids}::uuid[]) and si.print_status <> 'void' and ${seesSheet(me, sql`si.id`)})
+    select id, kind, section, week, set, roll, case when ${sharesRoll(sql`mine`)} then qr_code end as copy from mine`;
+  return new Map(rows.filter((r) => r.roll).map((r) => [r.id, paperHref([r.kind, r.section ?? "", r.week ?? "", r.set ?? ""].join("~"), r.roll!, r.copy)]));
 }
 
 // ---- the old addresses, answered with the screen that took their place (308) ----
@@ -93,16 +105,17 @@ export async function paperScreensOf(ids: string[], me: Who): Promise<Map<string
 type Where = { qr?: string; sheet?: string; result?: string };
 /** Where an old paper address now lives: the paper screen of the copy a paper code, a sheet or one answer belongs to, else null (not a child's copy, or not seen). */
 export async function paperScreenOf(by: Where, me: Who): Promise<{ href: string; answer?: string } | null> {
-  const [r] = await sql<{ kind: string; section: string | null; week: string | null; set: string | null; roll: string | null }[]>`
-    with ${papersCte()}
-    select kind, section, week, set_key as set, roll_no as roll from papers
+  const [r] = await sql<{ kind: string; section: string | null; week: string | null; set: string | null; roll: string | null; copy: string | null }[]>`
+    with ${papersCte()}, ${kidsCte()}, mine as (
+    select kind, section, week, set_key as set, roll_no as roll, child_id, qr from papers
     where child_id is not null and ${seesSheet(me, sql`id`)} and (
       (${by.qr ?? null}::text is not null and qr = ${by.qr ?? null})
       or (${by.sheet ?? null}::uuid is not null and id = ${by.sheet ?? null}::uuid)
       or (${by.result ?? null}::uuid is not null and id = (select c.sheet_instance_id from item_result r join capture c on c.id = r.capture_id where r.id = ${by.result ?? null}::uuid)))
-    limit 1`;
+    limit 1)
+    select kind, section, week, set, roll, case when ${sharesRoll(sql`mine`)} then qr end as copy from mine`;
   if (!r?.roll) return null;
-  return { href: paperHref([r.kind, r.section ?? "", r.week ?? "", r.set ?? ""].join("~"), r.roll), answer: by.result };
+  return { href: paperHref([r.kind, r.section ?? "", r.week ?? "", r.set ?? ""].join("~"), r.roll, r.copy), answer: by.result };
 }
 
 /** The parent notes each assessment still waits to have signed, by its key (ADR 0196: each child's newest note; a parent sees a

@@ -49,6 +49,7 @@ export default async function ChildReportPage({ params, searchParams }: { params
       child={copy.childId}
       keyOf={key}
       roll={roll}
+      paper={copy.paper}
       run={run}
       error={q.error}
       zone={zone}
@@ -70,7 +71,6 @@ export default async function ChildReportPage({ params, searchParams }: { params
       <style>{"@page { size: A4 portrait; margin: 12mm; }"}</style>
       <p className="print:hidden"><Link href={`${assessmentHref(key)}/report`}>Class report</Link></p>
       <ChildReport
-        keyOf={key}
         copy={copy}
         title={report.title}
         note={{ signed: mine, signer: mine ? (staff.find((s) => s.email === mine.by)?.name ?? null) : null, zone, workspace, hasNote: !!newest, signBar }}

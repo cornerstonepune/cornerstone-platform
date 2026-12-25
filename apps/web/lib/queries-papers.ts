@@ -219,6 +219,8 @@ export type AssessmentRow = {
   signId: string | null;
   /** The roll number of the first of its children's copies (by roll) with answers waiting for a person. */
   judgeRoll: string | null;
+  /** That copy's paper code, where another paper of the assessment has the same roll number: its address names the copy. */
+  judgeCopy: string | null;
   /** The codes of the topics its questions are on, and the names of their skills. */
   topics: string[];
   skills: string[];
@@ -264,6 +266,7 @@ export async function assessmentList(
            (array_agg(id order by roll_order(roll_no), qr) filter (where stage = 'checked'))[1] as "signId",
            -- the first child's copy, by roll, with answers waiting for a person: where "answers to judge" opens
            (array_agg(roll_no order by roll_order(roll_no), roll_no, qr) filter (where waiting > 0 and roll_no is not null))[1] as "judgeRoll",
+           (array_agg(qr order by roll_order(roll_no), roll_no, qr) filter (where waiting > 0 and roll_no is not null))[1] as "judgeCopy",
            coalesce(sum("right") filter (where stage in ('checked', 'signed off')), 0)::int as "right",
            coalesce(sum(scored) filter (where stage in ('checked', 'signed off')), 0)::int as scored,
            coalesce(sum(left_out), 0)::int as left_out,
@@ -281,6 +284,7 @@ export async function assessmentList(
     ...a,
     topics: once(topics),
     skills: once(skills),
+    judgeCopy: (rolls ?? []).filter((x) => x === a.judgeRoll).length > 1 ? a.judgeCopy : null,
     roll: a.copies === 1 && rolls?.length === 1 ? rolls[0] : null,
   }));
   const total = rows[0]?.total ?? 0;

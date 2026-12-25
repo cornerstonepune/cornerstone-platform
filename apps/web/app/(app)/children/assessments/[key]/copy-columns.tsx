@@ -12,8 +12,10 @@ import { awayThis, signOffPaper } from "./actions";
 import { LevelSelect } from "./level-select";
 
 /** What a copy's row needs to know of its assessment: its key and kind, the copies held away, each copy's reason, the school's levels in
- *  order, and which copy carries the page's one main action; `twins`, the children holding two copies of it, whose address names the copy. */
+ *  order, and which copy carries the page's one main action; `twins`, the roll numbers on more than one copy of it, whose address names the copy. */
 export type CopyContext = { key: string; kind: string; away: ReadonlySet<string>; reasons: ReadonlyMap<string, string>; order: readonly string[]; mainId: string | undefined; names?: ReadonlyMap<string, string>; twins: ReadonlySet<string> };
+
+const copyNamed = (c: CopyContext, p: PaperListRow) => (c.twins.has(p.roll_no ?? "") ? p.qr : null);
 
 /** The kinds of paper an educator may edit before print, when the copy was drawn for its child (the engine refuses the rest). */
 const EDITED = ["focus", "practice", "assessment", "evaluation"];
@@ -32,7 +34,7 @@ export const copyColumns = (grp: Group, c: CopyContext): Column<PaperListRow>[] 
     cell: (p) => {
       const name = p.child_id ? c.names?.get(p.child_id) : undefined;
       const words = name ? <span>{name} <span className="b-muted whitespace-nowrap">· Roll {p.roll_no}</span></span> : <>Roll {p.roll_no}</>;
-      return p.roll_no ? <Link href={paperHref(c.key, p.roll_no)} data-child-name="" data-entity={name ? "child" : undefined} data-i={name ? initialsOf(name) : undefined}>{words}</Link> : null;
+      return p.roll_no ? <Link href={paperHref(c.key, p.roll_no, copyNamed(c, p))} data-child-name="" data-entity={name ? "child" : undefined} data-i={name ? initialsOf(name) : undefined}>{words}</Link> : null;
     },
   },
   { key: "score", label: "Score", num: true, width: "8rem", value: (p) => (p.scored ? `${p.right} of ${p.scored}` : null), cell: (p) => <Score p={p} /> },
@@ -59,7 +61,7 @@ export const copyColumns = (grp: Group, c: CopyContext): Column<PaperListRow>[] 
     cell: (p) => {
       const main = c.mainId === p.id ? "action" : undefined;
       if (grp === "judge" || grp === "check")
-        return <ActionLink kind="check" small primary={!!main} href={paperHref(c.key, p.roll_no ?? "")} data-check-paper="" data-ux={main}>Check this paper</ActionLink>;
+        return <ActionLink kind="check" small primary={!!main} href={paperHref(c.key, p.roll_no ?? "", copyNamed(c, p))} data-check-paper="" data-ux={main}>Check this paper</ActionLink>;
       if (grp === "signoff")
         return (
           <form action={signOffPaper}>
@@ -71,7 +73,7 @@ export const copyColumns = (grp: Group, c: CopyContext): Column<PaperListRow>[] 
       if (grp === "results") return <Link href={p.child_id ? `/growth/${p.child_id}` : "/children"} className="btn secondary" data-child-link="">The child</Link>;
       if (grp === "made")
         return mayEdit(c.kind, p) ? (
-          <Link href={`${paperHref(c.key, p.roll_no ?? "")}${c.twins.has(p.roll_no ?? "") ? `?copy=${p.qr}` : ""}`} className="btn secondary max-md:w-full" data-edit-paper="">Edit this paper</Link>
+          <Link href={paperHref(c.key, p.roll_no ?? "", copyNamed(c, p))} className="btn secondary max-md:w-full" data-edit-paper="">Edit this paper</Link>
         ) : EDITED.includes(c.kind) ? (
           <span className="b-muted">A library worksheet is not changed here. Change the level before print.</span>
         ) : (

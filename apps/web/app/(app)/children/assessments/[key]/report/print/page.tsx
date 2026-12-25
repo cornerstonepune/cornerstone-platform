@@ -50,7 +50,7 @@ export default async function PrintEveryChild({ params }: { params: Promise<{ ke
       <div className="grid gap-[var(--space-5)]">
       {done.map((c) => (
         <section key={c.roll} data-child-report={c.roll} aria-label={`Sr. No. ${c.roll}${c.name ? ` · ${c.name}` : ""}`}>
-          <ChildReport keyOf={key} copy={c} title={report.title} note={noteOf(c.childId)} />
+          <ChildReport copy={c} title={report.title} note={noteOf(c.childId)} />
         </section>
       ))}
       </div>

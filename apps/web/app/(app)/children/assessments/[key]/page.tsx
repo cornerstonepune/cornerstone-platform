@@ -24,7 +24,7 @@ import { assessmentList, paperList } from "@/lib/queries-papers";
 import { chosenNames, fileLinks, notesToSign } from "@/lib/queries-assessment-extras";
 import { topicNamesOf } from "@/lib/queries-by-topic";
 import { STEP_WORDS, stepCells, type Counts } from "@/lib/assessment-steps";
-import { assessmentHref, openIdOf, paperHref, waitsFor } from "@/lib/assessment-ui";
+import { assessmentHref, copyHref, openIdOf, paperHref, waitsFor } from "@/lib/assessment-ui";
 import { dateWords, weekWords } from "@/lib/week";
 import { assessmentCard, standing } from "@/lib/queries-card";
 import { spareSheets, unplanned, weekPlan } from "@/lib/queries-approve";
@@ -104,7 +104,7 @@ export default async function AssessmentPage({ params, searchParams }: Props) {
   // the board's "Check answers" lands straight on the first paper with answers waiting for a person, never on a list to choose from
   if (q.go === "check") {
     const first = copies.find((p) => p.waiting > 0 && p.roll_no) ?? copies.find((p) => (p.stage === "checked" || p.stage === "scanned") && p.roll_no);
-    if (first?.roll_no) redirect(paperHref(key, first.roll_no));
+    if (first?.roll_no) redirect(copyHref(key, first, copies));
   }
   const noPaper = planned
     ? [
@@ -159,8 +159,8 @@ export default async function AssessmentPage({ params, searchParams }: Props) {
   const levelsOn = order.order.filter((l) => live.some((p) => p.level === l));
   const mainId = toApprove ? "approve" : printed && qrs.length ? "print" : shown.find((s) => s.grp.key === "judge" || s.grp.key === "check" || s.grp.key === "signoff")?.p.id;
 
-  // a child can hold two copies of one assessment (the pack made twice): their addresses name the copy
-  const rolls = live.map((p) => p.roll_no ?? "");
+  // two copies can have one roll number (the pack made twice, or a child since moved to a class where it is theirs): their addresses name the copy
+  const rolls = copies.map((p) => p.roll_no ?? "");
   const twins = new Set(rolls.filter((x, i) => rolls.indexOf(x) !== i));
   const ctx = { key, kind, away, reasons, order: order.order, mainId, names, twins };
   const edited = new Set(editedRows.map((r) => r.id));
@@ -225,7 +225,7 @@ export default async function AssessmentPage({ params, searchParams }: Props) {
           </Link>
         ) : null}
         {classId ? <Link href={`/children/${classId}`}>The class</Link> : null}
-        {firstPaper ? <Link href={paperHref(key, firstPaper.p.roll_no!)}>A child&rsquo;s paper</Link> : null}
+        {firstPaper ? <Link href={copyHref(key, firstPaper.p, copies)}>A child&rsquo;s paper</Link> : null}
       </nav>
       <ApprovalLedger packs={packs} />
     </div>

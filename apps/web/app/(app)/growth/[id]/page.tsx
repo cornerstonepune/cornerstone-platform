@@ -31,6 +31,7 @@ import { childLevels, childTopicPapers } from "@/lib/queries-results";
 import { GradeClassPanel } from "./grade-class";
 import { reportOf, reportWords } from "@/lib/queries-reports";
 import { paperScreensOf } from "@/lib/queries-assessment-extras";
+import { answerHref } from "@/lib/assessment-ui";
 import { needRight } from "@/lib/rights";
 import { ObservationsPanel } from "./observations-panel";
 import { AddObservation } from "./observe";
@@ -201,7 +202,7 @@ export default async function ChildPage({ params, searchParams }: Props) {
                   <div className="note mt-1">
                     {p.status === "needs_teacher" ? "Not a number the marker can check — read the work and decide." : "The handwriting could not be read."}
                   </div>
-                  <Link href={`${screens.get(p.paper_id) ?? "/children/assessments"}?answer=${p.id}#a-${p.id}`} className="mt-1 inline-block text-label">
+                  <Link href={answerHref(screens.get(p.paper_id) ?? "/children/assessments", p.id)} className="mt-1 inline-block text-label">
                     Open the whole paper
                   </Link>
                 </div>

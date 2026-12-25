@@ -1,6 +1,7 @@
 import type { State } from "@/components/status-chip";
 import { classWords, type MyVoice } from "./voice-types";
 import { W } from "./voice-words";
+import { answerHref } from "./assessment-ui";
 
 // What needs doing, as one list of tasks (goals/nav_teacher_scope_and_todo.yaml). Nimish, 24 Oct 2026: "Key things that need
 // to happen should be in a simple table with some red, amber, green notation ... Everything has to have its own set of
@@ -92,7 +93,7 @@ export function buildTasks(src: Sources, subjectLabel: (code: string | null) => 
   for (const h of src.home) add("home", h.section, none, [h.gradeWords, h.section], count(h.proposed, "child", "children"), `/make/${encodeURIComponent(h.section)}`, "Open the class", h.section, [h.section]);
   // a paper whose own screen is not known (a copy the person cannot see by roll) opens its class's papers at that stage, never every class's
   const ofClass = (section: string, status: string) => `/children/assessments?${new URLSearchParams(section ? { class: section, status } : { status })}`;
-  for (const c of src.check) add("check", c.paper, c, [c.section, c.code], count(c.n, "answer"), c.screen ? `${c.screen}?answer=${c.first}#a-${c.first}` : ofClass(c.section, "check"), "Check this paper", c.code, [c.section]);
+  for (const c of src.check) add("check", c.paper, c, [c.section, c.code], count(c.n, "answer"), c.screen ? answerHref(c.screen, c.first) : ofClass(c.section, "check"), "Check this paper", c.code, [c.section]);
   for (const p of src.signoff) add("signoff", p.paper, p, [p.section, p.code], count(p.n, "answer"), p.screen ?? ofClass(p.section, "publish"), "Sign it off", p.section, [p.section]);
   for (const p of src.packs)
     add("classpaper", `${p.section}|${p.week}|${p.kind}`, p, [p.gradeWords, p.section, KIND_WORDS[p.kind] ?? p.kind, p.weekWords], count(p.n, "paper"), `/children/assessments?class=${encodeURIComponent(p.section)}&week=${encodeURIComponent(p.week)}&kind=${p.kind}`, "Open the papers", p.section, [p.section]);

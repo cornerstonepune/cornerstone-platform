@@ -6,8 +6,16 @@ import { actionOf, type Action, type Counts } from "./assessment-steps";
 
 /** An assessment's address: its key (kind, class, week, set) in one piece. */
 export const assessmentHref = (key: string) => `/children/assessments/${encodeURIComponent(key)}`;
-/** One child's copy of it, by the Sr. No. */
-export const paperHref = (key: string, roll: string) => `${assessmentHref(key)}/${encodeURIComponent(roll)}`;
+/** One child's copy of it, by the Sr. No.; `copy`, its paper code, where the Sr. No. alone names more than one paper. */
+export const paperHref = (key: string, roll: string, copy?: string | null) => `${assessmentHref(key)}/${encodeURIComponent(roll)}${copy ? `?copy=${copy}` : ""}`;
+/** The paper screen at `screen` with one of its answers in view: the answer names the copy by itself. */
+export const answerHref = (screen: string, answer: string) => `${screen.split("?")[0]}?answer=${answer}#a-${answer}`;
+type Rolled = { qr: string; roll_no: string | null };
+/** The address of the very paper `p`, among the assessment's papers `all`. A Sr. No. is the child's own today, so a child who has since moved
+ *  class can share it with a child of this one (live, 25 Dec 2026: "Check 17 answers" opened another child's signed-off paper): there the
+ *  address names the copy. */
+export const copyHref = (key: string, p: Rolled, all: readonly Rolled[]) =>
+  paperHref(key, p.roll_no ?? "", all.some((o) => o.qr !== p.qr && o.roll_no === p.roll_no) ? p.qr : null);
 
 /** An assessment as the board's address names it in `?open=assessment:<id>` (page charter A2): a short fingerprint of its key (FNV-1a,
  *  eight hex digits), since a key can hold characters an `open=` id does not (a set of chosen areas is written as JSON). The board finds
