@@ -56,7 +56,7 @@ export function Composer({ choices, number, forClass }: { choices: Choices; numb
   const view = has(picked) ? picked : ((ways[0] ?? "home") as typeof picked);
   const direct = !outside && !file && !link.trim(); // Home page only, no file, no link: publish at once, as a notice always did
   const most = direct ? 600 : 1000;
-  const narrowed = Boolean(a.campuses?.length || a.classes?.length || a.fees);
+  const narrowed = Boolean(a.campuses?.length || a.classes?.length || a.fees || a.care);
 
   useEffect(() => {
     let live = true;
@@ -218,6 +218,14 @@ export function Composer({ choices, number, forClass }: { choices: Choices; numb
                     <Pick key={l} radio on={(a.fees ?? null) === v} toggle={() => setA((x) => ({ ...x, fees: v }))} label={l} />
                   ))}
                 </Row>
+                {choices.care.length ? (
+                  <Row label="Daycare">
+                    <Pick radio on={!a.care} toggle={() => setA((x) => ({ ...x, care: null }))} label="Anyone" />
+                    {choices.care.map((m) => (
+                      <Pick key={m.id} radio on={a.care === m.id} toggle={() => setA((x) => ({ ...x, care: m.id }))} label={`On ${m.name}’s list`} n={m.families} />
+                    ))}
+                  </Row>
+                ) : null}
               </>
             ) : null}
           </fieldset>
@@ -263,7 +271,7 @@ export function Composer({ choices, number, forClass }: { choices: Choices; numb
                   : `${reach.whatsapp_left} new WhatsApp chats left in Meta's 24 hours.`}
               </Notice>
             ) : null}
-            {has("home") && narrowed ? <Notice tone="bamboo">On the Home page it shows to every family in the grades picked; campus, class and fees narrow email and WhatsApp only.</Notice> : null}
+            {has("home") && narrowed ? <Notice tone="bamboo">On the Home page it shows to every family in the grades picked; campus, class, fees and daycare narrow email and WhatsApp only.</Notice> : null}
             {reach?.no_address && outside ? <Notice tone="bamboo">{reach.no_address} families have no email or phone: they see it on their Home page only.</Notice> : null}
           </fieldset>
 

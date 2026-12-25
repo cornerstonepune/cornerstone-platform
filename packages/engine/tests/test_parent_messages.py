@@ -138,6 +138,32 @@ def test_email_goes_to_both_parents_and_whatsapp_to_one_a_family(c):
     assert reach(c, {"classes": [s["cls"]], "grades": ["K1"]})["families"] == 0
 
 
+def test_a_notice_for_daycare_families_reaches_those_on_the_months_list_only(c):
+    """ADR 0301: booked or waiting counts; cancelled, another month, a replaced booking or no such month does not."""
+    s = school(c)
+    rows.asking_as(c, s["coord"])
+    campus = c.execute("select id from campus where tenant_id = %s limit 1", (s["t"],)).fetchone()["id"]
+
+    def books(fam, month, status, version=1, over=None):
+        return c.execute(
+            """insert into care_booking (tenant_id, child_id, campus_id, month, version, supersedes, status, by_office,
+               recorded_by) select %s, child_id, %s, %s, %s, %s, %s, true, 'tests' from family_child where family_id = %s
+               returning id""",
+            (s["t"], campus, month, version, over, status, s["fams"][fam]),
+        ).fetchone()["id"]
+
+    def families(month):
+        return reach(c, {"classes": [s["cls"]], "care": month})["families"]
+
+    first = books("A", "2031-01-01", "proposed")
+    books("B", "2031-02-01", "proposed")
+    assert (families("2031-01"), families("2031-02"), families("2031-03")) == (1, 1, 0)
+    assert reach(c, {"classes": [s["cls"]], "care": "2031-01"})["emails"] == 2  # family A's two parents
+    assert families("nonsense") == 0  # a slip reaches nobody, never everybody
+    books("A", "2031-01-01", "cancelled", 2, first)
+    assert families("2031-01") == 0
+
+
 def test_nothing_goes_before_a_test_metas_approval_and_an_owner(c):
     s = school(c)
     rows.asking_as(c, s["coord"])

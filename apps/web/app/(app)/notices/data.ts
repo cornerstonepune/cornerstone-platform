@@ -44,6 +44,7 @@ export type Row = {
   title: string;
   grades: string[] | null;
   narrowed: boolean; // campus, class or fees also narrowed who it reached
+  care: string | null; // the month whose daycare families it is for, "2027-01"
   ways: string[]; // home, email, whatsapp
   file: string | null;
   emails: [number, number] | null; // sent, of
@@ -70,7 +71,7 @@ export async function noticeRows(): Promise<{ rows: Row[]; names: Map<string, st
     const nid = link.get(m.id) ?? null;
     const n = nid ? (byId.get(nid) ?? null) : null;
     if (nid) made.add(nid);
-    const a = m.audience as { grades?: string[]; campuses?: string[]; classes?: string[]; fees?: string | null; on?: string };
+    const a = m.audience as { grades?: string[]; campuses?: string[]; classes?: string[]; fees?: string | null; care?: string | null; on?: string };
     const stand: Stand =
       m.state === "draft" ? "waiting" : m.state === "sending" ? "sending" : m.state === "stopped" ? "stopped" : n ? (n.withdrawn_at || !n.live ? "past" : "live") : "past";
     return {
@@ -79,6 +80,7 @@ export async function noticeRows(): Promise<{ rows: Row[]; names: Map<string, st
       title: m.title,
       grades: a.grades?.length ? a.grades : null,
       narrowed: Boolean(a.campuses?.length || a.classes?.length || a.fees),
+      care: a.care ?? null,
       ways: m.channels,
       file: m.file_name,
       emails: m.channels.includes("email") && m.state !== "draft" ? [m.email_sent, m.email_all] : null,
@@ -98,6 +100,7 @@ export async function noticeRows(): Promise<{ rows: Row[]; names: Map<string, st
       title: n.title,
       grades: n.grades,
       narrowed: false,
+      care: null,
       ways: ["home"],
       file: null,
       emails: null,
