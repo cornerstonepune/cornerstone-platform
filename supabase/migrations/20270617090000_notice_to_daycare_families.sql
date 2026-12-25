@@ -1,0 +1,52 @@
+-- A notice can go to the families on one month's daycare list only (ADR 0301, Nimish 25 Dec 2026: "send this to all the parents for
+-- daycare ... if we send it to all parents, parents will start raising tickets"). `audience.care` is a month, "YYYY-MM": a child counts whose
+-- latest daycare booking for it is booked or waits for the parent; a cancelled one and a club place alone do not. A month nobody has reaches
+-- nobody, never everybody. Only this function changes; message_reach and message_approve both ask it. Written to run twice.
+
+create or replace function internal.message_audience(p_tenant uuid, p_audience jsonb)
+returns table (parent_id uuid, family_id uuid, has_email boolean, has_phone boolean)
+language sql stable security definer set search_path = public, pg_temp as $$
+  with a as (
+    select coalesce(array(select jsonb_array_elements_text(p_audience -> 'grades')), '{}') as grades,
+           coalesce(array(select jsonb_array_elements_text(p_audience -> 'campuses'))::uuid[], '{}') as campuses,
+           coalesce(array(select jsonb_array_elements_text(p_audience -> 'classes'))::uuid[], '{}') as classes,
+           p_audience ->> 'fees' as fees,
+           p_audience ->> 'care' as care,
+           coalesce(p_audience ->> 'email_parents', 'both') as email_parents,
+           coalesce(p_audience ->> 'whatsapp_parents', 'one') as whatsapp_parents,
+           internal.school_day(p_tenant, now()) as today
+  ), fam as (
+    select distinct fc.family_id
+    from a, family_child fc
+    join child_now c on c.id = fc.child_id and c.active and c.tenant_id = p_tenant
+    left join child_grade g on g.child_id = c.id
+    where fc.tenant_id = p_tenant
+      and (cardinality(a.grades) = 0 or c.band = any (a.grades))
+      and (cardinality(a.campuses) = 0 or g.campus_id = any (a.campuses))
+      and (cardinality(a.classes) = 0 or c.class_id = any (a.classes))
+      and (a.care is null or exists (
+        select from care_booking b where b.child_id = c.id and to_char(b.month, 'YYYY-MM') = a.care and b.status <> 'cancelled'
+           and not exists (select from care_booking n where n.supersedes = b.id)))
+  ), kept as (
+    select f.family_id from fam f, a
+    where a.fees is null
+       or (a.fees = 'overdue') = exists (select from fee_due_step s where s.family_id = f.family_id
+                                         and s.due_on <= a.today and s.amount > s.paid)
+  ), par as (
+    select p.id as parent_id, p.family_id,
+           nullif(btrim(pp.email), '') is not null as has_email,
+           nullif(btrim(pp.phone), '') is not null as has_phone,
+           row_number() over (partition by p.family_id order by (nullif(btrim(pp.email), '') is not null) desc, p.created_at, p.id) as ne,
+           row_number() over (partition by p.family_id order by (nullif(btrim(pp.phone), '') is not null) desc, p.created_at, p.id) as np
+    from kept k join parent p on p.family_id = k.family_id and p.tenant_id = p_tenant
+    join pii.parent pp on pp.parent_id = p.id
+  )
+  select x.* from (
+    select par.parent_id, par.family_id,
+           par.has_email and (a.email_parents <> 'one' or par.ne = 1) as has_email,
+           par.has_phone and (a.whatsapp_parents <> 'one' or par.np = 1) as has_phone
+    from par, a) x
+  where x.has_email or x.has_phone or not exists (select from par p2 where p2.family_id = x.family_id and (p2.has_email or p2.has_phone))
+$$;
+
+revoke all on function internal.message_audience(uuid, jsonb) from public;

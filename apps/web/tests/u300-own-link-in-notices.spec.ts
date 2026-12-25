@@ -3,6 +3,7 @@
  *   1 with a parent's own link in the words, the notice goes by email only, and is kept with the place for the link, not a link
  *   2 a slip in curly brackets is refused in words
  *   3 the engine's door gives nothing without its key, or for a send that is not waiting; for one that is, the link opens that family's page
+ *   4 a notice for a month's daycare families reaches only those, and says so before it goes (ADR 0301)
  * Made-up rows only (tests/parent-desk-rows.ts). Nothing is sent: the test has no mail, and plays the engine's question itself.
  */
 import { expect, test } from "@playwright/test";
@@ -76,4 +77,24 @@ test("3. the engine's door gives a link only to the engine, for an email that wa
   expect((await ask(id)).status()).toBe(404); // gone: it is not given twice
   await sql`update parent_message set state = 'sent' where id = ${message}`;
   await context.close();
+});
+
+test("4. daycare families only", async ({ page }) => {
+  const [{ month, name }] = await sql<{ month: string; name: string }[]>`
+    insert into care_booking (tenant_id, child_id, campus_id, month, version, status, by_office, recorded_by)
+    select ${d.tenant}, fc.child_id, (select id from campus where tenant_id = ${d.tenant} limit 1), (date_trunc('month', now()) + interval '1 month')::date, 1, 'proposed', true, ${TAG}
+    from family_child fc where fc.family_id = ${d.family} limit 1 returning to_char(month, 'YYYY-MM') as month, to_char(month, 'FMMonth') as name`;
+  await page.goto("/notices");
+  await page.getByLabel("Title").fill(`Daycare ${TAG}`);
+  await page.getByLabel("Words", { exact: true }).fill("Hello {parent}, your link: {link}");
+  await page.getByText(`On ${name}’s list`).click();
+  const [{ n }] = await sql<{ n: number }[]>`
+    select count(distinct fc.family_id)::int as n from care_booking b join family_child fc using (child_id) join child c on c.id = fc.child_id and c.active
+    where to_char(b.month, 'YYYY-MM') = ${month} and b.status <> 'cancelled' and not exists (select 1 from care_booking x where x.supersedes = b.id)`;
+  await expect(page.locator("[data-reach]")).toContainText(`${n}families`);
+  await page.getByRole("button", { name: "Save, then test" }).click();
+  await expect(page).toHaveURL(/draft=/);
+  await expect(page.getByRole("row", { name: new RegExp(`Daycare ${TAG}`) })).toContainText(`${name} daycare families`);
+  const [m] = await sql<{ care: string }[]>`select audience ->> 'care' as care from parent_message where title = ${`Daycare ${TAG}`}`;
+  expect(m.care).toBe(month);
 });

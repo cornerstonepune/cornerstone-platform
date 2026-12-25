@@ -8,6 +8,7 @@ export type Audience = {
   campuses?: string[];
   classes?: string[];
   fees?: "overdue" | "clear" | null;
+  care?: string | null; // a month, "YYYY-MM": only families with a child on that month's daycare list (ADR 0301)
   email_parents?: "both" | "one";
   whatsapp_parents?: "both" | "one";
   on?: string; // the event's day, "YYYY-MM-DD" (ADR 0257): message_approve puts it on the Home notice
@@ -20,6 +21,7 @@ export function audienceOf(a: Audience): Audience {
   const out: Audience = {};
   for (const k of ["grades", "campuses", "classes"] as const) if (list(a[k]).length) out[k] = list(a[k]);
   if (a.fees === "overdue" || a.fees === "clear") out.fees = a.fees;
+  if (a.care) out.care = String(a.care).slice(0, 7); // kept even when it is no month: the database then finds nobody, never everybody
   out.email_parents = a.email_parents === "one" ? "one" : "both";
   out.whatsapp_parents = a.whatsapp_parents === "both" ? "both" : "one";
   for (const k of ["on", "until"] as const) if (typeof a[k] === "string" && /^\d{4}-\d{2}-\d{2}$/.test(a[k])) out[k] = a[k];
