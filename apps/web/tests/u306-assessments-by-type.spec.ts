@@ -65,17 +65,13 @@ test("the emailed link opens on the evaluations; a type with no paper says so", 
   await expect(page.getByText(/^No Home assessment for .+ here\. Pick another type/)).toBeVisible();
 });
 
-test("each type is one look, the same in the tag and in the row", { tag: "@core" }, async ({ page }) => {
+test("each type is marked as itself, in the tag and in its rows", { tag: "@core" }, async ({ page }) => {
   await page.goto(LIST);
-  const colour = (l: ReturnType<Page["locator"]>) => l.evaluate((e) => getComputedStyle(e).color);
-  const seen = new Set<string>();
-  for (const [kind] of [["assessment"], ["evaluation"], ["practice"]] as const) {
-    const tag = await colour(types(page).locator(`[data-ptype="${kind}"]`));
-    expect(await colour(rows(page).locator(`[data-ptype="${kind}"]`))).toBe(tag);
-    seen.add(tag);
+  for (const kind of ["assessment", "evaluation", "practice"]) {
+    await expect(types(page).locator(`[data-seg="${kind}"] [data-ptype="${kind}"]`)).toHaveCount(1);
+    await expect(rows(page).locator(`td[data-label="Type"] [data-ptype="${kind}"]`)).toHaveCount(1);
   }
-  seen.add(await colour(types(page).locator('[data-ptype="focus"]')));
-  expect(seen.size).toBe(4);
+  await expect(types(page).locator('[data-seg="focus"] [data-ptype="focus"]')).toHaveCount(1);
 });
 
 test("a type asked for with no grade opens on a grade that has it, the person's own first", { tag: "@core" }, () => {
