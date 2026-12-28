@@ -152,7 +152,8 @@ export function CheckTable({ items, rows, at, focus, off, leave, shapes, onShape
     {
       // what the system read, shown and never typed in: its number, "blank", or "could not read" where a box with writing in it gave it nothing
       key: "system", label: "System\u00a0read", num: true, width: "6rem", keep: true, value: (q) => q.system || (couldNot(q) ? "could not read" : "blank"),
-      cell: (q) => <span className="tabular-nums" data-system-read="">{q.system || (couldNot(q) ? "could not read" : "blank")}</span>,
+      // words ("could not read", a sentence it read) take more than one line: on one they ran over the Fix box beside it (the walk, 28 Dec 2026)
+      cell: (q) => <span className={`tabular-nums ${q.system && !q.byHand ? "" : "whitespace-normal"}`} data-system-read="">{q.system || (couldNot(q) ? "could not read" : "blank")}</span>,
     },
     {
       key: "fix", label: "Fix\u00a0reading only\u00a0if\u00a0it\u00a0is\u00a0wrong", num: true, width: "7rem", keep: true, line: true, value: (q) => rows[q.id].value,
@@ -234,8 +235,8 @@ export function CheckTable({ items, rows, at, focus, off, leave, shapes, onShape
         const forQ = <span className="b-vh"> for question {q.label}</span>;
         if (row.byHand) {
           const button = (b: { mark: Said; state: string; glyph: string; words: string }) => (
-            <button key={b.mark} type="button" className={BTN} data-state={b.state} aria-pressed={row.mark === b.mark} disabled={locked(q)} onClick={() => onMark(q, b.mark)} data-mark-btn={b.mark}>
-              <span aria-hidden="true">{b.glyph}</span> {b.words}{forQ}
+            <button key={b.mark} type="button" className={b.mark === "working" ? `${BTN} !whitespace-normal !py-[var(--space-0)] text-left` : BTN} data-state={b.state} aria-pressed={row.mark === b.mark} disabled={locked(q)} onClick={() => onMark(q, b.mark)} data-mark-btn={b.mark}>
+              <span><span aria-hidden="true">{b.glyph}</span> {b.words}{forQ}</span>
             </button>
           );
           // signed off, its mark is evidence, and no press here writes evidence again: the buttons are shown and off

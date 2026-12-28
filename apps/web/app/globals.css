@@ -1415,6 +1415,8 @@ table.b-cuelist:not(:has(td.pick)):not(:has(th:nth-child(4))) thead { position: 
   table.grid.list.b-cuelist tbody tr:not(.under):has(> td.pick) > td.state { grid-column: 1; }
   table.grid.list.b-cuelist tbody tr:not(.under) > td:not(:first-child):not(.pick + td):not(.state):not(.act) { grid-column: 2; grid-row: 2; }
   table.grid.list.b-cuelist tbody tr:not(.under) > td:not(:first-child):not(.pick + td):not(.state):not(.act)::before { display: none; }
+  /* who replies and the row's button share one place on a card: "You reply" gives way to the Reply button, which says it (28 Dec: drawn under it) */
+  table.grid.list.b-cuelist tbody tr:not(.under):has(> td.act :is(a, button)) > td:has([data-who-replies="me"]) { display: none !important; }
 }
 /* the thing's name is the whole cell: pressing anywhere on it opens it */
 table.b-cuelist td:has(> .b-cuerow) { position: relative; }

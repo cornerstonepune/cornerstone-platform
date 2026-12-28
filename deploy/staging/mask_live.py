@@ -5,7 +5,7 @@ Default: every word is scrambled. Live's rows keep their shape, counts and lengt
    55555xxxxx, a birthday moves within its month. The same value gets the same mask everywhere (a family's rows still match).
 2. Every other text, in every schema but Postgres's own: scrambled letter for letter (length, spaces, lines, punctuation,
    UUIDs and dates kept), in text, text[] and jsonb alike (jsonb leaf by leaf; long numbers re-drawn, birth dates moved).
-   Kept as they are: the school's own content (CONTENT: curriculum, bank, lessons, settings), and codes: a column a key or
+   Kept as they are: the school's own content (CONTENT: curriculum, bank, lessons, settings), a question's key, and codes: a column a key or
    a list check holds, or whose every value is a short code from a set of at most 40 that holds no name word.
 3. Files (every bytea) become one grey pixel; hashes, secrets and tokens are emptied; sign-in and access logs truncated.
 4. The check, which knows nothing of 1 to 3: every column of every type, cast to text, in every table outside the school's
@@ -310,13 +310,21 @@ def mask(conn) -> tuple[set[str], set[str], set[str], set[str]]:
     )
     has_name = AVOID[0] if AVOID else None
 
+    # a question's key is content wherever it is written: scrambled in a proposal about the question (curriculum_proposal names
+    # a member of staff, so it is not content), its link led to a page that is not there (the walk of 28 Dec 2026)
+    questions = {
+        r["k"]
+        for r in conn.execute("select item_key as k from public.item")
+        if not (has_name and has_name.search(r["k"]))
+    }
+
     def text(v: str, keep: bool, lits: frozenset = frozenset()) -> str:
         if v in masks:
             return masks[v]
         if v.lower() in masks:
             return masks[v.lower()]
         # a value the column's own check spells out (eval_case: source in ('pedagogy_review', …) for one kind of row)
-        if keep or v in lits:
+        if keep or v in lits or v in questions:
             return v
         # JSON kept as text (a page reads it back with ::jsonb): masked leaf by leaf, so it still parses (first run, 21 Dec:
         # a scrambled "02" broke /children)
