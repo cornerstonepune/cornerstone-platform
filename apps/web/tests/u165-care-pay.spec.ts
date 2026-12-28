@@ -58,6 +58,8 @@ test("2. a claim is filed with its screenshot and the lines then read Checking",
   const context = await parentSignedIn(browser, d.mother, d.phone);
   const page = await context.newPage();
   await page.goto("/parent/pay");
+  await page.getByRole("link", { name: "I have paid, send the screenshot" }).click();
+  await expect(page.getByRole("region", { name: "After you pay" })).toBeInViewport();
   await fill(page, reference, { name: "screenshot.png", mimeType: "image/png", buffer: PNG });
   await page.getByRole("button", { name: "Send to the office" }).click();
   await expect(page.getByText(`Sent. ₹40,000, ref ${reference}. The office will check it against the bank.`)).toBeVisible();
@@ -66,6 +68,7 @@ test("2. a claim is filed with its screenshot and the lines then read Checking",
   await page.goto("/parent/pay");
   await expect(page.getByRole("main").getByText("Checking").first()).toBeVisible();
   await expect(page.getByRole("main").getByText("Not paid")).toHaveCount(0);
+  await expect(page.getByText(`We have your payment of ₹40,000, ref ${reference}. The office is checking it.`)).toBeVisible();
   await context.close();
 });
 
