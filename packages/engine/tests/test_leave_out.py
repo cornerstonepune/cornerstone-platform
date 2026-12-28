@@ -322,3 +322,9 @@ def test_tally_counts_a_left_out_answer_only_in_left_out(conn, worksheet, educat
     assert (t["right"], t["right_waiting"], t["blank"], t["wrong"], t["unclear"], t["waiting"], t["left_out"]) == (
         0, 0, 0, 1, 0, 0, 5,
     )  # fmt: skip
+
+
+def test_the_list_of_left_out_answers_is_built_once_for_a_statement(conn):
+    """ADR 0302: rebuilt for each answer, it took a staff page past the 7 seconds a page may take."""
+    view = conn.execute("select pg_get_viewdef('answer_left_out'::regclass) as d").fetchone()["d"]
+    assert view.count("AS MATERIALIZED") == 2
