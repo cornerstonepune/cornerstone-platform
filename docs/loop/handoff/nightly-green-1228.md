@@ -9,3 +9,8 @@
 - `u140` (a child's second copy): Next and Previous walk every paper they count, each at its own address (PR 1842). Skipping the second copy went from "1 of 3" to "3 of 3" and left it unreachable there. "The next paper to check" is the way that leaves out signed-off papers, and the test now holds that too. No page changed.
 - `test_english_foundation`: the site hosting Cambridge's PDF refused the download (403). This repository is public, so the PDF is not kept here. Without it, everything but the comparison with Cambridge's words runs from the tracked index of codes; the comparison's last result (27 Dec) stands only while `docs/crosswalk/english-words-checked.json` matches the files, and the tests fail once one changes.
 - Open: the school's own copy from the Cambridge School Support Hub, kept somewhere private, before the English drafts are next edited.
+
+# Two more, found by the whole suite on this branch
+A new test file (#1847) moved which tests share a machine, and two faults that had been hidden by luck showed. Any whole run after it can meet them.
+- Real fault, staff pages: a class on a parent's question was said by its code ("G2 Gurukul") on My day, the bell and the class chats. It now reads "Grade 2 Gurukul" (`lib/ticket-words.ts`), and `u236` test 4 holds it. `u43` caught it because `u182` leaves a question open.
+- Test out of date: `u32` allowed a count on the menu's "Today" line, which has been called "My day" since ADR 0266, so it failed whenever a voice note was left unconfirmed.
