@@ -43,7 +43,7 @@ export function waitsFor(c: Counts, waiting: number): { state: State; words: str
     case "approve":
       return { state: "toApprove", words: "Waits for approval", action };
     case "print":
-      return { state: "toApprove", words: "Waits for print", action };
+      return { state: "toApprove", words: "Waits for approval", action };
     case "upload":
       return { state: "withChildren", words: "With the children", action };
     case "reading":
