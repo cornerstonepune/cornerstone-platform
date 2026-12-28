@@ -40,7 +40,7 @@ test.afterAll(async () => {
 const types = (page: Page) => page.getByRole("group", { name: "Type" });
 const rows = (page: Page) => page.getByRole("table", { name: "Every assessment" }).locator("tr[data-assessment]");
 
-test("a tag for each type, with its count; one press leaves that type's papers", { tag: "@core" }, async ({ page }) => {
+test("a tag for each type, with its count; one press leaves that type's papers", async ({ page }) => {
   await page.goto(LIST);
   await expect(types(page).locator("[data-seg]")).toHaveText([/^Every type\s*3$/, /^Class assessment\s*1$/, /^Home assessment\s*0$/, /^Evaluation\s*1$/, /^Class practice\s*1$/]);
   await expect(rows(page)).toHaveCount(3);
@@ -55,7 +55,7 @@ test("a tag for each type, with its count; one press leaves that type's papers",
   await expect(types(page).locator('[data-seg="practice"]')).toHaveText(/^Class practice\s*1$/);
 });
 
-test("the emailed link opens on the evaluations; a type with no paper says so", { tag: "@core" }, async ({ page }) => {
+test("the emailed link opens on the evaluations; a type with no paper says so", async ({ page }) => {
   await page.goto("/children/assessments?kind=evaluation&status=all");
   await expect(types(page).locator('[aria-current="true"]')).toHaveText(/^Evaluation/);
   await expect(rows(page).first()).toBeVisible();
@@ -65,7 +65,7 @@ test("the emailed link opens on the evaluations; a type with no paper says so", 
   await expect(page.getByText(/^No Home assessment for .+ here\. Pick another type/)).toBeVisible();
 });
 
-test("each type is marked as itself, in the tag and in its rows", { tag: "@core" }, async ({ page }) => {
+test("each type is marked as itself, in the tag and in its rows", async ({ page }) => {
   await page.goto(LIST);
   for (const kind of ["assessment", "evaluation", "practice"]) {
     await expect(types(page).locator(`[data-seg="${kind}"] [data-ptype="${kind}"]`)).toHaveCount(1);
@@ -74,7 +74,7 @@ test("each type is marked as itself, in the tag and in its rows", { tag: "@core"
   await expect(types(page).locator('[data-seg="focus"] [data-ptype="focus"]')).toHaveCount(1);
 });
 
-test("a type asked for with no grade opens on a grade that has it, the person's own first", { tag: "@core" }, () => {
+test("a type asked for with no grade opens on a grade that has it, the person's own first", () => {
   const all = [{ g: "G1", k: "practice" }, { g: "G2", k: "evaluation" }, { g: "G3", k: "evaluation" }];
   const at = (o: { type?: string; grade?: string; own?: string[] }) =>
     pick(all, { ...o, own: o.own ?? [], gradeOf: (r) => r.g, typeOf: (r) => r.k, kindOf: () => "approve", topicOf: () => "t", gradeOrd: (g) => Number(g.slice(1)), topicOrd: () => 0 });
