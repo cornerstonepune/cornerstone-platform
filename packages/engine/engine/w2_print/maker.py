@@ -22,7 +22,8 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-from engine.w2_print import focus_paper, pack, shelf
+from engine.core import weeks
+from engine.w2_print import edit_paper, focus_paper, pack, shelf
 from engine.w2_print import seen as shown
 
 KINDS = {
@@ -154,6 +155,44 @@ def make(
         "pages": sum(m["pages"] for m in made),
         "approved": approve,
     }
+
+
+def make_listed(conn, papers: list[dict], by: str) -> dict:
+    """Papers whose questions were already chosen and looked at outside the console (the January 2027 evaluations): each
+    `{child, week, kind, title, items}` is made with exactly its questions, in that order, and waits for approval
+    (`edit_paper.approve`). All of them or none. One already made for that child, week and kind with the same questions
+    is left as it is, so the same list sent twice makes its papers once."""
+    if not by.strip():
+        raise ValueError("a paper is made in a person's name")
+    made, already = [], []
+    with sync_playwright() as pw:
+        for x in papers:
+            where = f"child {x['child']}"
+            if x["kind"] not in KINDS:
+                raise ValueError(f"{where}: no kind of paper {x['kind']!r}")
+            child, ids = str(x["child"]), list(x["items"])
+            if not conn.execute("select 1 from child_now where id = %s and active", (child,)).fetchone():
+                raise ValueError(f"{where}: not on the roll")
+            ready = conn.execute("select id from drawable_item where id = any(%s::uuid[])", (ids,)).fetchall()
+            if not ids or len(ready) != len(ids):
+                raise ValueError(f"{where}: {len(ready)} of its {len(ids)} questions are ready in the bank")
+            conn.execute("select id from child where id = %s for update", (child,))
+            same = conn.execute(
+                "select si.qr_code from sheet_instance si join sheet_template t on t.id = si.sheet_template_id"
+                " where si.child_id = %s and si.week = %s and si.kind = %s and si.print_status <> 'void'"
+                " and t.item_ids = %s::uuid[]",
+                (child, weeks.day(x["week"]), x["kind"], ids),
+            ).fetchone()
+            if same:
+                already.append(same["qr_code"])
+                continue
+            p = {"areas": edit_paper.covers(edit_paper.questions(conn, ids))}
+            how = HOW["educator"]
+            out = focus_paper.print_paper(
+                conn, child, x["week"], by, x["kind"], p, how, pw, ids=ids, waiting=True, title=x["title"]
+            )
+            made.append(out["qr"])
+    return {"made": made, "already": already}
 
 
 def pdf(conn, qrs: list) -> bytes:
