@@ -191,6 +191,8 @@ export type AssessmentRow = {
    *  kind already name. */
   set: string | null;
   title: string;
+  /** The name printed at the top of its papers, where every copy carries the same one. */
+  ownTitle?: string | null;
   /** The code of its subject (`subject.code`), where its questions' topics name one. */
   subject: string | null;
   /** Its children's copies' paper codes, to list the files read against it; allQrs adds spares and extras. */
@@ -251,6 +253,8 @@ export async function assessmentList(
     -- the lowest grade of its copies, by the grades' order (grade_ord), never as text
     select kind, section, coalesce((array_agg(class_band order by grade_ord(tenant_id, class_band)) filter (where class_band is not null))[1],
                                    (array_agg(band order by grade_ord(tenant_id, band)))[1]) as band, week, set_key as set, min(set_name) as title,
+           -- the name printed at the top of the papers, where every copy carries the same one (ADR 0249)
+           case when count(own_title) = count(*) and count(distinct own_title) = 1 then min(own_title) end as "ownTitle",
            min(subject_code) as subject, array_agg(qr) filter (where not spare and not extra) as qrs, array_agg(qr) as "allQrs",
            count(*) filter (where not spare and not extra)::int as copies, count(*) filter (where spare)::int as spares,
            count(*) filter (where extra)::int as extras,

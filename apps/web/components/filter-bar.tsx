@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRef } from "react";
+import { useRef, type ReactNode } from "react";
 import { Card } from "@/components/cards";
 import { StateDot, type Tone } from "@/components/status-chip";
 
@@ -27,7 +27,7 @@ export type Filter = {
 };
 
 /** One choice of a segmented control: its words, how many rows it holds, and the state its dot is drawn in (none: no dot). */
-export type Segment = { value: string; label: string; count?: number; state?: Tone };
+export type Segment = { value: string; label: string; count?: number; state?: Tone; /** Its drawing in its own colour (a paper's type), before its words. */ mark?: ReactNode };
 /** A segmented control (as DS-kit .seg): the few choices a list is cut by (All, To do, Done) as one pill-shaped switch, each with its count and a state dot.
  *  `value` is the chosen one ("" or none: `all`). It is a set of links, so the choice is in the address like every other filter.
  *  Without `all` one choice is always on (a grade at a time). Several segmented controls (grade, then stage, then topic) are filter tags
@@ -158,6 +158,7 @@ export function FilterBar({
           return (
             <Link key={o.value || "all"} href={href([], [sg.name, v])} aria-current={cur === v ? "true" : undefined} data-seg={v || "all"} data-state={o.state ? SEG_STATE[o.state] : undefined}>
               {o.state ? <StateDot /> : null}
+              {o.mark}
               {o.label}
               {o.count != null ? <b>{o.count.toLocaleString("en-IN")}</b> : null}
             </Link>
