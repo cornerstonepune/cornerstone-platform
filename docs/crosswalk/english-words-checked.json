@@ -1,0 +1,26 @@
+{
+ "about": "The files that last passed the comparison with Cambridge's words (packages/engine/tests/test_english_foundation.py). Written again only after that test has run with the PDF.",
+ "checked_on": "2026-12-27",
+ "run": "https://github.com/cornerstonepune/cornerstone-platform/actions/runs/52030371965",
+ "framework_sha256": "dd7f86fe98586fd7676939b67b59b82e989f1124dd40603ec44fbb552804082c",
+ "files": [
+  "supabase/seed/english/subject.json",
+  "supabase/seed/english/topic.json",
+  "supabase/seed/english/skill.json",
+  "supabase/seed/english/skill_level.json",
+  "supabase/seed/english/skill_level_sample.json",
+  "supabase/seed/english/passage.json",
+  "supabase/seed/english/misconception.json",
+  "supabase/seed/english/skill_mistake.json",
+  "supabase/seed/english/question_type.json",
+  "supabase/seed/english/not_on_paper.json",
+  "supabase/seed/english/rubric.json",
+  "supabase/seed/english/observed_skill.json",
+  "research/english_check.py",
+  "research/english_samples.py",
+  "research/english_rules.py",
+  "research/english_wrong.py",
+  "packages/engine/engine/core/cambridge.py"
+ ],
+ "fingerprint": "9fa34636a915e85b2e4bb8abb74fa6a4593fda980b2f36ccbfa8dbc733191122"
+}

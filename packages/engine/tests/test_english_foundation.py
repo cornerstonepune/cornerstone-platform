@@ -8,9 +8,16 @@ The rows are drafts in supabase/seed/english/, shaped like the maths seed tables
 is read from the copy recorded in docs/crosswalk/sources.json, downloaded into data/crosswalk_sources/ on the first
 run and refused if its fingerprint differs. research/english_check.py does the checking; these tests run it and show
 that it catches what it says it catches.
+
+The site that hosts the copy can refuse it (HTTP 403, 28 Dec 2026), and Cambridge's words may not be kept in this public
+repository. Without the copy everything runs but the comparison with its words, from the tracked index of the objectives
+(docs/crosswalk/statements/, codes and no words). That comparison gives one answer for one set of files, so
+docs/crosswalk/english-words-checked.json keeps the fingerprint of the files that last passed it: while they are the
+same its result stands, and once one changes these tests fail until it is compared with the copy again.
 """
 
 import copy
+import hashlib
 import importlib
 import json
 import subprocess
@@ -39,9 +46,48 @@ def t():
     return ec.load()
 
 
+CHECKED = json.loads((db.REPO_ROOT / "docs/crosswalk/english-words-checked.json").read_text())
+
+
+def compared(files):
+    """One fingerprint of everything the comparison with Cambridge's words reads, but the words themselves."""
+    h = hashlib.sha256()
+    for f in files:
+        h.update(f.encode() + b"\0" + (db.REPO_ROOT / f).read_bytes() + b"\0")
+    return h.hexdigest()
+
+
+def without_words():
+    """The objectives from the tracked index, with no words, and no text: only while the last comparison still stands."""
+    assert compared(CHECKED["files"]) == CHECKED["fingerprint"], (
+        "the English drafts or their check changed and Cambridge's copy cannot be downloaded: put the PDF in "
+        "data/crosswalk_sources/ (docs/crosswalk/sources.json names it), run these tests, then record compared()"
+    )
+    index = json.loads((db.REPO_ROOT / "docs/crosswalk/statements/cam-pri-eng-0058.json").read_text())
+    assert index["sha256"] == CHECKED["framework_sha256"]
+    return {o["code"]: dict(o, words="") for o in index["objectives"]}, ""
+
+
 @pytest.fixture(scope="module")
 def cambridge():
-    return ec.framework()
+    try:
+        return ec.framework()
+    except SystemExit as e:
+        if "could not be downloaded" not in str(e):  # another file than the one recorded is never passed over
+            raise
+    return without_words()
+
+
+def test_the_last_comparison_with_cambridges_words_covers_every_draft_and_the_code_that_compares():
+    drafts = {f"supabase/seed/english/{name}.json" for name in ec.TABLES}
+    code = {f"research/english_{m}.py" for m in ("check", "samples", "rules", "wrong")}
+    assert drafts | code | {"packages/engine/engine/core/cambridge.py"} == set(CHECKED["files"])
+
+
+def test_a_changed_draft_is_not_passed_without_cambridges_words(monkeypatch):
+    monkeypatch.setitem(CHECKED, "fingerprint", "0" * 64)
+    with pytest.raises(AssertionError, match="cannot be downloaded"):
+        without_words()
 
 
 def samples(t, cambridge):
@@ -135,6 +181,8 @@ def test_a_wrong_key_a_missing_example_and_a_broken_rule_are_caught(t, cambridge
 
 def test_no_example_uses_cambridges_text_or_its_own_examples(t, cambridge):
     objs, text = cambridge
+    if not text:
+        pytest.skip(f"no copy to compare with; the same files passed on {CHECKED['checked_on']}")
     bad = copy.deepcopy(t)
     one = next(s for s in bad["skill_level_sample"] if s["skill_code"] == "EN3.SPELL.CONSONANT")
     one["text"] = objs["3Ri.05"]["words"]  # an objective's own sentence, word for word
@@ -190,17 +238,24 @@ def test_the_derived_rows_are_the_drafts_worked_out_again(t, cambridge):
     assert ed.stale(t, cambridge[0]) == []
 
 
-def test_the_check_runs_from_any_directory_and_reports_its_counts(tmp_path):
-    run = subprocess.run(
-        [sys.executable, str(RESEARCH / "english_check.py")],
-        cwd=tmp_path,
-        capture_output=True,
-        text=True,
-        timeout=600,
-    )
-    assert run.returncode == 0, run.stdout[-3000:] + run.stderr[-3000:]
-    counts = json.loads(run.stdout[: run.stdout.rindex("}") + 1])
+def test_the_check_runs_from_any_directory_and_reports_its_counts(cambridge, tmp_path, monkeypatch, capsys):
+    if cambridge[1]:
+        run = subprocess.run(
+            [sys.executable, str(RESEARCH / "english_check.py")],
+            cwd=tmp_path,
+            capture_output=True,
+            text=True,
+            timeout=600,
+        )
+        code, out, err = run.returncode, run.stdout, run.stderr
+    else:  # the same command in this process, on the objectives without their words
+        monkeypatch.chdir(tmp_path)
+        monkeypatch.setattr(ec, "framework", lambda: cambridge)
+        code = ec.main([])
+        out, err = capsys.readouterr()
+    assert code == 0, out[-3000:] + err[-3000:]
+    counts = json.loads(out[: out.rindex("}") + 1])
     assert counts["G3"]["objectives"] == 102 and counts["G4"]["objectives"] == 106
     assert counts["G3"]["on_paper"] + counts["G3"]["observed_by_educator"] == 102
     assert counts["G4"]["on_paper"] + counts["G4"]["observed_by_educator"] == 106
-    assert run.stdout.strip().endswith("0 faults")
+    assert out.strip().endswith("0 faults")

@@ -64,21 +64,32 @@ test("on a signed-off paper the section still comes first, before the notice of 
   await expect(page.getByRole("region", { name: "This scan" })).toHaveCount(0);
 });
 
-// a child with two copies of one assessment back (an earlier paper done twice): both share the child's address, so the way through the papers
-// back skips the twin and never leads to the page already open (review of PR 1013)
-test("a twin copy at the same Sr. No. is never the way on or back", async ({ browser, page }) => {
+// a child with two copies of one assessment back (an earlier paper done twice): "Paper 1 of 3 back" counts both and each has its own address
+// (PR 1842), so Next and Previous walk every paper they count. The way to the next paper to CHECK leaves out a copy already signed off
+test("a child's second copy is walked like any paper back, and a signed-off one is never the next to check", async ({ browser, page }) => {
   const kids = await aClass(sql, "U140-TWN", "G2", ["Fay", "Gus"]);
   const w = await aWorksheet(sql, { code: "U140-T1", title: "U140 twin paper", date: "2026-12-01", band: "G2", week: "U140-TWEEK", items: SUM_ITEMS });
   const copy = (qr: string, child: string) => aCopy(sql, browser, { qr, child, on: w, questions: SUMS, wrote: ["84", "85", "95", "83", "82", "44"], reads: SUMS.map((_, i) => (i ? right : seen(1))) });
   const fay = await copy("CSU140T1", kids.Fay);
-  await copy("CSU140T2", kids.Fay);
+  const second = await copy("CSU140T2", kids.Fay);
   const gus = await copy("CSU140T3", kids.Gus);
+  const toCheck = page.locator("[data-part=leads]").getByRole("link", { name: "The next paper to check" });
   await open(page, fay);
-  await expect(details(page)).toContainText(/Paper \d of 3 back/);
+  await expect(details(page)).toContainText("Paper 1 of 3 back");
   await expect(details(page).locator("[data-prev-back]")).toHaveCount(0);
+  await expect(toCheck).toHaveAttribute("href", /copy=CSU140T2$/); // it waits for a person too
+  await details(page).locator("[data-next-back]").click();
+  await expect(dd(page, "Sheet")).toHaveText("CSU140T2");
+  await expect(details(page)).toContainText("Paper 2 of 3 back");
   await details(page).locator("[data-next-back]").click();
   await expect(dd(page, "Sheet")).toHaveText("CSU140T3");
   await open(page, gus);
   await details(page).locator("[data-prev-back]").click();
+  await expect(dd(page, "Sheet")).toHaveText("CSU140T2");
   await expect(dd(page, "Child")).toContainText("Roll 1"); // the roll is a chip beside the name (S22 R7, ADR 0155)
+  // the second copy signed off: the next to check is the other child's
+  await sql`select confirm_results(${kids.Fay}::uuid, 'rows.ts', ${second.capture}::uuid)`;
+  await open(page, fay);
+  await toCheck.click();
+  await expect(dd(page, "Sheet")).toHaveText("CSU140T3");
 });
