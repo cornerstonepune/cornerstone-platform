@@ -69,7 +69,9 @@ for url in http://127.0.0.1:8932/health http://localhost:3100/login; do
 done
 
 if [ "$role" = everyone ]; then # it warns, and names the press that no longer works; the story's own coordinator has the jobs and questions
-  jobs() { NAV_PASSWORD="$3" node "$REPO/docs/ux/nav/jobs-walk.mjs" --base http://localhost:3100 --role "$1" --email "$2" | tee "$out/$1.txt"; }
+  # on a school holiday nobody taught, so there is no lesson to say how it went: the school's calendar says so, never the page
+  off=$(psql "$DATABASE_URL" -tAc "select exists (select 1 from school_day where kind = 'holiday' and on_date = (now() at time zone 'Asia/Kolkata')::date)")
+  jobs() { NAV_HOLIDAY="$off" NAV_PASSWORD="$3" node "$REPO/docs/ux/nav/jobs-walk.mjs" --base http://localhost:3100 --role "$1" --email "$2" | tee "$out/$1.txt"; }
   jobs founder walk.founder@example.test "$WALK_PASSWORD"
   jobs coordinator demo.coordinator@example.test "$STAGING_PASSWORD"
   jobs educator walk.educator@example.test "$WALK_PASSWORD"
