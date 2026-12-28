@@ -41,7 +41,7 @@ export const paperRows = (scope: PaperScope = {}) => sql`
     select si.id, si.tenant_id, si.qr_code as qr, coalesce(si.kind, 'earlier') as kind, si.child_id, ch.roll_no, t.difficulty as level,
            -- a child's copy is at the child's grade, a spare at its class's (class_band, the one rule), and only a paper
            -- given to no class at its worksheet's (goals/ux2-one-count-one-thing.yaml)
-           coalesce(si.section, ch.section) as section, coalesce(ch.band, cls.band, t.band) as band, cls.band as class_band,
+           coalesce(si.section, ch.section) as section, si.key ->> 'title' as own_title, coalesce(ch.band, cls.band, t.band) as band, cls.band as class_band,
            ${weekExpr("si", "t")} as week,
            si.child_id is null and si.section is not null and not a.read as spare,
            coalesce(t.key ->> 'date', si.created_at::date::text) as day, si.created_at,

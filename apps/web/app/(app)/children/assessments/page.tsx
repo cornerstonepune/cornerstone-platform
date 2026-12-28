@@ -1,5 +1,5 @@
 import { GradeChip } from "@/components/grade-chip";
-import { PaperType, PaperWay, typeWords } from "@/components/paper-way";
+import { MADE_TYPES, OLDER_TYPES, PaperMark, PaperType, PaperWay, typeWords } from "@/components/paper-way";
 import { NotYours } from "@/components/not-yours";
 import { requireRight } from "@/lib/rights";
 import Link from "@/components/link";
@@ -41,6 +41,10 @@ import { Maker } from "./maker";
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
 const UUID = /^[0-9a-f-]{36}$/;
 const HERE = "/children/assessments";
+/** More topics than this on one paper are said as "Mixed topics". */
+const MIXED_FROM = 3;
+/** A paper whose questions were chosen one by one says so in place of a level (engine `maker.make_listed`). */
+const EACH_ITS_OWN = "each question at its own level";
 
 // Assessments (ADR 0213, batch B2; Nimish 10 Dec 2026: "grade > topic > paper", then on live: "this isnt even a table", "never ending
 // tables ... multiple tables stacked"): ONE flat table of papers, no group rows. The grade is the switch over it (the educator's own grade
@@ -67,12 +71,13 @@ export default async function AssessmentsPage({ searchParams }: Props) {
   const f: PaperFilter = {
     class: q.class || undefined,
     child: q.child && UUID.test(q.child) ? q.child : undefined,
-    kind: q.kind && q.kind in KIND_WORDS ? q.kind : undefined,
     week: q.week || undefined,
     subject: q.subject || undefined,
     q: q.q?.trim() || undefined,
   };
   const sql = f;
+  // the type is a tag with its count, so every type of the grade is read and `pick` cuts by it (`?kind=evaluation`)
+  const type = q.kind && Object.hasOwn(KIND_WORDS, q.kind) ? q.kind : undefined;
   const [{ rows: all, more }, { options }, scans, g, { subjects }, own] = await deadline(
     Promise.all([
       reading ? Promise.resolve({ rows: [] as Awaited<ReturnType<typeof assessmentList>>["rows"], more: false, total: 0 }) : assessmentList(sql, me),
@@ -95,12 +100,13 @@ export default async function AssessmentsPage({ searchParams }: Props) {
     .filter((r) => r.w.action.kind !== "none");
   type Row = (typeof every)[number];
 
-  const topicKey = (r: Row) => r.a.topics.join("+") || "none";
-  const topicOf = (k: string) => (k === "none" ? "No topic yet" : k.split("+").map((c) => topicNames.get(c) ?? c).join(" · "));
+  // a paper across many topics (an evaluation) is one "Mixed topics", not a tag of eight names
+  const topicKey = (r: Row) => (r.a.topics.length > MIXED_FROM ? "mixed" : r.a.topics.join("+") || "none");
+  const topicOf = (k: string) => (k === "none" ? "No topic yet" : k === "mixed" ? "Mixed topics" : k.split("+").map((c) => topicNames.get(c) ?? c).join(" · "));
   // grade, stage, topic: what the address chose, else the page's own start (the educator's grade, what needs them)
   const v = pick(every, {
-    grade: q.grade, show: q.status, topic: q.topic, every: q.rows === "all",
-    gradeOf: (r) => r.a.band ?? "", topicOf: topicKey, kindOf: (r) => r.w.action.kind,
+    grade: q.grade, show: q.status, topic: q.topic, type, every: q.rows === "all",
+    gradeOf: (r) => r.a.band ?? "", topicOf: topicKey, kindOf: (r) => r.w.action.kind, typeOf: (r) => r.a.kind,
     own, gradeOrd: (c) => g.ord(c), topicOrd: (k) => Math.min(...k.split("+").map((c) => topicOrd.get(c) ?? 1e6)),
   });
   const { grade, show, topic, shown: rows, hidden } = v;
@@ -173,14 +179,14 @@ export default async function AssessmentsPage({ searchParams }: Props) {
   // a paper reads as its topic (Nimish, 17 Dec 2026: "what topic is it"): the educator's own name for it, else its topic, else (an earlier paper,
   // made before topics) its own title, without the school's and the grade's names, which every paper here shares
   const topicCell = (r: Row) => {
-    const own = chosen.get(r.key);
+    const own = chosen.get(r.key) || r.a.ownTitle;
     if (own) return own;
     if (r.a.topics.length) return topicOf(topicKey(r));
     return r.a.title.split(/\s*[·—]\s*/).filter((x) => !/^(Cornerstone( School)?|Grade [\d–-]+)$/i.test(x.trim())).join(" · ") || r.a.title;
   };
   // every skill, so two papers of one topic read apart (17 Dec 2026: four rows read "Multiplication · 2-digit × 2-digit + 2 more")
   const allSkillsOf = (r: Row) => { const areas = areasOf(r); return (areas.length ? areas.map((x) => x.name) : r.a.skills).join(", "); };
-  const levelsOf = (r: Row) => { const areas = areasOf(r); return areas.length ? areas.map((x) => x.level) : r.a.levels; };
+  const levelsOf = (r: Row) => { const areas = areasOf(r); return areas.length ? areas.map((x) => (x.level === EACH_ITS_OWN ? "Mixed levels" : x.level)) : r.a.levels; };
   // how far the paper has come, in one cell (Nimish, 17 Dec 2026): made and approved papers say their copies; from the children on, how many are
   // back, then how many checked and signed off, each said only once it has begun
   const progressOf = (r: Row) => {
@@ -200,8 +206,8 @@ export default async function AssessmentsPage({ searchParams }: Props) {
       ),
     },
     { key: "skills", label: "Skills", width: "10.5rem", value: (r) => allSkillsOf(r) || null, cell: (r) => <span className="line-clamp-2 text-[var(--ink-muted)]" title={allSkillsOf(r)}>{allSkillsOf(r)}</span> },
-    { key: "levels", label: "Levels", width: "11rem", value: (r) => [...new Set(levelsOf(r))].join(", ") || null, cell: (r) => <LevelTags levels={levelsOf(r)} /> },
-    { key: "kind", label: "Type", width: "9.5rem", value: (r) => typeWords(r.a.kind), cell: (r) => <PaperType kind={r.a.kind} /> },
+    { key: "levels", label: "Levels", width: "9.75rem", value: (r) => [...new Set(levelsOf(r))].join(", ") || null, cell: (r) => <LevelTags levels={levelsOf(r)} /> },
+    { key: "kind", label: "Type", width: "10.75rem", value: (r) => typeWords(r.a.kind), cell: (r) => <PaperType kind={r.a.kind} /> },
     ...(oneClass ? [] : [{ key: "class", label: "Class", value: (r: Row) => r.a.section ?? (r.a.band ? g.name(r.a.band) : null), cell: (r: Row) => (r.a.section || r.a.band ? <GradeChip grade={r.a.band ?? ""} label={r.a.section ?? g.name(r.a.band ?? "")} /> : null) }]),
     { key: "day", label: "Day", width: "7.5rem", value: (r) => (r.a.day ? dateWords(r.a.day) : weekWords(r.a.week)), cell: (r) => <span className="whitespace-nowrap">{r.a.day ? dateWords(r.a.day) : weekWords(r.a.week)}</span> },
     { key: "progress", label: "Progress", keep: true, value: (r) => progressOf(r), tip: "Back: the answered papers uploaded. Checked: every answer has a mark. Signed off: an educator has put their name to the marks; only then do the results count.", width: "12rem", cell: (r) => <PaperWay kind={r.w.action.kind} toSign={(notes.get(r.key) ?? 0) > 0}>{progressOf(r)}</PaperWay> },
@@ -291,6 +297,14 @@ export default async function AssessmentsPage({ searchParams }: Props) {
                   value: k, label: SHOW[k], count: v.showCounts.get(k), state: (k === "check" || k === "publish") && v.showCounts.get(k) ? ("act" as const) : undefined,
                 })),
               },
+              {
+                name: "kind",
+                label: "Type",
+                value: type,
+                all: { value: "", label: "Every type", count: [...v.typeCounts.values()].reduce((x, y) => x + y, 0) },
+                // the four types there are to make, always; an older one only where the grade has such papers
+                options: [...MADE_TYPES, ...OLDER_TYPES.filter((t) => t === type || v.types.includes(t))].map((t) => ({ value: t, label: typeWords(t), count: v.typeCounts.get(t) ?? 0, mark: <PaperMark kind={t} /> })),
+              },
               // the topic tags only while there is a choice: two topics with papers at this stage, or one chosen
               ...(topic || v.topics.filter((t) => (v.topicCounts.get(t) ?? 0) > 0).length > 1
                 ? [{
@@ -312,7 +326,9 @@ export default async function AssessmentsPage({ searchParams }: Props) {
           />
           {rows.length === 0 ? (
             <EmptyState>
-              {every.length === 0 && !Object.values(sql).some(Boolean)
+              {type && every.length > 0
+                ? `No ${typeWords(type)} for ${g.name(grade) || "this grade"}${show !== "all" ? ` at ${SHOW[show]}` : ""} here. Pick another type${v.grades.length > 1 ? " or grade" : ""} above.`
+                : every.length === 0 && !Object.values(sql).some(Boolean)
                 ? "No assessment here yet. Make one with “Make an assessment” above."
                 : show !== "all"
                   ? `No paper of ${g.name(grade) || "this grade"} is at ${SHOW[show]}. Pick another stage above.`
