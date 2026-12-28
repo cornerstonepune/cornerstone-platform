@@ -11,10 +11,11 @@ import { claimPayment, readScreenshot, type ClaimSaid } from "./actions";
 
 const MOST = 5 * 2 ** 20; // a photo the browser makes smaller may start this large; a PDF must be under 2.5 MB (ADR 0169 item 4)
 
-/** "After you pay" (SO-care frame 6): the amount, the day, the reference and one screenshot, sent to the office. The claim
+/** "After you pay, send the screenshot" (SO-care frame 6): the amount, the day, the reference and one screenshot, sent to the office. The claim
  *  moves no balance. `parts`: what is owed of each of school fees, transport, and daycare and clubs; when there
- *  are two or more, the parent says which this payment is for (ADR 0296). The lines read "Checking" once it is sent. */
-export function ClaimForm({ due, parts, today, token }: { due: number; parts: { covers: Covers; amount: number }[]; today: string; token?: string }) {
+ *  are two or more, the parent says which this payment is for (ADR 0296). The lines read "Checking" once it is sent.
+ *  `waiting`: the words for a payment already sent that the office has not checked yet. */
+export function ClaimForm({ due, parts, today, token, waiting }: { due: number; parts: { covers: Covers; amount: number }[]; today: string; token?: string; waiting?: string }) {
   const router = useRouter();
   const [amount, setAmount] = useState(String(due));
   const [covers, setCovers] = useState<Covers | "all" | null>(null);
@@ -106,6 +107,7 @@ export function ClaimForm({ due, parts, today, token }: { due: number; parts: { 
 
   return (
     <>
+      {waiting && !said ? <Notice tone="neem">{waiting}</Notice> : null}
       {said && "error" in said ? (
         <Notice tone="terracotta" alert>
           {said.error}
@@ -113,7 +115,7 @@ export function ClaimForm({ due, parts, today, token }: { due: number; parts: { 
       ) : null}
       {said && "sent" in said ? (
         <Notice tone="neem">
-          {`Sent. ${rs(said.sent.amount)}, ref ${said.sent.reference}. The office will check it against the bank.`}
+          {`Sent. ${rs(said.sent.amount)}, ref ${said.sent.reference}. The office will check it against the bank. Your receipt then shows on your family's page.`}
           {said.kept ? "" : " The screenshot did not reach the office; they will check by the reference."}
         </Notice>
       ) : null}

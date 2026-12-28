@@ -43,7 +43,7 @@ export async function saveDraft(f: FormData): Promise<Said> {
     name = file.name.slice(-120);
     body = Buffer.from(await file.arrayBuffer());
   }
-  const said = String(f.get("words") ?? "");
+  const said = String(f.get("words") ?? "").replace(/\r\n/g, "\n"); // a form sends a line break as two characters; the counter counts one
   const stray = strayOwn(said);
   if (stray) return { ok: false, said: `${stray} would go out as typed. Use {parent} for a parent's name and {link} for their own link.` };
   // the Home page and WhatsApp show everyone the same words (ADR 0300)

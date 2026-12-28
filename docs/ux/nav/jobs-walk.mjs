@@ -31,9 +31,9 @@ const first = await ctx.newPage();
 await signIn(first, base, arg("--email", `walk.${role}@example.test`));
 await first.close();
 
-// "Say how a lesson went" has nothing to press before the day's first lesson, or on a day without one
+// "Say how a lesson went" has nothing to press before the day's first lesson, or on a day without one (a weekend, or a holiday on the school's calendar: bin/ci-walk asks it)
 const now = new Date(Date.now() + 5.5 * 3600e3);
-const taught = now.getUTCDay() % 6 > 0 && now.getUTCHours() >= 10;
+const taught = now.getUTCDay() % 6 > 0 && now.getUTCHours() >= 10 && process.env.NAV_HOLIDAY !== "t";
 
 async function walk(page, job) {
   const way = ways[job.id];

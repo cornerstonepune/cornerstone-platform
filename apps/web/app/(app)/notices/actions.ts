@@ -51,7 +51,7 @@ export async function publishNotice(form: FormData): Promise<void> {
   const grades = form.getAll("grade").map(String).slice(0, 40);
   const refused = await attempt(
     () =>
-      sql`select notice_publish(${String(form.get("title") ?? "")}, ${String(form.get("words") ?? "")}, ${DAY.test(on) ? on : null}::date, ${DAY.test(until) ? until : null}::date, ${grades}::text[])`,
+      sql`select notice_publish(${String(form.get("title") ?? "")}, ${String(form.get("words") ?? "").replace(/\r\n/g, "\n")}, ${DAY.test(on) ? on : null}::date, ${DAY.test(until) ? until : null}::date, ${grades}::text[])`,
   );
   go(refused ? { refused } : { done: "published" });
 }

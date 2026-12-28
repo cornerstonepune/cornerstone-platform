@@ -90,6 +90,8 @@ export async function PayCards({ pay, account, today, token, terms = [], fees = 
   const balance = Number(account?.balance ?? 0);
   // paid is green; what remains is red while a line is not paid, amber when every line waits on the office's check, grey when nothing is due
   const rest = lines.some((l) => l.state === "not_paid") ? "act" : lines.length ? "wait" : "quiet";
+  const sent = pay?.claims.find((c) => c.status === "submitted");
+  const waiting = sent ? `We have your payment of ${rs(sent.amount)}, ref ${sent.reference}. The office is checking it. You don't need to send it again.` : undefined;
   const checked = (service: FeeService) => { const of = lines.filter((l) => l.account === service); return of.length > 0 && of.every((l) => l.state === "checking"); };
   // above the daily UPI limit a filled-in UPI payment would fail: bank transfer only (the UPI id stays, with Copy)
   const link = to?.upi && due > 0 && due <= UPI_DAY_LIMIT ? upiPayLink(to, due, upiNote(ref)) : null;
@@ -103,7 +105,7 @@ export async function PayCards({ pay, account, today, token, terms = [], fees = 
 
   return (
     <>
-      {/* two stacks, so a short card never leaves a hole beside a tall one (ADR 0213 rule 5) */}
+      {/* two stacks, so a short card never leaves a hole beside a tall one (ADR 0213 rule 5); on a phone the screenshot follows how to pay */}
       <div className="grid items-start gap-[var(--space-3)] md:grid-cols-2">
         <div className="grid gap-[var(--space-3)]">
           {/* one box for each thing a year charges: two years, or school fees and daycare, are never added up (live review, 17-18 Dec; ADR 0296) */}
@@ -156,7 +158,7 @@ export async function PayCards({ pay, account, today, token, terms = [], fees = 
           ))}
           {payable ? (
             <ParentCard title="How to pay" cue="receipt">
-              <p className="text-[var(--ink-muted)]">Pay in your own UPI or bank app.</p>
+              <p className="text-[var(--ink-muted)]">Pay in your own UPI or bank app. Then come back here and send the screenshot.</p>
               {to?.upi || bank ? (
                 <>
                   {link ? (
@@ -171,6 +173,9 @@ export async function PayCards({ pay, account, today, token, terms = [], fees = 
                           <p className="text-[var(--ink-muted)]">Scan with any UPI app on your phone</p>
                         </div>
                       ) : null}
+                      <ActionAnchor kind="upload" href="#paid">
+                        I have paid, send the screenshot
+                      </ActionAnchor>
                     </div>
                   ) : null}
                   {to?.upi ? (
@@ -220,6 +225,19 @@ export async function PayCards({ pay, account, today, token, terms = [], fees = 
           ) : null}
         </div>
         <div className="grid gap-[var(--space-3)]">
+          {payable ? (
+            <div id="paid" className="scroll-mt-[var(--space-4)]">
+              <ParentCard title="After you pay, send the screenshot" label="After you pay" cue="upload">
+                <ol className="grid list-decimal gap-[var(--space-1)] pl-[var(--space-4)]">
+                  <li>Choose the screenshot of your payment. We fill in what we can read from it.</li>
+                  <li>Check the amount and the UTR, then press Send to the office.</li>
+                  <li>The office checks it with the bank. Your receipt then shows on your family&apos;s page.</li>
+                </ol>
+                <p className="font-semibold">The school may not know you have paid until you send this.</p>
+                <ClaimForm due={due} parts={parts} today={today} token={token} waiting={waiting} />
+              </ParentCard>
+            </div>
+          ) : null}
           <ParentCard title="What is due" cue="fees" aside={lines.length ? <strong className="num">{`Due now ${whole(due)}`}</strong> : ahead.length ? <strong className="num">{`Coming up ${whole(due)}`}</strong> : null}>
             {lines.length === 0 ? (
               <p>{ahead.length ? "Nothing is due now. Coming up, which you can pay now:" : "Nothing is due now. Thank you."}</p>
@@ -248,12 +266,6 @@ export async function PayCards({ pay, account, today, token, terms = [], fees = 
               </p>
             ) : null}
           </ParentCard>
-          {payable ? (
-            <ParentCard title="After you pay" cue="upload">
-              <p className="text-[var(--ink-muted)]">Send the screenshot here. The office checks it against the bank; until then it shows “Checking”.</p>
-              <ClaimForm due={due} parts={parts} today={today} token={token} />
-            </ParentCard>
-          ) : null}
         </div>
       </div>
     </>

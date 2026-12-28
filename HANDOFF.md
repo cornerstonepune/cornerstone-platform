@@ -1035,3 +1035,6 @@ per-child table the issue proposed; u66's "records the number" branch goes once 
 - 18 Dec: web pool 4 -> 8 connections, idle 20 s (live logs: 96 connection waits of ~3 s on Assessments pages, 03:00-06:00 UTC).
 - Pool 8 is a stopgap (coordinator, 18 Dec): the fix is the papers query itself (index ADR 0258 live 06:10 UTC; next: one papersCte read per assessment page). Supavisor bounds server connections; engine session pooler untouched.
 - 18 Dec 14:16 UTC "could not load" on Assessments: a curriculum page's background cache refill (item_objective, 13.7 s cold) ran beside it on the same server. Curriculum reads kept 15 min (were 1).
+
+## 28 Dec 2026: papers from a list (branch claude/project-thread-o995s0)
+- `POST /papers/listed` makes papers from questions already chosen, each waiting for approval; see docs/loop/handoff/make-listed-papers.md. Next: load the January evaluations and check each against its list.
