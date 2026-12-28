@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { Form } from "@/components/form";
 import { Notice } from "@/components/parts";
+import { pagesOff } from "@/lib/parent-pages";
 import { PARENT_LINK_COOKIE, currentParent, linkFor, oldLinkParent } from "@/lib/parent-session";
 import { ASK_COOKIE, codeChat, pageLinkFor } from "@/lib/page-link";
 import { ActionAnchor } from "@/components/ui/action";
@@ -47,11 +48,14 @@ export default async function ParentSignIn({ searchParams }: Props) {
   if (me && (!link || link.parent === me.id)) redirect("/parent");
   const canAsk = token && !link ? (await oldLinkParent(token)) !== null : false;
   const mine = me ? me.phone.slice(-4) : null;
+  // it promises only the parts the school has switched on
+  const off = await pagesOff();
+  const has = new Intl.ListFormat("en-GB").format(["Fees", "daycare", ...(["timetable", "progress", "messages"] as const).filter((p) => !off.has(p))]);
   return (
     <BareFrame>
       <div className="grid gap-[var(--space-1)]">
         <h1 className="text-[length:var(--text-title-page)] leading-tight font-semibold">Your family&apos;s page</h1>
-        <p className="text-[var(--ink-muted)]">Fees, timetable, progress and messages for your children, all together.</p>
+        <p className="text-[var(--ink-muted)]">{has} for your children, all together.</p>
       </div>
       {gone ? (
         <div className="mt-[var(--space-4)]">
