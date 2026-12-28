@@ -85,7 +85,7 @@ def test_english_questions_that_fail_a_check_are_never_stored_and_the_educator_i
     same = asked(s, s["text"])  # the sample itself, again
     monkeypatch.setattr(generate.llm, "generate", reply(good, right_as_wrong, same))
     got = generate.english(conn, s["skill_code"], s["difficulty"], s["question_type"], s["ord"], 3, BY)
-    assert got["made"] and got["returned"] == 3 and got["kept"] == 1
+    assert got["made"] and got["returned"] == 3 and got["kept"] == 1, got
     assert sum(t["n"] for t in got["thrown"]) == 2
     said = " ".join(t["why"] for t in got["thrown"])
     assert "is a right answer" in said and "already" in said

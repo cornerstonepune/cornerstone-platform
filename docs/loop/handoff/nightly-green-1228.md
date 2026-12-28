@@ -14,3 +14,4 @@
 A new test file (#1847) moved which tests share a machine, and two faults that had been hidden by luck showed. Any whole run after it can meet them.
 - Real fault, staff pages: a class on a parent's question was said by its code ("G2 Gurukul") on My day, the bell and the class chats. It now reads "Grade 2 Gurukul" (`lib/ticket-words.ts`), and `u236` test 4 holds it. `u43` caught it because `u182` leaves a question open.
 - Test out of date: `u32` allowed a count on the menu's "Today" line, which has been called "My day" since ADR 0266, so it failed whenever a voice note was left unconfirmed.
+- Luck of the network: `test_generate` failed once because the spelling dictionary is downloaded in the middle of a test and the download did not arrive (worked out from all three questions being refused; the log does not say). The engine now asks up to three times, which also helps an educator's save, CI keeps the file between runs, and the test prints its reasons.

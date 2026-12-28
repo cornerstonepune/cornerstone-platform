@@ -11,6 +11,7 @@ import difflib
 import functools
 import hashlib
 import re
+import time
 import urllib.request
 from collections.abc import Iterable
 
@@ -23,6 +24,7 @@ SHA256 = {
     "dic": "04e90f34f5263bf26780e9c4a442e9ad16584e227af49ddd1b3b21b01df5b29c",
     "aff": "0fd6ed120ef28957847d98ba5149b117e27116cf81b5aa36208453f6755a36fd",
 }
+TRIES = 3
 HERE = db.REPO_ROOT / "data" / "dictionaries"
 LOCAL = (
     db.REPO_ROOT / "supabase" / "seed" / "english_words.txt"
@@ -84,6 +86,20 @@ def fetch() -> None:
         print(f"  en_GB dictionary not fetched ({e}); a save fetches it")
 
 
+def _downloaded(url: str) -> bytes:
+    """The file at a pinned https address, asked for up to TRIES times: one dropped connection refuses no save."""
+    for _ in range(TRIES - 1):
+        try:
+            return _asked(url)
+        except OSError:
+            time.sleep(1)
+    return _asked(url)
+
+
+def _asked(url: str) -> bytes:
+    return urllib.request.urlopen(url, timeout=60).read()  # noqa: S310 (a pinned https address)
+
+
 @functools.cache
 def _dictionary():
     from spylls.hunspell import Dictionary
@@ -94,7 +110,7 @@ def _dictionary():
             path = HERE / f"en_GB.{ext}"
             if not path.exists():
                 url = f"https://raw.githubusercontent.com/LibreOffice/dictionaries/{COMMIT}/en/en_GB.{ext}"
-                path.write_bytes(urllib.request.urlopen(url, timeout=60).read())  # noqa: S310 (a pinned https address)
+                path.write_bytes(_downloaded(url))
             if hashlib.sha256(path.read_bytes()).hexdigest() != want:
                 path.unlink()
                 raise NoDictionary(f"{path.name} is not the pinned en_GB dictionary")
