@@ -187,12 +187,12 @@ export default async function AssessmentsPage({ searchParams }: Props) {
   // every skill, so two papers of one topic read apart (17 Dec 2026: four rows read "Multiplication · 2-digit × 2-digit + 2 more")
   const allSkillsOf = (r: Row) => { const areas = areasOf(r); return (areas.length ? areas.map((x) => x.name) : r.a.skills).join(", "); };
   const levelsOf = (r: Row) => { const areas = areasOf(r); return areas.length ? areas.map((x) => (x.level === EACH_ITS_OWN ? "Mixed levels" : x.level)) : r.a.levels; };
-  // how far the paper has come, in one cell (Nimish, 17 Dec 2026): made and approved papers say their copies; from the children on, how many are
+  // `print` too: its copies are made and nobody has approved them (approving marks them printed), so the engine prints none of them
+  const unapproved = (r: Row) => r.w.action.kind === "approve" || r.w.action.kind === "print";
+  // how far the paper has come, in one cell (Nimish, 17 Dec 2026): made papers say how many copies wait for approval; from the children on, how many are
   // back, then how many checked and signed off, each said only once it has begun
   const progressOf = (r: Row) => {
-    const k = r.w.action.kind;
-    if (k === "approve") return `Made · ${r.a.copies} ${r.a.copies === 1 ? "copy" : "copies"}`;
-    if (k === "print") return `Approved · ${r.a.copies} ${r.a.copies === 1 ? "copy" : "copies"}`;
+    if (unapproved(r)) return `Made · ${r.a.copies} ${r.a.copies === 1 ? "copy" : "copies"} to approve`;
     const checked = r.a.by.checked + r.a.by["signed off"];
     const signed = r.a.by["signed off"];
     const parts = [`${back(r.a)} of ${r.a.copies} back`];
@@ -227,8 +227,8 @@ export default async function AssessmentsPage({ searchParams }: Props) {
       },
     },
   ];
-  // a tick prints its assessment's papers; a home assessment not yet approved has nothing that prints (the engine refuses a pack with one)
-  const printable = (r: Row) => (r.w.action.kind === "approve" ? "" : r.a.qrs.join(","));
+  // a tick prints its assessment's papers; one not yet approved has nothing that prints (the engine refuses a pack with one)
+  const printable = (r: Row) => (unapproved(r) ? "" : r.a.qrs.join(","));
 
   return (
     <Screen
