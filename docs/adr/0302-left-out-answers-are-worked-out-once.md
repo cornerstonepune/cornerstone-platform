@@ -1,6 +1,6 @@
 # ADR 0302: The answers left out of the marks are worked out once for each question asked of the database
 
-Status: proposed (goes live only with Nimish's word on PR 1852)
+Status: accepted (Nimish, 28 Dec 2026, on a decision card: "Include it, merge when green")
 Goal: none, proved by packages/engine/tests/test_leave_out.py and the staff-page specs u2, u24 and u165
 
 ## Context
