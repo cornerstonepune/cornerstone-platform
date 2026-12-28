@@ -13,5 +13,7 @@ Goal: none, proved by packages/engine/tests/test_leave_out.py and the staff-page
 2. Same columns, same rows, same rights (`security_invoker`). No page or engine code changes.
 3. Fixed in the view, not page by page: about twenty reads use it, and the next one would forget.
 
-## Cost
-A read of one answer now builds the list too: about 75 ms on live's data on 28 Dec 2026, all 961 papers. If papers grow tenfold, store the list instead.
+## Cost and limits
+- A read of one answer now builds the list too: about 75 ms on live's data on 28 Dec 2026, all 961 papers. The review measured about 960 ms with 1,772 questions left out. If papers or left-out questions grow tenfold, store the list instead.
+- The 60 s and 0.1 s above are from the small test copy. At a school's size (33,000 answers, 48 questions left out, counts up to date) the child rows went from 3.3 s to 0.4 s.
+- It does not replace up-to-date counts. With stale ones at that size the class list for the whole school took 8 s against 3 s, and with every count at zero both views passed 30 s. After a large load, `analyze` the tables.
