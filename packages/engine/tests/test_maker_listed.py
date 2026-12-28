@@ -37,14 +37,15 @@ def listed(conn):
         "child": child,
         "week": WEEK,
         "kind": "evaluation",
-        "title": "Paper 1",
+        "title": "Numbers and groups",
+        "group": "Paper 1",
         "items": ids,
     }
 
 
 def _papers(conn, child):
     return conn.execute(
-        "select si.qr_code, si.kind, si.print_status, si.approved_by, t.item_ids::text[] as ids from sheet_instance si"
+        "select si.qr_code, si.key, si.kind, si.print_status, si.approved_by, t.item_ids::text[] as ids from sheet_instance si"
         " join sheet_template t on t.id = si.sheet_template_id where si.child_id = %s",
         (child,),
     ).fetchall()
@@ -57,6 +58,9 @@ def test_a_listed_paper_holds_its_questions_in_order_and_waits_and_is_made_once(
     assert out == {"made": [row["qr_code"]], "already": []}
     assert row["ids"] == paper["items"]
     assert (row["kind"], row["print_status"], row["approved_by"]) == ("evaluation", "new", None)
+    assert [a["name"] for a in row["key"]["areas"]] == ["Paper 1"], (
+        "a class's papers of one group are one assessment"
+    )
     seen = conn.execute("select count(*) as n from item_exposure where child_id = %s", (child,)).fetchone()[
         "n"
     ]

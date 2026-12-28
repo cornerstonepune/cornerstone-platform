@@ -1,14 +1,12 @@
 """W2's commands — `engine week …`: the class list, each child's prescription, the pack in handout order,
 and its approval. `engine/cli.py` only mounts this."""
 
-import json
-import sys
 from pathlib import Path
 
 import typer
 
 from engine.core import db, roster
-from engine.w2_print import assemble, focus_paper, given, maker, pack, prescribe, shelf
+from engine.w2_print import assemble, focus_paper, given, pack, prescribe, shelf
 
 week_app = typer.Typer(help="W2 — the week's papers", no_args_is_help=True)
 
@@ -94,16 +92,6 @@ def week_pack(section: str, week: str, kind: str = typer.Option("practice", "--k
     with db.connect() as conn:
         out = pack.pdf(conn, section, week, kind, db.REPO_ROOT / "data" / "packs", "engine week pack")
     typer.echo(f"  {out}")
-
-
-@week_app.command("listed")
-def week_listed(by: str = typer.Option(..., "--by", help="Whose name the papers are made in")) -> None:
-    """Make the papers listed on standard input (JSON, `maker.make_listed`): each waits for approval. Codes only."""
-    with db.connect() as conn:
-        out = maker.make_listed(conn, json.load(sys.stdin), by)
-        conn.commit()
-    typer.echo(f"  {len(out['made'])} made, waiting for approval: {' '.join(out['made'])}")
-    typer.echo(f"  {len(out['already'])} already there")
 
 
 @week_app.command("focus")

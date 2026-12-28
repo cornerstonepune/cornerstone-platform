@@ -23,7 +23,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 from engine.core import weeks
-from engine.w2_print import edit_paper, focus_paper, pack, shelf
+from engine.w2_print import focus_paper, pack, shelf
 from engine.w2_print import seen as shown
 
 KINDS = {
@@ -159,8 +159,8 @@ def make(
 
 def make_listed(conn, papers: list[dict], by: str) -> dict:
     """Papers whose questions were already chosen and looked at outside the console (the January 2027 evaluations): each
-    `{child, week, kind, title, items}` is made with exactly its questions, in that order, and waits for approval
-    (`edit_paper.approve`). All of them or none. One already made for that child, week and kind with the same questions
+    `{child, week, kind, title, group, items}` is made with exactly its questions, in that order, and waits for approval
+    (`edit_paper.approve`). A class's papers of one `group` ("Paper 1") are one assessment on the website (`setKeySql`). All of them or none. One already made for that child, week and kind with the same questions
     is left as it is, so the same list sent twice makes its papers once."""
     if not by.strip():
         raise ValueError("a paper is made in a person's name")
@@ -186,7 +186,7 @@ def make_listed(conn, papers: list[dict], by: str) -> dict:
             if same:
                 already.append(same["qr_code"])
                 continue
-            p = {"areas": edit_paper.covers(edit_paper.questions(conn, ids))}
+            p = {"areas": [{"name": x["group"], "level": "each question at its own level"}]}
             how = HOW["educator"]
             out = focus_paper.print_paper(
                 conn, child, x["week"], by, x["kind"], p, how, pw, ids=ids, waiting=True, title=x["title"]

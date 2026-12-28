@@ -1,8 +1,8 @@
 # Handoff: papers from a list (28 Dec 2026)
 
-- What: `maker.make_listed`, `engine week listed` (JSON on standard input). Each paper holds exactly the
-  questions listed, in order, and waits for approval. All or none; the same list sent twice makes its papers once.
-- Why: the January evaluations (division baseline and skill gaps, Grades 1 to 4) need each child's own questions plus four that every child
-  shares, which the Make page cannot ask for.
-- Proof: `tests/test_maker_listed.py`.
-- Next: the workflow that runs it on the server is a protected file and waits for Nimish's yes on a `plan/` branch. After that, run it with the list, check the copies are waiting, then void the 67 unused December evaluation copies.
+- What: `maker.make_listed`, `POST /papers/listed`. Each paper holds exactly the questions listed, in order, and waits
+  for approval. All or none; the same list sent twice makes its papers once. A class's papers of one `group` are one assessment.
+- Why: the January evaluations (what comes before division, and skill gaps, Grades 1 to 4) need each child's own
+  chosen questions, which the Make page cannot ask for. Nimish asked for them on the platform on 28 Dec.
+- Proof: `tests/test_maker_listed.py`, `tests/test_contract.py`.
+- Next: send the list once the engine is deployed, check each paper against the list. Nothing prints before approval.

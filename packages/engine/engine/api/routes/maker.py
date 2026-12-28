@@ -4,7 +4,7 @@ educator's name, then for them as one PDF. Thin: the papers are `w2_print.maker`
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from engine.api.deps import get_conn, get_tenant_id, require_engine_key
 from engine.api.idempotency import derive_key, run_idempotent
@@ -95,6 +95,31 @@ def papers_make(
     except ValueError as e:
         raise HTTPException(status_code=409, detail=str(e)) from None
     return {**result, "already": already}
+
+
+class Listed(BaseModel):
+    """One paper whose questions were already chosen: `group` ("Paper 1") is the assessment it is one of."""
+
+    child: uuid.UUID
+    week: str
+    kind: str
+    title: str
+    group: str = Field(min_length=1, max_length=60)
+    items: list[uuid.UUID]
+
+
+class MakeListed(BaseModel):
+    by: str
+    papers: list[Listed]
+
+
+@router.post("/papers/listed")
+def papers_listed(body: MakeListed, conn=Depends(get_conn, scope="function")) -> dict:
+    """The listed papers, each with exactly its questions, waiting for approval: all or none, and sent again, once."""
+    try:
+        return maker.make_listed(conn, body.model_dump(mode="json")["papers"], body.by)
+    except ValueError as e:
+        raise HTTPException(status_code=409, detail=str(e)) from None
 
 
 @router.get("/papers/pack.pdf")
