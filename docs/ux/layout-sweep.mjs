@@ -9,6 +9,7 @@
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
+import { createHash } from "node:crypto";
 
 const require = createRequire(path.join(process.cwd(), "package.json"));
 const { chromium } = require("playwright");
@@ -41,6 +42,13 @@ const all = routesOf(path.resolve(here, "../../apps/web/app")).filter((r) => r !
 const only = arg("--routes")?.split(",");
 const staffRoutes = (only ?? all).filter((r) => !r.startsWith("/parent"));
 const parentRoutes = (only ?? all).filter((r) => r.startsWith("/parent"));
+
+/** A page's screenshot file name. A practice paper's address holds its whole list of areas (28 Dec 2026: over the 255 characters a file
+ *  name may have, so saving failed and hid the break itself): a long one is cut, with a short hash so two never share a file. */
+function shotName(url, width) {
+  const words = url.replace(/^\//, "").replace(/[^\w-]+/g, "_") || "home";
+  return `${words.length > 120 ? `${words.slice(0, 120)}-${createHash("sha256").update(url).digest("hex").slice(0, 8)}` : words}-${width}.png`;
+}
 
 const results = {};
 let breaks = 0;
@@ -109,7 +117,7 @@ async function measure(route, url) {
       for (const h of await page.$$eval('a[href^="/"]', (as) => as.map((a) => a.getAttribute("href").split(/[?#]/)[0]))) if (h !== url && !seen.has(h)) seen.set(h, url);
       if (r.breaks.length) {
         await page.addStyleTag({ content: "[data-layout-break]{outline:3px solid #d00 !important;outline-offset:-1px}" });
-        const name = `${url.replace(/^\//, "").replace(/[^\w-]+/g, "_") || "home"}-${width}.png`;
+        const name = shotName(url, width);
         await page.screenshot({ path: path.join(out, name), fullPage: true });
         r.shot = name;
       }
