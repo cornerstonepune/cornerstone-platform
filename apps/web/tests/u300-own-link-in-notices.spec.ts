@@ -45,12 +45,18 @@ test("1. the words take a parent's name and own link, by email only", async ({ p
   expect(m).toEqual({ channels: ["email"], body: "Hello {parent}, your link: {link}" });
 });
 
-test("2. a slip in curly brackets is refused", async ({ page }) => {
+test("2. a slip in curly brackets is refused, and words at the limit are kept, a line break counted once", async ({ page }) => {
   await page.goto("/notices");
   await page.getByLabel("Title").fill(`Slip ${TAG}`);
   await page.getByLabel("Words", { exact: true }).fill("Hello {parent}, your link: {links}");
   await page.getByRole("button", { name: "Save, then test" }).click();
   await expect(page.getByText("{links} would go out as typed")).toBeVisible();
+  const full = "Dear {parent},\n{link}\n".padEnd(1000, "a line\n").replace(/\s$/, "s");
+  await page.getByLabel("Words", { exact: true }).fill(full);
+  await page.getByRole("button", { name: "Save, then test" }).click();
+  await expect(page).toHaveURL(/draft=/);
+  const [m] = await sql<{ body: string }[]>`select body from parent_message where title = ${`Slip ${TAG}`}`;
+  expect(m.body).toBe(full);
 });
 
 test("3. the engine's door gives a link only to the engine, for an email that waits", async ({ browser }) => {
