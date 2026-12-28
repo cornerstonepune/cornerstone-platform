@@ -4,6 +4,7 @@ import { ParentGo, ParentGos } from "@/components/parent-go";
 import { ParentCard, ParentFrame, ParentHead } from "@/components/parent-frame";
 import { ParentMarks } from "@/components/parent-marks";
 import { ShareBar } from "@/components/share-bar";
+import { partOn } from "@/lib/parent-pages";
 import { parentPage } from "@/lib/parent-session";
 import { dayWords, monthName, tally } from "@/lib/parent-week";
 import { HEADS, PARTS, type Part } from "@/lib/assessment-note";
@@ -31,6 +32,7 @@ const PART_LOOK: Record<Part, { icon: IconName; tone: "ok" | "wait" | "quiet" }>
 export default async function ParentProgressPage({ searchParams }: Props) {
   const q = await searchParams;
   const me = await parentPage();
+  await partOn("progress");
   const kids = await parentChildren(me.id);
   const shown = kids.find((k) => k.child_id === q.child) ?? kids[0];
   const today = await schoolToday();

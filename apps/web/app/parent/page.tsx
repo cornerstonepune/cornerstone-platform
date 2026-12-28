@@ -11,6 +11,7 @@ import { ParentLessons } from "@/components/parent-lessons";
 import { ServiceChip } from "@/components/service-chip";
 import { StatusChip } from "@/components/status-chip";
 import { rs } from "@/lib/money-format";
+import { pagesOff } from "@/lib/parent-pages";
 import { parentPage } from "@/lib/parent-session";
 import { addDays, schoolWeekOf, tally, weekdayName } from "@/lib/parent-week";
 import { dayIn, schoolZone } from "@/lib/school-clock";
@@ -42,14 +43,15 @@ const SEND = [
 // SO-parent-home, /parent (ADR 0145, 0147, 0190; restyled to the one kit, ADR 0213 B4): the signed-in parent's own family only, in the parent
 // frame: the greeting as the title, one line of what is first, then boxes of one job each, Fees first (what is due is the first thing a parent
 // needs): Fees, Tomorrow, From the school, Your children, What you sent. Two columns on a computer, one on a phone; a box with nothing in it
-// is left out, never shown empty, except Fees, Your children and What you sent, which always have a next step.
+// is left out, never shown empty, except Fees, Your children and What you sent, which always have a next step. A part the school has switched
+// off (`pagesOff`) is left out with every link to it.
 // Fees says one thing about money, in one place (#B4: Home once said "Nothing is due now" in the head beside "Remaining ₹3,21,750" in the
 // box): what is due now, or "Nothing is due now. Thank you." with the next payment, then school fees, transport, daycare and clubs of each year on their own (year-fees.tsx): green when
 // paid, red when some of it is due now, "not due yet" otherwise. A family that paid more than it owes reads "In credit", never a negative.
 export default async function ParentHomePage({ searchParams }: Props) {
   const q = await searchParams;
   const me = await parentPage();
-  const [{ children, account, sent, family }, fees] = await Promise.all([parentHome(me.id), parentFees(me.id)]);
+  const [{ children, account, sent, family }, fees, off] = await Promise.all([parentHome(me.id), parentFees(me.id), pagesOff()]);
   // the shown child: ?child=<id> when it is one of the family's, else the first
   const shown = children.find((c) => c.child_id === q.child) ?? children[0];
   const zone = await schoolZone();
@@ -78,25 +80,101 @@ export default async function ParentHomePage({ searchParams }: Props) {
 
   // Tomorrow (ADR 0192): the next school day's first three lessons, and this month's days in: each only when the school has them
   const ahead = async (): Promise<WeekLesson[]> => {
-    if (!shown) return [];
+    if (!shown || off.has("timetable")) return [];
     const after = (await parentWeek(me.id, shown.child_id, schoolWeekOf(today))).filter((l) => l.on_date > today);
     return after.length ? after : (await parentWeek(me.id, shown.child_id, addDays(schoolWeekOf(today), 7))).filter((l) => l.on_date > today);
   };
-  const [coming, marked, notices] = await Promise.all([ahead(), shown ? parentDays(me.id, shown.child_id, `${today.slice(0, 7)}-01`, today) : [], parentNotices(me.id)]);
+  const [coming, marked, notices] = await Promise.all([ahead(), shown && !off.has("progress") ? parentDays(me.id, shown.child_id, `${today.slice(0, 7)}-01`, today) : [], parentNotices(me.id)]);
   const nextDay = coming[0]?.on_date;
   const month = tally(marked);
 
+  const news = off.has("timetable") ? "fees and news" : "week, fees and news";
   // the page's one line says the one thing about money, so the Fees box below never contradicts it (#B4)
   const firstLine = account
     ? dueNow > 0
       ? "A fee payment is due now."
       : "Nothing is due now. Thank you."
     : shown
-      ? `${shown.first_name}${grade ? `, ${grade}` : ""}: the week, fees and news.`
-      : "Your family's week, fees and news.";
+      ? `${shown.first_name}${grade ? `, ${grade}` : ""}: ${news}.`
+      : `Your family's ${news}.`;
   const looks = await subjectLooks();
   // the joining form (ADR 0234): each child whose form the school asked for and nobody has signed yet, first thing on the page
   const forms = (await Promise.all(children.map(async (c) => ({ c, f: await parentForm(me.id, c.child_id) })))).filter((x) => x.f?.asked && !x.f.signedAt);
+
+  const childrenCard = (
+    <ParentCard title="Your children" cue="classChat">
+      <div className="grid gap-[var(--space-3)]">
+        {children.map((c) => {
+          const [t, n] = [thisCare.get(c.child_id), nextCare.get(c.child_id)];
+          // last month's week waits for the parent's yes (ADR 0284)
+          const waits = Boolean(n?.open && (n.status === "proposed" || (n.status === null && live(t))));
+          const books = live(t) || live(n) || waits;
+          const notPaid = [t, n].some((x) => live(x) && x?.paid === "not_paid");
+          const isShown = shown?.child_id === c.child_id;
+          return (
+            <section key={c.child_id} aria-label={`${c.first_name} ${c.last_name}`} className="grid gap-[var(--space-1)] border-t border-[var(--line)] pt-[var(--space-2)] first:border-t-0 first:pt-0">
+              <h3 className="flex flex-wrap items-center gap-[var(--space-2)] font-semibold">
+                <Avatar name={`${c.first_name} ${c.last_name}`} />
+                {c.first_name} {c.last_name}
+                {gradeOf(c.child_id) ? <ServiceChip service="school" label={gradeOf(c.child_id) as string} /> : null}
+              </h3>
+              {isShown && month.marked ? (
+                <p>
+                  <Link href={`/parent/progress?${new URLSearchParams({ child: c.child_id })}`} className="inline-flex min-h-[var(--tap)] items-center gap-[var(--space-1)] font-semibold text-[var(--state-ok)]">
+                    <Icon name="register" size={18} />
+                    {month.in} of {month.marked} days in this month
+                  </Link>
+                </p>
+              ) : null}
+              {books ? (
+                <ul className="grid gap-[var(--space-1)]">
+                  {(
+                    [
+                      [thisName, t],
+                      [nextName, n],
+                    ] as const
+                  ).map(([name, x]) => {
+                    const [state, words] = live(x) && x?.paid ? PAID[x.paid] : x === n && waits ? (["waiting", "Not booked yet"] as const) : (["notYet", "Not booked"] as const);
+                    return (
+                      <li key={name} className="flex flex-wrap items-center gap-x-[var(--space-2)] gap-y-[var(--space-1)]">
+                        <ServiceChip service="daycare" />
+                        <strong>{name}</strong>
+                        {live(x) ? <span className="text-[var(--ink-muted)]">{`${x?.campus} · ${Number(x?.hours_a_day)} h a day`}</span> : null}
+                        {live(x) ? <span className="num">{rs(Number(x?.fee))}</span> : null}
+                        <span className="ml-auto"><StatusChip state={state} words={words} compact /></span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : familyBooks ? (
+                <p className="text-[var(--ink-muted)]">No daycare.</p>
+              ) : null}
+              <ParentGos>
+                {notPaid ? (
+                  <ParentGo cue="fees" href="/parent/pay">
+                    Pay
+                  </ParentGo>
+                ) : null}
+                {n?.open ? (
+                  <ParentGo cue="daycare" href={`/parent/care/${nextYm}/${c.child_id}`}>
+                    {`${live(n) ? "Change" : "Book"} ${nextName}`}
+                  </ParentGo>
+                ) : null}
+                <ParentGo cue="club" href="/parent/care/clubs">
+                  Clubs
+                </ParentGo>
+              </ParentGos>
+            </section>
+          );
+        })}
+        {/* said once for the family, not under every child (17 Dec audit) */}
+        {!familyBooks && children.some((c) => nextCare.get(c.child_id)?.open) ? <p className="text-[var(--ink-muted)]">Daycare and after-school clubs are open for {nextName}.</p> : null}
+        {closes ? <p className="text-[length:var(--text-secondary)] text-[var(--ink-muted)]">{nextName} bookings close on {plain(closes)}.</p> : null}
+      </div>
+    </ParentCard>
+  );
+  // with messages switched off the second stack holds the children, so it is never an empty half
+  const kidsRight = off.has("messages") && !!account;
 
   return (
     <ParentFrame me={me} child={q.child}>
@@ -173,79 +251,10 @@ export default async function ParentHomePage({ searchParams }: Props) {
             </ParentCard>
           ) : null}
 
-          <ParentCard title="Your children" cue="classChat">
-            <div className="grid gap-[var(--space-3)]">
-              {children.map((c) => {
-                const [t, n] = [thisCare.get(c.child_id), nextCare.get(c.child_id)];
-                // last month's week waits for the parent's yes (ADR 0284)
-                const waits = Boolean(n?.open && (n.status === "proposed" || (n.status === null && live(t))));
-                const books = live(t) || live(n) || waits;
-                const notPaid = [t, n].some((x) => live(x) && x?.paid === "not_paid");
-                const isShown = shown?.child_id === c.child_id;
-                return (
-                  <section key={c.child_id} aria-label={`${c.first_name} ${c.last_name}`} className="grid gap-[var(--space-1)] border-t border-[var(--line)] pt-[var(--space-2)] first:border-t-0 first:pt-0">
-                    <h3 className="flex flex-wrap items-center gap-[var(--space-2)] font-semibold">
-                      <Avatar name={`${c.first_name} ${c.last_name}`} />
-                      {c.first_name} {c.last_name}
-                      {gradeOf(c.child_id) ? <ServiceChip service="school" label={gradeOf(c.child_id) as string} /> : null}
-                    </h3>
-                    {isShown && month.marked ? (
-                      <p>
-                        <Link href={`/parent/progress?${new URLSearchParams({ child: c.child_id })}`} className="inline-flex min-h-[var(--tap)] items-center gap-[var(--space-1)] font-semibold text-[var(--state-ok)]">
-                          <Icon name="register" size={18} />
-                          {month.in} of {month.marked} days in this month
-                        </Link>
-                      </p>
-                    ) : null}
-                    {books ? (
-                      <ul className="grid gap-[var(--space-1)]">
-                        {(
-                          [
-                            [thisName, t],
-                            [nextName, n],
-                          ] as const
-                        ).map(([name, x]) => {
-                          const [state, words] = live(x) && x?.paid ? PAID[x.paid] : x === n && waits ? (["waiting", "Not booked yet"] as const) : (["notYet", "Not booked"] as const);
-                          return (
-                            <li key={name} className="flex flex-wrap items-center gap-x-[var(--space-2)] gap-y-[var(--space-1)]">
-                              <ServiceChip service="daycare" />
-                              <strong>{name}</strong>
-                              {live(x) ? <span className="text-[var(--ink-muted)]">{`${x?.campus} · ${Number(x?.hours_a_day)} h a day`}</span> : null}
-                              {live(x) ? <span className="num">{rs(Number(x?.fee))}</span> : null}
-                              <span className="ml-auto"><StatusChip state={state} words={words} compact /></span>
-                            </li>
-                          );
-                        })}
-                      </ul>
-                    ) : familyBooks ? (
-                      <p className="text-[var(--ink-muted)]">No daycare.</p>
-                    ) : null}
-                    <ParentGos>
-                      {notPaid ? (
-                        <ParentGo cue="fees" href="/parent/pay">
-                          Pay
-                        </ParentGo>
-                      ) : null}
-                      {n?.open ? (
-                        <ParentGo cue="daycare" href={`/parent/care/${nextYm}/${c.child_id}`}>
-                          {`${live(n) ? "Change" : "Book"} ${nextName}`}
-                        </ParentGo>
-                      ) : null}
-                      <ParentGo cue="club" href="/parent/care/clubs">
-                        Clubs
-                      </ParentGo>
-                    </ParentGos>
-                  </section>
-                );
-              })}
-              {/* said once for the family, not under every child (17 Dec audit) */}
-              {!familyBooks && children.some((c) => nextCare.get(c.child_id)?.open) ? <p className="text-[var(--ink-muted)]">Daycare and after-school clubs are open for {nextName}.</p> : null}
-              {closes ? <p className="text-[length:var(--text-secondary)] text-[var(--ink-muted)]">{nextName} bookings close on {plain(closes)}.</p> : null}
-            </div>
-          </ParentCard>
-
+          {kidsRight ? null : childrenCard}
         </div>
         <div className="grid content-start gap-[var(--space-3)]">
+          {kidsRight ? childrenCard : null}
           {nextDay ? (
             <ParentCard
               // with two children the card says whose day it is (17 Dec audit: one child's timetable, no name)
@@ -272,33 +281,35 @@ export default async function ParentHomePage({ searchParams }: Props) {
             </ParentCard>
           ) : null}
 
-          <ParentCard title="What you sent" cue="ticket" aside={<Link href="/parent/messages" className="inline-flex min-h-[var(--tap)] items-center underline">See all</Link>}>
-            {sent.length === 0 ? (
-              <p className="text-[var(--ink-muted)]">Nothing yet. The answer comes on WhatsApp.</p>
-            ) : (
-              <ul className="grid">
-                {sent.slice(0, 3).map((r) => (
-                  <li key={r.id} className="grid gap-[var(--space-0)] border-t border-[var(--line)] py-[var(--space-2)] first:border-t-0 first:pt-0">
-                    <CueRow cue={ticketCue(r.type)} title={about(r)}>
-                      <span className="line-clamp-2 whitespace-pre-line text-[var(--ink-muted)]">{r.body}</span>
-                      <span className="num text-[length:var(--text-secondary)] text-[var(--ink-muted)]">{day(r.created_at, { day: "numeric", month: "short" }, zone)}</span>
-                      {r.answer ? <StatusChip state="answered" words="Answered" compact /> : null}
-                    </CueRow>
-                  </li>
+          {off.has("messages") ? null : (
+            <ParentCard title="What you sent" cue="ticket" aside={<Link href="/parent/messages" className="inline-flex min-h-[var(--tap)] items-center underline">See all</Link>}>
+              {sent.length === 0 ? (
+                <p className="text-[var(--ink-muted)]">Nothing yet. The answer comes on WhatsApp.</p>
+              ) : (
+                <ul className="grid">
+                  {sent.slice(0, 3).map((r) => (
+                    <li key={r.id} className="grid gap-[var(--space-0)] border-t border-[var(--line)] py-[var(--space-2)] first:border-t-0 first:pt-0">
+                      <CueRow cue={ticketCue(r.type)} title={about(r)}>
+                        <span className="line-clamp-2 whitespace-pre-line text-[var(--ink-muted)]">{r.body}</span>
+                        <span className="num text-[length:var(--text-secondary)] text-[var(--ink-muted)]">{day(r.created_at, { day: "numeric", month: "short" }, zone)}</span>
+                        {r.answer ? <StatusChip state="answered" words="Answered" compact /> : null}
+                      </CueRow>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <div className="flex flex-wrap items-center gap-x-[var(--space-3)] gap-y-[var(--space-2)] pt-[var(--space-1)]">
+                <ActionLink kind="send" href="/parent/send?kind=concern">
+                  Ask the school
+                </ActionLink>
+                {SEND.map(([kind, words]) => (
+                  <ParentGo key={kind} cue={kind} href={`/parent/send?kind=${kind}`}>
+                    {words}
+                  </ParentGo>
                 ))}
-              </ul>
-            )}
-            <div className="flex flex-wrap items-center gap-x-[var(--space-3)] gap-y-[var(--space-2)] pt-[var(--space-1)]">
-              <ActionLink kind="send" href="/parent/send?kind=concern">
-                Ask the school
-              </ActionLink>
-              {SEND.map(([kind, words]) => (
-                <ParentGo key={kind} cue={kind} href={`/parent/send?kind=${kind}`}>
-                  {words}
-                </ParentGo>
-              ))}
-            </div>
-          </ParentCard>
+              </div>
+            </ParentCard>
+          )}
         </div>
       </div>
     </ParentFrame>

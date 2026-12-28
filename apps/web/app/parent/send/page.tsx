@@ -1,6 +1,7 @@
 import { ParentFrame, ParentHead } from "@/components/parent-frame";
 import { Notice } from "@/components/parts";
 import { sql } from "@/lib/db";
+import { partOn } from "@/lib/parent-pages";
 import { parentPage } from "@/lib/parent-session";
 import { TellForm, type TellGroup, type TellKid } from "./tell-form";
 
@@ -45,6 +46,7 @@ const OWNER_WORDS: Record<string, string> = {
 export default async function ParentSendPage({ searchParams }: Props) {
   const q = await searchParams;
   const me = await parentPage();
+  await partOn("messages");
   const [children, types] = await Promise.all([
     sql<{ child_id: string; first_name: string; last_name: string }[]>`select child_id, first_name, last_name from pii.parent_children(${me.id})`,
     sql<{ code: string; group_label: string; label: string; owner_role: string | null }[]>`select code, group_label, label, owner_role from pii.parent_ticket_types(${me.id})`,

@@ -1,5 +1,6 @@
 import { ParentCard, ParentFrame, ParentHead } from "@/components/parent-frame";
 import { DayChips, ParentLessons } from "@/components/parent-lessons";
+import { partOn } from "@/lib/parent-pages";
 import { parentPage } from "@/lib/parent-session";
 import { addDays, schoolWeekOf, weekdayName, dayWords, dayToShow } from "@/lib/parent-week";
 import { subjectLooks } from "@/lib/subject-looks";
@@ -19,6 +20,7 @@ type Props = { searchParams: Promise<Record<string, string | undefined>> };
 export default async function ParentTimetablePage({ searchParams }: Props) {
   const q = await searchParams;
   const me = await parentPage();
+  await partOn("timetable");
   const kids = await parentChildren(me.id);
   const shown = kids.find((k) => k.child_id === q.child) ?? kids[0];
   const today = await schoolToday();
