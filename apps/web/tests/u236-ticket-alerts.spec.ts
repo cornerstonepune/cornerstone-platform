@@ -4,12 +4,14 @@
  *     the bell lists them late first and each opens its ticket
  *   2 an answered or closed ticket, or another class's, is not counted
  *   3 a role without the parent tickets right has no bell and no count
+ *   4 a ticket's class is said with the grade's name, never its code
  * The tickets are written straight into the copy, one class of their own (U236A) and one nobody of the spec teaches (U236B).
  * Every name is made up (tests/fake-names.ts).
  */
 import { expect, test } from "@playwright/test";
 import postgres from "postgres";
 import { signedIn } from "./desk-rows";
+import { classWords, gradeOfLabel } from "../lib/ticket-words";
 import { aClass, aPerson } from "./rows";
 
 const sql = postgres(process.env.DATABASE_URL!, { max: 1 });
@@ -84,4 +86,9 @@ test("3. a role without the parent tickets right has no bell and no count @core"
   await expect(page.locator("[data-ticket-bell]")).toHaveCount(0);
   await expect(page.locator("[data-testid=tickets-waiting]")).toHaveCount(0);
   await context.close();
+});
+
+test("4. a ticket's class is said with the grade's name, never its code", () => {
+  expect(["class-g2-gurukul", "class-grade-2-a", "class-g10-b", "class-n-neev", "class-k2-u236a", null].map(classWords)).toEqual(["Grade 2 Gurukul", "Grade 2 A", "Grade 10 B", "Nursery Neev", "K2 U236A", "Office"]);
+  expect(["class-g2-gurukul", "class-grade-2-a", "class-n-neev", "class-k2-f"].map(gradeOfLabel)).toEqual(["G2", "G2", "N", "K2"]);
 });

@@ -9,6 +9,7 @@ runner, where `/growth` said "This page could not load" (main's browser job on 3
 """
 
 import re
+import uuid
 
 import pytest
 
@@ -186,12 +187,61 @@ def test_a_levels_window_reads_each_answer_once(conn):
     body = conn.execute(
         "select prosrc from pg_proc where oid = 'public.graph_level_window(uuid, boolean)'::regprocedure"
     ).fetchone()
-    for objectives in (
-        "false",
-        "true",
-    ):  # skills and sets (the page), and objectives (a child's map, ADR 0197)
-        sql = re.sub(r"\bp_objectives\b", objectives, re.sub(r"\bp_child\b", "null::uuid", body["prosrc"]))
-        assert _rereads(_plan(conn, sql)) == [], objectives
+    windows = {
+        objectives: re.sub(
+            r"\bp_objectives\b", objectives, re.sub(r"\bp_child\b", "null::uuid", body["prosrc"])
+        )
+        for objectives in ("false", "true")
+    }  # skills and sets (the page), and objectives (a child's map, ADR 0197)
+    # The view of left-out answers (ADR 0302) keeps two lists of its own. `papers` is read once for each question an
+    # educator left out, never for each answer. `left_out` is read by a loop only where Postgres expects a single
+    # answer, as on these empty tables. With a school's answers in, it may not be.
+    papers, left_out = (f"a nested loop reads {name} per row" for name in ("papers", "left_out"))
+    for objectives, sql in windows.items():
+        assert set(_rereads(_plan(conn, sql))) <= {papers, left_out}, objectives
+    _a_schools_answers(conn)
+    for objectives, sql in windows.items():
+        assert set(_rereads(_plan(conn, sql))) <= {papers}, f"{objectives}, with a school's answers"
+
+
+def _a_schools_answers(conn):
+    """2,000 marked answers of one child and the evidence each gave, counted by Postgres, all rolled back."""
+    tenant = conn.execute("select id from tenant limit 1").fetchone()["id"]
+    rung = conn.execute("select rung_code from skill where rung_code is not null limit 1").fetchone()[
+        "rung_code"
+    ]
+    skill = conn.execute("select code from registry_skill limit 1").fetchone()["code"]
+    child = a_child_in(conn, "PLAN-W", "G2", "1", tenant)
+    tag = uuid.uuid4().hex.upper()
+    item = conn.execute(
+        "insert into item (tenant_id, item_key, template, rung_code, skill_codes, signal, fmt, spec, responses)"
+        " values (%s, %s, 'rows', %s, array[%s], 'Procedural', 'column', '{}', '[]') returning id",
+        (tenant, f"plan/{tag}", rung, skill),
+    ).fetchone()["id"]
+    template = conn.execute(
+        "insert into sheet_template (tenant_id, band, source, code, item_ids) values (%s, 'G2', 'library', %s, %s)"
+        " returning id",
+        (tenant, f"PL-{tag[:8]}", [item]),
+    ).fetchone()["id"]
+    paper = conn.execute(
+        "insert into sheet_instance (tenant_id, qr_code, sheet_template_id, child_id, print_status, week, section, kind)"
+        " values (%s, %s, %s, %s, 'returned', '2090-01-02', 'PLAN-W', 'practice') returning id",
+        (tenant, "CS" + tag, template, child),
+    ).fetchone()["id"]
+    capture = conn.execute(
+        "insert into capture (tenant_id, path, pages, sheet_instance_id, status) values (%s, 'p.pdf', 1, %s,"
+        " 'processed') returning id",
+        (tenant, paper),
+    ).fetchone()["id"]
+    conn.execute(
+        "with r as (insert into item_result (tenant_id, capture_id, item_id, rid, raw_read, status, state)"
+        " select %s, %s, %s, 'a' || n, '{}', 'correct', 'confirmed' from generate_series(1, 2000) n returning id)"
+        " insert into evidence_event (tenant_id, child_id, skill_code, rung_code, correct, channel, item_result_id,"
+        " observed_at, confirmed_by) select %s, %s, %s, %s, true, 'item', id, now(), 'plan test' from r",
+        (tenant, capture, item, tenant, child, skill, rung),
+    )
+    for table in ("item_result", "evidence_event", "capture", "sheet_instance"):
+        conn.execute(f"analyze {table}")
 
 
 def _node(plan, key, value):

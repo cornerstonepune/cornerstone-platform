@@ -57,10 +57,10 @@ async function signedIn(browser: Browser): Promise<Page> {
 }
 
 
-/** Counts the menu carries on any line but Today's (only Today carries one: docs/ux-rules.md rule 5). */
+/** Counts the menu carries on any line but My day's (only My day carries this one: docs/ux-rules.md rule 5). */
 async function countsBesideToday(page: Page): Promise<number> {
   const nav = await menu(page);
-  return (await nav.getByTestId("waiting").count()) - (await nav.getByRole("link", { name: /^Today/ }).getByTestId("waiting").count());
+  return (await nav.getByTestId("waiting").count()) - (await nav.getByRole("link", { name: /^My day/ }).getByTestId("waiting").count());
 }
 
 test("an educator's Today lists every decision the coordinator's does, and the menu counts the same", async ({ browser }) => {
@@ -70,7 +70,7 @@ test("an educator's Today lists every decision the coordinator's does, and the m
     await page.goto("/setup/curriculum?approve=1");
     const main = page.getByRole("main");
     await expect(main).toContainText("Skills to approve");
-    expect(await countsBesideToday(page), "no count on any line of the menu but Today").toBe(0);
+    expect(await countsBesideToday(page), "no count on any line of the menu but My day").toBe(0);
   } finally {
     await page.context().close();
   }
@@ -107,7 +107,7 @@ test("the coordinator is shown every decision and every class", async ({ page })
   // the skills waiting are Skills to approve's (never Today's, specs/UI-7 #3), and no longer in the menu's one count (UI-7b)
   await page.goto("/setup/curriculum?approve=1");
   await expect(page.getByRole("main")).toContainText("Skills to approve");
-  expect(await countsBesideToday(page), "no count on any line of the menu but Today").toBe(0);
+  expect(await countsBesideToday(page), "no count on any line of the menu but My day").toBe(0);
 
   await page.goto(`/setup/skill-sets/${draft}`);
   await expect(page.getByRole("button", { name: /^Approve, as / })).toBeVisible();

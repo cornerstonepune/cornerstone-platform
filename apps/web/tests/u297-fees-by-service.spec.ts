@@ -32,11 +32,12 @@ test.beforeAll(async () => {
   const [plan] = await sql<{ id: string; year: string }[]>`
     select fp.id, fp.year_label as year from fee_charge c join fee_plan fp on fp.id = c.plan_id where c.family_id = ${d.family} and c.care_booking_id is not null limit 1`;
   year = plan.year;
-  // ₹60,000 of it is left: what the family has paid clears its oldest charge first
+  // ₹60,000 of it is left: what the family has paid clears its oldest charge first (ADR 0161), so the term fee's day is fixed, before the
+  // family's seat confirmations of 15 Dec 2026 (fee-rows.ts). A day counted back from today passes them, and the money goes to them instead
   await sql`
     insert into fee_charge (tenant_id, plan_id, family_id, child_id, kind, service, instalment_seq, label, amount, due_on, recorded_by)
-    select ${d.tenant}, ${plan.id}, ${d.family}, ${d.arjun}, x.kind, x.service, x.seq, x.label, x.amount, internal.school_day(${d.tenant}, now()) - x.ago, 'a browser test'
-    from (values ('instalment', null, 9, 'Term fee', 60000 + (select coalesce(sum(amount), 0) from fee_payment where family_id = ${d.family}), 9), ('service', 'transport', null, 'Bus', 6500, 5)) as x(kind, service, seq, label, amount, ago)`;
+    select ${d.tenant}, ${plan.id}, ${d.family}, ${d.arjun}, x.kind, x.service, x.seq, x.label, x.amount, x.due, 'a browser test'
+    from (values ('instalment', null, 9, 'Term fee', 60000 + (select coalesce(sum(amount), 0) from fee_payment where family_id = ${d.family}), date '2026-12-01'), ('service', 'transport', null, 'Bus', 6500, internal.school_day(${d.tenant}, now()) - 5)) as x(kind, service, seq, label, amount, due)`;
 });
 test.afterAll(async () => {
   if (receipts) await sql`delete from config where tenant_id = ${d.tenant} and key = 'fees.receipts'`;

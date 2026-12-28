@@ -6,13 +6,16 @@ export type Waiting = { n: number; late: number; top: { id: string; level: numbe
 export const NO_WAITING: Waiting = { n: 0, late: 0, top: [] };
 export const BELL_ROWS = 8;
 
-/** "Grade 1 A" from "class-grade-1-a", "K2 F" from "class-k2-f"; the office's when there is no class. */
+/** "Grade 1 A" from "class-grade-1-a", "Grade 2 Gurukul" from "class-g2-gurukul", "K2 F" from "class-k2-f"; the office's when there is no class. */
 export function classWords(label: string | null): string {
   if (!label) return "Office";
   return label
     .replace(/^class-/, "")
+    // a grade is its name on every page, never its code ("g2", "n")
+    .replace(/^g(\d+)(?=-|$)/, "grade-$1")
+    .replace(/^n(?=-|$)/, "nursery")
     .split("-")
-    // a section ("a", "u236a") and a grade ("g2") are all capitals; a campus is a name ("Gurukul")
+    // a section ("a", "u236a") and K1, K2, PG are all capitals; a campus is a name ("Gurukul")
     .map((w) => (/\d/.test(w) || w.length <= 2 ? w.toUpperCase() : w[0].toUpperCase() + w.slice(1)))
     .join(" ");
 }

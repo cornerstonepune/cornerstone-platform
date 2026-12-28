@@ -10,7 +10,7 @@ import { Icon } from "@/lib/icons";
 import type { CheckIn } from "@/lib/checkin";
 import type { ClassRegister } from "@/lib/day-flow";
 import { subjectLook, type Looks } from "@/lib/subject-looks";
-import { classWords } from "@/lib/ticket-words";
+import { classWords, gradeOfLabel } from "@/lib/ticket-words";
 import { dueWords, type Ticket } from "@/lib/tickets";
 import { periodWords, type Support } from "@/lib/today-educator";
 import type { MyLesson } from "@/lib/today-data";
@@ -196,7 +196,7 @@ export function DueToday({
         facts: (
           <>
             <StatusChip state={due.late ? "overdue" : t.reply_due && dayOf(t.reply_due, zone) === today ? "waiting" : "blank"} words={due.late ? `${due.words.replace("late ", "")} late` : due.words} compact />
-            {t.class_label ? <GradeChip grade={classWords(t.class_label).split(" ")[0]} label={classWords(t.class_label)} /> : null}
+            {t.class_label ? <GradeChip grade={gradeOfLabel(t.class_label)} label={classWords(t.class_label)} /> : null}
             {who ? (
               <Fact icon="parent">
                 <EntityLink kind="ticket" id={t.id} inside>
