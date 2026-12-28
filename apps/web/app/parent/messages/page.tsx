@@ -6,6 +6,7 @@ import { CUES, CueRow, ticketCue } from "@/components/cue";
 import { ParentGo, ParentGos } from "@/components/parent-go";
 import { StatusChip } from "@/components/status-chip";
 import { ActionLink } from "@/components/ui/action";
+import { partOn } from "@/lib/parent-pages";
 import { parentPage } from "@/lib/parent-session";
 import { schoolZone } from "@/lib/school-clock";
 import { parentChats, parentHome, type ParentChat, type SentRequest } from "../data";
@@ -35,6 +36,7 @@ function asked(r: SentRequest, zone: string): ChatMessage[] {
 export default async function ParentMessagesPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const q = await searchParams;
   const me = await parentPage();
+  await partOn("messages");
   const [chats, { sent }, zone] = await Promise.all([parentChats(me.phone), parentHome(me.id), schoolZone()]);
   const items: Item[] = [
     ...(chats ?? []).map((c) => ({ at: c.updated * 1000, key: `chat-${c.conversation}`, chat: c })),

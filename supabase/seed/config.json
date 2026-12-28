@@ -2758,6 +2758,12 @@
       "value": ""
     },
     {
+      "key": "parent.pages_off",
+      "seed_once": true,
+      "description": "The parts of the parents' pages switched off: any of messages (Messages, Tell the school, Report a problem), progress (attendance and assessment notes) and timetable. Empty: all show.",
+      "value": []
+    },
+    {
       "key": "care.invite",
       "seed_once": true,
       "description": "The WhatsApp message with a family's sign-in link (ADR 0280): `waiting` for a family whose child had daycare or a club last month and has not booked yet, `new` for the rest, `campus` the line said while care.campus is set. The migration 20270604090000 writes the same for every school.",

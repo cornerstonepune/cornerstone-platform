@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { sql } from "@/lib/db";
+import { partOn } from "@/lib/parent-pages";
 import { requireParent } from "@/lib/parent-session";
 
 /** A refusal travels as one of these codes in `?refused=`, never as words (the page maps each to a fixed sentence). */
@@ -49,6 +50,7 @@ async function sentJustNow(parent: string, kind: string, child: string | null, b
  *  argument so the request and its files are written in one statement. A view (the office seeing as parent) never acts. */
 export async function sendRequest(form: FormData): Promise<void> {
   const me = await requireParent();
+  await partOn("messages"); // a form left open on a phone files nothing once messages are switched off
   const text = (name: string) => String(form.get(name) ?? "").trim();
   const picked = text("type");
   const type = picked || "other"; // nothing picked: filed as Other, and the school sorts it (a parent is never stopped for it)

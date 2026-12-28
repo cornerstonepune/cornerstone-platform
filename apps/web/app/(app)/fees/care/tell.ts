@@ -1,4 +1,5 @@
 import { sql } from "@/lib/db";
+import { pagesOff } from "@/lib/parent-pages";
 import { school } from "@/lib/queries-coordinator";
 import { rates, ZONE } from "./data";
 
@@ -28,6 +29,7 @@ const list = (names: readonly string[], word: string) => (names.length < 2 ? (na
 
 /** What the message needs beside the family: the words (config `care.invite`), the month's last booking day, and the one campus when set. */
 export type InviteCard = { words: InviteWords; opens: string; closes: string; campus: { name: string; from: string } | null };
+const withoutReport = (text: string) => text.split("\n").filter((l) => !l.includes("*Report a problem*")).join("\n");
 export async function inviteCard(month: string): Promise<InviteCard | null> {
   const [{ window }, [row]] = await Promise.all([
     rates(),
@@ -36,9 +38,12 @@ export async function inviteCard(month: string): Promise<InviteCard | null> {
       from (select 1) one left join config g on g.tenant_id = ${school()} and g.key = 'care.campus' left join campus c on c.id = (g.value ->> 'campus_id')::uuid`,
   ]);
   if (!row?.words || !window) return null;
+  // the line about "Report a problem" goes with that link while messages are switched off
+  const helps = !(await pagesOff()).has("messages");
+  const words = helps ? row.words : { ...row.words, waiting: withoutReport(row.words.waiting), new: withoutReport(row.words.new) };
   const last = before(month, 0);
   const closes = before(month, window.closes_on_day);
-  return { words: row.words, opens: before(month, window.opens_on_day), closes: closes > last ? last : closes, campus: row.campus && row.from ? { name: row.campus, from: row.from } : null };
+  return { words, opens: before(month, window.opens_on_day), closes: closes > last ? last : closes, campus: row.campus && row.from ? { name: row.campus, from: row.from } : null };
 }
 
 /** The message one parent gets: `waiting` for a family with last month's places still to book, else `new`. */

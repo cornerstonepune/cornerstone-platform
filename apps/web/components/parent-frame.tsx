@@ -6,16 +6,18 @@ import { Notice } from "@/components/parts";
 import { ParentKids, ParentTabs, type ParentTab } from "@/components/parent-nav";
 import { signOutParent } from "@/app/parent/actions";
 import { parentChildren } from "@/app/parent/data";
+import { pagesOff, type ParentPart } from "@/lib/parent-pages";
 import { maskedPhone } from "@/lib/parent-session";
 import { CueTile, type CueName } from "@/components/cue";
 import { Icon } from "@/lib/icons";
 
-/** The parent console's tabs (ADR 0190, 0192): Home, Progress, Timetable, Messages, Fees. A tab is current on its own path and the paths under `owns`. */
-export const PARENT_TABS: readonly ParentTab[] = [
+/** The parent console's tabs (ADR 0190, 0192): Home, Progress, Timetable, Messages, Fees. A tab is current on its own path and the paths under `owns`;
+ *  one with a `part` is left out while the school has that part switched off. */
+export const PARENT_TABS: readonly (ParentTab & { part?: ParentPart })[] = [
   { href: "/parent", label: "Home", icon: "parent", owns: ["/parent", "/parent/notices"] },
-  { href: "/parent/progress", label: "Progress", icon: "assessment", owns: ["/parent/progress"] },
-  { href: "/parent/timetable", label: "Timetable", icon: "week", owns: ["/parent/timetable"] },
-  { href: "/parent/messages", label: "Messages", icon: "tickets", owns: ["/parent/messages", "/parent/send"] },
+  { href: "/parent/progress", label: "Progress", icon: "assessment", owns: ["/parent/progress"], part: "progress" },
+  { href: "/parent/timetable", label: "Timetable", icon: "week", owns: ["/parent/timetable"], part: "timetable" },
+  { href: "/parent/messages", label: "Messages", icon: "tickets", owns: ["/parent/messages", "/parent/send"], part: "messages" },
   { href: "/parent/pay", label: "Fees", icon: "money", owns: ["/parent/pay", "/parent/receipts", "/parent/care"] },
 ];
 
@@ -39,7 +41,8 @@ export async function ParentFrame({
   trail?: readonly ParentStep[];
   children: ReactNode;
 }) {
-  const kids = (await parentChildren(me.id)).map((c) => ({ id: c.child_id, name: c.first_name }));
+  const [own, off] = await Promise.all([parentChildren(me.id), pagesOff()]);
+  const kids = own.map((c) => ({ id: c.child_id, name: c.first_name }));
   const chosen = kids.find((k) => k.id === child)?.id;
   const shown = chosen ?? kids[0]?.id;
   const home = chosen ? `/parent?child=${chosen}` : "/parent";
@@ -52,7 +55,7 @@ export async function ParentFrame({
             <BrandMark />
           </Link>
           <div className="order-3 w-full">
-            <ParentTabs tabs={PARENT_TABS} child={chosen} />
+            <ParentTabs tabs={PARENT_TABS.filter((t) => !t.part || !off.has(t.part))} child={chosen} />
           </div>
           <span className="order-2 ml-auto pb-[var(--space-2)] md:pb-0">{kids.length > 1 ? <ParentKids kids={kids} shown={shown} /> : null}</span>
         </div>
