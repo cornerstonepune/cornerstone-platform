@@ -4,7 +4,10 @@ those questions, waiting for approval, once however often the list is sent; and 
 import os
 
 import pytest
+from fastapi.testclient import TestClient
 
+from engine.api.app import app
+from engine.api.deps import get_conn
 from engine.core import db
 from engine.w2_print import edit_paper, maker
 from tests.rows import a_child_in
@@ -76,3 +79,20 @@ def test_a_list_naming_no_such_child_or_question_is_refused(conn, listed):
         maker.make_listed(conn, [{**paper, "child": NOBODY}], BY)
     with pytest.raises(ValueError, match="questions are ready"):
         maker.make_listed(conn, [{**paper, "items": [NOBODY]}], BY)
+
+
+def test_the_route_makes_them_and_refuses_a_wrong_list_or_a_caller_without_the_key(conn, listed, monkeypatch):
+    child, paper = listed
+    monkeypatch.setenv("ENGINE_KEY", "k")
+    app.dependency_overrides[get_conn] = lambda: conn
+    try:
+        web, key = TestClient(app), {"X-Engine-Key": "k"}
+        body = {"by": BY, "papers": [paper]}
+        assert web.post("/papers/listed", json=body).status_code == 401
+        wrong = {"by": BY, "papers": [{**paper, "items": [NOBODY]}]}
+        assert web.post("/papers/listed", json=wrong, headers=key).status_code == 409
+        assert _papers(conn, child) == []
+        made = web.post("/papers/listed", json=body, headers=key).json()["made"]
+        assert made == [r["qr_code"] for r in _papers(conn, child)]
+    finally:
+        app.dependency_overrides.pop(get_conn, None)
