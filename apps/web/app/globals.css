@@ -403,9 +403,6 @@ table.grid td.a-right {
   font-variant-numeric: tabular-nums;
   font-weight: 500;
 }
-table.grid.steady {
-  table-layout: fixed;
-}
 table.grid.steady td:not(.num):not(.a-right) {
   overflow-wrap: anywhere;
 }
@@ -417,6 +414,11 @@ table.grid td.a-right,
 table.grid td.date,
 table.grid td[data-date] {
   white-space: nowrap;
+}
+/* figures of one width push a date's hyphens apart ("01 - Jun - 2026") */
+table.grid td:is(.date, [data-date]),
+table.grid td:is(.date, [data-date]) .num {
+  font-variant-numeric: normal;
 }
 /* a table of many narrow columns (an assessment's steps): less room beside each cell */
 table.grid.dense th,
@@ -741,6 +743,15 @@ table.grid.steady tr.under td {
 @media (min-width: 768px) {
   table.grid.steady {
     min-width: var(--table-least, 0);
+  }
+  /* A column gives way to its words (Nimish, 29 Dec 2026: a child's name stood in four lines beside a fee column mostly empty). Its width is what
+     lib/column-width.ts reads from the rows; the browser widens it to its longest word, and room left over is shared by all of them, or goes to the
+     one column of long sentences. Only an address or a code of 25 letters and more is broken inside. */
+  table.grid.steady td:not(.num):not(.a-right):not(.unbroken) {
+    overflow-wrap: break-word;
+  }
+  table.grid.steady th.free {
+    min-width: 14rem;
   }
 }
 

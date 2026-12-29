@@ -43,9 +43,9 @@ export default async function TransportPage({ searchParams }: Props) {
   const charged = on.reduce((t, r) => t + (r.charged ?? 0), 0);
 
   const routeCols: Column<Route>[] = [
-    { key: "name", width: "14rem", label: "Route", keep: true, value: (r) => r.name, cell: (r) => <strong>{r.name}</strong> },
-    { key: "stops", width: "22rem", label: "Stops", value: (r) => r.stops || null, cell: (r) => r.stops || <span className={MUTED}>none named</span> },
-    { key: "fee", width: "8rem", label: "A month", keep: true, num: true, lead: true, value: (r) => rs(r.fee), cell: (r) => rs(r.fee) },
+    { key: "name", label: "Route", keep: true, value: (r) => r.name, cell: (r) => <strong>{r.name}</strong> },
+    { key: "stops", label: "Stops", value: (r) => r.stops || null, cell: (r) => r.stops || <span className={MUTED}>none named</span> },
+    { key: "fee", width: "8rem", label: "Price a month", keep: true, num: true, lead: true, value: (r) => rs(r.fee), cell: (r) => rs(r.fee) },
     { key: "riders", width: "7rem", label: "Children", num: true, keep: true, value: (r) => String(r.riders), cell: (r) => r.riders },
     { key: "state", width: "8rem", label: "Status", status: true, keep: true, value: (r) => (r.active ? "runs" : "stopped"), cell: (r) => <StatusChip state={r.active ? "inUse" : "stopped"} words={r.active ? "runs" : "not running"} compact /> },
   ];
@@ -59,12 +59,12 @@ export default async function TransportPage({ searchParams }: Props) {
         </span>
       ),
     },
-    { key: "grade", width: "7rem", label: "Grade", value: (r) => r.gradeName, cell: (r) => (r.grade && r.gradeName ? <GradeChip grade={r.grade} label={r.gradeName} /> : null) },
-    { key: "route", width: "11rem", label: "Route", keep: true, value: (r) => r.route, cell: (r) => r.route },
-    { key: "stop", width: "11rem", label: "Pickup", value: (r) => r.stop || null, cell: (r) => r.stop },
-    { key: "from", width: "9rem", label: "From", value: (r) => r.from, cell: (r) => <span className="whitespace-nowrap">{monthWords(r.from)}</span> },
-    { key: "until", width: "10rem", label: "Until", value: (r) => r.until ?? "until stopped", cell: (r) => <span className="whitespace-nowrap">{r.until ? `after ${monthWords(r.until)}` : "until stopped"}</span> },
-    { key: "charged", width: "8rem", label: monthWords(month).split(" ")[0], keep: true, num: true, value: (r) => (r.charged === null ? null : rs(r.charged)), cell: (r) => (r.charged === null ? <span className={MUTED}>not yet</span> : rs(r.charged)) },
+    { key: "grade", label: "Grade", value: (r) => r.gradeName, cell: (r) => (r.grade && r.gradeName ? <GradeChip grade={r.grade} label={r.gradeName} /> : null) },
+    { key: "route", label: "Route", keep: true, value: (r) => r.route, cell: (r) => r.route },
+    { key: "stop", label: "Pickup", value: (r) => r.stop || null, cell: (r) => r.stop },
+    { key: "from", label: "From", value: (r) => r.from, cell: (r) => <span className="whitespace-nowrap">{monthWords(r.from)}</span> },
+    { key: "until", label: "Until", value: (r) => r.until ?? "until stopped", cell: (r) => <span className="whitespace-nowrap">{r.until ? `after ${monthWords(r.until)}` : "until stopped"}</span> },
+    { key: "charged", width: "7rem", label: monthWords(month).split(" ")[0], keep: true, num: true, value: (r) => (r.charged === null ? null : rs(r.charged)), cell: (r) => (r.charged === null ? <span className={MUTED}>not yet</span> : rs(r.charged)) },
     {
       key: "paid", width: "9rem", label: "Payment", status: true, keep: true, value: (r) => (r.charged === null ? "not charged" : r.paid ? "paid" : "due"),
       cell: (r) => (r.charged === null ? <StatusChip state="notYet" words="charged on the 1st" compact /> : <StatusChip state={r.paid ? "feePaid" : "feeSoon"} words={r.paid ? "Paid" : "Due"} compact />),

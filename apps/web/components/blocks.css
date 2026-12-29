@@ -427,6 +427,10 @@
   a.b-stat:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
   .b-stat-i { display: none; }
   .b-stat-t { display: grid; gap: calc(var(--space-0) / 2); min-width: 0; }
+  /* a tag and a tile's label start with a capital, whatever the row or the page wrote */
+  .b-cap { display: inline-block; min-width: 0; }
+  .b-stat-l { display: block; }
+  .b-cap::first-letter, .b-stat-l::first-letter { text-transform: uppercase; }
   .b-stat-l { font-size: var(--text-label); line-height: var(--lh-label); color: var(--ink-faint); }
   /* one figure alone is a fact beside the page's buttons, not a card: its number, then its word */
   .b-stats > li:only-child > .b-stat { min-width: 0; padding: 0 var(--space-1); border-color: transparent; background: none; box-shadow: none; align-items: center; }

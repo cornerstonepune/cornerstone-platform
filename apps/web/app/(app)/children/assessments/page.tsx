@@ -199,7 +199,7 @@ export default async function AssessmentsPage({ searchParams }: Props) {
   };
 
   const columns: Column<Row>[] = [
-    { key: "name", label: "Topic", keep: true, width: "10rem", value: (r) => topicCell(r), cell: (r) => (
+    { key: "name", label: "Topic", keep: true, width: "12rem", value: (r) => topicCell(r), cell: (r) => (
         <Link href={assessmentHref(r.key)} data-assessment-row="" title={fullOf(r)} className="font-semibold">{topicCell(r)}</Link>
       ),
     },

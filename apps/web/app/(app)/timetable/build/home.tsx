@@ -90,7 +90,7 @@ export function BuildHomeView({ home, coordinator }: { home: BuildHome; coordina
         {
           key: "next",
           label: "Next",
-          width: "22rem",
+          width: "9rem",
           value: (c) => (c.has_day ? "open" : "start"),
           cell: (c) =>
             c.has_day ? (
