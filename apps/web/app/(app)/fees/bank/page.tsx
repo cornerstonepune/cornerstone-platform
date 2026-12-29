@@ -72,7 +72,7 @@ export default async function BankTallyPage({ searchParams }: Props) {
     { key: "on", label: "Bank date", keep: true, value: (r) => r.lineOn, cell: (r) => day(r.lineOn) },
     { key: "amount", label: "Amount", keep: true, value: (r) => r.amount, cell: (r) => rupees(r.amount) },
     { key: "says", label: "Bank says", keep: true, value: (r) => r.narration },
-    { key: "chip", label: "State", keep: true, value: () => "no payment recorded", cell: () => <StatusChip state="toCheck" words="no payment recorded" /> },
+    { key: "chip", label: "State", keep: true, value: () => "no payment recorded", cell: (r) => <StatusChip state="toCheck" words={r.left === r.amount ? "no payment recorded" : `${rupees(r.left)} still to find`} /> },
     {
       key: "act",
       label: "What to do",
@@ -101,11 +101,11 @@ export default async function BankTallyPage({ searchParams }: Props) {
   const matchedColumns: Column<Matched>[] = [
     { key: "on", label: "Bank date", keep: true, value: (r) => r.lineOn, cell: (r) => day(r.lineOn) },
     { key: "amount", label: "Amount", keep: true, value: (r) => r.amount, cell: (r) => rupees(r.amount) },
-    { key: "says", label: "Bank says", keep: true, value: (r) => r.narration },
+    { key: "says", label: "Bank says", keep: true, value: (r) => (r.whole === r.amount ? r.narration : `${r.narration} · part of ${rupees(r.whole)}`) },
     { key: "family", label: "Family", keep: true, value: (r) => (r.aside ? `Set aside: ${r.note ?? ""}` : (r.last ?? "Family")), cell: (r) => (r.aside ? `Set aside: ${r.note ?? ""}` : <EntityLink kind="family" id={r.familyId}>{r.last ?? "Family"}</EntityLink>) },
     { key: "by", label: "Confirmed by", keep: true, value: (r) => r.by },
     // a line set aside can still turn out to be a fee (ADR 0312)
-    { key: "act", label: "", keep: true, value: () => "", cell: (r) => (r.aside ? <Several line={{ ...r, id: r.lineId }} open={notIn} /> : null) },
+    { key: "act", label: "", keep: true, value: () => "", cell: (r) => (r.aside ? <Several line={{ ...r, id: r.lineId, left: r.amount }} aside open={notIn} /> : null) },
   ];
 
   // every row of a table shows; the page scrolls and never pages (ADR 0213 item 12)

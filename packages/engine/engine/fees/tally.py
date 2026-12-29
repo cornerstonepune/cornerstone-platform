@@ -33,6 +33,11 @@ _STANDING = (
 )
 # A line with no match: the person has not decided it.
 _UNDECIDED = "not exists (select 1 from fee_bank_match m2 where m2.line_id = o.id)"
+# What a line's standing payments add up to (ADR 0312); null when it has none. A match whose payment was reversed no longer counts.
+_FOUND = (
+    "(select sum(fee_transfer_amount(f.payment_id)) from fee_bank_match f where f.line_id = l.id and f.payment_id is not null"
+    " and not exists (select 1 from fee_payment r where r.reverses = f.payment_id))"
+)
 # Lines whose proposed payment no longer stands (reversed, or matched to another line).
 _DEAD = (
     "o.proposed_payment_id is not null and " + _UNDECIDED + " and not exists"
@@ -369,14 +374,19 @@ def check_bank(conn: db.Conn, tenant: db.Id) -> tuple[bool, str]:
     r = db.one(
         conn,
         "select (select count(*) from pii.fee_bank_line where tenant_id = %(t)s) as n,"
-        " (select count(distinct line_id) from fee_bank_match where tenant_id = %(t)s and payment_id is not null) as matched,"
+        " (select count(*) from pii.fee_bank_line l where tenant_id = %(t)s and "
+        + _FOUND
+        + " is not null) as matched,"
         " (select count(*) from fee_bank_match a where tenant_id = %(t)s and payment_id is null"
-        "   and not exists (select 1 from fee_bank_match f where f.line_id = a.line_id and f.payment_id is not null)) as aside,"
+        "   and not exists (select 1 from fee_bank_match f where f.line_id = a.line_id and f.payment_id is not null"
+        "   and not exists (select 1 from fee_payment r where r.reverses = f.payment_id))) as aside,"
         " (select count(*) from pii.fee_bank_line l where tenant_id = %(t)s"
         "   and not exists (select 1 from fee_bank_match m where m.line_id = l.id)) as open,"
-        " (select count(*) from fee_bank_match m join fee_payment p on p.id = m.payment_id"
-        "   where m.tenant_id = %(t)s and (p.reverses is not null"
-        "   or exists (select 1 from fee_payment r where r.reverses = p.id))) as reversed,"
+        " (select count(*) from fee_bank_match m join pii.fee_bank_line l on l.id = m.line_id"
+        "   join fee_payment r on r.reverses = m.payment_id where m.tenant_id = %(t)s and "
+        + _FOUND
+        + " is distinct from l.amount"
+        "   and not exists (select 1 from fee_bank_match a where a.line_id = l.id and a.payment_id is null)) as reversed,"
         " (select count(*) from pii.fee_bank_line o where o.tenant_id = %(t)s and " + _DEAD + ") as dead,"
         " (select count(*) from fee_payment p where p.tenant_id = %(t)s and p.route in ('transfer', 'cheque')"
         "   and " + _STANDING + " and p.paid_on <= (select max(to_on) from fee_bank_statement"

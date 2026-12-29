@@ -1,6 +1,9 @@
 -- ADR 0312: one line of the bank can be several fees. A parent who pays two children's families, or two instalments, in one transfer makes one bank line and
 -- several payments; together they are the line, to the paisa. A line set aside as no fee can become one, unless a founder's word on it still stands.
 --
+-- A match whose payment was reversed no longer counts: the line waits again, for what replaces it. A match says so in its note when the line had been set
+-- aside, so a page left open, or the machine, never overrules the person who set it aside.
+--
 -- No row is changed. Written to run twice.
 
 alter table fee_bank_match drop constraint if exists fee_bank_match_line_id_key;
@@ -15,8 +18,11 @@ begin
   select amount, tenant_id into v_amount, v_tenant from pii.fee_bank_line where id = new.line_id for update;
   if new.payment_id is null then
     -- said already, as unique_violation: the page answers "already done"
-    if exists (select from fee_bank_match where line_id = new.line_id) then raise unique_violation using message = 'that bank line is already matched or set aside'; end if;
+    if exists (select from fee_bank_match m where m.line_id = new.line_id and (m.payment_id is null or not exists (select from fee_payment r where r.reverses = m.payment_id))) then raise unique_violation using message = 'that bank line is already matched or set aside'; end if;
     return new;
+  end if;
+  if btrim(coalesce(new.note, '')) = '' and exists (select from fee_bank_match where line_id = new.line_id and payment_id is null) then
+    raise unique_violation using message = 'that bank line is set aside';
   end if;
   if exists (select from pii.bank_use where in_id = new.line_id and undone_at is null) then raise exception 'a founder has said this line is no fee: undo that first'; end if;
   if not exists (
@@ -33,12 +39,16 @@ end $$;
 create or replace function internal.fee_bank_match_adds_up() returns trigger
 language plpgsql security definer set search_path = public, pg_temp as $$
 begin
-  if exists (select from fee_bank_match m join made n on n.line_id = m.line_id and n.payment_id is not null where m.payment_id is not null and m.id not in (select id from made)) then
+  -- what stood before was the whole line already
+  if exists (
+    select from (select distinct n.line_id from made n where n.payment_id is not null) x join pii.fee_bank_line l on l.id = x.line_id
+    where l.amount = (select sum(fee_transfer_amount(m.payment_id)) from fee_bank_match m where m.line_id = l.id and m.id not in (select id from made) and m.payment_id is not null and not exists (select from fee_payment r where r.reverses = m.payment_id))
+  ) then
     raise unique_violation using message = 'that bank line is already matched';
   end if;
   if exists (
     select from (select distinct n.line_id from made n where n.payment_id is not null) x join pii.fee_bank_line l on l.id = x.line_id
-    where l.amount <> (select sum(fee_transfer_amount(m.payment_id)) from fee_bank_match m where m.line_id = l.id and m.payment_id is not null)
+    where l.amount <> (select sum(fee_transfer_amount(m.payment_id)) from fee_bank_match m where m.line_id = l.id and m.payment_id is not null and not exists (select from fee_payment r where r.reverses = m.payment_id))
   ) then raise exception 'a bank line matches standing payments that add up to it, by transfer or cheque'; end if;
   return null;
 end $$;
@@ -74,7 +84,7 @@ begin
     -- money in the office said is no fee, and nobody has said what it is
     'in', coalesce((
       select jsonb_agg(jsonb_build_object('id', l.id, 'line_on', l.line_on, 'amount', l.amount, 'narration', l.narration, 'reference', l.reference, 'account', a.name, 'note', m.note) order by l.line_on, l.created_at, l.id)
-      from pii.fee_bank_line l join fee_bank_match m on m.line_id = l.id and m.payment_id is null and not exists (select from fee_bank_match f where f.line_id = l.id and f.payment_id is not null) left join pii.bank_account a on a.id = l.account_id
+      from pii.fee_bank_line l join fee_bank_match m on m.line_id = l.id and m.payment_id is null and not exists (select from fee_bank_match f where f.line_id = l.id and f.payment_id is not null and not exists (select from fee_payment r where r.reverses = f.payment_id)) left join pii.bank_account a on a.id = l.account_id
       where l.tenant_id = v_tenant and not exists (select from pii.bank_use u where u.in_id = l.id and u.undone_at is null)), '[]'),
     'bills', coalesce((
       select jsonb_agg(jsonb_build_object('id', b.id, 'vendor', b.vendor, 'kind', b.kind, 'bill_no', b.bill_no, 'amount', b.amount - b.tds_amount, 'paid_on', b.paid_on, 'due_on', b.due_on,
@@ -117,7 +127,7 @@ begin
   if not found then raise exception 'that bank line was not found'; end if;
   if v_account is null then raise exception 'that line is of no account yet: upload the account''s statement first'; end if;
   if exists (select from pii.bank_use where in_id = p_line and undone_at is null) then raise exception 'that bank line is already explained'; end if;
-  select * into m from fee_bank_match where line_id = p_line order by payment_id nulls last limit 1;
+  select * into m from fee_bank_match where line_id = p_line and (payment_id is null or not exists (select from fee_payment r where r.reverses = payment_id)) order by payment_id nulls last limit 1;
   if m.payment_id is not null then raise exception 'that bank line is a fee already recorded'; end if;
   if m.id is null then
     insert into fee_bank_match (tenant_id, line_id, note, matched_by) select v_tenant, p_line, k ->> 'name', coalesce((select p.email from pii.staff p where p.staff_id = v_me), 'founder');

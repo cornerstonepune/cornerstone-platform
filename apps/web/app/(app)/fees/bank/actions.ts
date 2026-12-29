@@ -106,15 +106,15 @@ export async function setAside(form: FormData): Promise<void> {
 }
 
 /** One bank line that is several fees (ADR 0312): all of them in one go, and the database asks that they add up to it. */
-export async function matchSeveral(line: string, payments: string[]): Promise<Saved> {
+export async function matchSeveral(line: string, payments: string[], aside: boolean): Promise<Saved> {
   const me = await requireStaff();
   await mustHold("fees");
   if (!(await namesMayShow())) return { ok: false, said: "This is not yours to change." };
   if (!UUID.test(line) || !payments.length || !payments.every((p) => UUID.test(p))) return { ok: false, said: "Choose the payments first. Nothing was changed." };
   try {
     const r = await sql`
-      insert into fee_bank_match (tenant_id, line_id, payment_id, matched_by)
-      select l.tenant_id, l.id, p, ${me.email} from pii.fee_bank_line l, unnest(${payments}::uuid[]) p
+      insert into fee_bank_match (tenant_id, line_id, payment_id, note, matched_by)
+      select l.tenant_id, l.id, p, ${aside ? "it had been set aside" : null}, ${me.email} from pii.fee_bank_line l, unnest(${payments}::uuid[]) p
       where l.id = ${line} and l.tenant_id = ${school()}`;
     if (!r.count) return { ok: false, said: "This bank line is not here any more. Nothing was changed." };
   } catch (e) {

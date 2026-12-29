@@ -11,23 +11,23 @@ import { matchSeveral } from "./actions";
 import type { NotInBank } from "./data";
 
 const paise = (n: string) => Math.round(Number(n) * 100);
-type Line = { id: string; lineOn: string; amount: string; narration: string };
+type Line = { id: string; lineOn: string; amount: string; left: string; narration: string };
 
 /** Payments the bank names by their reference, when together they are the line. */
 function named(line: Line, open: NotInBank[]): string[] {
   const says = line.narration.toLowerCase();
   const hit = open.filter((p) => (p.reference?.trim().length ?? 0) >= 6 && says.includes(p.reference!.trim().toLowerCase()));
-  return hit.reduce((t, p) => t + paise(p.amount), 0) === paise(line.amount) ? hit.map((p) => p.id) : [];
+  return hit.reduce((t, p) => t + paise(p.amount), 0) === paise(line.left) ? hit.map((p) => p.id) : [];
 }
 
-export function Several({ line, open }: { line: Line; open: NotInBank[] }) {
+export function Several({ line, open, aside = false }: { line: Line; open: NotInBank[]; aside?: boolean }) {
   const far = (p: NotInBank) => Math.abs(Date.parse(p.paidOn) - Date.parse(line.lineOn));
   const first = named(line, open);
-  const rows = open.filter((p) => paise(p.amount) <= paise(line.amount)).sort((a, b) => Number(first.includes(b.id)) - Number(first.includes(a.id)) || far(a) - far(b));
+  const rows = open.filter((p) => paise(p.amount) <= paise(line.left)).sort((a, b) => Number(first.includes(b.id)) - Number(first.includes(a.id)) || far(a) - far(b));
   const [on, setOn] = useState(first);
   const picked = rows.filter((p) => on.includes(p.id));
-  const left = paise(line.amount) - picked.reduce((t, p) => t + paise(p.amount), 0);
-  const w = useWindow(() => matchSeveral(line.id, picked.map((p) => p.id)));
+  const left = paise(line.left) - picked.reduce((t, p) => t + paise(p.amount), 0);
+  const w = useWindow(() => matchSeveral(line.id, picked.map((p) => p.id), aside));
   if (!rows.length) return null;
   const who = (p: NotInBank) => p.last ?? "Family";
   return (
@@ -39,7 +39,7 @@ export function Several({ line, open }: { line: Line; open: NotInBank[] }) {
         {...w.window}
         keeps="This is kept on the bank line with your name."
         title={`${rs(Number(line.amount))} received`}
-        changes={picked.length && !left ? [`${rs(Number(line.amount))} is ${picked.map((p) => `${who(p)} ${rs(Number(p.amount))}`).join(" and ")}`, "It leaves the list of payments to find"] : []}
+        changes={picked.length && !left ? [`${rs(Number(line.left))} is ${picked.map((p) => `${who(p)} ${rs(Number(p.amount))}`).join(" and ")}`, "It leaves the list of payments to find"] : []}
         confirmLabel="Yes, match them"
       >
         <p className="m-0 break-words">{DAY(line.lineOn)}: {line.narration || "the bank says nothing"}</p>
