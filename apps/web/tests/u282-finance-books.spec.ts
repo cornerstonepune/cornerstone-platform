@@ -73,6 +73,7 @@ test("2. an owner downloads the fee register", async ({ browser }) => {
   const file = parts(readFileSync(await download.path()));
   for (const name of ["Fees charged", "Money received", "Where families stand"]) expect(file["xl/workbook.xml"]).toContain(`name="${name}"`);
   expect(file["xl/worksheets/sheet1.xml"]).toContain("1st instalment");
+  expect(file["xl/worksheets/sheet1.xml"]).toMatch(/Student no\.[\s\S]*>F\d+<[\s\S]*>S\d+</); // by their permanent numbers (ADR 0305)
   expect(file["xl/worksheets/sheet3.xml"]).toContain("Paid in advance");
 });
 

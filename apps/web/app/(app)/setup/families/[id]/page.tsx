@@ -5,6 +5,7 @@ import { NotYours } from "@/components/not-yours";
 import { requireStaff } from "@/lib/auth";
 import { namesMayShow } from "@/lib/queries-coordinator";
 import { FamilyView, readFamily } from "./family-view";
+import { familyNo } from "@/lib/numbers";
 import { needRight, requireRight } from "@/lib/rights";
 import { Notice } from "@/components/parts";
 import { refusedWords, saidWords } from "../../../fees/answers";
@@ -35,7 +36,7 @@ export default async function FamilyPage({ params, searchParams }: Props) {
   return (
     <Screen stage="" title={got.family.heading} heading={<EntityLink kind="family" id={id}>{got.family.heading}</EntityLink>} purpose="One family: its children and its parents.">
       <p className="mb-2">
-        <Link href="/setup/families">← Families</Link>
+        <Link href="/setup/families">← Families</Link> <span className="num text-[var(--ink-muted)]">Family {familyNo(got.family.no)}</span>
       </p>
       {done && done.family === id ? <Saved done={done} /> : null}
       {/* a fee line changed, a payment put right or a charge added on this page answers here too */}

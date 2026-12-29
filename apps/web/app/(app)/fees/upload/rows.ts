@@ -3,7 +3,7 @@
 export const COLUMNS = ["family", "amount", "paid_on", "child", "mode", "reference", "bank"] as const;
 export type Cells = Record<(typeof COLUMNS)[number], string>;
 export type Raw = { row: number } & Cells;
-export type Fam = { id: string; parents: { first: string; last: string }[]; kids: { first: string; last: string; grade: string }[] };
+export type Fam = { id: string; no: number; parents: { first: string; last: string }[]; kids: { first: string; last: string; grade: string }[] };
 export type Option = { id: string; label: string };
 export type Kind = "ready" | "pick" | "already" | "no";
 export type Checked = { row: number; cells: Cells; kind: Kind; why?: string; amount?: string; paidOn?: string; route?: string; options: Option[]; goes?: string };
@@ -64,14 +64,15 @@ export function readFile(text: string): { rows: Raw[] } | { refused: string } {
 
 const flat = (s: string) => s.trim().toLowerCase().replace(/\s+/g, " ");
 
-/** The families a family cell (and a child cell, if any) names: a parent's last name or full name, or a child's full name. */
+/** The families a family cell (and a child cell, if any) names: the family's number (F12), a parent's last name or full name, or a child's full name. */
 export function matching(fams: Fam[], family: string, child: string): Fam[] {
   const f = flat(family);
   const c = flat(child);
+  const no = /^f\s?(\d+)$/.exec(f); // its permanent number names one family (ADR 0305)
   return fams.filter(
     (x) =>
       f !== "" &&
-      [...x.parents.flatMap((p) => [p.last, `${p.first} ${p.last}`]), ...x.kids.map((k) => `${k.first} ${k.last}`)].some((n) => flat(n) === f) &&
+      (no ? x.no === Number(no[1]) : [...x.parents.flatMap((p) => [p.last, `${p.first} ${p.last}`]), ...x.kids.map((k) => `${k.first} ${k.last}`)].some((n) => flat(n) === f)) &&
       (!c || x.kids.some((k) => flat(k.first) === c)),
   );
 }

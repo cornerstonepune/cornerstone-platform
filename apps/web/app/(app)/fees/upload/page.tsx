@@ -10,12 +10,12 @@ import { UploadForm } from "./form";
 import { needRight } from "@/lib/rights";
 
 const COLUMN_HELP: [string, string, string][] = [
-  ["family", "Yes", "A parent's last name or full name, or a child's full name"],
+  ["family", "Yes", "The family's number (F12), a parent's last name or full name, or a child's full name"],
   ["amount", "Yes", "25,000 (₹ and commas are fine)"],
   ["paid_on", "Yes", "DD-MM-YYYY, DD/MM/YYYY or YYYY-MM-DD; not after today"],
   ["child", "No", "A child's first name, when a family name matches two families"],
   ["mode", "No", "transfer, cheque or cash; blank is transfer"],
-  ["reference", "No", "The transfer number; a cheque's or a cash receipt's number is needed"],
+  ["reference", "Yes", "The transfer's number (UTR), the cheque's or the cash receipt's"],
   ["bank", "No", "The bank, for a transfer or cheque"],
 ];
 // the help is one line a row: the column's name and whether it is needed are short and fixed, the words take the rest of the width
