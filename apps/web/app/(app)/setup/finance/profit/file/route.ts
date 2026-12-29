@@ -1,5 +1,6 @@
 // The profit and loss and the balance sheet as one Excel file (`?month=2027-01&span=quarter`, ADR 0311). Owners only: the page's gates, then the database's own.
 import { requireStaff } from "@/lib/auth";
+import { requireRight } from "@/lib/rights";
 import type { Cell } from "@/lib/xlsx";
 import { excelFor } from "../../excel";
 import { BUSINESSES, MONTH, aMonth, monthsOf, type Business } from "../../words";
@@ -10,6 +11,7 @@ const table = (first: string, cols: { id: string; name: string }[], rows: Row[])
 
 export async function GET(req: Request): Promise<Response> {
   await requireStaff();
+  if (!(await requireRight("finance"))) return new Response("Not yours to open.", { status: 403 });
   const q = new URL(req.url).searchParams;
   const month = aMonth(q.get("month") ?? undefined);
   if (!month) return new Response("Not found", { status: 404 });

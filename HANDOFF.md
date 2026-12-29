@@ -15,8 +15,9 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 - ADR 0310: the bank both ways. An account is listed on Finance setup; its statement is read whole or refused (`tally.read_account`), and the page says whether
   every line is here. Payments out (`pii.bank_out`, founders only) wait until a founder says what each was (`pii.bank_use`). Migration 20270625090000 (additive;
   live had no statement).
-- Next, in order: one deposit for two families; a vendor list; opening balances,
-  journals, balance sheet, month lock. Waiting on Nimish: each business's company, and both companies' balances at 31 Dec 2026.
+- ADR 0311: the balance sheet is a second reading on Profit and loss (`?view=sheet`), added up from `internal.finance_book`; opening balances and the accountant's
+  entries are `pii.finance_journal`. Migration 20270626090000 (additive; every kind of bank line now has a ledger).
+- Next, in order: one deposit for two families; a vendor list. Waiting on Nimish: each business's company, both companies' balances at 31 Dec 2026.
 
 ## 22 Dec: reports from staff are numbered tickets (thread "Let staff report bugs and request changes", ADR 0290)
 - Report a problem asks Bug, Change or Feature request first. Each report is a ticket with a number; /setup/reports lists them all in order
