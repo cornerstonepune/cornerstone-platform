@@ -90,7 +90,7 @@ export function FamilyYears({ accounts, next, today, soon }: { accounts: readonl
   const nil = <span className="text-[var(--ink-faint)]">{rs(0)}</span>;
   const columns: Column<Row>[] = [
     { key: "fee", label: "Fee", keep: true, value: (r) => (isDue(r) ? r.label : "Total"), cell: (r) => (isDue(r) ? r.label : <strong>Total</strong>) },
-    ...(several ? [{ key: "child", label: "Child", keep: true, width: "8rem", value: (r: Row) => (isDue(r) ? r.children : null), cell: (r: Row) => (isDue(r) ? r.children : null) }] : []),
+    ...(several ? [{ key: "child", label: "Child", keep: true, width: "8rem", value: (r: Row) => (isDue(r) ? r.children : null), cell: (r: Row) => (isDue(r) ? <EntityLink kind="child" id={null}>{r.children}</EntityLink> : null) }] : []),
     { key: "for", label: "For", keep: true, width: "7.5rem", value: (r) => (isDue(r) ? SERVICE_WORDS[r.service] : null), cell: (r) => (isDue(r) ? SERVICE_WORDS[r.service] : null) },
     { key: "due", label: "Due on", keep: true, width: "8rem", value: (r) => (isDue(r) ? dmy(r.on) : null), cell: (r) => (isDue(r) ? <span className="num whitespace-nowrap">{dmy(r.on)}</span> : null) },
     { key: "amount", label: "Amount", keep: true, num: true, width: "7rem", value: (r) => rs(r.amount), cell: (r) => (isDue(r) ? rs(r.amount) : <strong>{rs(r.amount)}</strong>) },

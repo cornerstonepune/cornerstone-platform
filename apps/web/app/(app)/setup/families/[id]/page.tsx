@@ -38,7 +38,7 @@ export default async function FamilyPage({ params, searchParams }: Props) {
       stage=""
       title={got.family.heading}
       heading={<EntityLink kind="family" id={id}>{got.family.heading}</EntityLink>}
-      trail={<Crumbs parts={[{ label: "Families", href: "/setup/families" }]} here={<>{got.family.heading} <span className="num">{familyNo(got.family.no)}</span></>} />}
+      trail={<Crumbs parts={[{ label: "Families", href: "/setup/families" }]} here={<><EntityLink kind="family" id={id} inside>{got.family.heading}</EntityLink> <span className="num">{familyNo(got.family.no)}</span></>} />}
       purpose="One family: what they owe and have paid, what they asked, and their details."
     >
       {done && done.family === id ? <Saved done={done} /> : null}
