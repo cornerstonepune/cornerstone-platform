@@ -41,7 +41,7 @@ export default async function MoneyOutPage({ searchParams }: Props) {
       {q.head ? null : <><ActionLink kind="upload" href={`/setup/finance/bills?month=${month}&upload=1`}>Upload bills</ActionLink><ActionLink kind="upload" href={`/setup/finance/pay?month=${month}&upload=1`}>Upload salaries</ActionLink></>}
     </PeriodBar>
   );
-  if (q.head) return <HeadPage head={q.head} p={p} entity={entity} bar={bar} chart={q.chart} page={Number(q.page) || 1} />;
+  if (q.head) return <HeadPage head={q.head} p={p} now={setup.month} entity={entity} bar={bar} chart={q.chart} page={Number(q.page) || 1} />;
 
   const [months, { bills }, claims] = await Promise.all([linesByMonth(readFrom(p), p.to, entity), billsOf(null), moneyAccess(me)]);
   const g = overTime(months, p);

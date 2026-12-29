@@ -34,7 +34,7 @@ export default async function PayPage({ searchParams }: Props) {
   const [{ month, today, on, staff, slips }, places, setup] = await Promise.all([payOf(aMonth(q.month)), campuses(), financeSetup()]);
   if (q.upload)
     return (
-      <Screen stage="Money" title="Upload salaries" purpose="Founders only. Everyone's salary at once from an Excel file. It pays nobody and tells nobody.">
+      <Screen stage="" title="Upload salaries" purpose="Founders only. Everyone's salary at once from an Excel file. It pays nobody and tells nobody.">
         <p className="m-0"><a href="/setup/finance/pay/template" download className="inline-flex min-h-[var(--tap)] items-center text-[var(--action-soft-ink)]">Download everyone&rsquo;s names to fill (.xlsx)</a> or use your own sheet: it needs a Name and a Salary column, and their work.</p>
         <SheetUpload
           action={uploadSalaries}
@@ -77,12 +77,13 @@ export default async function PayPage({ searchParams }: Props) {
   ];
   return (
     <Screen
-      stage="Money"
+      stage=""
       title={`Salaries and pay · ${MONTH(month)}`}
       purpose="Founders only. A month's pay is the salary plus approved claims. This page moves no money and sends nothing to staff."
-      action={<>{unopened ? <StartPay month={month} people={unopened} /> : null} <ActionLink kind="upload" href={`/setup/finance/pay?month=${month}&upload=1`}>Upload an Excel</ActionLink></>}
     >
-      <MonthNav month={month} href={(m) => `/setup/finance/pay?month=${m}`} />
+      <MonthNav month={month} href={(m) => `/setup/finance/pay?month=${m}`}>
+        {unopened ? <StartPay month={month} people={unopened} /> : null} <ActionLink kind="upload" href={`/setup/finance/pay?month=${month}&upload=1`}>Upload an Excel</ActionLink>
+      </MonthNav>
       <StatTiles
         label="The month"
         stats={[

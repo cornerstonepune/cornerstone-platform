@@ -61,7 +61,7 @@ export default async function ProfitPage({ searchParams }: Props) {
     );
   }
   const bar = <PeriodBar p={p} now={setup.month} href={href} entities={setup.entities} entity={entity?.id ?? null}>{q.head ? null : <Download p={p} />}</PeriodBar>;
-  if (q.head) return <HeadPage head={q.head} p={p} entity={entity?.id ?? null} bar={bar} chart={q.chart} page={Number(q.page) || 1} />;
+  if (q.head) return <HeadPage head={q.head} p={p} now={setup.month} entity={entity?.id ?? null} bar={bar} chart={q.chart} page={Number(q.page) || 1} />;
 
   const months = await linesByMonth(readFrom(p), p.to, entity?.id ?? null);
   const g = overTime(months, p);

@@ -18,7 +18,8 @@ import type { IconName } from "./icons";
  *  not share one (Money, Staff): the line lists, and opens, only the pages the person holds. `also`: more paths that light its tab. `tab: false`: a page of
  *  the line that is not one of its tabs. `within`: the pages inside the tab, drawn as a second row while one of them is open (ADR 0322): the first is the tab's own. */
 export type MenuPage = { href: string; label: string; match: readonly string[]; guide?: false; coordinator?: boolean; needs?: string | readonly string[]; also?: readonly string[]; tab?: false; within?: readonly Within[] };
-export type Within = { href: string; label: string; needs?: string };
+/** `name`: what search calls it, where its label needs the tab beside it to be understood. */
+export type Within = { href: string; label: string; needs?: string; name?: string };
 export type SectionKey = "today" | "work" | "chat" | "register" | "tickets" | "timetable" | "children" | "assessments" | "curriculum" | "fees" | "care" | "families" | "staff" | "notices" | "leave" | "money" | "stock" | "setup";
 export type GroupKey = "today" | "teaching" | "office" | "staff";
 /** The rail's groups, in order. The last reads "Me" for anyone but the coordinator (`groupLabel`). */
@@ -174,7 +175,7 @@ export const SECTIONS: readonly Section[] = [
     ],
   },
   {
-// Money (ADR 0322): what came in, what went out, what is left, the bank that proves it, and the papers for the government and the accountant. One row of
+    // Money (ADR 0322): what came in, what went out, what is left, the bank that proves it, and the papers for the government and the accountant. One row of
     // tabs, each opening its own second row (components/line-tabs.tsx), every page shown to whoever holds its right. It opens on Money in: fees are the everyday work.
     key: "fees",
     place: "money",
@@ -204,7 +205,7 @@ export const SECTIONS: readonly Section[] = [
         label: "Profit and loss", href: "/setup/finance/profit", match: ["/setup/finance/profit"], guide: false, needs: "finance",
         within: [
           { href: "/setup/finance/profit", label: "Over time" },
-          { href: "/setup/finance/profit?view=business", label: "By business" },
+          { href: "/setup/finance/profit?view=business", label: "By business", name: "Profit by business" },
           { href: "/setup/finance/profit?view=sheet", label: "Balance sheet" },
         ],
       },

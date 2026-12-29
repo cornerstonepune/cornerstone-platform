@@ -30,16 +30,16 @@ export function Entries({ head, rows, when, page, href }: { head: string; rows: 
     { key: "day", label: "Date", width: "8rem", keep: true, value: (r) => r.day, cell: (r) => <span className="whitespace-nowrap">{DAY(r.day)}</span> },
     { key: "who", label: fees ? "Student" : "Who", keep: true, line: true, value: (r) => r.who ?? "", cell: (r) => (r.family_id ? <Link href={`/fees/${r.family_id}`}>{r.who || "Unnamed"}</Link> : r.who) },
     ...(fees ? [{ key: "no", label: "No.", width: "5rem", value: (r: Entry) => (r.no ? studentNo(r.no) : "") }] : []),
-    { key: "detail", label: "What for", width: papers ? "13rem" : "21rem", keep: true, line: true, value: (r) => [several ? r.what.replace(/^Claims: /, "") : null, r.detail].filter(Boolean).join(" · ") },
+    { key: "detail", label: "What for", width: papers ? "13rem" : fees ? "12rem" : "17rem", keep: true, line: true, value: (r) => [several ? r.what.replace(/^Claims: /, "") : null, r.detail].filter(Boolean).join(" · ") },
     ...(fees || !papers ? [] : [{ key: "ref", label: "Bill or claim", width: "8rem", line: true, value: (r: Entry) => r.ref ?? "" }]),
-    { key: "business", label: "Business", width: "8rem", value: (r) => BUSINESSES[r.business].name, cell: (r) => <>{BUSINESSES[r.business].name}{r.shared ? <span className="block">its share</span> : null}</> },
+    { key: "business", label: "Business", width: "7rem", value: (r) => BUSINESSES[r.business].name, cell: (r) => <>{BUSINESSES[r.business].name}{r.shared ? <span className="block">its share</span> : null}</> },
     ...(fees
       ? [
           { key: "whole", label: "Whole fee", width: "7rem", num: true, value: (r: Entry) => rs(r.whole) },
           { key: "received", label: "Received", width: "7rem", num: true, value: (r: Entry) => (r.received === null ? "" : rs(r.received)) },
         ]
       : [{ key: "paid", label: "Paid", width: "9rem", keep: true, line: true, value: (r: Entry) => r.paid_on ?? "", cell: (r: Entry) => (r.paid_on ? <>{DAY(r.paid_on)}{r.paid_ref ? <span className="block">{r.paid_ref}</span> : null}</> : <StatusChip state="waiting" words="not paid yet" compact />) }]),
-    { key: "amount", label: "Counted here", width: "9rem", keep: true, num: true, lead: true, value: (r) => rs(r.amount) },
+    { key: "amount", label: "Counted here", width: "8rem", keep: true, num: true, lead: true, value: (r) => rs(r.amount) },
   ];
   return (
     <Section

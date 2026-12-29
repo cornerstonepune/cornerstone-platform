@@ -15,6 +15,7 @@ import type { Column } from "@/lib/ux-rules";
 import { campuses } from "../books/data";
 import { financeSetup, mayFinance } from "../data";
 import { MonthNav } from "../month-nav";
+import { shortNames } from "../profit/sheet-data";
 import { BUSINESSES, DAY, MONTH, aMonth } from "../words";
 import { SheetUpload } from "../upload";
 import { billsOf, vendorsOf, type Bill, type Vendor } from "./data";
@@ -35,7 +36,7 @@ export default async function BillsPage({ searchParams }: Props) {
   const [places, setup, vendors] = await Promise.all([campuses(), financeSetup(), vendorsOf()]);
   if (q.upload)
     return (
-      <Screen stage="Money" title="Upload expenses" purpose="Founders only. Many bills at once, paid or still to pay. Leave out what staff paid and claimed: it is counted already.">
+      <Screen stage="" title="Upload expenses" purpose="Founders only. Many bills at once, paid or still to pay. Leave out what staff paid and claimed: it is counted already.">
         <p className="m-0"><a href="/setup/finance/bills/template" download className={GET}>Download the template (.xlsx)</a> or use your own sheet: it needs a Vendor and an Amount column, and a date.</p>
         <SheetUpload
           action={uploadBills}
@@ -51,6 +52,7 @@ export default async function BillsPage({ searchParams }: Props) {
       </Screen>
     );
   const choices = { month, today, kinds, campuses: places, entities: setup.entities, businesses: setup.businesses };
+  const companies = shortNames(setup.entities);
   const live = bills.filter((b) => b.state !== "cancelled");
   const sum = (rows: Bill[]) => rs(rows.reduce((t, b) => t + b.amount, 0));
   const open = live.filter((b) => b.state !== "paid");
@@ -58,13 +60,13 @@ export default async function BillsPage({ searchParams }: Props) {
 
   const cols: Column<Bill>[] = [
     { key: "vendor", label: "Vendor", keep: true, line: true, value: (b) => b.vendor, cell: (b) => <CueRow cue={BUSINESSES[b.business].cue} title={b.vendor}>{[b.kind, b.bill_no, b.note].filter(Boolean).join(" · ")}</CueRow> },
-    { key: "month", label: "Cost of", width: "7rem", value: (b) => b.for_month, cell: (b) => <span className="whitespace-nowrap">{MONTH(b.for_month)}</span> },
-    { key: "entity", label: "Legal entity", width: "13rem", line: true, value: (b) => b.entity },
-    { key: "due", label: "Pay by", width: "8rem", keep: true, value: (b) => b.due_on, cell: (b) => <span className="whitespace-nowrap">{DAY(b.due_on)}</span> },
+    { key: "month", label: "Cost of", width: "6.5rem", value: (b) => b.for_month, cell: (b) => <span className="whitespace-nowrap">{MONTH(b.for_month)}</span> },
+    { key: "entity", label: "Legal entity", width: "10rem", line: true, value: (b) => companies.find((e) => e.id === b.entity_id)?.name ?? b.entity },
+    { key: "due", label: "Pay by", width: "7.5rem", keep: true, value: (b) => b.due_on, cell: (b) => <span className="whitespace-nowrap">{DAY(b.due_on)}</span> },
     { key: "amount", label: "Amount", width: "8rem", keep: true, num: true, lead: true, value: (b) => rs(b.amount) },
-    { key: "state", label: "State", width: "8rem", keep: true, value: (b) => b.state, cell: (b) => <StatusChip state={STATE[b.state][0]} words={STATE[b.state][1]} compact /> },
+    { key: "state", label: "State", width: "7.5rem", keep: true, value: (b) => b.state, cell: (b) => <StatusChip state={STATE[b.state][0]} words={STATE[b.state][1]} compact /> },
     {
-      key: "act", label: "", width: "20rem", keep: true, value: () => "",
+      key: "act", label: "", width: "19rem", keep: true, value: () => "",
       cell: (b) => (
         <div className="flex flex-wrap gap-[var(--space-2)]" data-bill={b.id}>
           {b.state === "late" || b.state === "unpaid" ? <PayBill bill={b} today={today} tds={tds.includes(b.entity_id)} /> : null}
@@ -86,8 +88,10 @@ export default async function BillsPage({ searchParams }: Props) {
     { key: "act", label: "", width: "7rem", keep: true, value: () => "", cell: (v) => <EditVendor vendor={v} kinds={kinds} /> },
   ];
   return (
-    <Screen stage="Money" title={`Bills and rent · ${MONTH(month)}`} purpose="Founders only. What the school owes vendors and landlords. Unpaid bills stay here whichever month you open." action={<><AddBill {...choices} vendors={vendors} /> <ActionLink kind="upload" href={`/setup/finance/bills?month=${month}&upload=1`}>Upload an Excel</ActionLink></>}>
-      <MonthNav month={month} href={(m) => `/setup/finance/bills?month=${m}`} />
+    <Screen stage="" title={`Bills and rent · ${MONTH(month)}`} purpose="Founders only. What the school owes vendors and landlords. Unpaid bills stay here whichever month you open.">
+      <MonthNav month={month} href={(m) => `/setup/finance/bills?month=${m}`}>
+        <AddBill {...choices} vendors={vendors} /> <ActionLink kind="upload" href={`/setup/finance/bills?month=${month}&upload=1`}>Upload an Excel</ActionLink>
+      </MonthNav>
       <StatTiles
         label="Bills"
         stats={[

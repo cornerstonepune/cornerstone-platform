@@ -8,7 +8,7 @@ import { ShareBar } from "@/components/share-bar";
 import { StatTiles, type Stat } from "@/components/stat-tile";
 import { rs } from "@/lib/money-format";
 import { monthsBetween, sayMonths, type Period } from "../period";
-import { BUSINESSES, MONTH, quarterOf, shiftMonth, yearOf } from "../words";
+import { BUSINESSES, MONTH, monthsOf, quarterOf, shiftMonth, yearOf } from "../words";
 import { Entries, areFees, entriesOf, type Entry } from "./entries";
 import { levels, linesByMonth } from "./levels";
 import { moved, readFrom, sayList } from "./over-time";
@@ -32,10 +32,11 @@ function inside(rows: Entry[]): { name: string; amount: number }[] {
 
 /** One head of the money on its own page (ADR 0322): its total for the period and the year, its months or its quarters as bars that open, what is inside it, and
  *  every entry. The page of every head of the profit and loss: a cost's stands under Money out, income's under Profit and loss. */
-export async function HeadPage({ head, p, entity, bar, chart, page }: { head: string; p: Period; entity: string | null; bar: ReactNode; chart?: string; page: number }) {
+export async function HeadPage({ head, p, now: today, entity, bar, chart, page }: { head: string; p: Period; /** This month: a quarter is drawn whole up to it. */ now: string; entity: string | null; bar: ReactNode; chart?: string; page: number }) {
   const quarters = chart === "quarters";
   const first = [readFrom(p), quarters ? shiftMonth(quarterOf(p.to), -3 * (QUARTERS - 1)) : p.from].sort()[0];
-  const [months, rows] = await Promise.all([linesByMonth(first, p.to, entity), entriesOf(head, p.from, p.to, entity)]);
+  const last = quarters ? [monthsOf(p.to, "quarter")[1], [today, p.to].sort()[1]].sort()[0] : p.to;
+  const [months, rows] = await Promise.all([linesByMonth(first, last, entity), entriesOf(head, p.from, p.to, entity)]);
   const cost = months.some((m) => m.lines.some((l) => l.head === head && l.side === "cost")) || !months.some((m) => m.lines.some((l) => l.head === head));
   const sum = (from: string, to: string, has: (l: { head: string; side: string; level: string }) => boolean) => months.filter((m) => m.month >= from && m.month <= to).reduce((t, m) => t + m.lines.filter(has).reduce((n, l) => n + l.amount, 0), 0);
   const mine = (from: string, to: string) => sum(from, to, (l) => l.head === head);
@@ -55,7 +56,7 @@ export async function HeadPage({ head, p, entity, bar, chart, page }: { head: st
   const says = (from: string, end: string) => `${sayMonths(from, end)}: ${mine(from, end) ? inRs(mine(from, end)) : "nothing entered"}`;
   const every: Bar[] = quarters
     ? Array.from({ length: QUARTERS }, (_, i) => shiftMonth(quarterOf(p.to), -3 * (QUARTERS - 1 - i))).map((q) => {
-        const end = [shiftMonth(q, 2), p.to].sort()[0];
+        const end = [shiftMonth(q, 2), last].sort()[0];
         return { key: q, label: sayMonths(q, shiftMonth(q, 2)).replace(/ \d\d(\d\d)$/, " ’$1"), value: mine(q, end), says: says(q, end), href: `${to(q, "quarter")}&chart=quarters`, on: q >= quarterOf(p.from) };
       })
     : monthsBetween(april, p.to).map((m) => ({ key: m, label: MONTH(m).slice(0, 3), value: mine(m, m), says: says(m, m), href: to(m, "month"), on: m >= p.from }));
