@@ -244,8 +244,7 @@ export default async function FeesPage({ searchParams }: Props) {
 
   return (
     <Screen
-      stage={`Fees ${plan.label}`}
-      stageChip={<StatusChip state={all.late ? "feeOverdue" : all.soon ? "feeSoon" : "feeUpToDate"} />}
+      stage=""
       trail={<></>}
       title="Fees"
       purpose={verdict}
@@ -279,7 +278,7 @@ export default async function FeesPage({ searchParams }: Props) {
           { id: "paid", line: `Collected · ${families(all.payers)}`, value: short(all.paid), icon: "done", tone: "ok" },
           { id: "late", line: `Past due · ${families(all.late)}`, value: short(all.lateSum), icon: "late", tone: all.late ? "act" : "quiet", href: href({ ...keep, status: "overdue", drawer: undefined }) },
           ...(all.soon ? [{ id: "soon", line: `Due in ${plan.soon} days · ${families(all.soon)}`, value: short(all.soonSum), icon: "to-confirm" as const, tone: "wait" as const, href: href({ ...keep, status: "soon", drawer: undefined }) }] : []),
-          ...otherYears.map((o) => ({ id: `other-${o.year}`, line: `Past due for ${o.year} · ${families(o.families)}`, value: short(o.sum), icon: "late" as const, tone: "act" as const, href: href({ ...keep, year: o.year, status: "overdue", drawer: undefined }) })),
+          ...otherYears.map((o) => ({ id: `other-${o.year}`, line: `Past due for ${o.year} · ${families(o.families)} on this list`, value: short(o.sum), icon: "late" as const, tone: "act" as const, href: href({ ...keep, year: o.year, status: "overdue", drawer: undefined }) })),
         ]}
       />
       {view ? (

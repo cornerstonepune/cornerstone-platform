@@ -1,4 +1,3 @@
-import { Crumbs } from "@/components/crumbs";
 import { Screen } from "@/components/app-frame";
 import { AnswersWaiting, ClassAbout, classViews } from "@/components/children/class-about";
 import { ChildrenTable } from "@/components/children/children-table";
@@ -12,7 +11,7 @@ import { byRoll, inShow, quietWords, SHOWS, type Show } from "@/lib/children-vie
 import { mayOpen } from "@/lib/rights";
 
 /** A class's page as it opens (ADR 0320): its children, one line each, cut by a few tags with their counts. A name opens the child. */
-export async function ClassList({ me, classId, section, show: asked }: { me: Session; classId: string; section: string; show?: string }) {
+export async function ClassList({ me, classId, section, name, campus, show: asked }: { me: Session; classId: string; section: string; /** the class as its card says it: "Grade 1" */ name: string; campus: string | null; show?: string }) {
   const [t, reports] = await Promise.all([childrenTable({ ...me, email: me.email }, { classId }), mayOpen("/growth/child/parent")]);
   const kids = [...t.rows].sort(byRoll);
   const here = `/children/${classId}`;
@@ -22,12 +21,12 @@ export async function ClassList({ me, classId, section, show: asked }: { me: Ses
   const tags = SHOWS.map((s) => ({ value: s, label: WORDS[s], count: n(s) }));
   const show = tags.find((x) => x.value === asked)?.value;
   const rows = show ? kids.filter((r) => inShow(r, show, t.today, t.days)) : kids;
-  const offered = tags.filter((x) => x.count || x.value === show);
+  // nor is one that holds everybody: it cuts nothing
+  const offered = tags.filter((x) => (x.count && x.count < kids.length) || x.value === show);
   return (
     <Screen
-      stage={`${kids.length} ${kids.length === 1 ? "child" : "children"}`}
-      title={section}
-      trail={<Crumbs parts={[{ label: "Children", href: "/children" }]} here={section} />}
+      stage={[campus, `${kids.length} ${kids.length === 1 ? "child" : "children"}`].filter(Boolean).join(" · ")}
+      title={name}
       purpose="Click a child to open their page. Tick children to make one paper for them."
       action={<ClassAbout classId={classId} section={section} toggle={<ViewToggle current="list" views={classViews(classId)} />} />}
       next={null}

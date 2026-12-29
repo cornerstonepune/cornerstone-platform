@@ -42,7 +42,7 @@ export default async function BooksPage({ searchParams }: Props) {
   const standing = reg.families.filter((f) => f.unpaid > 0 || f.ahead > 0);
   const sum = (k: "due" | "received" | "claimed") => rs(rows.reduce((t, r) => t + r[k], 0));
   const waiting = rows.filter((r) => r.business === null).reduce((t, r) => t + r.received, 0);
-  const unsaid = <StatusChip state="waiting" words="choose one" compact />;
+  const unsaid = <StatusChip state="waiting" words="Choose one" compact />;
 
   const cols: Column<BookRow>[] = [
     { key: "business", label: "Business", width: "16rem", keep: true, line: true, value: (r) => (r.business ? BUSINESSES[r.business].name : "Not matched yet"), cell: (r) => (r.business ? <CueRow cue={BUSINESSES[r.business].cue} title={<Link href={href(month, r.business)}>{BUSINESSES[r.business].name}</Link>} /> : <CueRow cue="fees" title="Not matched yet" />) },

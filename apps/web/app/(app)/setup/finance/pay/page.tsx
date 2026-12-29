@@ -69,10 +69,10 @@ export default async function PayPage({ searchParams }: Props) {
     { key: "name", label: "Name", keep: true, line: true, value: (p) => p.name, cell: (p) => <span className="inline-flex items-center gap-[var(--space-2)]"><Face name={p.name} />{p.name}{p.active ? null : LEFT}</span> },
     { key: "role", label: "Role", width: "9rem", value: (p) => p.role ?? "" },
     { key: "monthly", label: "Salary a month", width: "11rem", keep: true, num: true, lead: true, value: (p) => rs(p.monthly ?? 0), cell: (p) => (p.monthly === null ? <StatusChip state="waiting" words="no salary yet" compact /> : p.monthly === 0 ? "Stopped" : rs(p.monthly)) },
-    { key: "since", label: "Since", width: "10rem", keep: true, value: (p) => p.since ?? "", cell: (p) => <>{p.since ? MONTH(p.since) : ""}{p.next_from && p.next_monthly !== null ? <span className="block">{rs(p.next_monthly)} from {MONTH(p.next_from)}</span> : null}</> },
+    { key: "since", label: "Since", width: "10rem", value: (p) => p.since ?? "", cell: (p) => <>{p.since ? MONTH(p.since) : ""}{p.next_from && p.next_monthly !== null ? <span className="block">{rs(p.next_monthly)} from {MONTH(p.next_from)}</span> : null}</> },
     { key: "business", label: "Business", width: "8rem", value: (p) => (p.business ? BUSINESSES[p.business].name : "") },
     { key: "work", label: "Work", width: "9rem", value: (p) => (p.monthly && p.level ? WORK[p.level].replace(/ \(.*/, "") : ""), cell: (p) => (!p.monthly ? "" : p.level ? WORK[p.level].replace(/ \(.*/, "") : <StatusChip state="waiting" words="not said" compact />) },
-    { key: "entity", label: "Employed by", width: "15rem", keep: true, line: true, value: (p) => p.entity ?? "" },
+    { key: "entity", label: "Employed by", width: "15rem", line: true, value: (p) => p.entity ?? "" },
     { key: "act", label: "", width: "9rem", keep: true, value: () => "", cell: (p) => <SalaryEditor person={p} month={month} campuses={places} entities={setup.entities} businesses={setup.businesses} /> },
   ];
   return (

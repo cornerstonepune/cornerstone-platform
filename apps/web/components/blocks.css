@@ -90,7 +90,7 @@
   .b-actionrow:not(:has(> :not(:empty))) { display: none; }
   .b-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--space-3); }
   /* the classes of a campus (ADR 0320): as many cards a line as fit, each the way into its class */
-  .b-classes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); gap: var(--space-3); }
+  .b-classes { display: grid; grid-auto-rows: 1fr; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); gap: var(--space-3); }
   .b-class { gap: var(--space-1); }
   .b-class > .b-gchip { justify-self: start; }
   .b-class-n { color: var(--ink-muted); }
