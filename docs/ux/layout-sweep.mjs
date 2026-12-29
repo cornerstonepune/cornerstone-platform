@@ -29,6 +29,9 @@ const patient = process.argv.includes("--patient");
 // --tabs N: that many pages open at once (bin/ci-walk, where a runner holds nothing but this school). Most of a sweep is waiting for a page to
 // settle, so side by side it is as careful and takes a fraction of the time. Never on live, never on the small staging box: one at a time.
 const tabs = live || patient ? 1 : Math.max(1, Number(arg("--tabs", "1")));
+// Side by side, a heavy page can run past the 7 s statement timeout only because its neighbours were loading (/make, 29 Dec 2026). So with tabs a page
+// that could not load is opened once more, 15 s later: if it then loads the run says so as a warning, and if it still fails it is a break.
+const second = patient ? { tries: 3, wait: 45000 } : { tries: tabs > 1 ? 1 : 0, wait: 15000 };
 const check = readFileSync(path.join(here, "layout-check.js"), "utf8");
 mkdirSync(out, { recursive: true });
 
@@ -110,9 +113,10 @@ async function measure(route, url, page, at) {
     let r;
     try {
       let status = await settle(url, page);
-      for (let again = 1; patient && again <= 3 && (status >= 500 || /^This page could not load/.test(await page.locator("h1").first().innerText({ timeout: 5000 }).catch(() => ""))); again++) {
-        console.log(`${String(width).padStart(4)}     ${url}  slow server: did not load, opened again (${again} of 3)`);
-        await page.waitForTimeout(45000);
+      for (let again = 1; again <= second.tries && (status >= 500 || /^This page could not load/.test(await page.locator("h1").first().innerText({ timeout: 5000 }).catch(() => ""))); again++) {
+        console.log(`${String(width).padStart(4)}     ${url}  slow server: did not load, opened again (${again} of ${second.tries})`);
+        if (tabs > 1) console.log(`::warning::${url} did not load at ${width} px while other pages were loading; opened once more`);
+        await page.waitForTimeout(second.wait);
         status = await settle(url, page);
       }
       await page.addScriptTag({ content: check });
@@ -195,6 +199,7 @@ for (const r of Object.values(results)) for (const w of widths) {
   breaks -= m.breaks.length - kept.length;
   if (kept.length < m.breaks.length) console.log(`${String(w).padStart(4)} not found, linked from no page (not a break): ${r.url}`);
   m.breaks = kept;
+  for (const x of tabs > 1 ? kept : []) console.log(`broken: ${w} ${r.url} ${x.kind}: ${x.where} — ${x.text}`); // bin/ci-walk prints these last
 }
 
 writeFileSync(path.join(out, "layout.json"), JSON.stringify({ base, at: new Date().toISOString(), breaks, results }, null, 1));

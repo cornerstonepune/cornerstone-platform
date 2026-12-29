@@ -26,3 +26,8 @@ Measured on 24 to 29 Dec: a change took an hour or more from ready to live, and 
 
 ## What does not change
 The whole suite still runs every night on everything merged. The practice site still comes before live. Every page is still walked before a merge. No test is removed.
+
+**A page opened again (29 Dec 2026).** With three roles side by side the first walk reported `/make` as "could not load" for the educator only, while the
+database log showed the same skill query from several pages at once taking 2 to 5 s. So each role opens two pages at a time, and a page that could not load is
+opened once more: if it then loads the run carries a warning naming it, and if it fails again the walk is red. The cost is honest: a page that fails now and
+then is a warning here, not a stop.

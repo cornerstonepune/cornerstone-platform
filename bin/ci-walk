@@ -84,7 +84,7 @@ walk() {
   [ "$1" != founder ] || extra=()
   mkdir -p "$out/$1"
   LAYOUT_PASSWORD="$WALK_PASSWORD" node "$REPO/docs/ux/layout-sweep.mjs" --base http://localhost:3100 --email "walk.$1@example.test" \
-    --tabs "${WALK_TABS:-3}" --out "$out/$1" "${extra[@]}" >"$out/$1/log.txt" 2>&1
+    --tabs "${WALK_TABS:-2}" --out "$out/$1" "${extra[@]}" >"$out/$1/log.txt" 2>&1
 }
 declare -A going
 for r in ${role//,/ }; do walk "$r" & going[$r]=$!; done
@@ -95,7 +95,7 @@ for r in ${role//,/ }; do
   echo "::group::walked as $r: $said ($(tail -n 1 "$out/$r/log.txt"))"; cat "$out/$r/log.txt"; echo "::endgroup::"
 done
 [ "$bad" = 0 ] || for r in ${role//,/ }; do # what broke, last, where a reader looks first
-  grep -E -A8 '^ *[0-9]+ +[1-9][0-9]* /' "$out/$r/log.txt" | grep -vE '^ *[0-9]+ +0 ' | sed "s/^/$r: /" || true
+  grep '^broken: ' "$out/$r/log.txt" | sed "s/^/$r /" || tail -n 5 "$out/$r/log.txt"
 done
 grep -A2 "duration:" "$RUNNER_TEMP/postgres/log" 2>/dev/null | tail -n 40 || true # a page too slow for its database names the statement
 exit "$bad"
