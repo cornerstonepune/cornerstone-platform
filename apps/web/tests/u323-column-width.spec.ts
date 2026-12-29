@@ -7,16 +7,16 @@ type Row = { fee: string; note: string; n: string };
 const rows: Row[] = [{ fee: "Seat confirmation", note: "A long sentence the office wrote about this payment, and why it was moved to the other month", n: "₹50,000" }];
 const col = (key: keyof Row, more: Partial<Column<Row>> = {}): Column<Row> => ({ key, label: key, value: (r) => r[key], ...more });
 
-test("short words ask for their own room, sentences take what is left, and a page's width is the least", () => {
+test("short words ask for their own room, sentences take what is left, and a number keeps one line when the table is short of room", () => {
   const [fee, note, n] = sized([col("fee"), col("note"), col("n", { num: true, width: "7rem" })], rows);
   expect(fee.width).toMatch(/rem$/);
   expect(note.width).toBeUndefined();
-  expect(n).toMatchObject({ width: "7rem", least: "7rem" });
+  expect(n).toMatchObject({ width: "7rem", least: "min(7rem, 5rem)" });
 });
 
 test("a few words that need more room than the page asked for get it, and give it back first when the table is short of room", () => {
   const [c] = sized([col("fee", { width: "7rem" })], [{ ...rows[0], fee: "Grade 1 Gurukul" }]);
-  expect(c).toMatchObject({ width: "9.5rem", least: "7rem" });
+  expect(c).toMatchObject({ width: "9.5rem", least: "8rem" });
 });
 
 test("a date and a phone number are kept on one line, and only an address may break inside a word", () => {
