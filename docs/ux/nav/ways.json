@@ -10,9 +10,10 @@
   "claim-approve": [{"press": "Money", "to": "/fees"}, {"press": "Claims", "to": "/money/approve"}],
   "finance-pl": [{"press": "Money", "to": "/fees"}, {"press": "Salaries# bills and profit", "to": "/setup/finance/pay"}, {"press": "Profit and loss", "to": "/setup/finance/profit"}],
   "salary": [{"press": "Money", "to": "/fees"}, {"press": "Salaries# bills and profit", "to": "/setup/finance/pay"}],
-  "family-phone": [{"press": "Families", "to": "/setup/families"}, {"press": "a name in the list", "to": "/setup/families?open=family:*", "row": true}],
-  "family-link": [{"press": "Families", "to": "/setup/families"}, {"press": "a name in the list", "to": "/setup/families?open=family:*", "row": true}],
-  "family-msgs": [{"press": "Families", "to": "/setup/families"}, {"press": "a name in the list", "to": "/setup/families?open=family:*", "row": true}, {"press": "Messages · # waiting", "to": "/setup/families?open=family:*&tab=messages"}],
+  "family-phone": [{"press": "Families", "to": "/setup/families"}, {"press": "a name in the list", "to": "/setup/families/[id]", "row": true}],
+  "family-link": [{"press": "Families", "to": "/setup/families"}, {"press": "a name in the list", "to": "/setup/families/[id]", "row": true}, {"press": "Message", "to": "/setup/families/[id]> Message"}],
+  "family-msgs": [{"press": "Families", "to": "/setup/families"}, {"press": "a name in the list", "to": "/setup/families/[id]", "row": true}, {"press": "Tickets and messages", "to": "/setup/families/[id]?tab=tickets"}],
+  "ticket-raise": [{"press": "Families", "to": "/setup/families"}, {"press": "a name in the list", "to": "/setup/families/[id]", "row": true}, {"press": "Raise a ticket", "to": "/setup/families/[id]> Raise a ticket"}],
   "notice": [{"press": "New", "to": "/my-day> New"}, {"press": "Notice to parents", "to": "/notices"}],
   "notice-own-link": [{"press": "New", "to": "/my-day> New"}, {"press": "Notice to parents", "to": "/notices"}],
   "parent-reply": [{"press": "Reply", "to": "/children/parents?t=*", "row": true}],
@@ -42,7 +43,8 @@
   "report-bug": [{"press": "Report a problem or suggest something", "to": "/feedback"}]
  },
  "coordinator": {
-  "family-phone": [{"press": "Families", "to": "/setup/families"}, {"press": "a name in the list", "to": "/setup/families?open=family:*", "row": true}],
+  "family-phone": [{"press": "Families", "to": "/setup/families"}, {"press": "a name in the list", "to": "/setup/families/[id]", "row": true}],
+  "ticket-raise": [{"press": "Families", "to": "/setup/families"}, {"press": "a name in the list", "to": "/setup/families/[id]", "row": true}, {"press": "Raise a ticket", "to": "/setup/families/[id]> Raise a ticket"}],
   "notice": [{"press": "New", "to": "/my-day> New"}, {"press": "Notice to parents", "to": "/notices"}],
   "notice-own-link": [{"press": "New", "to": "/my-day> New"}, {"press": "Notice to parents", "to": "/notices"}],
   "parent-reply": [{"press": "Reply", "to": "/children/parents?t=*", "row": true}],

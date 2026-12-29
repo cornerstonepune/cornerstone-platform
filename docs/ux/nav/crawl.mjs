@@ -23,7 +23,7 @@ const ctx = await b.newContext({ viewport: { width, height: width < 600 ? 844 : 
 const first = await ctx.newPage();
 await signIn(first, base, arg("--email", `walk.${role}@example.test`));
 if (arg("--family")) { // the parent's own pages, seen through "See as parent"
-  await first.goto(`${base}/setup/families/${arg("--family")}`);
+  await first.goto(`${base}/setup/families/${arg("--family")}?tab=details`);
   await Promise.all([first.waitForURL(/\/parent/, { timeout: 60000 }), first.getByRole("button", { name: /^See as parent/ }).first().click()]);
 }
 await first.close();

@@ -306,6 +306,7 @@
   .b-field { display: grid; gap: var(--space-1); }
   .b-field label { font-size: var(--text-label); }
   .b-field input, .b-field select, .b-field textarea { min-height: var(--tap); padding: 0 var(--space-2); border: 1px solid var(--line-control); border-radius: var(--radius-control); background: var(--ground); color: var(--ink); font: inherit; }
+  .b-field textarea { padding-block: var(--space-2); }
   .b-field [data-error] { color: var(--state-late); font-size: var(--text-label); }
   .b-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; border: 0; }
   .b-chips legend { width: 100%; font-size: var(--text-label); color: var(--ink-muted); margin-bottom: var(--space-1); }
@@ -467,6 +468,15 @@
   /* written from `.b-seg ` so the design-scale test knows it as the selected tab of a segmented control (the one place the card shadow leaves a card) */
   .b-seg > a[aria-current]:is([data-segments] > a) { background: var(--panel); color: var(--ink); font-weight: 600; box-shadow: var(--shadow-card); }
   .b-seg[data-segments] > a:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+  /* the same control as a form's choice (components/pick-one.tsx): real radios, the chosen one raised */
+  .b-field > legend { margin-bottom: var(--space-1); font-size: var(--text-label); }
+  .b-seg[data-pick] { justify-self: start; flex-wrap: wrap; }
+  .b-seg[data-pick] > label { position: relative; display: inline-flex; align-items: center; min-height: var(--tap-small); padding: 0 var(--space-3); border-radius: var(--radius-small); color: var(--ink-muted); font-size: var(--text-secondary); font-weight: 500; cursor: pointer; }
+  .b-seg[data-pick] > label:has(input:checked) { background: var(--panel); color: var(--ink); font-weight: 600; box-shadow: var(--shadow-card); }
+  .b-seg[data-pick] > label:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 1px; }
+  .b-seg[data-pick] > label:has(input:disabled) { color: var(--ink-faint); cursor: default; }
+  /* the radio lies over its whole label, with no look of its own: the words are what is seen, the control is what is pressed */
+  .b-seg[data-pick] input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; padding: 0; border: 0; background: none; appearance: none; outline: none; cursor: inherit; }
 
   /* ---------- Card chips: one status and one count at most ---------- */
   .b-card-chips { display: inline-flex; gap: var(--space-1); margin-left: auto; align-items: center; }
@@ -515,7 +525,7 @@
   .b-dpanel-full { display: inline-flex; align-items: center; min-height: var(--tap); margin-left: auto; }
   .b-tabs { display: flex; gap: var(--space-1); border-bottom: 1px solid var(--line); overflow-x: auto; }
   .b-tabs-extra { margin-left: auto; display: inline-flex; align-items: center; padding-bottom: var(--space-1); }
-  .b-tab { min-height: var(--tap); padding: 0 var(--space-2); border: 0; background: none; color: var(--ink-muted); font-size: var(--text-body); font-weight: 500; cursor: pointer; white-space: nowrap; }
+  .b-tab { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--tap); padding: 0 var(--space-2); border: 0; background: none; color: var(--ink-muted); font-size: var(--text-body); font-weight: 500; cursor: pointer; white-space: nowrap; }
   .b-tab[aria-selected="true"], .b-tab[aria-current="page"], .b-tab[aria-current="true"] { color: var(--ink); font-weight: 600; box-shadow: inset 0 -2px 0 var(--action); }
   /* a panel beside the page is 20rem: its tabs sit closer so four fit without a hidden one (live 18 Dec: the lesson panel's History) */
   .b-dpanel[data-inline] .b-tabs { gap: var(--space-0); }

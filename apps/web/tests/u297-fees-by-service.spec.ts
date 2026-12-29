@@ -137,8 +137,8 @@ test("5. a claim with the reference of a payment already recorded says so", asyn
 
 test("6. the family's page has a line for each, and the parent's receipt says what it is for", async ({ page, browser }) => {
   await page.goto(`/setup/families/${d.family}?tab=fees`);
-  const byYear = page.getByRole("region", { name: "Fees by year" });
-  await expect(byYear.getByRole("row").filter({ hasText: "Transport" }).first()).toContainText("paid up");
+  const byYear = page.getByRole("region", { name: /^Fees / }); // a table a year (ADR 0308)
+  await expect(byYear.getByRole("row").filter({ hasText: "Transport" }).first()).toContainText("Paid");
   await expect(byYear.getByRole("row").filter({ hasText: "School fees" }).first()).toContainText("₹60,000");
   const context = await parentSignedIn(browser, d.mother, phone);
   const mine = await context.newPage();

@@ -25,3 +25,7 @@ export function gradeOfLabel(label: string): string {
   const [a = "", b = ""] = label.replace(/^class-/, "").split("-");
   return a === "grade" ? `G${b}` : a.toUpperCase();
 }
+
+/** Who answers a type of ticket, in a parent's words (ADR 0263 owner_role; none: the class's own educator). */
+const ANSWERS: Record<string, string> = { founder: "the founders", owner: "the founders", ops: "the school office", coordinator: "the coordinator", head: "the head of school" };
+export const whoAnswers = (role: string | null, educator: string): string => (role ? (ANSWERS[role] ?? "the school") : educator);

@@ -4,15 +4,15 @@ import { EntityLink } from "@/components/entity-link";
 import Link from "@/components/link";
 import { Notice } from "@/components/parts";
 import { Section } from "@/components/section";
-import { StatusChip } from "@/components/status-chip";
-import { ActionLink } from "@/components/ui/action";
+import type { Stat } from "@/components/stat-tile";
+import { StatusChip, type State } from "@/components/status-chip";
 import { requireRight } from "@/lib/rights";
 import type { Column } from "@/lib/ux-rules";
 import { correctCharge, correctPayment, reversePayment } from "./[family]/actions";
-import { oneAccount, wholeOf, type Line } from "./[family]/data";
-import { SERVICE_WORDS, forWords } from "@/lib/fee-services";
+import { oneAccount, wholeOf, type Account, type Line } from "./[family]/data";
+import { SERVICE_WORDS, forWords, type FeeService } from "@/lib/fee-services";
 import { ChangeLine } from "./change-line";
-import { ROUTE, dmy, familyPayments, feeFamilies, newestPlan, planYears, reminder, rs, waHref, type FamilyPayment } from "./data";
+import { ROUTE, dmy, familyPayments, feeFamilies, newestPlan, planYears, rs, type FamilyPayment } from "./data";
 import { FixPayment } from "./fix-payment";
 import { PAY_REFUSED, PayForm } from "./pay-form";
 import { PayWindow } from "./pay-window";
@@ -35,22 +35,79 @@ export async function RecordHere({ id, name, day, refused }: { id: string; name:
   );
 }
 
-/** What is due now and one WhatsApp per parent with the reminder's words filled in (the site sends nothing). Says nothing when nothing is due. */
-export async function RemindHere({ id, actor }: { id: string; actor: string }) {
-  const got = await reminder(id, actor);
-  if ("down" in got) return <p className={MUTED}>{got.down}</p>;
-  if (got.state === "held") return <p className={MUTED}>No reminder yet: this family needs a check first.</p>;
-  if (got.state !== "due") return null;
-  return (
-    <div role="group" aria-label="Remind about what is due" className="flex flex-wrap items-center gap-[var(--space-2)]">
-      <span><strong className="num text-[var(--state-late)]">{got.due}</strong> is due now.</span>
-      {got.reminders.map((r, i) => (
-        <ActionLink key={r.wa_link} kind="send" icon="whatsapp" small href={waHref(id, i, got, r.wa_link)} target="_blank" rel="noopener">
-          Remind {r.parent_first_name}
-        </ActionLink>
-      ))}
-    </div>
-  );
+/** One family's accounts for the years it is charged in, oldest first: read once for the page's figures, its tables and what is charged. */
+export async function familyAccounts(id: string, actor: string, years: readonly string[]): Promise<Account[]> {
+  return (await Promise.all(years.map((y) => oneAccount(id, actor, y)))).filter((a) => a !== null).filter((a) => a.charges.length || a.steps.some((s) => s.amount || s.paid));
+}
+
+/** One line of a year's table: what is charged on one day for one thing, and how much of it is paid. */
+type Due = { key: string; label: string; service: FeeService; children: string; on: string; amount: number; paid: number };
+const cents = (n: number) => Math.round(n * 100) / 100;
+const left = (d: Pick<Due, "amount" | "paid">) => Math.max(0, cents(d.amount - d.paid));
+const days = (from: string, to: string) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
+
+function dues(a: Account): Due[] {
+  return a.steps
+    .filter((s) => s.amount !== 0 || s.paid !== 0)
+    .map((s) => {
+      const of = a.charges.filter((c) => c.service === s.service && c.dueOn === s.on && !c.reverses && !c.reversedBy);
+      const named = of.filter((c) => c.kind !== "benefit");
+      return {
+        key: `${s.service} ${s.on}`, service: s.service, on: s.on, amount: s.amount, paid: s.paid,
+        label: [...new Set((named.length ? named : of).map((c) => c.label))].join(", ") || SERVICE_WORDS[s.service],
+        children: [...new Set(of.map((c) => c.child).filter(Boolean))].join(", "),
+      };
+    });
+}
+
+/** Where a line stands, from its own money and date: paid, how many days late, how soon it is due. */
+function stands(d: Due, today: string, soon: number): { state: State; words: string } {
+  if (left(d) <= 0) return { state: "feePaid", words: "Paid" };
+  const n = days(today, d.on);
+  if (n <= 0) return { state: "feeOverdue", words: n === 0 ? "Due today" : `${-n} ${n === -1 ? "day" : "days"} late` };
+  return n <= soon ? { state: "feeSoon", words: `Due in ${n} ${n === 1 ? "day" : "days"}` } : { state: "notYet", words: "Not yet due" };
+}
+
+/** The family's money in three figures: late now, what falls due next, and what this year has brought. */
+export function feeFigures(accounts: readonly Account[], today: string): Stat[] {
+  const all = accounts.flatMap((a) => dues(a)).filter((d) => left(d) > 0);
+  const late = cents(all.filter((d) => d.on <= today).reduce((t, d) => t + left(d), 0));
+  const next = all.filter((d) => d.on > today).map((d) => d.on).sort()[0];
+  const then = cents(all.filter((d) => d.on === next).reduce((t, d) => t + left(d), 0));
+  return [
+    { id: "late", line: "Late now", value: rs(late), tone: late > 0 ? "act" : "ok" },
+    ...(next ? [{ id: "next", line: `Due by ${dmy(next)}`, value: rs(then), tone: "wait" as const }] : []),
+    ...(accounts[0] ? [{ id: "paid", line: `Paid for ${accounts[0].year}`, value: rs(accounts[0].paid), tone: "ok" as const }] : []),
+  ];
+}
+
+/** A table a year (Nimish, 29 Dec: "fees of this year or next year, then the components of the fees"): each fee, when it is due, how much, how much is
+ *  paid, what is left and where it stands, with the year's total under it. `next`: the label of the year still to come; `soon`: how many days ahead a due date is said to be near. */
+export function FamilyYears({ accounts, next, today, soon }: { accounts: readonly Account[]; next?: string; today: string; soon: number }) {
+  const several = new Set(accounts.flatMap((a) => a.charges.map((c) => c.childId).filter(Boolean))).size > 1;
+  type Row = Due | { key: "total"; amount: number; paid: number; balance: number };
+  const isDue = (r: Row): r is Due => r.key !== "total";
+  const nil = <span className="text-[var(--ink-faint)]">{rs(0)}</span>;
+  const columns: Column<Row>[] = [
+    { key: "fee", label: "Fee", keep: true, value: (r) => (isDue(r) ? r.label : "Total"), cell: (r) => (isDue(r) ? r.label : <strong>Total</strong>) },
+    ...(several ? [{ key: "child", label: "Child", keep: true, width: "8rem", value: (r: Row) => (isDue(r) ? r.children : null), cell: (r: Row) => (isDue(r) ? r.children : null) }] : []),
+    { key: "for", label: "For", keep: true, width: "7.5rem", value: (r) => (isDue(r) ? SERVICE_WORDS[r.service] : null), cell: (r) => (isDue(r) ? SERVICE_WORDS[r.service] : null) },
+    { key: "due", label: "Due on", keep: true, width: "8rem", value: (r) => (isDue(r) ? dmy(r.on) : null), cell: (r) => (isDue(r) ? <span className="num whitespace-nowrap">{dmy(r.on)}</span> : null) },
+    { key: "amount", label: "Amount", keep: true, num: true, width: "7rem", value: (r) => rs(r.amount), cell: (r) => (isDue(r) ? rs(r.amount) : <strong>{rs(r.amount)}</strong>) },
+    { key: "paid", label: "Paid", keep: true, num: true, width: "7rem", value: (r) => rs(r.paid), cell: (r) => (isDue(r) ? (r.paid ? rs(r.paid) : nil) : <strong>{rs(r.paid)}</strong>) },
+    { key: "left", label: "Left", keep: true, num: true, width: "7rem", value: (r) => rs(isDue(r) ? left(r) : Math.max(0, r.balance)), cell: (r) => (isDue(r) ? (left(r) ? rs(left(r)) : nil) : <strong>{rs(Math.max(0, r.balance))}</strong>) },
+    { key: "state", label: "Status", keep: true, status: true, width: "9rem", value: (r) => (isDue(r) ? stands(r, today, soon).words : null), cell: (r) => (isDue(r) ? <StatusChip {...stands(r, today, soon)} compact /> : null) },
+  ];
+  if (!accounts.length) return <EmptyState>No fee is charged to this family.</EmptyState>;
+  return accounts.map((a) => {
+    const rows = dues(a);
+    const title = `${a.year === next ? "Next year" : "This year"}, ${a.year}`;
+    return (
+      <Section key={a.year} title={title} label={`Fees ${a.year}`}>
+        <DataTable label={title} columns={columns} wide rows={[...rows, { key: "total", amount: cents(rows.reduce((t, r) => t + r.amount, 0)), paid: cents(rows.reduce((t, r) => t + r.paid, 0)), balance: cents(rows.reduce((t, r) => t + left(r), 0)) }]} rowKey={(r) => r.key} />
+      </Section>
+    );
+  });
 }
 
 /** Every payment of one family, newest first, each with its receipt, the buttons that send it, and Fix. */
@@ -76,16 +133,15 @@ export async function FamilyPayments({ id }: { id: string }) {
     },
   ];
   return (
-    <Section title="Payments" count={rows.length} label="Payments" why="Every payment from this family, newest first. One transfer for school fees and transport is a line, and a receipt, for each. WhatsApp opens the chat with the receipt's words filled in; email shows you the email before it goes. Fix puts a wrong payment right and keeps the old line.">
+    <Section title="Payments received" count={rows.length} label="Payments" why="Every payment from this family, newest first. One transfer for school fees and transport is a line, and a receipt, for each. WhatsApp opens the chat with the receipt's words filled in; email shows you the email before it goes. Fix puts a wrong payment right and keeps the old line.">
       {rows.length ? <DataTable label="Payments" columns={columns} rows={rows} rowKey={(p) => p.id} limit={rows.length} more={{ page: 1, href: () => "" }} /> : <EmptyState>No payment yet.</EmptyState>}
     </Section>
   );
 }
 
 /** What the family is charged, a fold a year with this year open, and Change on a line for whoever may change a fee; under it, each child's charges and transport. */
-export async function FamilyCharges({ id, actor, years, today }: { id: string; actor: string; years: string[]; today: string }) {
-  const [plan, may, ...accounts] = await Promise.all([newestPlan(), requireRight("fee_terms"), ...years.map((y) => oneAccount(id, actor, y))]);
-  const got = accounts.filter((a) => a !== null);
+export async function FamilyCharges({ id, actor, accounts: got, today }: { id: string; actor: string; accounts: readonly Account[]; today: string }) {
+  const [plan, may] = await Promise.all([newestPlan(), requireRight("fee_terms")]);
   type Row = Line & { owed: number };
   const columns: Column<Row>[] = [
     { key: "child", label: "Child", keep: true, width: "10rem", value: (l) => l.child || "The family", cell: (l) => (l.child ? <EntityLink kind="child" id={l.childId}>{l.child}</EntityLink> : "The family") },

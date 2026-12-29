@@ -83,6 +83,7 @@ WEB_CALLS = {
     "roll_order",
     "read_child",
     # the parent desk (ADR 0145): a parent's doors take the signed-in parent's id; the office's read who asks
+    "raise_request",  # the office raises a ticket for a parent on the family page (ADR 0308)
     "parent_by_email",
     "parent_children",
     "parent_account",

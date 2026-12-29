@@ -115,7 +115,7 @@ test("e. the office signed in as another parent too: the view is read-only, and 
     cookie("cs_parent", signedValue(identity(d.otherMother, phone))),
   ]);
   const page = await ctx.newPage();
-  await page.goto(`/setup/families/${d.family}`);
+  await page.goto(`/setup/families/${d.family}?tab=details`);
   await page.getByRole("button", { name: `See as parent Priya${TAG}` }).click();
   await expect(page).toHaveURL(/\/parent$/);
   await expect(
@@ -152,7 +152,7 @@ test("f. a form forced open in view mode writes nothing, for either parent", asy
     cookie("cs_parent", signedValue(identity(d.otherMother, phone))),
   ]);
   const page = await ctx.newPage();
-  await page.goto(`/setup/families/${d.family}`);
+  await page.goto(`/setup/families/${d.family}?tab=details`);
   await page.getByRole("button", { name: `See as parent Priya${TAG}` }).click();
   await expect(page).toHaveURL(/\/parent$/);
   await page.goto("/parent/send?kind=concern");

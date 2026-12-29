@@ -9,6 +9,7 @@
 import { createHash } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import postgres from "postgres";
+import { messageAbout } from "./family-page";
 import {
   aDesk,
   forgetDesk,
@@ -34,8 +35,8 @@ test.afterAll(async () => {
 
 test("1. the office copies a parent's lasting link; it signs that parent in", async ({ page, browser }) => {
   const take = async () => {
-    await page.goto(`/setup/families/${d.family}`);
-    await page.getByRole("button", { name: `Copy sign-in link Priya${TAG}` }).click();
+    const box = await messageAbout(page, d.family, "Sign-in link", `Priya${TAG}`);
+    await box.getByRole("button", { name: `Copy sign-in link Priya${TAG}` }).click();
     const field = page.getByRole("textbox", { name: /sign-in link/i });
     await expect(field).toBeVisible();
     return field.inputValue();
@@ -61,10 +62,11 @@ test("1. the office copies a parent's lasting link; it signs that parent in", as
 });
 
 test("2. a parent with no phone has no Copy sign-in link", async ({ page }) => {
-  await page.goto(`/setup/families/${d.family}`);
+  const box = await messageAbout(page, d.family, "Sign-in link", `Priya${TAG}`);
   await expect(
     page.getByRole("button", { name: `Copy sign-in link Priya${TAG}` }),
   ).toBeVisible();
+  await expect(box.getByRole("radio", { name: new RegExp(`^Nikhil${TAG}`) })).toBeDisabled();
   await expect(
     page.getByRole("button", { name: `Copy sign-in link Nikhil${TAG}` }),
   ).toHaveCount(0);
