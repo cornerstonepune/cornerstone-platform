@@ -14,6 +14,11 @@ test("short words ask for their own room, sentences take what is left, and a pag
   expect(n).toMatchObject({ width: "7rem", least: "7rem" });
 });
 
+test("a few words that need more room than the page asked for get it, and give it back first when the table is short of room", () => {
+  const [c] = sized([col("fee", { width: "7rem" })], [{ ...rows[0], fee: "Grade 1 Gurukul" }]);
+  expect(c).toMatchObject({ width: "9.5rem", least: "7rem" });
+});
+
 test("a date and a phone number are kept on one line, and only an address may break inside a word", () => {
   expect(["01-Jun-2026", "8 Jan", "+91 98765 43210"].map(oneLine)).toEqual([true, true, true]);
   expect(["Seat confirmation", "2 of 3"].map(oneLine)).toEqual([false, false]);

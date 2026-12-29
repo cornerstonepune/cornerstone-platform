@@ -635,6 +635,30 @@ table.grid.steady tr.under td {
   outline-offset: 1px;
 }
 
+/* The browser's own file box, wherever one is still used: its button is a quiet button of ours, its words sit level with it */
+input[type="file"]:not([hidden]):not(.sr-only):not(.hidden):not(.b-filedrop input) {
+  min-height: var(--tap);
+  max-width: 100%;
+  padding: var(--space-0) 0;
+  border: 0;
+  background: none;
+  color: var(--ink-muted);
+  font-size: var(--text-label);
+}
+input[type="file"]::file-selector-button {
+  min-height: calc(var(--tap) - var(--space-1));
+  margin-right: var(--space-2);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line-button);
+  border-radius: var(--radius-control);
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: var(--text-secondary);
+  font-weight: 500;
+  cursor: pointer;
+}
+
 /* The chalk line: one hand-made stroke per surface. */
 .chalkline {
   width: 64px;

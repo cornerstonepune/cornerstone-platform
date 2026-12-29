@@ -1038,7 +1038,7 @@
   /* a table with a column for each role: what a row is about stays in sight while the roles scroll under it, and what is on stands out */
   .b-on { font-weight: 600; color: var(--state-ok); }
   @media (min-width: 768px) {
-    .data-table table.grid.pin :is(th, td):first-child { position: sticky; left: 0; z-index: 1; background: var(--ground); box-shadow: 1px 0 0 var(--line); }
+    .data-table table.grid.pin :is(th, td):first-child { position: sticky; left: 0; z-index: 1; background: var(--ground); border-right: 1px solid var(--line); }
     .data-table table.grid.pin th:first-child { background: var(--surface); }
   }
 

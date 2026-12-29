@@ -1,3 +1,4 @@
+import { classSaid } from "@/lib/grade-said";
 import type { ReactNode } from "react";
 import Link from "@/components/link";
 import type { Crumb } from "@/lib/detail-trail";
@@ -12,14 +13,14 @@ export function Crumbs({ parts, here }: { parts: Crumb[]; here: ReactNode }) {
         {parts.map((c, i) => (
           <li key={`${c.label}-${i}`} className={`inline-flex min-w-0 items-center gap-[var(--space-1)] ${i > 0 && i < parent ? "max-sm:hidden" : ""}`}>
             <Link href={c.href ?? "#"} data-trail-door={i === 0 ? "" : undefined} data-crumb className="inline-flex min-h-[var(--tap)] items-center text-[var(--link)] underline">
-              {c.label}
+              {classSaid(c.label)}
             </Link>
             <span aria-hidden="true">›</span>
           </li>
         ))}
         <li className="min-w-0 max-w-full">
           <span aria-current="page" className="block truncate font-semibold text-[var(--ink)]">
-            {here}
+            {typeof here === "string" ? classSaid(here) : here}
           </span>
         </li>
       </ol>

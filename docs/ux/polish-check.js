@@ -2,6 +2,9 @@
 // middle, a heading off its column, a value said on every row. window.__polishCheck(win) returns { width, faults: [{ rule, where, text }] }.
 // Plain browser JavaScript, no imports.
 (function () {
+  // The rules a pull request may not break: each was found on many pages on 29 Dec 2026, was fixed in the part they share, and is certain when it is
+  // seen. The other rules are counted in the walk's log for a person to read: a wide column or a tall row can be right.
+  const STOPS = new Set(["3", "5", "6", "21", "23", "33", "36", "53", "58"]);
   function check(win) {
     const doc = win.document;
     const main = doc.querySelector("main") || doc.body;
@@ -129,6 +132,13 @@
       if (/\b20\d\d-\d\d-\d\d\b/.test(t) && t.length < 80 && !el.matches("input")) add("53 raw date", el, t);
       if (/\b[a-z]+_[a-z]+\b/.test(t) && t.length < 60 && !/@|\//.test(t)) add("57 code on screen", el, t);
     }
+    // a class by its code ("G1 Gurukul") and a date in another form than the school's ("8 Jan"), where the date is all the words say
+    for (const el of doc.querySelectorAll("main *, [role=dialog] *")) {
+      if (!shown(el) || el.closest("svg, script, style, textarea, [data-print], .ar-page") || ![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
+      const t = words(el);
+      if (/\bG\d{1,2} (Gurukul|Neev)\b/.test(t) && t.length < 80) add("6 class by its code", el, t);
+      if (/^((Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]*,? )?\d{1,2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sept?|Oct|Nov|Dec)[a-z]*( \d{4})?$/.test(t)) add("5 date in another form", el, t);
+    }
     for (const [px, el] of odd) add("32 size off the scale", el, `${px}px: ${words(el).slice(0, 40)}`);
     for (const [f, el] of fam) add("32 other typeface", el, `${f}: ${words(el).slice(0, 40)}`);
     // chips and buttons that break over two lines; a button's height beside its neighbour's
@@ -152,7 +162,7 @@
     // icons in one row of buttons of different sizes
     const primary = [...main.querySelectorAll("button, a")].filter((b) => shown(b) && !b.closest("table, [role=dialog]") && css(b).backgroundColor === "rgb(37, 57, 74)");
     if (primary.length > 1) add("47 more than one main button", primary[1], primary.map(words).slice(0, 4).join(" / "));
-    return { width: vw, faults };
+    return { width: vw, faults, breaks: faults.filter((f) => STOPS.has(f.rule.split(" ")[0])) };
   }
   (typeof window !== "undefined" ? window : globalThis).__polishCheck = check;
 })();

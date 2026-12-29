@@ -68,9 +68,8 @@ export default async function ClassesPage({ searchParams }: Props) {
     <Screen
       stage={`The school · ${total} children`}
       title="Classes and children"
-      purpose="Each class, its grade, children and educators. Move a child to another class; every move is kept."
-      action={<p className="m-0 text-[length:var(--text-label)]">Move a child: open the class, then press Move on the child&rsquo;s row.</p>}
-      panelHalf
+      purpose="Each class, its grade, children and educators. To move a child, open the class and press Move on the child's row; every move is kept."
+      panelHalf={!!open}
       panel={
         <DetailPanel
           open={
@@ -87,7 +86,7 @@ export default async function ClassesPage({ searchParams }: Props) {
       <FilterBar
         action={HERE}
         filters={[{ name: "grade", label: "Grade", value: q.grade, all: "Every grade", options: grades }]}
-        search={{ name: "q", value: q.q, placeholder: "Find a class or an educator" }}
+        search={{ name: "q", value: q.q, placeholder: "Find a class or person" }}
         keep={{ open: q.open }}
       />
       {shown.length ? (

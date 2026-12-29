@@ -16,3 +16,10 @@
 - Phone cards: one label and value a line, everywhere (globals.css, the end of the phone card block).
 - Roles grid: the first column stays in sight (`tableClass="pin"`). Sign-off: the objective picker no longer stretches its table.
 - Not checked here: the Sign-off tables with real picks (the made-up school has none); look on live.
+
+## Held from now on
+- `tests/u324-said-one-way.spec.ts` reads the code: a date made by hand in another form fails, in TypeScript and in `to_char`; a class is said one way.
+- `docs/ux/polish-check.js` runs on every page of the pull request walk (`layout-sweep.mjs`). Nine certain rules stop a change (a word broken in the middle,
+  a date or class in another form, a heading off its column, sister tables out of line, more than one title, a heading with no capital, a raw date, a wrong
+  plural). The rest are counted in the walk's log.
+- `lib/column-width.ts`: a few words that need more room than the page's own width get it.

@@ -12,6 +12,8 @@ const FACE = 2.25;
 const SENTENCE = 22;
 /** A person's or a class's name stands on one line up to this, in rem; past it, on two. */
 const NAME = 16;
+/** Up to this many letters a cell is a few words, not a sentence. */
+const SHORT = 20;
 
 /** The words a cell draws, as far as they can be read before it is drawn: its text, and the words given to a chip or a button. */
 export function wordsOf(node: ReactNode): string {
@@ -42,6 +44,8 @@ export function sized<T>(cols: readonly Column<T>[], rows: readonly T[]): Sized<
     const name = drawn.some(isName);
     const rem = Math.max(letters * LETTER + (name ? FACE : 0), c.label.length * LETTER + (c.tip ? FACE : 0)) + SIDES;
     // short of room, words wrap before the table scrolls sideways; a number or a state keeps its line
+    // a few words that need more than the page asked for get it ("Grade 1 Gurukul" in 7rem broke over two lines with half the page empty)
+    if (c.width && !name && letters && letters <= SHORT && rem > parseFloat(c.width) && /^[\d.]+rem$/.test(c.width)) return { ...c, width: `${rem}rem`, least: c.width };
     if (c.width) return { ...c, width: name ? `max(${c.width}, ${Math.min(rem, NAME)}rem)` : c.width, least: letters && !c.num && !c.status ? `min(${c.width}, 12rem)` : c.width };
     // nothing could be read (a picture, a form), or sentences: the column takes what the others leave
     if (!letters || rem > SENTENCE) return { ...c };
