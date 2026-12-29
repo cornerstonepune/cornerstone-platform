@@ -14,15 +14,11 @@ export async function requestAddress(): Promise<string> {
   return (first || h.get("x-real-ip") || "").slice(0, 64);
 }
 
-/** Whether today is a school day (ADR 0271): a teaching day on the school's calendar. When the calendar holds nothing from
+/** Whether today is a school day (ADR 0271; `school_open_on`, ADR 0330): a teaching day on the school's calendar. When the calendar holds nothing from
  *  today on (not set up that far yet), Monday to Friday. A Sunday, a Saturday or a holiday asks nobody to check in. */
 export async function schoolDayToday(): Promise<boolean> {
   const [r] = await sql<{ open: boolean }[]>`
-    select case
-      when exists (select 1 from school_day d where d.tenant_id = ${school()} and d.on_date = ${today()} and d.kind in ('teaching', 'changed_timing')) then true
-      when exists (select 1 from school_day d where d.tenant_id = ${school()} and d.on_date >= ${today()}) then false
-      else extract(isodow from ${today()}) between 1 and 5
-    end as open`;
+    select school_open_on(${school()}, ${today()}) as open`;
   return !!r?.open;
 }
 

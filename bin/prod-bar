@@ -5,6 +5,7 @@
     PROD_BAR_DATABASE_URL=<url> bin/prod-bar
                                          adds the lines read from a database (live, or a copy): sanctity, errors, schema,
                                          and the curriculum finish line (lines 15 structure, 16 in use; one rule per row of bin/prod-bar-curriculum.sql)
+                                         and whether a figure reached two ways is one figure (line 17, bin/prod-bar-figures.sql)
     bin/prod-bar --json                  every line as JSON
 
 Exit 0 only when every measured line passes. A line that cannot be measured here says so and counts as not passing: an
@@ -119,6 +120,13 @@ def curriculum(url):
     return out
 
 
+def figures(url):
+    """Line 17 from bin/prod-bar-figures.sql (ADR 0330): a figure reached two ways is one figure. Every row must read 0."""
+    rows = [(name, int(n)) for name, n in psql(url, (REPO / "bin/prod-bar-figures.sql").read_text())]
+    bad = [f"{name}: {n}" for name, n in rows if n]
+    return line(17, "Figures agree", bool(rows) and not bad, "; ".join(bad) or f"all {len(rows)} checks 0")
+
+
 def main():
     db_url = os.environ.get("PROD_BAR_DATABASE_URL", "")
     lines = []
@@ -134,8 +142,13 @@ def main():
             lines += curriculum(db_url)
         except Exception as e:  # a rule that cannot run is not a green one
             lines += [unmeasured(15, "Curriculum structure on live", str(e)[:200]), unmeasured(16, "Curriculum in use", str(e)[:200])]
+        try:
+            lines.append(figures(db_url))
+        except Exception as e:
+            lines.append(unmeasured(17, "Figures agree", str(e)[:200]))
     else:
-        for n, name in ((4, "Live data sanctity"), (8, "Errors rare"), (15, "Curriculum structure on live"), (16, "Curriculum in use")):
+        for n, name in ((4, "Live data sanctity"), (8, "Errors rare"), (15, "Curriculum structure on live"), (16, "Curriculum in use"),
+                        (17, "Figures agree")):
             lines.append(unmeasured(n, name, "set PROD_BAR_DATABASE_URL"))
     for n, name, why in ((2, "Cheap checks on every PR", "bin/check runs the scanners; read from bin/check below"),):
         text = (REPO / "bin/check").read_text()

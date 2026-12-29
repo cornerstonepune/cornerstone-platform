@@ -30,6 +30,15 @@ export const stateRows = (ids: readonly string[]) => sql`
   union all
   select * from child_skill_state where kind = 'written' and child_id = any(${ids as string[]}::uuid[])`;
 
+/** Where children stand, a skill a row, to be counted: what an educator saw them do, and the skills their checked answers reach
+ *  (`child_set_state`, ADR 0330: a skill set once, at its weakest, of those taught in their class). */
+const standings = (ids: readonly string[]) => sql`
+  select s.child_id, s.skill_code, cs.colour, s.kind, s.last_seen from child_skill_state s
+  join child_state cs on cs.tenant_id = s.tenant_id and cs.code = s.state
+  where s.kind = 'observed' and s.child_id = any(${ids as string[]}::uuid[])
+  union all
+  select w.child_id, w.set_code, w.colour, 'written', w.last_seen from child_set_state w where w.taught and w.child_id = any(${ids as string[]}::uuid[])`;
+
 export type Table = { today: string; days: number; rows: Row[]; classes: { id: string; section: string }[]; /** answers waiting for a person, a class */ answers: Record<string, number> };
 
 type Base = { id: string; class_id: string; section: string; roll_no: string; first_name: string | null; last_name: string | null };
@@ -53,17 +62,17 @@ export async function childrenTable(me: Me, only: { classId: string } | { q: str
   const ids = kids.map((k) => k.id);
   const classIds = [...new Set(kids.map((k) => k.class_id))];
   const states = await sql<State[]>`
-    select s.child_id, s.skill_code, cs.colour, s.kind, (s.last_seen at time zone ${zone})::date::text as last_seen
-    from (${stateRows(ids)}) s join child_state cs on cs.tenant_id = s.tenant_id and cs.code = s.state`;
-  // the attendance rows (CP-42, the school's own register) say where a child is today and how often they were away lately
+    select s.child_id, s.skill_code, s.colour, s.kind, (s.last_seen at time zone ${zone})::date::text as last_seen
+    from (${standings(ids)}) s`;
+  // a child's days (`child_day`: the register's mark, else the attendance report's) say where they are today and how often they were away lately
   const register = await sql<{ child_id: string; today: boolean; here: boolean }[]>`
     with sd as (
       select c.id as class_id, d.on_date, row_number() over (partition by c.id order by d.on_date desc) as n
       from school_class c join school_day d on d.campus_id = c.campus_id and d.kind = 'teaching' and d.on_date <= ${today}::date
       where c.id = any(${classIds}::uuid[]))
-    select a.child_id, a.on_date = ${today}::date as today, a.status = 'present' as here
-    from attendance a join child_now c on c.id = a.child_id
-    where a.child_id = any(${ids}::uuid[]) and ${lessons()}
+    select a.child_id, a.on_date = ${today}::date as today, a.mark = 'present' as here
+    from child_day a join child_now c on c.id = a.child_id
+    where a.child_id = any(${ids}::uuid[])
       and (a.on_date = ${today}::date or a.on_date in (select on_date from sd where sd.class_id = c.class_id and sd.n <= ${AWAY_DAYS}))`;
   const notes = await newestNotes(ids, zone);
 
@@ -121,8 +130,6 @@ export async function childrenTable(me: Me, only: { classId: string } | { q: str
   return { today, days: window, rows, classes, answers };
 }
 
-/** A register row of the school day itself, not of daycare after it (config `attendance.care_programs`). */
-const lessons = () => sql`a.program <> all(coalesce((select array(select jsonb_array_elements_text(value)) from config where key = 'attendance.care_programs'), '{}'))`;
 
 /** The day of the newest note about each child: a note on their own page (through its door, `observations_of`, which leaves out the
  *  withdrawn ones) or a confirmed lesson note. A child whose notes the person may not read is left out, and so is every child when the
@@ -152,11 +159,11 @@ export async function classCards(me: Me): Promise<ClassCard[]> {
     sql<(Omit<ClassCard, "name" | "educators"> & { teachers: string[] | null })[]>`
       select k.id::text, k.label, k.grade_code as grade, ca.name as campus, count(*)::int as n,
              count(*) filter (where m.here)::int as here, count(*) filter (where not m.here)::int as away,
-             exists (select 1 from school_day d where d.campus_id = k.campus_id and d.on_date = ${today()} and d.kind = 'teaching') as "schoolDay",
+             school_open_on(k.tenant_id, ${today()}, k.campus_id) as "schoolDay",
              (select array_agg(distinct g.staff_id::text) from staff_role_grant g where g.tenant_id = k.tenant_id and g.school_class_id = k.id and g.role_code = 'class_teacher'
                 and g.valid_from <= ${today()} and (g.valid_to is null or g.valid_to > ${today()})) as teachers
       from child_now c join school_class k on k.id = c.class_id join campus ca on ca.id = k.campus_id
-      left join lateral (select bool_or(a.status = 'present') as here from attendance a where a.child_id = c.id and a.on_date = ${today()} and ${lessons()}) m on true
+      left join lateral (select a.mark = 'present' as here from child_day a where a.child_id = c.id and a.on_date = ${today()}) m on true
       where c.active and ${seesClass(me, sql`c.section`)}
       group by k.id, k.label, k.grade_code, k.campus_id, k.tenant_id, ca.name`,
     grades(),

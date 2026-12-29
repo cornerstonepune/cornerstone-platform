@@ -57,29 +57,28 @@ def build(conn, child_id, since=None):
     """→ {"child_id", "strong", "faulty", "unexplained", "next"} for one child, over evidence from `since` on."""
     skills = {r["code"]: r["name"] for r in conn.execute("select code, name from registry_skill")}
     name_of, hint_of = mistake_names.names(conn), mistake_names.names(conn, "repair_hint")
-    sets = {r["rung_code"]: r for r in conn.execute("select code, name, rung_code from skill")}
     states = conn.execute(
         "select skill_code, rung_code, state, n_events, n_correct, repeating_misconception"
         " from child_skill_state where kind = 'written' and child_id = %s",
         (child_id,),
     ).fetchall()
     strong_in = strong_states(conn)
-    strong = sorted(
-        (
-            {
-                "skill_set": sets[s["rung_code"]]["code"] if s["rung_code"] in sets else None,
-                "name": sets[s["rung_code"]]["name"]
-                if s["rung_code"] in sets
-                else skills.get(s["skill_code"]),
-                "skill_code": s["skill_code"],
-                "right": s["n_correct"],
-                "answered": s["n_events"],
-            }
-            for s in states
-            if s["state"] in strong_in
-        ),
-        key=lambda r: (r["skill_set"] or "~", r["skill_code"]),
-    )
+    # a skill set stands at its weakest lane (`child_set_state`, ADR 0330): strong in one lane of two is not strong
+    strong = [
+        {
+            "skill_set": s["set_code"],
+            "name": s["set_name"],
+            "skill_code": s["skill_code"],
+            "right": s["n_correct"],
+            "answered": s["n_events"],
+        }
+        for s in conn.execute(
+            "select set_code, set_name, skill_code, state, n_correct, n_events from child_set_state"
+            " where child_id = %s order by set_code",
+            (child_id,),
+        )
+        if s["state"] in strong_in
+    ]
 
     faulty, unexplained, counted = {}, {}, set()
     for row in conn.execute(WRONG, (child_id, since, since)):

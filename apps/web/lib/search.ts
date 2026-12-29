@@ -25,10 +25,9 @@ const AWAY = /^(who('?s| is| are)? )?(absent|away|on leave)( today)?\??$/i;
 async function awayToday(me: Session): Promise<Hit[]> {
   const g = await grades();
   const rows = await sql<{ id: string; name: string; band: string; section: string; status: string }[]>`
-    select c.id, n.first_name as name, class_band(c.tenant_id, c.section) as band, c.section, a.status
-    from attendance a join child_now c on c.id = a.child_id, lateral pii.read_child(c.id, ${me.email}) n
-    where a.on_date = ${today()} and a.status in ('absent', 'leave') and c.active and ${seesClass(me, sql`c.section`)}
-      and a.program <> all(coalesce((select array(select jsonb_array_elements_text(value)) from config where key = 'attendance.care_programs'), '{}'))
+    select c.id, n.first_name as name, class_band(c.tenant_id, c.section) as band, c.section, a.mark as status
+    from child_day a join child_now c on c.id = a.child_id, lateral pii.read_child(c.id, ${me.email}) n
+    where a.on_date = ${today()} and a.mark <> 'present' and c.active and ${seesClass(me, sql`c.section`)}
     order by c.section, n.first_name limit ${MOST_SUGGESTIONS}`;
   if (!rows.length) return [{ label: "No one is marked away today in your classes", href: "/attendance" }];
   return rows.map((r) => ({ label: `${r.status === "leave" ? "On leave" : "Away"} today · ${r.name} · ${g.name(r.band)} · ${r.section}`, href: `/growth/${r.id}` }));

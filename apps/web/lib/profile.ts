@@ -1,4 +1,4 @@
-import type { ChildSkill } from "./queries-children";
+import { oncePerSet, type ChildSkill } from "./queries-children";
 import type { Rag } from "./rag";
 import type { States } from "./states";
 
@@ -9,9 +9,9 @@ export type TopicStanding = { code: string; name: string; notYet: number } & Rec
 
 export function byTopic(skills: ChildSkill[], states: States): TopicStanding[] {
   const topics = new Map<string, TopicStanding>();
-  for (const s of skills) {
+  for (const s of oncePerSet(skills)) {
     const t = topics.get(s.topic_code) ?? { code: s.topic_code, name: s.topic, red: 0, amber: 0, green: 0, grey: 0, notYet: 0 };
-    if (s.n_events > 0) t[states.of(s.state).colour] += 1;
+    if (s.n_events > 0) t[states.of(s.set_state).colour] += 1;
     else t.notYet += 1;
     topics.set(s.topic_code, t);
   }
@@ -22,11 +22,11 @@ export function byTopic(skills: ChildSkill[], states: States): TopicStanding[] {
 export const NEED: Record<Rag, number> = { red: 0, amber: 1, green: 2, grey: 3 };
 
 /** A topic's worst standing: the most severe state of the skills a checked answer reached (as a skill set takes its worst
- *  skill), or `none` with no checked answer in it. */
+ *  skill; of two as severe, the school's first), or `none` with no checked answer in it. */
 export function topicStanding(skills: ChildSkill[], states: States): Rag | "none" {
   const assessed = skills.filter((s) => s.n_events > 0).map((s) => states.of(s.state));
   if (!assessed.length) return "none";
-  return assessed.reduce((a, b) => (b.severity < a.severity ? b : a)).colour;
+  return states.list.filter((s) => assessed.includes(s)).reduce((a, b) => (b.severity < a.severity ? b : a)).colour;
 }
 
 /** A topic's one line of strength or weakness, in plain words, worked out from the graph's states (never a model): the

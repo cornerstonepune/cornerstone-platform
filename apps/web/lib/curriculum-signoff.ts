@@ -79,13 +79,13 @@ export async function signoff(gradeAsked: string | undefined): Promise<Signoff |
       select os.lo_code as lo, lo.title, ${taughtAs("lo")} as taught_as, os.relation, os.source, os.framework_code as framework, os.statement_code as statement,
         coalesce(s.printed_code, s.code) as printed, s.level_code as level, coalesce(s.text, '') as words, 0 as objectives
       from objective_statement os
-      join learning_objective lo on lo.tenant_id = os.tenant_id and lo.code = os.lo_code and not lo.retired and lo.band = ${grade} and lo.subject_code = ${subject}
+      join taught_objective lo on lo.tenant_id = os.tenant_id and lo.code = os.lo_code and lo.band = ${grade} and lo.subject_code = ${subject}
       join framework_statement s on s.tenant_id = os.tenant_id and s.framework_code = os.framework_code and s.code = os.statement_code
       where os.framework_code = any(${frameworks}) and os.relation in ('meets', 'partly_meets', 'extends')
       order by s.ord nulls last, s.code, os.lo_code`,
     sql<{ code: string; title: string; unit: string | null }[]>`
-      select lo.code, lo.title, lo.unit from learning_objective lo
-      where not lo.retired and lo.band = ${grade} and lo.subject_code = ${subject}
+      select lo.code, lo.title, lo.unit from taught_objective lo
+      where lo.band = ${grade} and lo.subject_code = ${subject}
         and not exists (select 1 from objective_statement os where os.tenant_id = lo.tenant_id and os.lo_code = lo.code
           and os.framework_code = any(${frameworks}) and os.relation in ('meets', 'partly_meets', 'extends'))
         and not exists (select 1 from config c where c.key = 'curriculum.no_statement.' || lo.code and c.value <> '""'::jsonb)
@@ -111,7 +111,7 @@ export async function signoff(gradeAsked: string | undefined): Promise<Signoff |
           join learning_objective o on o.tenant_id = l.tenant_id and o.code = los.lo_code
           where l.skill_code = q.skill_set_code and o.band = ${grade} and o.subject_code = ${subject} and not o.retired) z), '[]') end as options
       from question_objective q
-      join learning_objective lo on lo.tenant_id = q.tenant_id and lo.code = q.lo_code and not lo.retired and lo.band = ${grade} and lo.subject_code = ${subject}
+      join taught_objective lo on lo.tenant_id = q.tenant_id and lo.code = q.lo_code and lo.band = ${grade} and lo.subject_code = ${subject}
       where q.status in ('checked', 'sent_back', 'live') order by q.skill_set_code, q.template`,
     sql<{ by: string; at: Date; statements: number | null }[]>`
       select "by", created_at as at, (detail->>'statements')::int as statements from approval

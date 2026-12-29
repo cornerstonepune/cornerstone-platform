@@ -41,28 +41,18 @@ export type ChildRow = {
 export async function childTable(actor: string, topic: string | null = null, scope: Scope = EVERY_CLASS): Promise<ChildRow[]> {
   return sql<ChildRow[]>`
     with st as (
-      select s.child_id, s.rung_code, ss.name,
-             min(cs.severity) as sev,
-             sum(s.n_correct)::float / nullif(sum(s.n_events), 0) as right_share,
-             (array_agg(mistake_name(s.repeating_misconception, s.skill_code))
-                filter (where s.repeating_misconception is not null))[1] as mistake
-      from child_skill_state s
-      join child_state cs on cs.tenant_id = s.tenant_id and cs.code = s.state
-      join skill ss on ss.tenant_id = s.tenant_id and ss.rung_code = s.rung_code and s.kind = 'written'
-      join child_now sc on sc.id = s.child_id
-      join topic t on t.tenant_id = ss.tenant_id and t.code = ss.topic_code
-        and ${skillTaughtIn(sql`ss.tenant_id`, sql`ss.code`, sql`sc.section`)} ${topic ? sql`and t.code = ${topic}` : sql``}
-      group by s.child_id, s.rung_code, ss.name
-    ),
-    -- a severity's colour and whether a next paper works on it: the states of one severity share both
-    sv as (select distinct on (severity) severity, colour, needs_work from child_state order by severity, ord)
+      -- where each child stands on each taught skill (ADR 0330)
+      select w.child_id, w.set_name as name, w.severity as sev, w.colour, w.needs_work, w.n_correct::float / w.n_events as right_share,
+             mistake_name(w.repeating_misconception, w.skill_code) as mistake
+      from child_set_state w where w.taught ${topic ? sql`and w.topic_code = ${topic}` : sql``}
+    )
     select c.id, c.band, c.section, c.roll_no, p.first_name,
-           (select jsonb_build_object('name', st.name, 'rag', sv.colour, 'mistake', st.mistake)
-              from st join sv on sv.severity = st.sev where st.child_id = c.id and sv.needs_work
+           (select jsonb_build_object('name', st.name, 'rag', st.colour, 'mistake', st.mistake)
+              from st where st.child_id = c.id and st.needs_work
              order by st.sev, st.right_share nulls last, st.name limit 1) as help,
-           (select count(*)::int from st join sv on sv.severity = st.sev where st.child_id = c.id and sv.colour = 'red') as needs_help,
-           (select count(*)::int from st join sv on sv.severity = st.sev where st.child_id = c.id and sv.colour = 'green') as green,
-           (select count(*)::int from st join sv on sv.severity = st.sev where st.child_id = c.id and sv.colour = 'amber') as amber,
+           (select count(*)::int from st where st.child_id = c.id and st.colour = 'red') as needs_help,
+           (select count(*)::int from st where st.child_id = c.id and st.colour = 'green') as green,
+           (select count(*)::int from st where st.child_id = c.id and st.colour = 'amber') as amber,
            (select count(*)::int from item_result r join capture k on k.id = r.capture_id
               join sheet_instance si on si.id = k.sheet_instance_id
              where si.child_id = c.id and k.superseded_by is null and si.print_status <> 'void'
@@ -179,6 +169,8 @@ export type ChildSkill = {
   /** The skill's own name: a rung that tests two skills gives its skill set a line for each (`Money`, `Word problems`). */
   skill_name: string | null;
   state: string | null;
+  /** Where its skill set stands (`child_set_state`, ADR 0330): the weakest of its lines. What every count of skills counts. */
+  set_state: string | null;
   n_events: number;
   n_correct: number;
   repeating_misconception: string | null;
@@ -192,7 +184,7 @@ export type ChildSkill = {
  *  no answers has no state. */
 export async function childSkills(id: string): Promise<ChildSkill[]> {
   return sql<ChildSkill[]>`
-    select ss.code, ss.name, t.name as topic, t.code as topic_code, ss.rung_code, s.skill_code, sk.name as skill_name, s.state,
+    select ss.code, ss.name, t.name as topic, t.code as topic_code, ss.rung_code, s.skill_code, sk.name as skill_name, s.state, w.state as set_state,
            ${levelsUsedBy(sql`(select band from child_now where id = ${id}::uuid)`)} as levels,
            coalesce(s.n_events, 0)::int as n_events, coalesce(s.n_correct, 0)::int as n_correct,
            s.repeating_misconception, s.last_seen
@@ -201,10 +193,14 @@ export async function childSkills(id: string): Promise<ChildSkill[]> {
       and ${skillTaughtIn(sql`ss.tenant_id`, sql`ss.code`, sql`(select section from child_now where id = ${id}::uuid)`)}
     left join child_skill_state s on s.kind = 'written' and s.child_id = ${id}::uuid and s.rung_code = ss.rung_code
       and s.skill_code = any(ss.registry_codes)
+    left join child_set_state w on w.child_id = ${id}::uuid and w.tenant_id = ss.tenant_id and w.set_code = ss.code
     left join registry_skill sk on sk.tenant_id = ss.tenant_id and sk.code = s.skill_code
     where ss.grade = (select band from child_now where id = ${id}::uuid) or s.n_events > 0
     order by t.ord, ss.ladder_order nulls last, ss.code, s.skill_code`;
 }
+
+/** A child's skills, each once: a skill set that tests two skills has a line for each, and is one skill where skills are counted. */
+export const oncePerSet = (skills: readonly ChildSkill[]): ChildSkill[] => [...new Map(skills.map((s) => [s.code, s])).values()];
 
 /** The one sentence a child's page opens on: the skills their checked answers reach, counted by colour, red first;
  *  then how many have too few answers to say, and how many of their grade's skills no paper has reached yet. */

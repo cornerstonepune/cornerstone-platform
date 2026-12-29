@@ -3,31 +3,20 @@ Read through `engine.core.attendance` (`days`, `overview`), which imports this a
 
 import datetime as dt
 from collections import defaultdict
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
 from engine.core import db, settings
-from engine.core.attendance import care_programs, late_by_start
 
+# A child's day is `child_day` (ADR 0330): the one home of every attendance figure.
 _DAYS = """
-with kids as (
-  select e.child_id, e.class_id, d::date as on_date
-  from enrolment e join school_class k on k.id = e.class_id
-  join generate_series(%(a)s::date, %(b)s::date, interval '1 day') d
-    on e.from_date <= d and (e.to_date is null or e.to_date >= d)
-  where (%(c)s::uuid[] is null or e.class_id = any(%(c)s::uuid[])) and k.tenant_id = %(t)s
-), reg as (
-  select distinct on (child_id, on_date) child_id, on_date, mark from register_mark
-  where on_date between %(a)s and %(b)s order by child_id, on_date, created_at desc, id desc
-), rep as (
-  select distinct on (child_id, on_date) child_id, on_date, status, in_time, program from attendance
-  where on_date between %(a)s and %(b)s and program <> all(%(care)s)
-  order by child_id, on_date, (status = 'present') desc, updated_at desc
-)
-select k.child_id::text, k.class_id::text, k.on_date, reg.mark, rep.status, rep.in_time, rep.program
-from kids k left join reg on reg.child_id = k.child_id and reg.on_date = k.on_date
-left join rep on rep.child_id = k.child_id and rep.on_date = k.on_date
-where reg.mark is not null or rep.status is not null
-order by k.on_date, k.child_id
+select e.child_id::text, e.class_id::text, d.on_date, d.mark, d.late
+from enrolment e join school_class k on k.id = e.class_id
+join child_day d on d.tenant_id = k.tenant_id and d.child_id = e.child_id
+  and d.on_date between e.from_date and coalesce(e.to_date, d.on_date)
+where (%(c)s::uuid[] is null or e.class_id = any(%(c)s::uuid[])) and k.tenant_id = %(t)s
+  and d.on_date between %(a)s and %(b)s
+order by d.on_date, e.child_id
 """
 
 
@@ -36,38 +25,22 @@ def _tenant(conn: db.Conn) -> Any:
 
 
 def days(conn: db.Conn, start: dt.date, end: dt.date, class_ids: list[str] | None) -> list[dict[str, Any]]:
-    """One mark per enrolled child per school day: the newest register mark when there is one (here and late are
-    present, away is absent), else the report's class-program row (care programs left out). A day with neither is not in
-    the list. `late` is the register's late, or the report's in-time after the program's start; None when unknown."""
-    starts: dict[str, str] = dict(settings.config(conn, "attendance.start_times", {}) or {})
-    out: list[dict[str, Any]] = []
-    q = {"a": start, "b": end, "c": class_ids, "t": _tenant(conn), "care": care_programs(conn)}
-    for r in conn.execute(_DAYS, q).fetchall():
-        if r["mark"] is not None:
-            mark, late = ("absent", None) if r["mark"] == "away" else ("present", r["mark"] == "late")
-        else:
-            mark = r["status"]
-            late = late_by_start(starts, r["program"], r["in_time"]) if mark == "present" else None
-        out.append(
-            {
-                "child_id": r["child_id"],
-                "class_id": r["class_id"],
-                "on_date": r["on_date"],
-                "mark": mark,
-                "late": late,
-            }
-        )
-    return out
+    """One mark per enrolled child per school day (`child_day`): present, absent or leave. A day with no mark is not in
+    the list. `late` is None when it is not known."""
+    q = {"a": start, "b": end, "c": class_ids, "t": _tenant(conn)}
+    return conn.execute(_DAYS, q).fetchall()
 
 
-def _pct(present: int, absent: int, leave: int) -> float | None:
-    n = present + absent + leave
-    return round(100 * present / n, 1) if n else None
+def share(present: int, marked: int) -> float | None:
+    """The share present, as the database's `attendance_pct` works it out: one decimal, a half rounds up."""
+    if not marked:
+        return None
+    return float((Decimal(100 * present) / marked).quantize(Decimal("0.1"), ROUND_HALF_UP))
 
 
 def _tally(marks: list[dict[str, Any]]) -> dict[str, Any]:
     c = {m: sum(1 for x in marks if x["mark"] == m) for m in ("present", "absent", "leave")}
-    return {**c, "pct": _pct(c["present"], c["absent"], c["leave"])}
+    return {**c, "pct": share(c["present"], sum(c.values()))}
 
 
 def _in_a_row(marks: list[dict[str, Any]]) -> int:
@@ -88,7 +61,7 @@ def overview(
     no mark on is counted as `unmarked` and left out of it. A class's school days are the days any child of it has a
     mark or a report row in a school programme; a day with only care-programme rows is not a school day."""
     marks = days(conn, start, end, class_ids)
-    q = {"a": start, "b": end, "c": class_ids, "t": _tenant(conn), "care": care_programs(conn)}
+    q = {"a": start, "b": end, "c": class_ids, "t": _tenant(conn)}
     classes = conn.execute(
         "select k.id::text as id, k.grade_code as grade, k.section from school_class k where k.tenant_id = %(t)s"
         " and (%(c)s::uuid[] is null or k.id = any(%(c)s::uuid[])) and exists (select 1 from enrolment e where e.class_id = k.id"
@@ -102,17 +75,7 @@ def overview(
         " and e.from_date <= %(b)s and (e.to_date is null or e.to_date >= %(a)s)",
         q,
     ).fetchall()
-    # Care-only report rows are not school days: they are left out here, as in `_DAYS`.
-    heard = conn.execute(
-        "select distinct e.class_id::text as class_id, a.on_date from attendance a join enrolment e on e.child_id = a.child_id"
-        " and e.from_date <= a.on_date and (e.to_date is null or e.to_date >= a.on_date) join school_class k on k.id = e.class_id"
-        " where k.tenant_id = %(t)s and a.on_date between %(a)s and %(b)s and (%(c)s::uuid[] is null or e.class_id = any(%(c)s::uuid[]))"
-        " and a.program <> all(%(care)s)",
-        q,
-    ).fetchall()
     class_days: dict[str, set[dt.date]] = defaultdict(set)
-    for r in heard:
-        class_days[r["class_id"]].add(r["on_date"])
     for m in marks:
         class_days[m["class_id"]].add(m["on_date"])
 

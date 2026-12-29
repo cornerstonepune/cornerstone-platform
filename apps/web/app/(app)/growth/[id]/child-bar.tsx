@@ -4,6 +4,7 @@ import { Notice } from "@/components/parts";
 import { ActionLink } from "@/components/ui/action";
 import { deadline } from "@/lib/deadline";
 import { homeOf } from "@/lib/entities";
+import { figure } from "@/lib/figures";
 import { observationAreas, observationsOf } from "@/lib/observations";
 import { familyOfChild, pendingResults, type ChildRow } from "@/lib/queries";
 import type { Who } from "@/lib/reach";
@@ -35,8 +36,8 @@ export async function ChildLinks({ child, present = null }: { child: Pick<ChildR
       ]}
     >
       {present === null ? null : (
-        <Link href={viewHref(child.id, "attendance")} className="b-gchip whitespace-nowrap max-md:min-h-[var(--tap)]" data-attendance-chip title="Days present in the last 40 school days">
-          Present {present}%
+        <Link href={viewHref(child.id, "attendance")} className="b-gchip whitespace-nowrap max-md:min-h-[var(--tap)]" data-attendance-chip {...figure("attendance.child-year", present.toFixed(1), child.id)} title="Days present this school year, of the days marked">
+          Present {present.toFixed(1)}% this year
         </Link>
       )}
     </MoreAbout>

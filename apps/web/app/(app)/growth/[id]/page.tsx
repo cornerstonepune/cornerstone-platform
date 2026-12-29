@@ -8,13 +8,14 @@ import { EmptyState } from "@/components/empty-state";
 import { StatTiles, type Stat } from "@/components/stat-tile";
 import { ActionButton, ActionLink } from "@/components/ui/action";
 import { ChildTabs, childTab, StateWords, viewHref } from "./tabs";
-import { ChildDays, attendanceOf } from "./days";
+import { ChildDays, attendanceOf, attendanceThisYear } from "./days";
 import { requireStaff } from "@/lib/auth";
+import { figure } from "@/lib/figures";
 import { NotYours } from "@/components/not-yours";
 import { childSection, isMine } from "@/lib/scope";
 import { reachOf } from "@/lib/reach";
 import { childEvidence, childHeader, childPapers, grades, misconceptionNames, pendingResults, staffList } from "@/lib/queries";
-import { childSheets, childSkills, classLatest, firstStep, repeatedMistakes, summary } from "@/lib/queries-children";
+import { childSheets, childSkills, classLatest, firstStep, oncePerSet, repeatedMistakes, summary } from "@/lib/queries-children";
 import { ColourKeyLine } from "@/components/colour-key";
 import { checkHref, checkLevel, colourRules } from "@/lib/colours";
 import { childStates } from "@/lib/states";
@@ -58,7 +59,7 @@ export default async function ChildPage({ params, searchParams }: Props) {
   const q = await searchParams;
   if (q.tab === "reports") redirect(`/growth/${id}/report`); // the tab's own address, as ?tab=learning opens Learning
   const tab = childTab(q.tab);
-  const [child, skills, evidence, pending, papers, names, mistakes, sheets, staff, rules, report, g, states, topicPapers, levels, notes, areas, today, days, inClass] = await deadline(Promise.all([
+  const [child, skills, evidence, pending, papers, names, mistakes, sheets, staff, rules, report, g, states, topicPapers, levels, notes, areas, today, days, inClass, attended] = await deadline(Promise.all([
     childHeader(id, me.email),
     childSkills(id),
     childEvidence(id),
@@ -82,6 +83,7 @@ export default async function ChildPage({ params, searchParams }: Props) {
     attendanceOf(id),
     // a young child's skills are seen in class, not read from papers: Overview leads with those, and says nothing of papers they do not have
     tab === "overview" ? skillsOfChild(id) : [],
+    attendanceThisYear(id),
   ]));
   if (!child) notFound();
   // each paper opens its own screen under Assessments; the class, its picture under Children
@@ -91,8 +93,9 @@ export default async function ChildPage({ params, searchParams }: Props) {
   const person = pending.filter((p) => !MACHINE.includes(p.status));
   const read = papers.filter((p) => p.n_results > 0);
   // the sentence, the tiles and the panel count the same skills: the ones the child's checked answers reach
-  const shown = skills.filter((s) => s.n_events > 0).map((s) => s.state);
-  const notYet = skills.filter((s) => s.n_events === 0).length;
+  const sets = oncePerSet(skills);
+  const shown = sets.filter((s) => s.n_events > 0).map((s) => s.set_state);
+  const notYet = sets.filter((s) => s.n_events === 0).length;
   const staffNames = Object.fromEntries(staff.map((x) => [x.email, x.name]));
   // the skills the colours cannot say yet — too few answers, then none at all — each with the check that would place
   // the child (goals/u11-colours-said.yaml); one check a skill, where a rung that tests two skills gave it two lines
@@ -116,14 +119,11 @@ export default async function ChildPage({ params, searchParams }: Props) {
   const observed = inClass.some((s) => s.observed);
   const full = childName(child);
   const who = <EntityLink kind="child" id={id}>{full}</EntityLink>;
-  const here = days.filter((d) => d.status === "present").length;
-  const away = days.filter((d) => d.status !== "present").length;
-  const pct = here + away ? Math.round((100 * here) / (here + away)) : null;
   const waiting = person.length + machine.length;
   // the strip counts the same skills as the sentence and the topic table: by colour, then those no checked answer has reached
-  const byColour = (c: "red" | "amber" | "green" | "grey") => skills.filter((s) => s.n_events > 0 && states.of(s.state).colour === c).length;
+  const byColour = (c: "red" | "amber" | "green" | "grey") => sets.filter((s) => s.n_events > 0 && states.of(s.set_state).colour === c).length;
   const strip: Stat[] = [
-    { id: "red", n: byColour("red"), line: states.colours.red.count_words, tone: "wait" },
+    { id: "red", n: byColour("red"), line: states.colours.red.count_words, tone: "wait", marks: figure("skills.needs-help", byColour("red"), id) },
     { id: "amber", n: byColour("amber"), line: states.colours.amber.count_words, tone: "wait" },
     { id: "green", n: byColour("green"), line: states.colours.green.count_words, tone: "ok" },
     ...(byColour("grey") ? [{ id: "grey", n: byColour("grey"), line: states.colours.grey.count_words, tone: "quiet" as const }] : []),
@@ -160,7 +160,7 @@ export default async function ChildPage({ params, searchParams }: Props) {
           Home assessment
         </ActionLink>
       )}
-      <ChildLinks child={child} present={pct} />
+      <ChildLinks child={child} present={attended?.pct ?? null} />
     </>
   );
 
@@ -288,7 +288,7 @@ export default async function ChildPage({ params, searchParams }: Props) {
     ) : tab === "notes" ? (
       <ObservationsPanel id={id} name={child.first_name} show={q.show} />
     ) : tab === "attendance" ? (
-      <ChildDays days={days} />
+      <ChildDays days={days} year={attended} childId={id} />
     ) : tab === "class" ? (
       <div className="max-w-3xl">
         <GradeClassPanel me={me} child={child} q={q} staff={staffNames} />

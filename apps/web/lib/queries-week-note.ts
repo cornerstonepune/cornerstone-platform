@@ -4,7 +4,7 @@ import { inScope, type Scope } from "./scope";
 
 // Today's five lines: what the system now knows this week (goals/s1-subject-class-and-today.yaml), for the classes and
 // the subject chosen at the top. Every number is counted here, by code, from the rows the pages read: the papers read
-// (capture, item_result), what a person checked (read_correction), where each child stands (child_skill_state, as the
+// (capture, item_result), what a person checked (read_correction), where each child stands (`child_set_state`, as the
 // Children page colours it) and the mistakes named (evidence_event). A skill's subject is its topic's (skill_set →
 // topic → subject). The week is the ISO week, from Monday.
 
@@ -49,9 +49,8 @@ export async function weekNote(scope: Scope, subject: string): Promise<WeekNote>
     sql<{ children: number; secure: number; practising: number; help: number; help_twice: number }[]>`
       with kids as (select id from child_now where active and band is not null and ${inScope(scope, sql`section`)}),
       states as (
-        select s.child_id, s.rung_code, cs.colour
-        from child_skill_state s join child_state cs on cs.tenant_id = s.tenant_id and cs.code = s.state
-        where s.kind = 'written' and s.child_id in (select id from kids) and cs.enough and ${rungIn(subject, sql`s.rung_code`)}
+        select w.child_id, w.rung_code, w.colour from child_set_state w
+        where w.child_id in (select id from kids) and w.enough and w.taught and ${rungIn(subject, sql`w.rung_code`)}
       )
       select (select count(*)::int from kids) as children,
              count(distinct child_id) filter (where colour = 'green')::int as secure,

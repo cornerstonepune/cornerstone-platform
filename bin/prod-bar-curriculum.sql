@@ -3,20 +3,18 @@
 -- of > 0 (nothing to count is never done). Last column: structure (line 15), use (line 16) or info. Rows numbered 100+ are shown, not judged: their count is how many HAVE it. Read-only, codes only: no row names a child, a parent or a member of staff.
 -- Thread "Set live finish-line checks for curriculum" (13 Dec 2026). Run: psql "$URL" -At -F$'\t' -f bin/prod-bar-curriculum.sql
 --
--- Words: an "objective" is a learning_objective of the scope's subject and grades, academic, not retired, and not an event
+-- Words: an "objective" is a `taught_objective` (ADR 0330) of the scope's subject and grades: academic, not retired, and not an event
 -- (its unit text is not in `curriculum.units` -> not_units: Projects, Olympiad, Pi Day ... are events, not taught units).
 -- A "question" is an active item reaching that objective through item_objective. "Linked to Cambridge" = a meets or
 -- partly_meets row to the scope's Cambridge framework, or a written reason `curriculum.no_statement.<code>`.
 with sc as (select value -> 'grades' as grades, value ->> 'subject' as subject from config where key = 'curriculum.scope' limit 1),
 grades as (select jsonb_array_elements_text(grades) as g from sc),
-not_units as (select jsonb_array_elements_text(value -> 'not_units') as u from config where key = 'curriculum.units'),
 fw as (select k as code, v from config c, jsonb_each(c.value) e(k, v) where c.key = 'stmt.scope' and v ->> 'subject' = (select subject from sc)),
 per_level as (select (value #>> '{}')::int as n from config where key = 'curriculum.questions_per_level'),
 levels as (select code from difficulty),
 los as (
-  select o.* from learning_objective o
-  where o.subject_code = (select subject from sc) and o.band in (select g from grades) and o.kind = 'academic' and not o.retired
-    and not exists (select 1 from not_units where u = o.unit)),
+  select o.* from taught_objective o
+  where o.subject_code = (select subject from sc) and o.band in (select g from grades)),
 units as (select u.* from curriculum_unit u where u.subject_code = (select subject from sc) and u.grade in (select g from grades) and u.status <> 'retired'),
 qs as (
   select io.lo_code, io.difficulty, i.id, i.template, i.skill_set_code, i.spec, i.stem from item_objective io join item i on i.id = io.item_id

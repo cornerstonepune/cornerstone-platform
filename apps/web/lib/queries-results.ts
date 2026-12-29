@@ -26,12 +26,8 @@ const classSkills = (section: string) => sql`
   from skill ss
   where ${skillTaughtIn(sql`ss.tenant_id`, sql`ss.code`, section)}
     and (ss.grade = class_band(ss.tenant_id, ${section})
-         or exists (select 1 from child_skill_state s join child_now c on c.id = s.child_id
-                    where s.kind = 'written' and c.section = ${section} and c.active and s.rung_code = ss.rung_code
-                      and s.skill_code = any(ss.registry_codes) and s.n_events > 0))`;
-
-/** A severity's colour: the states of one severity share it (as `childTable` reads it). */
-const severityColour = () => sql`select distinct on (severity) severity, colour from child_state order by severity, ord`;
+         or ss.code = any(array(select w.set_code from child_set_state w
+                                where w.child_id = any(array(select id from child_now where section = ${section} and active)))))`;
 
 /** Each signed-off answer once (`answer_placed`), on a reading not replaced, with the question it answered.
  *  `child` must be `a.child_id = <one id>` or `a.child_id = any(array(<their ids>))`, never `a.child_id in (select …)`: the
@@ -71,14 +67,10 @@ export async function classTopics(section: string, me: Who): Promise<TopicLine[]
     with sk as (${classSkills(section)}),
     kids as (select id from child_now where active and section = ${section}),
     per as (
-      select s.child_id, sk.topic_code, min(cs.severity) as sev
-      from child_skill_state s join kids k on k.id = s.child_id
-      join sk on sk.tenant_id = s.tenant_id and sk.rung_code = s.rung_code and s.skill_code = any(sk.registry_codes)
-      join child_state cs on cs.tenant_id = s.tenant_id and cs.code = s.state
-      where s.kind = 'written' and s.n_events > 0 group by 1, 2),
-    sv as (${severityColour()}),
-    spread as (
-      select per.topic_code, sv.colour, count(*)::int as n from per join sv on sv.severity = per.sev group by 1, 2),
+      select distinct on (s.child_id, sk.topic_code) s.child_id, sk.topic_code, s.colour
+      from child_set_state s join sk on sk.tenant_id = s.tenant_id and sk.code = s.set_code
+      where s.child_id = any(array(select id from kids)) order by s.child_id, sk.topic_code, s.severity, s.state_ord),
+    spread as (select per.topic_code, per.colour, count(*)::int as n from per group by 1, 2),
     seen as (
       select sk.topic_code, max(a.observed_at)::date::text as last
       from (${answers(sql`a.child_id = any(array(select id from kids))`)}) a join sk on sk.rung_code = a.placed_rung group by 1)
@@ -117,13 +109,10 @@ export async function topicSkills(section: string, topic: string): Promise<Skill
     with sk as (select * from (${classSkills(section)}) x where x.topic_code = ${topic}),
     kids as (select id from child_now where active and section = ${section}),
     per as (
-      select s.child_id, sk.code, min(cs.severity) as sev
-      from child_skill_state s join kids k on k.id = s.child_id
-      join sk on sk.tenant_id = s.tenant_id and sk.rung_code = s.rung_code and s.skill_code = any(sk.registry_codes)
-      join child_state cs on cs.tenant_id = s.tenant_id and cs.code = s.state
-      where s.kind = 'written' and s.n_events > 0 group by 1, 2),
-    sv as (${severityColour()}),
-    spread as (select per.code, sv.colour, count(*)::int as n from per join sv on sv.severity = per.sev group by 1, 2),
+      select s.child_id, sk.code, s.colour
+      from child_set_state s join sk on sk.tenant_id = s.tenant_id and sk.code = s.set_code
+      where s.child_id = any(array(select id from kids))),
+    spread as (select per.code, per.colour, count(*)::int as n from per group by 1, 2),
     a as (select a.*, sk.code from (${answers(sql`a.child_id = any(array(select id from kids))`)}) a join sk on sk.rung_code = a.placed_rung),
     lvl as (
       select distinct on (child_id, code) child_id, code, difficulty, level_ord from a
@@ -157,11 +146,8 @@ export async function skillChildren(section: string, skill: string, me: Who & { 
   const rows = await sql<(ChildOnSkill & { total: number })[]>`
     with ss as (select tenant_id, code, rung_code, registry_codes from skill where code = ${skill}),
     st as (
-      select s.child_id, (array_agg(s.state order by cs.severity, cs.ord))[1] as state, min(cs.severity) as sev
-      from child_skill_state s join ss on ss.tenant_id = s.tenant_id and ss.rung_code = s.rung_code and s.skill_code = any(ss.registry_codes)
-      join child_state cs on cs.tenant_id = s.tenant_id and cs.code = s.state
-      join child_now c on c.id = s.child_id and c.section = ${section} and c.active and s.kind = 'written'
-      where s.n_events > 0 group by 1),
+      select s.child_id, s.state, s.severity as sev from child_set_state s join ss on ss.tenant_id = s.tenant_id and ss.code = s.set_code
+      where s.child_id = any(array(select id from child_now where active and section = ${section}))),
     a as (select a.* from (${answers(sql`a.child_id = any(array(select id from child_now where active and section = ${section}))`)}) a
           join ss on ss.rung_code = a.placed_rung),
     sig as (select a.child_id, ${signals()}, max(a.observed_at)::date::text as last,

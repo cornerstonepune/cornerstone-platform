@@ -6,6 +6,7 @@ import { grades as schoolGrades } from "@/lib/queries";
 import { gradesWithObjectives, mapSubjects, objectiveDetail, subjectMap, type Chain, type UnitLine } from "@/lib/curriculum-map";
 import { treeAt } from "@/app/(app)/setup/curriculum/tree-path";
 import { requireStaff } from "@/lib/auth";
+import { figure } from "@/lib/figures";
 import { objectiveOf } from "@/lib/teaching";
 import { ObjectiveDetailColumn, ObjectiveEditColumn } from "./objective-detail";
 import { GradeReadout } from "./grade-readout";
@@ -161,7 +162,7 @@ export async function ChainMap({ q }: { q: Q }) {
                         </span>
                       </Link>
                     </td>
-                    <Cell>{say(g.objectives)}</Cell>
+                    <Cell><span {...figure("objectives.taught", g.objectives, `${subject.code}-${g.grade}`)}>{say(g.objectives)}</span></Cell>
                     <Cell step="unit">
                       <Count n={g.inUnit} of={g.objectives} what="in a unit" />
                     </Cell>
