@@ -17,7 +17,7 @@ import type { Open } from "../data";
 
 type Act = { title: string; who: "them" | "me"; due_on: string | null };
 const FIELD = "w-full rounded-[var(--radius-control)] border border-[var(--line-control)] bg-[var(--panel)] p-[var(--space-2)] text-[length:var(--text-body)] text-[var(--ink)]";
-const LABEL = "text-[length:var(--text-label)] font-semibold uppercase tracking-wide text-[var(--ink-muted)]";
+const LABEL = "text-[length:var(--text-label)] font-semibold text-[var(--ink-muted)]";
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 const SHORT = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" }).replace(DAY_MONTH, dashed);
 

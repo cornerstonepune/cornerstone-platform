@@ -61,7 +61,7 @@ export function Fields({ areas, note }: { areas: Area[]; note?: Observation }) {
         </label>
       </div>
       <fieldset className="m-0 grid gap-[var(--space-1)] border-0 p-0">
-        <legend className="mb-[var(--space-1)] text-[length:var(--text-label)] text-[var(--ink-muted)]">Colour</legend>
+        <legend className="mb-[var(--space-1)] text-[length:var(--text-label)] text-[var(--ink-muted)]">How serious it is</legend>
         {COLOURS.map((c) => (
           <label key={c.value} className="flex min-h-[var(--tap)] items-center gap-[var(--space-2)]">
             <input type="radio" name="signal" value={c.value} required defaultChecked={note?.signal === c.value} data-obs-signal={c.value} />

@@ -23,3 +23,12 @@
   a date or class in another form, a heading off its column, sister tables out of line, more than one title, a heading with no capital, a raw date, a wrong
   plural). The rest are counted in the walk's log.
 - `lib/column-width.ts`: a few words that need more room than the page's own width get it.
+
+## Second pull request (30 Dec)
+- **What every row says alike is said once** (`apps/web/lib/same-on-every.ts`, used by `components/data-table.tsx`): five rows or more with the same words in a column, and the table says
+  "The same on every row: Subject: English" above itself and gives the room to the columns that differ. Never the first column, a number, a sorting heading, a cell with something to press,
+  or a column marked `keep`. Page check 9 found this on 24 pages.
+- One page top: a page built by hand on `PageHeader` (refusals, report card, home assessment) has the same title bar as every other.
+- Small headings are no longer in capitals; `tests/u325-said-once.spec.ts` fails one that is.
+- Figures beside a button stand as tall as the button, number then word.
+- Held for a pull request of its own, because they sit in the money and rights folders: parent fee lines in date order, "End this role".

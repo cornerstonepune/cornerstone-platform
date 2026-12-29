@@ -9,11 +9,11 @@ export type More = { label: string; href: string | null; attrs?: Record<`data-${
 export async function MoreAbout({ name, links, children }: { name: string; links: readonly More[]; /** drawn before the links, on the same row */ children?: ReactNode }) {
   const open = await Promise.all(links.map((l) => (l.href ? mayOpen(l.href) : false)));
   return (
-    <nav aria-label={`More about ${name}`} className="inline-flex flex-wrap items-center gap-x-[var(--space-3)]" data-more-about>
+    <nav aria-label={`More about ${name}`} className="inline-flex flex-wrap items-center gap-[var(--space-2)]" data-more-about>
       {children}
       {links.map((l, i) =>
         l.href && open[i] ? (
-          <Link key={l.label} href={l.href} className="inline-flex min-h-[var(--tap)] items-center whitespace-nowrap text-[length:var(--text-label)]" {...l.attrs}>
+          <Link key={l.label} href={l.href} className="b-gchip whitespace-nowrap max-md:min-h-[var(--tap)]" {...l.attrs}>
             {l.label}
           </Link>
         ) : null,

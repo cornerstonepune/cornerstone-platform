@@ -108,7 +108,8 @@ export default async function DelayedPage({ searchParams }: Props) {
     </p>
   );
   return (
-    <Screen stage={`${klass.grade} ${klass.section} · week of ${dateWords(from)}`} title="Delayed lessons" purpose="Lessons not taught, moved to a coming week in one save." action={<button className="btn" form="delayed-form" data-ux="action" disabled={!late.length || !free.length}>Move the ticked lessons</button>}>
+    <Screen stage={`${klass.grade} ${klass.section} · week of ${dateWords(from)}`} title="Delayed lessons" purpose="Lessons not taught, moved to a coming week in one save." // a week with nothing late asks for nothing: no greyed button, no Why box (page check 41)
+      action={late.length ? <button className="btn" form="delayed-form" data-ux="action" disabled={!free.length}>Move the ticked lessons</button> : undefined}>
       {q.error ? <TtError>{q.error}</TtError> : null}
       {q.done ? <p role="status" className="tt-note">Done: the ticked lessons are moved.</p> : null}
       <div className="tt-filters">
@@ -122,10 +123,12 @@ export default async function DelayedPage({ searchParams }: Props) {
       <form id="delayed-form" action="/api/timetable/delayed" method="post" aria-label="Move the ticked lessons" className="tt-form">
         <input type="hidden" name="class" value={classId} />
         <input type="hidden" name="back" value={keep({})} />
-        <label>
-          Why (kept with each move)
-          <input name="reason" />
-        </label>
+        {late.length ? (
+          <label>
+            Why (kept with each move)
+            <input name="reason" />
+          </label>
+        ) : null}
       </form>
       {late.length ? (
         <>

@@ -79,6 +79,7 @@ export default async function CurriculumPage({ searchParams }: Props) {
       stage=""
       title="Skills and levels"
       purpose="Every skill of every grade, with its levels and status. Open one to read what each level asks."
+      details={{ href: details ? "/setup/curriculum/skills" : "/setup/curriculum/skills?details=1", label: details ? "Hide question bank details" : "Question bank details" }}
       action={
         // what waits is said once, in the waiting line below with its link; the page's own button is the question bank
         waiting ? undefined : (
@@ -88,11 +89,6 @@ export default async function CurriculumPage({ searchParams }: Props) {
         )
       }
     >
-      <nav aria-label="Skills views" className="b-label mb-[var(--space-2)] flex flex-wrap gap-x-[var(--space-3)]">
-        <Link href={details ? "/setup/curriculum/skills" : "/setup/curriculum/skills?details=1"} className="inline-flex min-h-[var(--space-5)] items-center underline underline-offset-4">
-          {details ? "Hide question bank details" : "Question bank details"}
-        </Link>
-      </nav>
       <TaughtNotice q={q} />
       {q.approved === "0" ? (
         <Notice tone="terracotta">

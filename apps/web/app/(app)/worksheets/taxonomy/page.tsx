@@ -4,7 +4,6 @@ import { Screen } from "@/components/app-frame";
 import { DataTable } from "@/components/data-table";
 import { FilterBar } from "@/components/filter-bar";
 import { DetailPanel } from "@/components/detail-panel";
-import { Tip } from "@/components/tip";
 import { requireStaff } from "@/lib/auth";
 import { deadline } from "@/lib/deadline";
 import { StatusChip } from "@/components/status-chip";
@@ -54,7 +53,7 @@ export default async function WorksheetsByTaxonomy({ searchParams }: Props) {
   const page = Math.max(1, Math.trunc(Number(q.page)) || 1);
   const at = (p: number) => `${HERE}?ch=${ch}${sec ? `&sec=${encodeURIComponent(sec)}` : ""}${p > 1 ? `&page=${p}` : ""}`;
   const columns: Column<TaxonomyCase>[] = [
-    { key: "case", label: "Case", width: "7rem", value: (c) => c.code },
+    { key: "case", label: "Case", width: "7rem", tip: "Which case a question is, is measured from its numbers by the system, never typed.", value: (c) => c.code },
     {
       key: "what",
       label: "What it tests",
@@ -66,7 +65,7 @@ export default async function WorksheetsByTaxonomy({ searchParams }: Props) {
         </div>
       ),
     },
-    { key: "standing", label: "Standing", width: "11rem", status: true, value: (c) => standing(c), cell: (c) => <StatusChip state={STANDS[standing(c)]} words={standing(c)} compact wrap /> },
+    { key: "standing", label: "Standing", width: "13rem", keep: true, tip: "On its level: worksheets of the level it is set at hold it. Across levels: a pattern (the order of the numbers, how a regrouping falls) that questions at many levels show, so no one level owns it.", status: true, value: (c) => standing(c), cell: (c) => <StatusChip state={STANDS[standing(c)]} words={standing(c)} compact wrap /> },
     {
       key: "set",
       label: "Set at",
@@ -109,7 +108,7 @@ export default async function WorksheetsByTaxonomy({ searchParams }: Props) {
 
   return (
     <Screen
-      stage="Question bank · worksheets by case"
+      stage=""
       title="Worksheets by case"
       purpose="Each addition and subtraction case the team listed: the level it is set at, and the worksheets that hold it."
       action={
@@ -132,21 +131,10 @@ export default async function WorksheetsByTaxonomy({ searchParams }: Props) {
     >
       <FilterBar
         action={HERE}
-        filters={[{ name: "ch", label: "Chapter", value: ch, all: "", required: true, options: Object.entries(CHAPTERS).map(([k, w]) => [k, `§${k} ${w}`] as const) }]}
+        filters={[{ name: "ch", label: "Chapter", value: ch, all: "", required: true, options: Object.entries(CHAPTERS).map(([k, w]) => [k, `${k} ${w}`] as const) }]}
         wrap
-        segments={{ name: "sec", label: "Section", options: sections.map((x) => ({ value: x, label: `§${x} ${shown.find((c) => c.section === x)?.section_name ?? ""}`, count: shown.filter((c) => c.section === x).length })), value: sec }}
+        segments={{ name: "sec", label: "Section", options: sections.map((x) => ({ value: x, label: `${x} ${shown.find((c) => c.section === x)?.section_name ?? ""}`, count: shown.filter((c) => c.section === x).length })), value: sec }}
       />
-      <p className="flex flex-wrap items-center gap-[var(--space-3)] text-[length:var(--text-secondary)] text-[var(--ink-muted)]">
-        <span>
-          Across levels{" "}
-          <Tip term="across levels">
-            A pattern (the order of the numbers, how a regrouping falls) that questions at many levels show, so no one level owns it.
-          </Tip>
-        </span>
-        <span>
-          Case <Tip term="case">Which case a question is, is measured from its numbers by the system, never typed.</Tip>
-        </span>
-      </p>
       <DataTable label={`Cases in §${ch} ${CHAPTERS[ch]}`} columns={columns} rows={rows} rowKey={(c) => c.code} extras={{ attrs: () => ({ "data-section": sec ?? "" }) }} more={{ page, href: at }} limit={TAXONOMY_ROWS} wide />
     </Screen>
   );

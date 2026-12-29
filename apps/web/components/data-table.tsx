@@ -5,6 +5,7 @@ import { GradeWords } from "@/components/entity-link";
 import { TableFold } from "@/components/table-fold";
 import { isValidElement } from "react";
 import { type Sized, oneLine, sized, unbroken } from "@/lib/column-width";
+import { saidOnce } from "@/lib/same-on-every";
 import { StatusChip, rowOf, type Tone } from "@/components/status-chip";
 import { SelectBar } from "@/components/select-bar";
 import { Tip } from "@/components/tip";
@@ -93,13 +94,20 @@ export function DataTable<T>({
 }) {
   const bar = select ? <SelectBar form={select.form} noun={select.noun} action={select.action}>{select.actions}</SelectBar> : null;
   // a column is as wide as what it holds (lib/column-width.ts), read from every row, so the groups of one table line up
-  const cols = sized(visibleColumns(columns, rows), like ?? (folds ? folds.flatMap((f) => f.rows) : rows));
+  // and one that says the same on every row is said once, above them (lib/same-on-every.ts)
+  const every = like ?? (folds ? folds.flatMap((f) => f.rows) : rows);
+  // (a page read on its own from the database cannot speak for the rows it does not hold)
+  const shown = visibleColumns(columns, rows);
+  const { cols: differ, once } = more && "of" in more ? { cols: shown, once: [] } : saidOnce(shown, every);
+  const cols = sized(differ, every);
+  const alike = once.length ? <p className="b-muted mb-2 text-[length:var(--text-label)]" data-same>The same on every row: {once.map((o) => `${o.label}: ${o.words}`).join(" · ")}</p> : null;
   // without a `tone`, a row takes the tone of its state column's StatusChip (every table with a status column, on every screen); grey is no edge
   tone ??= autoTone(cols);
   if (more && "by" in more) {
     const { by, href } = more;
     return (
       <div className="grid gap-4" data-block="DataTable">
+        {alike}
         {groupRows(rows, by).map((g) => (
           <section key={g.name} aria-label={g.name}>
             <h3 className="mb-1 text-[length:var(--text-label)]">
@@ -129,13 +137,14 @@ export function DataTable<T>({
       </div>
     );
   }
-  if (folds || !more) return <div data-block="DataTable"><Grid label={label} cols={cols} rows={rows} folds={folds} rowKey={rowKey} extras={extras} sort={sort} dense={dense} tableClass={tableClass} actions={actions} actionsWidth={actionsWidth} selected={selected} tone={tone} wide={wide} select={select} />{bar}</div>;
+  if (folds || !more) return <div data-block="DataTable">{alike}<Grid label={label} cols={cols} rows={rows} folds={folds} rowKey={rowKey} extras={extras} sort={sort} dense={dense} tableClass={tableClass} actions={actions} actionsWidth={actionsWidth} selected={selected} tone={tone} wide={wide} select={select} />{bar}</div>;
   const p =
     "of" in more
       ? { rows: rows.slice(0, limit), page: Math.max(1, more.page), pages: Math.max(1, Math.ceil(more.of / limit)) }
       : pageOf(rows, more.page, limit);
   return (
     <div data-block="DataTable">
+      {alike}
       <Grid label={label} cols={cols} rows={p.rows} rowKey={rowKey} extras={extras} sort={sort} dense={dense} tableClass={tableClass} actions={actions} actionsWidth={actionsWidth} selected={selected} tone={tone} wide={wide} select={select} />
       {p.pages > 1 ? (
         <nav className="mt-2 flex items-center gap-3 text-[length:var(--text-label)]" aria-label={`${label} pages`}>

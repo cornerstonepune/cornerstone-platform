@@ -86,14 +86,14 @@ export default async function LibraryPage({ searchParams }: Props) {
         title="Question bank"
         purpose="Every question ready to print, by grade, subject, topic, skill and level. Open one to see it as it prints."
         details={{ href: "/setup/question-bank", label: "The bank by skill and level" }}
-        action={proposals?.length ? <Link href="/library?proposals=1#proposals" className="b-nchipc" data-tone="act" data-proposals-link><b>{proposals.length}</b> proposals from children&rsquo;s answers to decide</Link> : undefined}
+        action={proposals?.length ? <Link href="/library?proposals=1#proposals" className="btn secondary" data-proposals-link>Decide {proposals.length} {proposals.length === 1 ? "proposal" : "proposals"} from children&rsquo;s answers</Link> : undefined}
       >
         {q.error ? (
           <p role="alert" className="text-[length:var(--text-label)]">
             {q.error}
           </p>
         ) : null}
-        <Section id="questions" label="Questions" title={`${where}${find ? `, with “${find}”` : ""}`} aside={<span className="fact">{listing ? `${n(total)} questions` : `${n(sum(ofSkill, level))} questions`}</span>}>
+        <Section id="questions" label="Questions" title={`${where === "Every grade" ? "By skill and level" : where}${find ? `, with “${find}”` : ""}`} aside={<span className="fact">{listing ? `${n(total)} questions` : `${n(sum(ofSkill, level))} questions`}</span>}>
           {/* the choices are one filter row over the one table (P6): the level as tags with counts, grade, subject, topic and skill as dropdowns */}
           <FilterBar
             action="/library"
