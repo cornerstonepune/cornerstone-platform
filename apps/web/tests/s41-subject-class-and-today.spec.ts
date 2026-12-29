@@ -76,15 +76,14 @@ test.afterAll(async () => {
 type P = import("@playwright/test").Page;
 const find = (page: P) => page.getByRole("search", { name: "Find a child or paper" });
 
-test("every screen opens with the search in the bar, above the heading, and no Class or Subject box (goals/nav3_what_needs_doing.yaml)", async ({ page }) => {
+test("every screen opens with the search in the bar, its heading in view, and no Class or Subject box (goals/nav3_what_needs_doing.yaml)", async ({ page }) => {
   for (const path of ["/my-day", "/", "/children/assessments", "/children", `/growth/${kids.Asha}`]) {
     await page.goto(path);
     await expect(page.locator("[data-viewing], #bar-subject, #bar-class"), path).toHaveCount(0);
     await expect(find(page).getByRole("combobox"), path).toBeVisible();
-    // the bar sits above the page's heading
-    const b = (await find(page).boundingBox())!;
-    const h = (await page.getByRole("heading", { level: 1 }).first().boundingBox())!;
-    expect(b.y + b.height, path).toBeLessThanOrEqual(h.y);
+    // the search is the bar's, and the page's heading stands on its line where there is room (ADR 0321): both are in view as the page opens
+    await expect(page.locator("[data-bar]").first().getByRole("search", { name: "Find a child or paper" }), path).toBeInViewport();
+    await expect(page.getByRole("heading", { level: 1 }).first(), path).toBeInViewport();
   }
 });
 
