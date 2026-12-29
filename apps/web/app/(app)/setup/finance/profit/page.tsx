@@ -12,12 +12,13 @@ import { requireRight } from "@/lib/rights";
 import type { Column } from "@/lib/ux-rules";
 import { financeSetup, mayFinance } from "../data";
 import { MonthNav } from "../month-nav";
+import { Entries } from "./entries";
 import { BUSINESSES, MONTH, aMonth, quarterOf, shiftMonth, yearOf, type Business } from "../words";
 
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
 type Level = "income" | "children" | "teaching" | "campus" | "central" | "depreciation" | "interest" | "tax" | "asset" | "advance";
 type Line = { side: "income" | "cost"; what: string; head: string; level: Level; business: Business; amount: number; unsaid: number };
-type Row = { id: string; what: string; under?: string; total?: true; by: Record<string, number> };
+type Row = { id: string; what: string; under?: string; head?: string; total?: true; by: Record<string, number> };
 const HERE = "/setup/finance/profit";
 const shareOf = (n: number, of: number) => (of > 0 && n ? `${n < 0 ? "−" : ""}${Math.abs(Math.round((n / of) * 1000) / 10)}%` : "");
 
@@ -42,9 +43,10 @@ export default async function ProfitPage({ searchParams }: Props) {
   const entity = setup.entities.find((e) => e.id === q.entity) ?? null;
   const [from, to] = span === "year" ? [yearOf(month), shiftMonth(yearOf(month), 11)] : span === "quarter" ? [quarterOf(month), shiftMonth(quarterOf(month), 2)] : [month, month];
   const [{ g: lines }] = await sql<{ g: Line[] }[]>`select public.finance_pnl_get(${`${from}-01`}::date, ${`${to}-01`}::date, ${entity?.id ?? null}::uuid) as g`;
-  const href = (to: { month?: string; span?: string; entity?: string | null }) => {
+  const href = (to: { month?: string; span?: string; entity?: string | null; head?: string | null }) => {
     const e = to.entity === undefined ? entity?.id : to.entity;
-    return `${HERE}?month=${to.month ?? month}${(to.span ?? span) === "month" ? "" : `&span=${to.span ?? span}`}${e ? `&entity=${e}` : ""}`;
+    const h = to.head === undefined ? q.head : to.head;
+    return `${HERE}?month=${to.month ?? month}${(to.span ?? span) === "month" ? "" : `&span=${to.span ?? span}`}${e ? `&entity=${e}` : ""}${h ? `&head=${encodeURIComponent(h)}` : ""}`;
   };
   const cols = (Object.keys(BUSINESSES) as Business[]).filter((b) => lines.some((l) => l.business === b));
   const sum = (ls: Line[]) => {
@@ -54,7 +56,7 @@ export default async function ProfitPage({ searchParams }: Props) {
   };
   const byHead = (levels: Level[], sign: 1 | -1): Row[] => {
     const mine = lines.filter((l) => levels.includes(l.level));
-    return [...new Set(mine.map((l) => l.head))].map((head) => ({ id: `${sign}:${head}`, what: head, by: Object.fromEntries(Object.entries(sum(mine.filter((l) => l.head === head))).map(([k, n]) => [k, n * sign])) }));
+    return [...new Set(mine.map((l) => l.head))].map((head) => ({ id: `${sign}:${head}`, what: head, head, by: Object.fromEntries(Object.entries(sum(mine.filter((l) => l.head === head))).map(([k, n]) => [k, n * sign])) }));
   };
   const income = sum(lines.filter((l) => l.side === "income"));
   const rows: Row[] = [...byHead(["income"], 1), { id: "income", what: "Income", total: true, by: income }];
@@ -67,7 +69,7 @@ export default async function ProfitPage({ searchParams }: Props) {
   const kept = byHead(["asset", "advance"], -1);
   const unsaid = lines.reduce((t, l) => t + Math.abs(l.unsaid), 0);
   const money = (short?: true): Column<Row>[] => [
-    { key: "what", label: "", keep: true, line: true, value: (r) => r.what, cell: (r) => (r.total ? <><strong>{r.what}</strong>{r.under ? <span className="block">{r.under}</span> : null}</> : r.what) },
+    { key: "what", label: "", keep: true, line: true, value: (r) => r.what, cell: (r) => (r.total ? <><strong>{r.what}</strong>{r.under ? <span className="block">{r.under}</span> : null}</> : r.head ? <Link href={href({ head: r.head })}>{r.what}</Link> : r.what) },
     ...[...cols, "all"].map((b): Column<Row> => ({
       key: b, label: b === "all" ? "Total" : BUSINESSES[b as Business].name, width: "10rem", keep: true, num: true, lead: b === "all",
       value: (r) => rs(r.by[b] ?? 0), cell: (r) => (r.total ? <strong>{rs(r.by[b] ?? 0)}</strong> : r.by[b] ? rs(r.by[b]) : ""),
@@ -101,25 +103,31 @@ export default async function ProfitPage({ searchParams }: Props) {
           ),
         )}
       </nav>
-      <StatTiles
-        label={when}
-        stats={[
-          { id: "earned", line: "Income", value: rs(income.all ?? 0), icon: "receipts", tone: "quiet" },
-          { id: "cm1", line: "Gross profit (CM1)", value: rs(left.cm1.all ?? 0), icon: "money", tone: "quiet" },
-          { id: "ebitda", line: "EBITDA", value: rs(left.ebitda.all ?? 0), icon: "money", tone: "quiet" },
-          { id: "pat", line: "Profit after tax, provisional", value: rs(left.pat.all ?? 0), icon: "money", tone: "quiet" },
-          ...(entity ? [] : [{ id: "unsaid", line: "On lines with no legal entity", value: rs(unsaid), icon: "to-confirm" as const, tone: unsaid ? ("wait" as const) : ("quiet" as const) }]),
-        ]}
-      />
-      {partial ? <p className="m-0">Before June 2027 this is incomplete: some daycare, after-school and transport fees were never loaded, and there is no tuition before June 2026.</p> : null}
-      <Section title={entity ? entity.name : "By business"} label="Profit and loss">
-        {lines.length ? <DataTable label="Profit and loss by business" columns={money()} rows={rows} rowKey={(r) => r.id} limit={rows.length} wide /> : <EmptyState>Nothing earned or spent in {when}{entity ? ` under ${entity.name}. Choose each business's entity in Setup` : ""}.</EmptyState>}
-      </Section>
-      {kept.length ? (
-        <Section title="Bought to keep, or to be paid back" label="Not a cost" why="Furniture, computers and equipment are owned, so they are not a cost of the month they were bought in. Money advanced to staff comes back.">
-          <DataTable label="Bought to keep, or to be paid back" columns={money(true)} rows={kept} rowKey={(r) => r.id} limit={kept.length} wide />
-        </Section>
-      ) : null}
+      {q.head ? (
+        <Entries head={q.head} from={from} to={to} entity={entity?.id ?? null} when={when} back={href({ head: null })} page={Number(q.page) || 1} href={(p) => `${href({})}&page=${p}`} />
+      ) : (
+        <>
+          <StatTiles
+            label={when}
+            stats={[
+              { id: "earned", line: "Income", value: rs(income.all ?? 0), icon: "receipts", tone: "quiet" },
+              { id: "cm1", line: "Gross profit (CM1)", value: rs(left.cm1.all ?? 0), icon: "money", tone: "quiet" },
+              { id: "ebitda", line: "EBITDA", value: rs(left.ebitda.all ?? 0), icon: "money", tone: "quiet" },
+              { id: "pat", line: "Profit after tax, provisional", value: rs(left.pat.all ?? 0), icon: "money", tone: "quiet" },
+              ...(entity ? [] : [{ id: "unsaid", line: "On lines with no legal entity", value: rs(unsaid), icon: "to-confirm" as const, tone: unsaid ? ("wait" as const) : ("quiet" as const) }]),
+            ]}
+          />
+          {partial ? <p className="m-0">Before June 2027 this is incomplete: some daycare, after-school and transport fees were never loaded, and there is no tuition before June 2026.</p> : null}
+          <Section title={entity ? entity.name : "By business"} label="Profit and loss">
+            {lines.length ? <DataTable label="Profit and loss by business" columns={money()} rows={rows} rowKey={(r) => r.id} limit={rows.length} wide /> : <EmptyState>Nothing earned or spent in {when}{entity ? ` under ${entity.name}. Choose each business's entity in Setup` : ""}.</EmptyState>}
+          </Section>
+          {kept.length ? (
+            <Section title="Bought to keep, or to be paid back" label="Not a cost" why="Furniture, computers and equipment are owned, so they are not a cost of the month they were bought in. Money advanced to staff comes back.">
+              <DataTable label="Bought to keep, or to be paid back" columns={money(true)} rows={kept} rowKey={(r) => r.id} limit={kept.length} wide />
+            </Section>
+          ) : null}
+        </>
+      )}
     </Screen>
   );
 }

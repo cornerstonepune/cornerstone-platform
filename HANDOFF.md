@@ -9,7 +9,9 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 - ADR 0305: `family.no` and `child.no`, given by the database, shown as F12 and S145; the payments file takes F12. Migration 20270621090000 (additive).
 - ADR 0306: `finance.heads` is the one list of expense heads; the profit and loss goes income, gross profit (CM1), CM2, EBITDA, before tax, after tax; a
   salary says the work it is for. Migration 20270622090000 (live had no bill, claim or salary).
-- Next, in order: the entries behind each figure and shared costs split; Excel upload of expenses and salaries; the bank both ways with "Money to explain"; opening balances,
+- ADR 0307: a head on the profit and loss opens its entries (`internal.finance_lines` is the one reading of both); shared costs split by percents said on
+  Finance setup (`finance.split`). Migration 20270623090000 (additive). Waiting on Nimish: the percents.
+- Next, in order: Excel upload of expenses and salaries; the bank both ways with "Money to explain"; opening balances,
   journals, balance sheet, month lock. Waiting on Nimish: each business's company, and both companies' balances at 31 Dec 2026.
 
 ## 22 Dec: reports from staff are numbered tickets (thread "Let staff report bugs and request changes", ADR 0290)
