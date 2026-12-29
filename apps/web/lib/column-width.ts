@@ -25,12 +25,15 @@ const SHORT = 20;
 /** A sentence is read on lines no longer than this, in rem: past it, it wraps. */
 export const LONGEST = 44;
 
+/** Words only a screen reader hears take no room. */
+const unseen = (node: ReactNode): boolean => isValidElement<{ className?: unknown }>(node) && /(^|\s)(b-vh|sr-only)(\s|$)/.test(String(node.props.className ?? ""));
+
 /** The words a cell draws, as far as they can be read before it is drawn: its text, and the words given to a chip or a button. */
 export function wordsOf(node: ReactNode): string {
   if (node == null || typeof node === "boolean") return "";
   if (typeof node === "string" || typeof node === "number") return String(node);
   if (Array.isArray(node)) return node.map(wordsOf).filter(Boolean).join(" ");
-  if (!isValidElement<{ children?: ReactNode; words?: unknown; label?: unknown }>(node)) return "";
+  if (!isValidElement<{ children?: ReactNode; words?: unknown; label?: unknown }>(node) || unseen(node)) return "";
   const { children, words, label } = node.props;
   return wordsOf(children) || [words, label].filter((x) => typeof x === "string").join(" ");
 }
@@ -46,6 +49,7 @@ export function linesOf(node: ReactNode): string[] {
   const lines = [""];
   const walk = (n: ReactNode) => {
     if (Array.isArray(n)) return n.forEach(walk);
+    if (unseen(n)) return;
     const own = ownLine(n);
     if (own) lines.push("");
     const inside = isValidElement<{ children?: ReactNode }>(n) ? n.props.children : null;
@@ -83,11 +87,13 @@ export function sized<T>(cols: readonly Column<T>[], rows: readonly T[]): Sized<
     // short of room, words wrap before the table scrolls sideways; a heading, a number or a state keeps its line, and gives up only the room beside it
     const head = c.label.length * HEAD + (c.tip ? FACE : 0) + TIGHT;
     const line = Math.max(head, letters * LETTER + TIGHT + (c.status ? ICON : 0));
-    const least = c.num || c.status ? line : Math.min(line, Math.max(KEEP, head, word * LETTER + TIGHT));
+    // (a state with a sentence under it is words: the sentence wraps, the state above it does not)
+    const least = c.num || (c.status && letters <= SHORT) ? line : Math.min(line, Math.max(KEEP, head, word * LETTER + TIGHT));
     // a few words that need more than the page asked for get it ("Grade 1 Gurukul" in 7rem broke over two lines with half the page empty), and give it back first
     if (c.width && !name && letters && letters <= SHORT && rem > parseFloat(c.width) && /^[\d.]+rem$/.test(c.width)) return { ...c, width: `${rem}rem`, least: `${Math.min(least, parseFloat(c.width))}rem` };
     // longer words than the page's own width holds: the column is free to take its longest line, and that width is only the least it keeps
-    if (c.width && !name && !c.num && letters > SHORT && rem > parseFloat(c.width) && /^[\d.]+rem$/.test(c.width)) return { ...c, width: undefined, least: `min(${c.width}, ${least}rem)`, fit: `${Math.min(rem, LONGEST)}rem` };
+    // (not a column of buttons, which has no value of its own: its width is the page's)
+    if (c.width && !name && !c.num && rows.some((r) => c.value(r) != null) && letters > SHORT && rem > parseFloat(c.width) && /^[\d.]+rem$/.test(c.width)) return { ...c, width: undefined, least: `min(${c.width}, ${least}rem)`, fit: `${Math.min(rem, LONGEST)}rem` };
     // so is a person's name longer than one line of a name usually is
     if (name && rem > NAME) return { ...c, width: undefined, least: `${least}rem`, fit: `${rem}rem` };
     if (c.width) return { ...c, width: name ? `max(${c.width}, ${Math.min(rem, NAME)}rem)` : c.width, least: letters ? `min(${c.width}, ${least}rem)` : c.width };
