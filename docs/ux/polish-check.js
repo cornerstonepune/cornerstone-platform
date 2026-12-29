@@ -128,7 +128,8 @@
       if (s.textOverflow === "ellipsis" && el.scrollWidth > el.clientWidth + 1 && !el.title && !el.closest("[title]")) add("7 cut short, no way to read it", el, words(el));
       const t = words(el);
       if (/\b(undefined|NaN|null|\[object)\b/.test(t) && t.length < 60) add("57 machine words", el, t);
-      if (/\b1 (children|families|papers|questions|days|tickets|lessons|rows|payments|classes|people|items|months)\b/.test(t) && t.length < 80) add("58 plural", el, t);
+      // "0 of 1 papers back" counts the papers, not the one: allowed
+      if (/(?<!of )\b1 (children|families|papers|questions|days|tickets|lessons|rows|payments|classes|people|items|months)\b/.test(t) && t.length < 80) add("58 plural", el, t);
       if (/\b20\d\d-\d\d-\d\d\b/.test(t) && t.length < 80 && !el.matches("input")) add("53 raw date", el, t);
       if (/\b[a-z]+_[a-z]+\b/.test(t) && t.length < 60 && !/@|\//.test(t)) add("57 code on screen", el, t);
     }

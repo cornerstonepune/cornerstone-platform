@@ -1,3 +1,4 @@
+import { DAY_MONTH, dashed } from "@/lib/week";
 import Link from "@/components/link";
 import { Screen } from "@/components/app-frame";
 import { DataTable } from "@/components/data-table";
@@ -136,7 +137,7 @@ export default async function MaterialsPage({ searchParams }: { searchParams: Pr
           {list.groups.length === 0 ? <EmptyState>{W.none}</EmptyState> : null}
           {list.groups.map((g) => (
             <section key={g.label} aria-label={g.label} data-day={g.label} className="grid gap-[var(--space-1)]">
-              <h3 className="b-label b-muted">{g.label}</h3>
+              <h3 className="b-label b-muted">{g.label.startsWith("Week") ? g.label : g.label.replace(DAY_MONTH, dashed)}</h3>
               <ul className="tt-list">
                 {g.lines.map((l) => {
                   const selected = chosen?.line_id === l.line_id;
