@@ -2,7 +2,7 @@
 
 Status: accepted (Nimish, 29 Dec 2026: "ensure that these changes then don't keep on undergoing some massive lists of CI tests ... Make sure that that process
 is also fast and efficient")
-Goal: none, proved by packages/engine/tests/test_ci_plan.py, test_ci_since.py and test_gates.py. Amends ADR 0275 (one walk job, not four) and the rule of 17 Nov
+Goal: none — proved by packages/engine/tests/test_ci_plan.py, test_ci_since.py and test_gates.py. Amends ADR 0275 (one walk job, not four) and the rule of 17 Nov
 that every merge runs both cores.
 
 ## Why
