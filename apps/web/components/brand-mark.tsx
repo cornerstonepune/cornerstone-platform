@@ -9,7 +9,7 @@ import { BAR_LOGO_PX } from "@/lib/ux-rules";
 
 export const BRAND_NAME = "Cornerstone Gurukul";
 
-/** `bar`: 48 px high in the 72 px bar (the phone's, under 901 px; from there the logo is the rail's head, `rail`) (the wireframes' bar height; 48 is the most that keeps a quarter of its height clear above and
+/** `bar`: 40 px high in the 60 px bar (the phone's, under 901 px; from there the logo is the rail's head, `rail`) (the wireframes' bar height; 40 is the most that keeps a quarter of its height clear above and
  *  below), the lockup, the mark alone at 700 px or less. `large`: the sign-in page's, 72 px high, the lockup. */
 export function BrandMark({ size = "bar" }: { size?: "bar" | "rail" | "large" }) {
   const height = size === "large" ? 72 : BAR_LOGO_PX;

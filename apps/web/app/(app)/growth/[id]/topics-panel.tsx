@@ -101,7 +101,7 @@ export function TopicsPanel({
         />
         {/* the open topic scrolls inside its own panel, so a topic with many skills does not stretch the page (live, 10 Dec: 4.2 screens) */}
         {opened ? (
-          <aside aria-label={opened.name} data-topic-open={opened.code} className="card grid gap-[var(--space-3)] p-[var(--space-4)] xl:sticky xl:top-[var(--space-4)] xl:max-h-[calc(100dvh_-_var(--space-6))] xl:overflow-y-auto">
+          <aside aria-label={opened.name} data-topic-open={opened.code} className="card grid gap-[var(--space-3)] p-[var(--space-4)] xl:sticky xl:top-[calc(var(--bar-h)+var(--space-4))] xl:max-h-[calc(100dvh_-_var(--bar-h)_-_var(--space-6))] xl:overflow-y-auto">
             <div className="flex items-baseline justify-between gap-[var(--space-2)]">
               <h3 className="text-[length:var(--text-title-section)] font-semibold">{opened.name}</h3>
               <Link href={href(opened)} scroll={false} className="text-[length:var(--text-label)]">Close</Link>

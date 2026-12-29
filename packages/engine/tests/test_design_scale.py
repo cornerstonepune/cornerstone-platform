@@ -52,6 +52,10 @@ SHADOW_OK = {
     ("components/blocks.css", ".b-btn "),  # the button: CP-68a
     ("components/blocks.css", ".b-seg "),  # the selected tab of a segmented control: CP-68a
     ("components/blocks.css", ".b-legend "),  # the token legend draws the shadow it names
+    (
+        "components/blocks.css",
+        ".b-stat ",
+    ),  # a figure is a small card of its own: label over number (ADR 0306)
     ("app/globals.css", ".chip"),  # the older chip: CP-68a
     ("app/globals.css", ".btn.secondary"),  # the older button: CP-68a
 }
@@ -66,6 +70,8 @@ TSX_FLOATING_OK = {
 RADIUS_OK = {
     ("components/blocks.css", ".b-empty "),  # the empty state: CP-68a
     ("components/blocks.css", ".b-legend "),  # the token legend
+    ("components/blocks.css", ".b-stat "),  # a figure is a small card (ADR 0306)
+    ("components/blocks.css", ".b-modal "),  # a window floats; its corner is the card's (ADR 0306)
 }
 # the older pages' box, retired for the card
 OLD_BOX = re.compile(r"""className=[^>\n]*?["'`\s](panel(?:-head|-body)?)(?=["'`\s])""")
@@ -75,7 +81,7 @@ ARBITRARY = re.compile(r"(?<![\w-])([a-z:\[\]0-9-]*?)-?\[-?[0-9.]+(?:px|rem)\]")
 # a breakpoint is a width of the screen, not a space on it: `min-[701px]:`, `max-[700px]:`
 BREAKPOINT = re.compile(r"(?:min|max)-\[\d+px\]:")
 # the bar's two sizes are rule constants (lib/ux-rules.ts BAR_HEIGHT_PX, SEARCH_PX) that test_ux_rules.py reads from the class string
-RULE_SIZES = ("h-[72px]", "min-[701px]:w-[240px]")
+RULE_SIZES = ("h-[60px]", "min-[701px]:w-[240px]")
 ANY_ARBITRARY = re.compile(r"\[-?[0-9.]+(?:px|rem)\]")
 # an inline style whose every value is a fixed string says nothing a class cannot
 STATIC_STYLE = re.compile(r"style=\{\{\s*(?:\"?[\w-]+\"?\s*:\s*\"[^\"]*\"\s*,?\s*)+\}\}")

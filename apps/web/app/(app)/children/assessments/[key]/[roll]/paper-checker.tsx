@@ -141,7 +141,7 @@ export function PaperChecker({ items, paper, here, leave, focus, lost, lostOn, b
         </Notice>
       ) : null}
       <div className="grid gap-[var(--space-3)] lg:grid-cols-[minmax(0,2fr)_minmax(0,7fr)] lg:items-start">
-        <aside className="grid min-w-0 gap-[var(--space-1)] bg-[var(--panel)] lg:sticky lg:top-[var(--space-2)] lg:z-10 lg:max-h-[calc(100vh-var(--space-3))] lg:overflow-y-auto" data-view="paper" aria-label="The page as photographed">
+        <aside className="grid min-w-0 gap-[var(--space-1)] bg-[var(--panel)] lg:sticky lg:top-[calc(var(--bar-h)+var(--space-2))] lg:z-10 lg:max-h-[calc(100vh-var(--bar-h)-var(--space-3))] lg:overflow-y-auto" data-view="paper" aria-label="The page as photographed">
           <h2 className="b-vh">2 · The page as photographed</h2>
           {lost && lostOn === pageAt ? (
             <>

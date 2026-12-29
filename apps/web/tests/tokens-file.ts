@@ -30,6 +30,10 @@ export function readTokens(file = path.resolve(__dirname, "../design-system/toke
   return Object.fromEntries(Object.keys(raw).map((k) => [k, resolve(raw[k])]));
 }
 
+/** The least height of anything pressed at this width (ADR 0306): a thumb's 44 px on a phone or a tablet; on a desk, with a mouse, the kit's
+ *  small button (`control-small`), above WCAG 2.5.8's 24 px. */
+export const leastTap = (width: number): number => (width < 768 ? 44 : parseFloat(readTokens()["--control-small"]));
+
 /** WCAG contrast of two #rrggbb colours. */
 export function contrast(a: string, b: string): number {
   const lum = (h: string) => {

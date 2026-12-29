@@ -5,15 +5,15 @@ import { Slot } from "radix-ui"
 import { ICON_SIZE, Icon, type IconName } from "@/lib/icons"
 
 const buttonVariants = cva(
-  "group/button inline-flex shrink-0 items-center justify-center rounded-[var(--radius-control)] border border-transparent bg-clip-padding text-[length:var(--text-body)] leading-[var(--lh-body)] font-semibold whitespace-nowrap outline-none select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)] disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-[var(--state-late)] [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "group/button inline-flex shrink-0 items-center justify-center rounded-[var(--radius-control)] border border-transparent bg-clip-padding text-[length:var(--text-secondary)] leading-[var(--lh-secondary)] font-semibold whitespace-nowrap outline-none select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)] disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-[var(--state-late)] [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
         default: "bg-[var(--action)] text-[var(--action-ink)] hover:bg-[var(--action-hover)]",
         outline:
-          "border-[var(--line-control)] bg-[var(--panel)] text-[var(--ink)] hover:bg-[var(--surface)] aria-expanded:bg-[var(--surface)]",
+          "border-[var(--line-button)] shadow-[var(--shadow-tile)] bg-[var(--panel)] text-[var(--ink)] hover:bg-[var(--surface)] aria-expanded:bg-[var(--surface)]",
         secondary:
-          "border-[var(--line-control)] bg-[var(--panel)] text-[var(--ink)] hover:bg-[var(--surface)] aria-expanded:bg-[var(--surface)]",
+          "border-[var(--line-button)] shadow-[var(--shadow-tile)] bg-[var(--panel)] text-[var(--ink)] hover:bg-[var(--surface)] aria-expanded:bg-[var(--surface)]",
         ghost:
           "text-[var(--ink)] hover:bg-[var(--surface)] aria-expanded:bg-[var(--surface)]",
         destructive:
@@ -22,8 +22,8 @@ const buttonVariants = cva(
       },
       size: {
         default: "min-h-[var(--tap)] gap-[var(--space-2)] px-[var(--space-3)]",
-        xs: "min-h-[var(--tap)] gap-[var(--space-1)] px-[var(--space-2)]",
-        sm: "min-h-[var(--tap)] gap-[var(--space-1)] px-[var(--space-2)]",
+        xs: "min-h-[var(--tap-small)] gap-[var(--space-1)] px-[var(--space-2)]",
+        sm: "min-h-[var(--tap-small)] gap-[var(--space-1)] px-[var(--space-2)]",
         lg: "min-h-[var(--tap)] gap-[var(--space-2)] px-[var(--space-4)]",
         icon: "size-[var(--tap)]",
         "icon-xs":

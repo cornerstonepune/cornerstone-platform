@@ -19,6 +19,7 @@ import path from "node:path";
 import { FAKE_STAFF } from "./fake-names";
 import { sessionFor } from "./inventory-fixtures";
 import { aPerson } from "./rows";
+import { leastTap } from "./tokens-file";
 
 test.describe.configure({ mode: "serial" });
 const sql = postgres(process.env.DATABASE_URL!, { max: 2 });
@@ -197,7 +198,7 @@ test("4. a keeper of another campus is told in words that the claim is not their
 });
 
 for (const width of [1440, 400]) {
-  test(`5. at ${width} px the claim's panel with the form open does not scroll sideways and its controls are 44 px tall`, async ({ browser }) => {
+  test(`5. at ${width} px the claim's panel with the form open does not scroll sideways and its controls are big enough to press`, async ({ browser }) => {
     const page = await as(browser, KEEPER.email, width);
     await claimAt(page, "/money", claim[`look${width}`]);
     const panel = panelOf(page);
@@ -208,11 +209,11 @@ for (const width of [1440, 400]) {
     await panel.getByRole("button", { name: "Add another item" }).click();
     await expect(panel.locator("[data-arrived-row]")).toHaveCount(2);
     expect(await sideways(page), "the form open").toBeLessThanOrEqual(0);
-    const small = await panel.evaluate((box) => {
+    const small = await panel.evaluate((box, least) => {
       const seen = [...box.querySelectorAll<HTMLElement>("[data-arrived-form] summary, [data-arrived-form] button, [data-arrived-form] input")];
-      return seen.filter((e) => e.getBoundingClientRect().height > 0 && e.getBoundingClientRect().height < 43.5).map((e) => `${e.tagName} ${e.textContent?.slice(0, 20)}`);
-    });
-    expect(small, "controls under 44 px").toEqual([]);
+      return seen.filter((e) => e.getBoundingClientRect().height > 0 && e.getBoundingClientRect().height < least - 0.5).map((e) => `${e.tagName} ${e.textContent?.slice(0, 20)}`);
+    }, leastTap(width));
+    expect(small, "controls too small to press").toEqual([]);
     await choose(rowOf(page, 1), ITEMS.pens);
     await quantity(rowOf(page, 1), "3");
     await shot(page, "form");

@@ -98,15 +98,21 @@ def test_a_status_chip_always_draws_its_icon_with_its_word():
 
 
 def test_the_bar_is_sized_from_the_rules_and_the_search_is_compact():
-    """The bar is 72 px high (the wireframes' bar); every control in it is at least a tap tall; the student search is about 240 px, never a strip."""
+    """The bar is 60 px high (ADR 0306, Uptimo's bar); every control in it is a tap tall (44 px for a thumb, 36 px with a mouse); the student
+    search is about 240 px, never a strip."""
     rules = (WEB / "lib/ux-rules.ts").read_text()
     least = int(re.search(r"TOP_BAR_MIN_PX = (\d+)", rules)[1])
     height = int(re.search(r"BAR_HEIGHT_PX = (\d+)", rules)[1])
     search = int(re.search(r"SEARCH_PX = (\d+)", rules)[1])
-    assert least >= 44 and height == 72 and 200 <= search <= 280
+    assert least == 36 and height == 60 and 200 <= search <= 280
     frame = (WEB / "components/app-frame.tsx").read_text()
-    assert "h-[72px]" in frame, "the bar is 72 px high"
+    assert "h-[60px]" in frame, "the bar is 60 px high"
     box = (WEB / "components/frame/search-box.tsx").read_text()
+    look = (WEB / "app/globals.css").read_text()
+    assert re.search(
+        r"@media \(min-width: 768px\) and \(hover: hover\) and \(pointer: fine\) \{\s*:root \{\s*--tap: var\(--control\);",
+        look,
+    ), "only a wide screen with a mouse has the smaller controls; a thumb keeps 44 px"
     assert "min-h-[var(--tap)]" in box and f"min-[701px]:w-[{search}px]" in box, (
         "the search is sized from the rules"
     )

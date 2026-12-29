@@ -70,7 +70,6 @@ export default async function Guide({ searchParams }: Props) {
   return (
     <Screen
       stage="Start here"
-      icon="help"
       title="Start here"
       purpose="What each page is for and the usual jobs. The ? on every page opens its own section here."
       action={

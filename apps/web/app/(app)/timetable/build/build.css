@@ -21,7 +21,7 @@
 /* The grid with its panel (wireframe 2): the panel is one column beside the grid and folds to a strip. Folding is not animated. */
 .bd-work { display: grid; grid-template-columns: minmax(0, 1fr) 23rem; gap: var(--space-3); align-items: start; }
 .bd-work:has([data-folded]) { grid-template-columns: minmax(0, 1fr) auto; }
-.bd-side { position: sticky; top: var(--space-3); max-height: calc(100dvh - var(--space-5)); overflow-y: auto; align-content: start; }
+.bd-side { position: sticky; top: calc(var(--bar-h) + var(--space-3)); max-height: calc(100dvh - var(--bar-h) - var(--space-5)); overflow-y: auto; align-content: start; }
 .bd-side[data-folded] { padding: var(--space-1); justify-items: center; }
 /* the fold button shares the tabs' row: it sits at the row's right end, over the tab list's own line */
 .bd-side-head { position: absolute; top: var(--space-3); right: var(--space-3); z-index: 1; display: flex; align-items: center; gap: var(--space-2); }

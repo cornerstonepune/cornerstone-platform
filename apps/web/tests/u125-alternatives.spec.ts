@@ -14,6 +14,7 @@ import postgres from "postgres";
 import path from "node:path";
 import { loadFortnight10, materialsFor, timetableSwitch } from "./educator-screens";
 import { SECTION, k2Class } from "./k2-rows";
+import { leastTap } from "./tokens-file";
 
 test.describe.configure({ mode: "serial" });
 const sql = postgres(process.env.DATABASE_URL!, { max: 2 });
@@ -47,10 +48,14 @@ const open = (page: Page) => page.goto(`/timetable/materials?class=${klass}&day=
 const line = (page: Page, m: { code: string }) => page.locator(`li[data-line][data-material="${m.code}"]`);
 const panel = (page: Page) => page.locator("[data-block=DetailPanel][data-panel=open]");
 const noSidewaysScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
-const bigTaps = (page: Page) =>
-  page.locator("#lines a:visible, #lines button:visible, [data-panel=open] button:visible").evaluateAll((els) =>
-    els.map((e) => [e.textContent?.trim(), Math.round(e.getBoundingClientRect().height), Math.round(e.getBoundingClientRect().width)] as const).filter(([, h, w]) => h < 44 || w < 44),
+/** What is too small to press at this width. */
+const bigTaps = async (page: Page) => {
+  const least = leastTap(page.viewportSize()!.width);
+  const all = await page.locator("#lines a:visible, #lines button:visible, [data-panel=open] button:visible").evaluateAll((els) =>
+    els.map((e) => [e.textContent?.trim(), Math.round(e.getBoundingClientRect().height), Math.round(e.getBoundingClientRect().width)] as const),
   );
+  return all.filter(([, h, w]) => h < least || w < least);
+};
 const shot = async (page: Page, name: string) => {
   if (process.env.SHOTS) {
     await page.waitForTimeout(500);

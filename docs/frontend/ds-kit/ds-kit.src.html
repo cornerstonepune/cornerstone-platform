@@ -24,7 +24,7 @@ body{font-family:var(--font-sans);font-size:var(--text-body);line-height:var(--l
 .head .crumb{font-size:var(--text-secondary);color:var(--ink-faint)}
 .head .crumb b{color:var(--ink);font-weight:600}
 .search{margin-left:auto;display:flex;align-items:center;gap:var(--space-1);height:36px;min-width:240px;padding:0 var(--space-2);border-radius:var(--radius-control);background:var(--surface);color:var(--ink-faint);font-size:var(--text-secondary)}
-.search kbd{margin-left:auto;font:inherit;font-size:var(--text-label);padding:0 var(--space-1);border-radius:var(--radius-small);box-shadow:var(--shadow-card);background:var(--panel)}
+.search kbd{margin-left:auto;font:inherit;font-size:var(--text-label);padding:0 var(--space-1);border-radius:var(--radius-small);box-shadow:0 0 0 1px var(--line),var(--shadow-card);background:var(--panel)}
 main{padding:var(--space-5);display:flex;flex-direction:column;gap:var(--space-3);min-width:0}
 /* page header */
 .eyebrow{font-size:var(--text-eyebrow);font-weight:var(--weight-eyebrow);color:var(--ink-faint);text-transform:uppercase;letter-spacing:.04em;margin:0}
@@ -34,7 +34,7 @@ h1{font-size:var(--text-title-page);line-height:var(--lh-title-page);font-weight
 .ph{display:flex;align-items:flex-end;gap:var(--space-3)}
 .ph .acts{margin-left:auto;display:flex;gap:var(--space-2)}
 /* cards */
-.card{background:var(--panel);border-radius:var(--radius-card);box-shadow:var(--shadow-card);min-width:0}
+.card{background:var(--panel);border-radius:var(--radius-card);box-shadow:0 0 0 1px var(--line),var(--shadow-card);min-width:0}
 .card.pad{padding:var(--space-card)}
 .card-head{display:flex;align-items:center;gap:var(--space-2);min-height:44px;padding:0 var(--space-card)}
 .card-head h2,.sec h2{font-size:var(--text-title-section);font-weight:600;margin:0}
@@ -44,7 +44,7 @@ h1{font-size:var(--text-title-page);line-height:var(--lh-title-page);font-weight
 .clickable:hover{box-shadow:var(--shadow-lift);transform:translateY(-1px)}
 /* stat row: compact */
 .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--space-3);margin:0;padding:0;list-style:none}
-.stat{display:flex;flex-direction:column;justify-content:center;gap:2px;height:72px;padding:0 var(--space-card);border-radius:var(--radius-card);background:var(--panel);box-shadow:var(--shadow-card);position:relative;overflow:hidden;cursor:pointer}
+.stat{display:flex;flex-direction:column;justify-content:center;gap:2px;height:72px;padding:0 var(--space-card);border-radius:var(--radius-card);background:var(--panel);box-shadow:0 0 0 1px var(--line),var(--shadow-card);position:relative;overflow:hidden;cursor:pointer}
 .stat::before{content:"";position:absolute;left:0;top:var(--space-2);bottom:var(--space-2);width:3px;border-radius:0 var(--radius-small) var(--radius-small) 0;background:var(--edge,transparent)}
 .stat .l{font-size:var(--text-label);font-weight:600;color:var(--ink-faint);display:flex;gap:var(--space-1);align-items:center}
 .stat .v{font-family:var(--font-num);font-size:var(--text-figure);line-height:var(--lh-figure);font-weight:500;font-variant-numeric:tabular-nums}
@@ -58,7 +58,7 @@ h1{font-size:var(--text-title-page);line-height:var(--lh-title-page);font-weight
 .tag[data-state=wait]{background:var(--state-wait-bg);color:var(--state-wait)}
 .tag[data-state=late]{background:var(--state-late-bg);color:var(--state-late)}
 /* buttons and fields */
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--space-1);min-height:40px;padding:0 var(--space-3);border-radius:var(--radius-control);border:1px solid var(--line-control);background:var(--panel);color:var(--ink);font:inherit;font-weight:600;cursor:pointer;box-shadow:var(--shadow-card);transition:var(--press-transition)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--space-1);min-height:40px;padding:0 var(--space-3);border-radius:var(--radius-control);border:1px solid var(--line-control);background:var(--panel);color:var(--ink);font:inherit;font-weight:600;cursor:pointer;box-shadow:0 0 0 1px var(--line),var(--shadow-card);transition:var(--press-transition)}
 .btn:active{transform:scale(var(--press-scale))}
 .btn.primary{background:var(--action);border-color:var(--action);color:var(--action-ink)}
 .btn.primary:hover{background:var(--action-hover)}
@@ -162,7 +162,7 @@ tbody tr[aria-selected=true]{background:var(--highlight)}
 .phone{width:390px;max-width:100%;border-radius:28px;box-shadow:var(--shadow-pop);overflow:hidden;background:var(--ground);flex-shrink:0}
 .phone .pbar{height:52px;display:flex;align-items:center;gap:var(--space-2);padding:0 var(--space-3);background:var(--glass);backdrop-filter:var(--glass-blur);box-shadow:0 1px 0 var(--line);font-weight:600}
 .phone .pbody{padding:var(--space-3);display:flex;flex-direction:column;gap:var(--space-2)}
-.prow{display:flex;align-items:center;gap:var(--space-2);padding:var(--space-2) var(--space-card);border-radius:var(--radius-card);background:var(--panel);box-shadow:var(--shadow-card)}
+.prow{display:flex;align-items:center;gap:var(--space-2);padding:var(--space-2) var(--space-card);border-radius:var(--radius-card);background:var(--panel);box-shadow:0 0 0 1px var(--line),var(--shadow-card)}
 .prow .amt{margin-left:auto;text-align:right;font-family:var(--font-num);font-weight:500}
 .foot{color:var(--ink-faint);font-size:var(--text-label);margin:var(--space-6) 0 var(--space-4)}
 
@@ -170,7 +170,7 @@ tbody tr[aria-selected=true]{background:var(--highlight)}
 .btn svg,.ib svg{width:16px;height:16px;flex-shrink:0}
 .verdict{display:flex;align-items:center;gap:var(--space-2);margin:var(--space-1) 0 0;color:var(--ink-muted);flex-wrap:wrap}
 .verdict b{color:var(--ink);font-weight:600}
-.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:0;padding:0;list-style:none;background:var(--panel);border-radius:var(--radius-card);box-shadow:var(--shadow-card)}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:0;padding:0;list-style:none;background:var(--panel);border-radius:var(--radius-card);box-shadow:0 0 0 1px var(--line),var(--shadow-card)}
 .kpis li{display:flex;align-items:center;gap:var(--space-2);height:64px;padding:0 var(--space-card);min-width:0;cursor:pointer;transition:background-color 160ms}
 .kpis li+li{box-shadow:inset 1px 0 0 var(--line)}
 .kpis li:hover{background:var(--surface)}
@@ -191,7 +191,7 @@ tbody tr[aria-selected=true]{background:var(--highlight)}
 .seg{display:inline-flex;gap:2px;padding:3px;border-radius:var(--radius-control);background:var(--surface)}
 .seg button{display:inline-flex;align-items:center;gap:var(--space-1);height:28px;padding:0 var(--space-2);border:0;border-radius:var(--radius-small);background:transparent;font:inherit;font-size:var(--text-secondary);color:var(--ink-muted);cursor:pointer}
 .seg button b{font-family:var(--font-num);font-weight:500;color:var(--ink-faint)}
-.seg button[aria-selected=true]{background:var(--panel);color:var(--ink);font-weight:600;box-shadow:var(--shadow-card)}
+.seg button[aria-selected=true]{background:var(--panel);color:var(--ink);font-weight:600;box-shadow:0 0 0 1px var(--line),var(--shadow-card)}
 .dot{display:inline-block;width:6px;height:6px;border-radius:var(--radius-pill);background:var(--state-quiet);flex-shrink:0}
 .dot[data-state=late],[data-state=late]>.dot{background:var(--state-late)} .dot[data-state=wait],[data-state=wait]>.dot{background:var(--state-wait-fill)} .dot[data-state=ok],[data-state=ok]>.dot{background:var(--state-ok)}
 .toolbar .search{margin-left:auto;min-width:200px;height:32px}
@@ -386,7 +386,7 @@ tbody tr[aria-selected=true]{background:var(--highlight)}
 <li><b>Answer first, compact summary.</b> Title, one verdict line, at most one slim row of 2–4 stats; the space goes to the table.</li>
 <li><b>One primary action</b> per page, in slate. Everything else is quiet.</li>
 <li><b>A status is a tag:</b> icon + word + tint. Green done, amber waiting, red overdue (work and money only, never a child), grey nothing to do.</li>
-<li><b>Tables:</b> sticky head, numbers right in Geist, 10 rows a page, 2–4 filter chips, a row opens the drawer, every column shows.</li>
+<li><b>Tables:</b> sticky head, numbers right with even figures, one long list, 2–4 filter chips, a row opens the drawer, every column shows.</li>
 <li><b>Numbers:</b> ₹ 1,83,44,500 in tables, ₹ 1.83 cr in a stat; DD-Mon-YYYY; changes signed. Code computes every figure.</li>
 <li><b>Glass only on what floats:</b> header, drawer, tooltip, popover. Cards are white, a hairline and a soft shadow.</li>
 <li><b>Motion carries information:</b> 160–220 ms, one ease-out, a press to 0.97, nothing fades in on load.</li>
@@ -430,9 +430,9 @@ tbody tr[aria-selected=true]{background:var(--highlight)}
 
 <!-- ============ 4. Type ============ -->
 <section class="sec">
-<header><h2>Type</h2><p>Inter for every word, Geist for every number. Four sizes, three weights, never bold 700.</p></header>
+<header><h2>Type</h2><p>Inter for every word and every number. Four sizes, three weights, never bold 700.</p></header>
 <div class="card pad">
-<div class="typerow"><code>figure · 20 / 600 Geist</code><span class="num" style="font-size:var(--text-figure)">₹ 1,83,44,500</span></div>
+<div class="typerow"><code>figure · 20 / 600</code><span class="num" style="font-size:var(--text-figure)">₹ 1,83,44,500</span></div>
 <div class="typerow"><code>title-page · 20 / 600</code><span style="font-size:var(--text-title-page);font-weight:600;letter-spacing:var(--tracking-title-page)">Where this child is</span></div>
 <div class="typerow"><code>body · 14 / 400</code><span>Counts 20 and says how many without recounting.</span></div>
 <div class="typerow"><code>title-section · 14 / 600</code><span style="font-weight:600">Families</span></div>
@@ -453,7 +453,7 @@ tbody tr[aria-selected=true]{background:var(--highlight)}
   <div><i style="width:var(--space-6);height:var(--space-6)"></i>6 · 32</div><div><i style="width:var(--space-7);height:var(--space-7)"></i>7 · 48</div>
 </div></div>
 <div class="card"><div class="shadows" style="grid-template-columns:repeat(3,1fr)">
-  <div style="box-shadow:var(--shadow-card)">card · r 14</div><div style="box-shadow:var(--shadow-lift)">lift · hover</div><div style="box-shadow:var(--shadow-pop)">pop · drawer</div>
+  <div style="box-shadow:0 0 0 1px var(--line),var(--shadow-card)">card · r 14</div><div style="box-shadow:var(--shadow-lift)">lift · hover</div><div style="box-shadow:var(--shadow-pop)">pop · drawer</div>
 </div></div>
 </div>
 <div class="glassdemo"><div class="bg"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
