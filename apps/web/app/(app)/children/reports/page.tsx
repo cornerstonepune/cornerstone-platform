@@ -18,7 +18,7 @@ import { grades } from "@/lib/queries";
 import { engineSend } from "@/lib/engine";
 import type { StagedLine } from "./lines";
 import { CONSENT_WORDS, ofTotal, reportPanel } from "./report-panel";
-import { lineFacts, reportsRows, seesConsent, STAGES, STAGE_WORDS, STATE_OF, stageOf, totalLines, type ReportsRow, type Stage } from "@/lib/queries-report-rows";
+import { lineFacts, NO_CLASS, reportsRows, seesConsent, STAGES, STAGE_WORDS, STATE_OF, stageOf, totalLines, type ReportsRow, type Stage } from "@/lib/queries-report-rows";
 import { workScope } from "@/lib/reach";
 import { classWords } from "@/lib/needs-you";
 import type { Column } from "@/lib/ux-rules";
@@ -47,7 +47,9 @@ export default async function ReportsScreen({ searchParams }: Props) {
   const me = await requireStaff();
   const q = await searchParams;
   const [all, g, coordinator] = await deadline(Promise.all([reportsRows(me.email, await workScope(me)), grades(), seesConsent()]));
-  const classes = [...new Set(all.map((r) => r.section))];
+  const classes = [...new Set(all.map((r) => r.section))].sort((a, b) => Number(a === NO_CLASS) - Number(b === NO_CLASS));
+  // children of any grade wait there together, so no grade is said with it
+  const said = (band: string, section: string) => (section === NO_CLASS ? section : classWords(g, band, section));
   const f = {
     class: classes.includes(q.class ?? "") ? q.class : undefined,
     state: (STAGES as readonly string[]).includes(q.state ?? "") ? (q.state as Stage) : undefined,
@@ -104,7 +106,7 @@ export default async function ReportsScreen({ searchParams }: Props) {
     : [];
   const gradeOf = byClass ? await gradesByLabel(classes) : new Map<string, string>();
   const classColumns: Column<ClassRow>[] = [
-    { key: "class", label: "Class", width: "11rem", keep: true, value: (c) => classWords(g, c.band, c.section), cell: (c) => <GradeChip grade={gradeOf.get(c.section) ?? ""} label={classWords(g, c.band, c.section)} href={href({ class: c.section })} /> },
+    { key: "class", label: "Class", width: "11rem", keep: true, value: (c) => said(c.band, c.section), cell: (c) => <GradeChip grade={gradeOf.get(c.section) ?? ""} label={said(c.band, c.section)} href={href({ class: c.section })} /> },
     { key: "children", label: "Children", num: true, width: "7rem", value: (c) => c.children },
     { key: "waiting", label: coordinator ? "Lines waiting for you" : "Lines to approve", num: true, width: "11rem", value: (c) => c.waiting, tone: (c) => (c.waiting ? "wait" : null) },
     { key: "approved", label: "Reports approved", num: true, width: "10rem", value: (c) => c.approved },
@@ -116,17 +118,17 @@ export default async function ReportsScreen({ searchParams }: Props) {
     {
       key: "child",
       label: "Sr. No. and name",
-      value: (r) => `${r.roll_no} ${r.first_name}`,
+      value: (r) => `${r.roll_no} ${r.first_name}`.trim(),
       cell: (r) => (
         <>
-          <Link href={openHref(r.child_id)} scroll={false} data-open-key={`report:${r.child_id}`} aria-label={`Open the report of Sr. No. ${r.roll_no}`} aria-expanded={open?.child_id === r.child_id} className={`num${open?.child_id === r.child_id ? " font-semibold" : ""}`}>
-            {r.roll_no}
+          <Link href={openHref(r.child_id)} scroll={false} data-open-key={`report:${r.child_id}`} aria-label={`Open the report of ${r.roll_no ? `Sr. No. ${r.roll_no}` : r.first_name}`} aria-expanded={open?.child_id === r.child_id} className={`num${open?.child_id === r.child_id ? " font-semibold" : ""}`}>
+            {r.roll_no || "New"}
           </Link>{" "}
           <EntityLink kind="child" id={r.child_id}>{r.first_name}</EntityLink>
         </>
       ),
     },
-    { key: "class", label: "Class", width: "7rem", value: (r) => classWords(g, r.band, r.section), cell: (r) => <GradeChip grade={r.band} label={r.section} /> },
+    { key: "class", label: "Class", width: "7rem", value: (r) => said(r.band, r.section), cell: (r) => <GradeChip grade={r.band} label={r.section} /> },
     {
       key: "lines",
       label: "Lines",
@@ -162,7 +164,7 @@ export default async function ReportsScreen({ searchParams }: Props) {
     { key: "sent", label: "Sent", width: "7rem", value: (r) => (r.sent_at ? dateWords(r.sent_at.slice(0, 10)) : null) },
   ];
 
-  const panel = open ? reportPanel(open, { className: classWords(g, open.band, open.section), staged, facts, me: me.id, coordinator, closeHref: href({ open: undefined }), tab: q.tab }) : null;
+  const panel = open ? reportPanel(open, { className: said(open.band, open.section), staged, facts, me: me.id, coordinator, closeHref: href({ open: undefined }), tab: q.tab }) : null;
   const summary = {
     title: "What waits",
     stats,
@@ -170,7 +172,7 @@ export default async function ReportsScreen({ searchParams }: Props) {
 
   return (
     <Screen
-      stage={`${f.class ? classWords(g, inClass[0]?.band ?? "", f.class) : "Every class"} · this term · ${inClass.length} ${inClass.length === 1 ? "child" : "children"}`}
+      stage={`${f.class ? said(inClass[0]?.band ?? "", f.class) : "Every class"} · this term · ${inClass.length} ${inClass.length === 1 ? "child" : "children"}`}
       title="Reports"
       purpose="Each child's report, line by line. Nothing goes to a parent until two educators approve it and a parent's consent is on file."
       action={
@@ -218,7 +220,7 @@ export default async function ReportsScreen({ searchParams }: Props) {
           folds={STAGES.flatMap((st) =>
             [...new Set(rows.filter((r) => stageOf(r) === st).map((r) => r.section))].map((sec) => {
               const mine = rows.filter((r) => stageOf(r) === st && r.section === sec);
-              return { key: `${st}|${sec}`, open: true, rows: mine, head: <h3 className="b-grp-h" data-group={st}>{STAGE_WORDS[st]}{oneClass ? "" : ` · ${classWords(g, mine[0].band, sec)}`} <span className="b-count">{mine.length}</span></h3> };
+              return { key: `${st}|${sec}`, open: true, rows: mine, head: <h3 className="b-grp-h" data-group={st}>{STAGE_WORDS[st]}{oneClass ? "" : ` · ${said(mine[0].band, sec)}`} <span className="b-count">{mine.length}</span></h3> };
             }),
           )}
           extras={{ attrs: (r) => ({ "data-child": r.child_id }) }}
@@ -227,7 +229,7 @@ export default async function ReportsScreen({ searchParams }: Props) {
             form: "reports-pick",
             name: "only",
             value: (r) => r.child_id,
-            label: (r) => `${r.roll_no} ${r.first_name}`,
+            label: (r) => `${r.roll_no} ${r.first_name}`.trim(),
             noun: ["child", "children"],
             actions: (
               <>

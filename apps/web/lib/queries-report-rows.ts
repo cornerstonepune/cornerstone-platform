@@ -7,12 +7,15 @@ import { lookOfColour, type Look } from "./looks";
 // newest parent report, whether an educator has approved it, and the consent on file. Order is by class and roll only: nothing here
 // counts, scores or ranks a person (CP-19's school rule). What waits on CP-19 (report lines, the coordinator's approval, sent) is
 // not read here because nothing on main holds it; docs/notes/UI-8.md lists each.
+export const NO_CLASS = "No class yet";
 export type Consent = "given" | "withdrawn" | "none";
 export type ReportsRow = {
   child_id: string;
   first_name: string;
   band: string;
+  /** The class, or `NO_CLASS`: a child just admitted has a grade before the office puts them in a class. */
   section: string;
+  /** Empty until the child is in a class. */
   roll_no: string;
   report: ReportState;
   /** CP-19: the newest report's id, its lines by how many approvals each holds now, and when it was sent. */
@@ -40,7 +43,7 @@ export const STATE_OF = (r: ReportsRow) => reportWords(r.report).short;
 
 export async function reportsRows(actor: string, scope: Scope): Promise<ReportsRow[]> {
   const rows = await sql<(Omit<ReportsRow, "consent" | "words" | "lines"> & { consent: string | null; draft: string | null; drafted: number; educator: number; coordinator: number })[]>`
-    select c.id as child_id, p.first_name, c.band, c.section, c.roll_no, ${reportState(sql`c.id`)} as report,
+    select c.id as child_id, p.first_name, c.band, coalesce(c.section, ${NO_CLASS}) as section, coalesce(c.roll_no, '') as roll_no, ${reportState(sql`c.id`)} as report,
            (select case when (select public.my_reach('consent')) = 'none' then null else coalesce((select cn.decision from consent_now cn where cn.child_id = c.id), 'none') end) as consent,
            (select n.body from parent_note n where n.child_id = c.id and n.assessment_key is null and n.body like '{"facts"%' order by n.created_at desc limit 1) as draft,
            nn.id::text as note_id, nn.sent_at::text as sent_at,

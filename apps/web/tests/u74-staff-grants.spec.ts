@@ -10,6 +10,7 @@
  * Rows are the test's own (two people and two classes with a random label, children named from tests/fake-names.ts), made once per run.
  */
 import { expect, test, type Page } from "@playwright/test";
+import { dateWords } from "../lib/week";
 import postgres from "postgres";
 import { FAKE_CHILDREN } from "./fake-names";
 import { inventoryRows, signedInAs } from "./inventory-fixtures";
@@ -70,7 +71,7 @@ test("1. a grant is given from today and listed, the log has it, and the rest of
   const [g] = await grantsOf(one);
   expect(g).toMatchObject({ role_code: "assistant", label: CLASS_A, valid_from: await today(), valid_to: null, subject_code: null });
   expect(await logged(g.id, "give")).toBe(1);
-  await expect(page.locator("main")).toContainText(`${CLASS_A} · every subject · from ${await today()} to open`);
+  await expect(page.locator("main")).toContainText(`${CLASS_A} · every subject · since ${dateWords(await today())}`);
   const after = await personAsStored(sql, ONE.email);
   expect({ password: after?.password, role: after?.role }).toEqual({ password: before?.password, role: before?.role });
   expect(await page.content()).not.toContain("scrypt$");
