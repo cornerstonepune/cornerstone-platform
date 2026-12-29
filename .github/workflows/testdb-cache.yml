@@ -1,0 +1,55 @@
+# Main's own copy of the cached test database (bin/testdb cached, ADR 0325). A pull request can read a cache main saved and never one another
+# pull request saved, and a merge its pull request already proved runs no test that would build it. So a merge that changes what the
+# database is built from builds it here, beside CI; nothing waits for this, and one that fails costs the next runs six minutes each.
+name: test database
+on:
+  push:
+    branches: [main]
+    paths:
+      - supabase/migrations/**
+      - supabase/seed/**
+      - bin/testdb
+      - packages/engine/uv.lock
+      - packages/engine/engine/core/**
+      - packages/engine/engine/assess/**
+      - packages/engine/engine/adapters/**
+      - packages/engine/engine/skills/**
+      - packages/engine/engine/w1_bank/**
+      - packages/engine/engine/w2_print/**
+  workflow_dispatch:
+
+# only the newest merge's database is worth having
+concurrency: { group: testdb-cache, cancel-in-progress: true }
+
+env:
+  UV_PYTHON: "3.12"
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions: { contents: read }
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache/restore@v4
+        id: testdb-cache
+        with:
+          path: ${{ runner.temp }}/testdb-cache
+          lookup-only: true
+          key: testdb-${{ hashFiles('supabase/migrations/**', 'supabase/seed/**', 'bin/testdb', 'packages/engine/uv.lock', 'packages/engine/engine/core/**', 'packages/engine/engine/assess/**', 'packages/engine/engine/adapters/**', 'packages/engine/engine/skills/**', 'packages/engine/engine/w1_bank/**', 'packages/engine/engine/w2_print/**') }}
+      - if: steps.testdb-cache.outputs.cache-hit != 'true'
+        run: bin/ci-postgres
+      - if: steps.testdb-cache.outputs.cache-hit != 'true'
+        uses: astral-sh/setup-uv@v5
+      - if: steps.testdb-cache.outputs.cache-hit != 'true'
+        run: uv sync --extra dev
+        working-directory: packages/engine
+      - if: steps.testdb-cache.outputs.cache-hit != 'true'
+        run: bin/testdb cached "$DATABASE_URL" "$RUNNER_TEMP/testdb-cache"
+      - uses: actions/cache/save@v4
+        if: steps.testdb-cache.outputs.cache-hit != 'true'
+        with:
+          path: ${{ runner.temp }}/testdb-cache
+          key: ${{ steps.testdb-cache.outputs.cache-primary-key }}
