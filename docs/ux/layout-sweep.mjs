@@ -26,6 +26,12 @@ const live = process.argv.includes("--live");
 // stalled it for two minutes in each sweep (22 Dec 2026, now one at a time). A page that could not load is opened again, three times at most, 45 s apart: one that then loads
 // is said in the log as slow and is not a break; one that still fails is. The pull request walk and live never pass it.
 const patient = process.argv.includes("--patient");
+// --tabs N: that many pages open at once (bin/ci-walk, where a runner holds nothing but this school). Most of a sweep is waiting for a page to
+// settle, so side by side it is as careful and takes a fraction of the time. Never on live, never on the small staging box: one at a time.
+const tabs = live || patient ? 1 : Math.max(1, Number(arg("--tabs", "1")));
+// Side by side, a heavy page can run past the 7 s statement timeout only because its neighbours were loading (/make, 29 Dec 2026). So with tabs a page
+// that could not load is opened once more, 15 s later: if it then loads the run says so as a warning, and if it still fails it is a break.
+const second = patient ? { tries: 3, wait: 45000 } : { tries: tabs > 1 ? 1 : 0, wait: 15000 };
 const check = readFileSync(path.join(here, "layout-check.js"), "utf8");
 mkdirSync(out, { recursive: true });
 
@@ -54,24 +60,33 @@ const results = {};
 let breaks = 0;
 const b = await chromium.launch();
 const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } });
-const page = await ctx.newPage();
+const first = await ctx.newPage();
 
 // the staff sign-in form (app/login)
 if (email) {
-  await page.goto(`${base}/login`);
-  await page.getByLabel("School email").fill(email);
-  await page.getByLabel("Password", { exact: true }).fill(password);
-  await Promise.all([page.waitForURL((u) => !u.pathname.startsWith("/login"), { timeout: 30000, waitUntil: "commit" }), page.locator("form").getByRole("button", { name: "Sign in", exact: true }).click()]);
+  await first.goto(`${base}/login`);
+  await first.getByLabel("School email").fill(email);
+  await first.getByLabel("Password", { exact: true }).fill(password);
+  await Promise.all([first.waitForURL((u) => !u.pathname.startsWith("/login"), { timeout: 30000, waitUntil: "commit" }), first.locator("form").getByRole("button", { name: "Sign in", exact: true }).click()]);
 }
 
-const seen = new Map(); // a link's address -> the first page it was seen on
+const seen = new Map(); // a link's address -> the page it was seen on: of several, the first in the routes' own order, whichever tab ended first
+const order = new Map();
+/** The addresses seen, in the order one tab would have met them: the page a [param] route is opened at must not depend on which tab won. */
+const met = () => [...seen.keys()].sort((x, y) => order.get(x) - order.get(y));
+function meet(href, url, at) {
+  if (href === url) return; // a page's link to itself (the not-found page's own frame) is not a page linking to it
+  if (seen.has(href) && order.get(href) <= at) return;
+  seen.set(href, url);
+  order.set(href, at);
+}
 // the h1 of app/error.tsx and app/not-found.tsx; "Reload this page" is the error page's own heading
 const FAILED = /^(This page could not load|This page could not be found|Reload this page)/;
 /** Open a page and wait until it stops changing (a streamed page fills in after its title). */
 // Live crawl rule (17 Dec 2026, live down 18:15-18:30 UTC under a sweep plus a crawl): one page at a time, 2 s apart, and a
 // page that could not load means wait 30 s; three in a row and the sweep stops, so a crawl never keeps a sick site down.
 let failedInARow = 0;
-async function settle(url) {
+async function settle(url, page = first) {
   if (live) await page.waitForTimeout(failedInARow ? 30000 : 2000);
   const res = await page.goto(base + url, { waitUntil: "domcontentloaded", timeout: 60000 });
   if (live) {
@@ -92,16 +107,17 @@ async function settle(url) {
   }
   return res?.status();
 }
-async function measure(route, url) {
+async function measure(route, url, page, at) {
   for (const width of widths) {
     await page.setViewportSize({ width, height: width < 600 ? 844 : 900 });
     let r;
     try {
-      let status = await settle(url);
-      for (let again = 1; patient && again <= 3 && (status >= 500 || /^This page could not load/.test(await page.locator("h1").first().innerText({ timeout: 5000 }).catch(() => ""))); again++) {
-        console.log(`${String(width).padStart(4)}     ${url}  slow server: did not load, opened again (${again} of 3)`);
-        await page.waitForTimeout(45000);
-        status = await settle(url);
+      let status = await settle(url, page);
+      for (let again = 1; again <= second.tries && (status >= 500 || /^This page could not load/.test(await page.locator("h1").first().innerText({ timeout: 5000 }).catch(() => ""))); again++) {
+        console.log(`${String(width).padStart(4)}     ${url}  slow server: did not load, opened again (${again} of ${second.tries})`);
+        if (tabs > 1) console.log(`::warning::${url} did not load at ${width} px while other pages were loading; opened once more`);
+        await page.waitForTimeout(second.wait);
+        status = await settle(url, page);
       }
       await page.addScriptTag({ content: check });
       r = await page.evaluate(() => window.__layoutCheck(window));
@@ -113,8 +129,7 @@ async function measure(route, url) {
       // "could not be found" counts only where a page links to it (decided after the sweep: `seen`); a route opened from the
       // file list that is not this person's (an educator with no voice notes on /notes) is a refusal, not a break
       if ((status ?? 0) >= 500 || FAILED.test(r.h1)) r.breaks.push({ kind: /could not be found/.test(r.h1) ? "not-found" : "page-failed", where: url, text: `${status} ${r.h1}`.trim() });
-      // a page's link to itself (the not-found page's own frame) is not a page linking to it
-      for (const h of await page.$$eval('a[href^="/"]', (as) => as.map((a) => a.getAttribute("href").split(/[?#]/)[0]))) if (h !== url && !seen.has(h)) seen.set(h, url);
+      for (const [i, h] of (await page.$$eval('a[href^="/"]', (as) => as.map((a) => a.getAttribute("href").split(/[?#]/)[0]))).entries()) meet(h, url, at + Math.min(i, 9999) / 1e4);
       if (r.breaks.length) {
         await page.addStyleTag({ content: "[data-layout-break]{outline:3px solid #d00 !important;outline-offset:-1px}" });
         const name = shotName(url, width);
@@ -131,14 +146,29 @@ async function measure(route, url) {
     for (const x of r.breaks.slice(0, 8)) console.log(`        ${x.kind}: ${x.where}${live ? "" : ` — ${x.text}`}`);
   }
 }
+let turn = 0;
+/** Measure these [route, address] pairs, `tabs` at a time, each tab a page of the same signed-in browser. */
+async function together(pairs) {
+  const queue = pairs.map((p) => [...p, turn++]);
+  const pages = [first];
+  while (pages.length < Math.min(tabs, queue.length)) pages.push(await ctx.newPage());
+  await Promise.all(pages.map(async (page) => {
+    for (let next = queue.shift(); next; next = queue.shift()) await measure(next[0], next[1], page, next[2]);
+  }));
+  for (const p of pages.slice(1)) await p.close();
+}
 async function sweep(routes) {
-  for (const r of routes.filter((r) => !r.includes("["))) await measure(r, r);
-  for (const r of routes.filter((r) => r.includes("["))) {
-    const re = new RegExp("^" + r.replace(/\[[^\]]+\]/g, "[^/]+") + "$");
-    const url = [...seen.keys()].find((h) => re.test(h));
-    if (url) await measure(r, url);
-    else results[r] = { url: null, note: "no link to it found on the other pages" };
+  await together(routes.filter((r) => !r.includes("[")).map((r) => [r, r]));
+  // a [param] route opens at an address another page links to; the pages opened here may link to the ones still without one, so again until none is found
+  let left = routes.filter((r) => r.includes("["));
+  while (left.length) {
+    const known = met();
+    const found = left.map((r) => [r, known.find((h) => new RegExp("^" + r.replace(/\[[^\]]+\]/g, "[^/]+") + "$").test(h))]).filter(([, url]) => url);
+    if (!found.length) break;
+    await together(found);
+    left = left.filter((r) => !found.some(([f]) => f === r));
   }
+  for (const r of left) results[r] = { url: null, note: "no link to it found on the other pages" };
 }
 
 await sweep(staffRoutes);
@@ -147,13 +177,13 @@ await sweep(staffRoutes);
 if (parentRoutes.length && !live && !process.argv.includes("--staff-only")) {
   // a family's own page
   await settle("/setup/families");
-  const family = [...seen.keys()].find((h) => /^\/setup\/families\/[0-9a-f-]{36}$/.test(h));
+  const family = met().find((h) => /^\/setup\/families\/[0-9a-f-]{36}$/.test(h));
   if (family) {
-    await page.setViewportSize({ width: 1440, height: 900 });
+    await first.setViewportSize({ width: 1440, height: 900 });
     await settle(`${family}?tab=details`);
-    const button = page.getByRole("button", { name: /^See as parent/ }).first();
+    const button = first.getByRole("button", { name: /^See as parent/ }).first();
     if (await button.count()) {
-      await Promise.all([page.waitForURL(/\/parent/, { timeout: 30000 }).catch(() => {}), button.click()]);
+      await Promise.all([first.waitForURL(/\/parent/, { timeout: 30000 }).catch(() => {}), button.click()]);
       await sweep(parentRoutes);
     } else results["/parent"] = { note: `no See as parent on ${family}` };
   } else results["/parent"] = { note: "no family page found to See as parent from" };
@@ -169,6 +199,7 @@ for (const r of Object.values(results)) for (const w of widths) {
   breaks -= m.breaks.length - kept.length;
   if (kept.length < m.breaks.length) console.log(`${String(w).padStart(4)} not found, linked from no page (not a break): ${r.url}`);
   m.breaks = kept;
+  for (const x of tabs > 1 ? kept : []) console.log(`broken: ${w} ${r.url} ${x.kind}: ${x.where} — ${x.text}`); // bin/ci-walk prints these last
 }
 
 writeFileSync(path.join(out, "layout.json"), JSON.stringify({ base, at: new Date().toISOString(), breaks, results }, null, 1));

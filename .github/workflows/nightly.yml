@@ -10,6 +10,9 @@ on:
 permissions:
   contents: read
   issues: write
+  # what ci.yml's plan job asks for: a called workflow may ask for no more than its caller has
+  actions: read
+  pull-requests: read
 env:
   UV_PYTHON: "3.12"
 jobs:

@@ -5,6 +5,8 @@
   git diff --name-only --no-renames A...B | bin/ci-plan decide --event pull_request --draft false
       prints engine=, web=, browser=, seed=, full= (each true or false) and reason=, for $GITHUB_OUTPUT
       (--suite full: the nightly run's whole suite)
+  bin/ci-plan web-tests
+      the engine's core and hidden tests that read the website's files, one per line, from packages/engine
   bin/ci-plan seed-tests
       the engine's test files the data lane runs, one per line, as `tests/…` from packages/engine
 
@@ -14,13 +16,19 @@ under 10 minutes. The whole suite, plus bin/specs, runs once a night on main (.g
 ci.yml with suite=full); a red nightly is fixed first the next morning.
 
   the nightly run (suite=full)              everything: the twelve engine shards, the five browser shards, the proofs.
-  main, a run by hand                       both cores, whatever changed.
+  a run by hand                             both cores, whatever changed.
+  a merge to main                           what its files need, by the lanes below, counted from main's last commit whose CI passed
+                                            (bin/ci-since, ADR 0322); a merge its pull request already proved byte for byte
+                                            (--proven true) is built and checked, and not tested a second time.
   a pull request, draft or ready:
     files from DOCS_* alone                 the checks that need no database.
     seed data and notes alone (SEED_*)      the checks that need no database, and the tests that read the seed on one
                                             runner (SEED_TESTS), on a database of the schema and the seed.
-    the website alone (apps/web, docs/frontend)
-                                            the website's types, lint and build, and the browser core; no engine core.
+    the website alone (apps/web, docs/frontend, docs/ux, design/wireframes)
+                                            the website's types, lint and build, the browser core and the walk; of the engine's core
+                                            only the tests that read the website's files (web-tests, run by loop-tests).
+    the website where it touches money, sign-in, access or stored data (WEB_CAREFUL)
+                                            both cores.
     the engine alone (packages/engine)      the engine core; no browser core.
     anything else (the schema, bin/, .github/, the map, a rules.json, anything this cannot read)
                                             both cores.
@@ -49,6 +57,7 @@ DOCS_PREFIXES = (
     "docs/athena/",
     "docs/brainstorms/",
     "docs/drafts/",
+    "docs/loop/handoff/",  # every pull request leaves one: off this list, no pull request of the website alone ever took its lane (to 29 Dec 2026)
     "docs/superpowers/",
     "docs/frontend/wireframes/",  # drawings; their checker (check.mjs) is run by bin/check, which every pull request runs
     "specs/UI-",  # a front-end slice's spec: read by people (the locked proofs are specs/CP-*, which tests do read)
@@ -77,6 +86,19 @@ WEB_PREFIX = "apps/web/"
 # inventory, the brand and token specs), no engine test does (test_ci_plan.py checks that), so a change to one is a change to the website.
 # The wireframes in the folder stay documents (DOCS_PREFIXES): their checker runs in bin/check.
 WEB_DOC_PREFIX = "docs/frontend/"
+# The page rules and the walk's own scripts (docs/ux), and the drawings: the web job, the walk and bin/check read them, no engine test does.
+WEB_DOC_PREFIXES = (WEB_DOC_PREFIX, "docs/ux/", "design/wireframes/")
+# The website's files where a fault costs more than a crooked page: money, sign-in, who may see or do what, what is written to the
+# database, and the site's own set-up. A change to one runs both cores. The tests beside them are not on it (they are run, not shipped).
+WEB_CAREFUL = re.compile(
+    r"^apps/web/(?!tests/)(?:"
+    r"(?:.*/)?(?:api|login|fees|money|pay|finance|receipts|care|joining|roles|\[link\])/"  # a folder of these
+    r"|(?:.*/)?[^/]*actions?\.tsx?$"  # a server action: it writes
+    r"|(?:.*/)?[^/]*(?:auth|access|acting|session|password|rights|grants|scope|reach|viewing|money|fee|upi|bill|charge|receipt|link|staff-add)[^/]*\.ts$"
+    r"|lib/(?:db|engine|engine-routes|decides|kept|mail|origin|school-clock|sign-off|site-url)\.ts$"
+    r"|[^/]+$"  # proxy.ts, the package list, the build's settings
+    r")"
+)
 
 FULL = dict(engine=True, web=True, browser=True, seed=False, full=True)
 CORE = dict(engine=True, web=True, browser=True, seed=False, full=False)
@@ -123,7 +145,20 @@ def forces_full(path):
 
 
 def is_web(path):
-    return path.startswith((WEB_PREFIX, WEB_DOC_PREFIX)) and not is_docs(path)
+    return path.startswith((WEB_PREFIX, *WEB_DOC_PREFIXES)) and not is_docs(path)
+
+
+def is_careful(path):
+    """By its name, or because it holds server actions (they write), whatever it is called."""
+    if WEB_CAREFUL.match(path):
+        return True
+    file = REPO / path
+    return (
+        path.startswith(WEB_PREFIX)
+        and file.suffix in {".ts", ".tsx"}
+        and file.is_file()
+        and bool(re.match(r"""\s*["']use server["']""", file.read_text(encoding="utf-8")))
+    )
 
 
 def is_seed(path):
@@ -139,12 +174,14 @@ def is_engine(path):
     return path.startswith(ENGINE_PREFIX) and posixpath.basename(path) not in SENSITIVE_NAMES
 
 
-def decide(event, draft, files, suite="core"):
+def decide(event, draft, files, suite="core", proven=False):
     """The jobs to start, as {engine, web, browser, seed, full, reason}. `files` are the change's paths, as git prints them.
     `draft` no longer changes anything: a draft and a ready pull request run the same core."""
     if suite == "full":
         return {**FULL, "reason": "the nightly run: the whole suite"}
-    if event != "pull_request":
+    if event == "push" and proven:
+        return {**FAST, "web": True, "reason": "the pull request's checks passed on these very files, on a green main: built and checked, not tested twice"}
+    if event not in ("pull_request", "push"):
         return {**CORE, "reason": f"a {event} run: both cores"}
     paths = [clean(f) for f in files if f.strip()]
     if not paths or None in paths:
@@ -154,6 +191,8 @@ def decide(event, draft, files, suite="core"):
     if all(is_docs(p) or is_seed(p) for p in paths):
         return {**FAST, "seed": True, "reason": "seed data and notes alone: the checks that need no database, and the seed's tests on one runner"}
     if all(is_docs(p) or is_web(p) for p in paths):
+        if careful := next((p for p in paths if is_careful(p)), None):
+            return {**CORE, "reason": f"{careful} is the website's money, sign-in, access or stored data: both cores"}
         return {**CORE, "engine": False, "reason": "the website alone: its types, lint and build, and the browser core"}
     if all(is_docs(p) or is_engine(p) for p in paths):
         return {**CORE, "web": False, "browser": False, "reason": "the engine alone: the engine core"}
@@ -211,6 +250,16 @@ def reads_of(entries, folders=SCANNED):
     return hits
 
 
+def web_tests():
+    """The engine's core tests, and the hidden ones, in files that read the website: what a change to the website alone can break."""
+    engine = REPO / "packages" / "engine"
+    core = [n.strip() for n in (engine / "tests" / "core.txt").read_text(encoding="utf-8").splitlines()]
+    core = [n for n in core if n and not n.startswith("#")]
+    hidden = sorted(p.relative_to(engine).as_posix() for p in (engine / "tests" / "holdout").glob("test_*.py"))
+    reads = re.compile(r"apps/web|[\"']apps[\"']|\bWEB\b")
+    return [n for n in core + hidden if reads.search((engine / n.split("::")[0]).read_text(encoding="utf-8"))]
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -218,12 +267,17 @@ def main(argv=None):
     d.add_argument("--event", required=True)
     d.add_argument("--draft", required=True, choices=["true", "false"])
     d.add_argument("--suite", default="core", choices=["core", "full"])
+    d.add_argument("--proven", default="false", choices=["true", "false"])
     sub.add_parser("seed-tests")
+    sub.add_parser("web-tests")
     args = ap.parse_args(argv)
     if args.cmd == "seed-tests":
         print("\n".join(SEED_TESTS))
         return 0
-    sys.stdout.write(render(decide(args.event, args.draft == "true", sys.stdin.read().splitlines(), args.suite)))
+    if args.cmd == "web-tests":
+        print("\n".join(web_tests()))
+        return 0
+    sys.stdout.write(render(decide(args.event, args.draft == "true", sys.stdin.read().splitlines(), args.suite, args.proven == "true")))
     return 0
 
 

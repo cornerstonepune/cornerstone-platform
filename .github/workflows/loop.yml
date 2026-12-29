@@ -41,7 +41,19 @@ jobs:
           key: testdb-${{ hashFiles('supabase/migrations/**', 'supabase/seed/**', 'bin/testdb', 'packages/engine/uv.lock', 'packages/engine/engine/core/**', 'packages/engine/engine/assess/**', 'packages/engine/engine/adapters/**', 'packages/engine/engine/skills/**', 'packages/engine/engine/w1_bank/**', 'packages/engine/engine/w2_print/**') }}
       - uses: astral-sh/setup-uv@v6
       - run: bin/ci-postgres
+      # What this change needs, by the same rule as ci.yml (bin/ci-plan). A change of the website alone, or of documents, cannot move the
+      # engine: of its tests only those that read the website's files run. Anything else, and any doubt, runs everything below.
+      - id: plan
+        env: { BASE: "${{ github.event.pull_request.base.sha }}", HEAD: "${{ github.event.pull_request.head.sha }}" }
+        run: |
+          git diff --name-only --no-renames "$BASE...$HEAD" | bin/ci-plan decide --event pull_request --draft false | tee plan.txt || true
+          if grep -qx engine=false plan.txt && grep -qx seed=false plan.txt; then echo "light=true" >>"$GITHUB_OUTPUT"; fi
+          rm -f plan.txt
+      - name: the engine, installed
+        if: steps.plan.outputs.light == 'true'
+        run: cd packages/engine && uv sync --extra dev
       - name: setup_command from .loop.json
+        if: steps.plan.outputs.light != 'true'
         run: bash -c "$(python3 -c 'import json; print(json.load(open(".loop.json"))["setup_command"])')"
       - name: the test database, built from this repository alone or restored
         run: bin/testdb cached "$DATABASE_URL" "$RUNNER_TEMP/testdb-cache"
@@ -51,7 +63,14 @@ jobs:
         with:
           path: ${{ runner.temp }}/testdb-cache
           key: ${{ steps.testdb-cache.outputs.cache-primary-key }}
+      - name: the engine's tests that read the website
+        if: steps.plan.outputs.light == 'true'
+        run: |
+          bin/ci-plan web-tests >"$RUNNER_TEMP/web-tests.txt"
+          [ -s "$RUNNER_TEMP/web-tests.txt" ]
+          cd packages/engine && uv run pytest -q -p no:cacheprovider "@$RUNNER_TEMP/web-tests.txt"
       - name: Tests (including hidden holdout tests), typecheck, lint, coverage — from .loop.json
+        if: steps.plan.outputs.light != 'true'
         run: |
           python3 - <<'PY' > /tmp/loop_cmds.sh
           import json, shlex
