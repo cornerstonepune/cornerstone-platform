@@ -204,7 +204,7 @@ export default async function AssessmentsPage({ searchParams }: Props) {
       ),
     },
     { key: "skills", label: "Skills", width: "9.5rem", value: (r) => allSkillsOf(r) || null, cell: (r) => <span className="line-clamp-2 max-md:line-clamp-none text-[var(--ink-muted)]" title={allSkillsOf(r)}>{allSkillsOf(r)}</span> },
-    { key: "levels", label: "Levels", width: "9.75rem", value: (r) => [...new Set(levelsOf(r))].join(", ") || null, cell: (r) => <LevelTags levels={levelsOf(r)} /> },
+    { key: "levels", label: "Levels", width: "7.5rem", value: (r) => [...new Set(levelsOf(r))].join(", ") || null, cell: (r) => <LevelTags levels={levelsOf(r)} /> },
     { key: "kind", label: "Type", width: "9.75rem", value: (r) => typeWords(r.a.kind), cell: (r) => <PaperType kind={r.a.kind} /> },
     ...(oneClass ? [] : [{ key: "class", label: "Class", value: (r: Row) => r.a.section ?? (r.a.band ? g.name(r.a.band) : null), cell: (r: Row) => (r.a.section || r.a.band ? <GradeChip grade={r.a.band ?? ""} label={r.a.section ?? g.name(r.a.band ?? "")} /> : null) }]),
     { key: "day", label: "Day", width: "7.5rem", value: (r) => (r.a.day ? dateWords(r.a.day) : weekWords(r.a.week)), cell: (r) => <span className="whitespace-nowrap">{r.a.day ? dateWords(r.a.day) : weekWords(r.a.week)}</span> },
