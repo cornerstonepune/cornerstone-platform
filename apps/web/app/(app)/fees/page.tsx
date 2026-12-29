@@ -161,16 +161,16 @@ export default async function FeesPage({ searchParams }: Props) {
       cell: (f) => (
         <div>
           {/* drawn through EntityLink without a link (inside): the name opens Details, and a screen of rows stays under 40 links (P6) */}
-          <div className="font-semibold">{f.last ? <EntityLink kind="family" id={f.id} inside>{f.last}</EntityLink> : "Unnamed"} family</div>
+          <div className="font-semibold">{f.last ? <EntityLink kind="family" id={f.id} inside>{f.last}</EntityLink> : "Unnamed"}</div>
           <div className={MUTED}><EntityLink kind="family" id={f.id} inside>{person(f.first, f.last)}</EntityLink></div>
         </div>
       ),
     },
-    // a child's own line (one fact per column); the names link from the Details window, so a screen of rows stays under 40 links (P6)
+    // a child's own line (one fact per column), as tall as the grade's chip beside it, so name and grade stand level; the names link from the Details window, so a screen of rows stays under 40 links (P6)
     { key: "kids", width: "6.5rem", label: "Children", keep: true, value: (f) => f.kids.map((k) => k.name).join(", "),
-      cell: (f) => <div>{f.kids.map((k) => <div key={k.id} className="break-words" title={k.name}><EntityLink kind="child" id={k.id} inside>{k.name.split(" ")[0]}</EntityLink></div>)}</div> },
+      cell: (f) => <div className="grid gap-[var(--space-1)]">{f.kids.map((k) => <div key={k.id} className="flex min-h-[var(--space-5)] items-center break-words" title={k.name}><EntityLink kind="child" id={k.id} inside>{k.name.split(" ")[0]}</EntityLink></div>)}</div> },
     { key: "grade", width: "6rem", label: "Grade", keep: true, status: true, value: (f) => f.kids.map((k) => k.grade).join(", "),
-      cell: (f) => <div className="grid justify-items-center gap-[var(--space-1)]">{f.kids.map((k) => (k.code ? <GradeChip key={k.id} grade={k.code} label={k.grade ?? k.code} /> : <span key={k.id}>–</span>))}</div> },
+      cell: (f) => <div className="grid justify-items-center gap-[var(--space-1)]">{f.kids.map((k) => (k.code ? <GradeChip key={k.id} grade={k.code} label={k.grade ?? k.code} /> : <span key={k.id} className="flex min-h-[var(--space-5)] items-center">–</span>))}</div> },
     {
       key: "status", width: "7.5rem", label: "Status", keep: true, status: true, value: (f) => f.status,
       cell: (f) => {
@@ -205,8 +205,9 @@ export default async function FeesPage({ searchParams }: Props) {
         const others = f.otherDue.map((o) => (
           <span key={o.year} data-other-year={o.year} className="grid whitespace-nowrap" title={`Past its date in ${o.year}, the oldest due ${dmy(o.since)}. Open Details to see that year.`}>
             <span className="num">{rs(o.amount)}</span>
-            <span className="text-[length:var(--text-label)] font-semibold text-[var(--state-late)]">{between(day, o.since) === 0 ? "today" : `${daysWord(between(o.since, day))} late`}</span>
-            <span className={MUTED}>for {o.year}</span>
+            <span className="text-[length:var(--text-label)]">
+              <span className="font-semibold text-[var(--state-late)]">{between(day, o.since) === 0 ? "today" : `${daysWord(between(o.since, day))} late`}</span> <span className={MUTED}>for {o.year}</span>
+            </span>
           </span>
         ));
         if (!f.nextOn) return others.length ? <div className="grid gap-[var(--space-1)]">{others}</div> : null;

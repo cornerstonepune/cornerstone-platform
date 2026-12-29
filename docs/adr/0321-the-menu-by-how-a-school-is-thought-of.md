@@ -22,6 +22,7 @@ Nimish, 29 Dec 2026: "office mein, so we have office within which you have famil
 8. **One order at the top of every page** (added 30 Dec, page check 174 to 178): the tabs a page shares with the pages beside it, then its title, then its own tabs. On a phone, a page that is itself one of those tabs leaves out Back and the path, which only said the lit tab and the title again.
 9. **One name for one place** (added 30 Dec): School setup is "School setup" in the open menu, the strip, the phone's More and the person's menu. The page behind the tab "Staff leave and cover" has that title for whoever decides leave; a person who only asks reads "Leave", as in their own menu.
 10. **More holds the foot too** (added 30 Dec): on a phone, School setup, Documents and Help sit under a line at the end of More. Money, which has no heading of its own, stands under a line as well.
+11. **A page that is a line of the menu has no path above its title** (added 30 Dec, page check 7): the lit line says where it is. Families, Assessments and Curriculum said "People ›" or "Learning ›", which are headings and open nothing. Every page under a line keeps Back and its path.
 
 ## What it costs
 

@@ -10,6 +10,7 @@ import { requireStaff } from "@/lib/auth";
 import { rupees } from "@/lib/money-format";
 import { requireRight } from "@/lib/rights";
 import type { Column } from "@/lib/ux-rules";
+import { books } from "../books/data";
 import { mayFinance } from "../data";
 import { MonthNav } from "../month-nav";
 import { DAY, MONTH, aMonth } from "../words";
@@ -45,6 +46,10 @@ export default async function TallyPage({ searchParams }: Props) {
   if (!(await requireRight("finance")) || !(await mayFinance())) return <NotYours what="Tally files" right />;
   const { month, now, entities } = await filesOf(aMonth((await searchParams).month));
   const bank = entities.find((e) => e.takes_fees) ?? null;
+  // what belongs to no legal entity yet is in no file: said once, over them, or a month full of fees reads as an empty one (page check 195)
+  const placeless = entities.length ? (await books(month)).rows.filter((r) => r.business && !r.entity) : [];
+  const left = (k: "due" | "claimed") => placeless.reduce((t, r) => t + r[k], 0);
+  const outside = [left("due") ? `${rupees(left("due"))} of fees` : "", left("claimed") ? `${rupees(left("claimed"))} of staff claims` : ""].filter(Boolean).join(" and ");
   const cols = (e: EntityFile): Column<Row>[] => [
     { key: "ledger", label: "Ledger", keep: true, line: true, value: (r) => r.ledger, cell: (r) => (e.names[r.ledger] ? <>{r.ledger} <span className="text-[var(--ink-muted)]">as {e.names[r.ledger]}</span></> : r.ledger) },
     { key: "grp", label: "Tally group", width: "14rem", line: true, value: (r) => r.grp },
@@ -63,6 +68,11 @@ export default async function TallyPage({ searchParams }: Props) {
     <Screen stage="" title={`Tally files · ${MONTH(month)}`} purpose="Founders only. One Excel file a month for each legal entity, ready for your accountant to import into Tally.">
       <MonthNav month={month} last={now} href={(m) => `/setup/finance/tally?month=${m}`} />
       {bank ? null : whose}
+      {outside ? (
+        <Section title="In no file yet" label="In no file yet" aside={<Link href="/setup/finance">Choose each business&apos;s legal entity</Link>}>
+          <p className="m-0">{outside} in {MONTH(month)} belong to no legal entity yet. The <Link href={`/setup/finance/books?month=${month}`}>Fee register</Link> has every line.</p>
+        </Section>
+      ) : null}
       <StatTiles
         label="The month's files"
         stats={[
@@ -92,13 +102,7 @@ export default async function TallyPage({ searchParams }: Props) {
           ) : null}
           {e.lines.length ? <DataTable label={`Ledgers of ${e.name}`} columns={cols(e)} rows={ledgers(e)} rowKey={(r) => r.ledger} limit={200} actions={(r) => <LedgerName entity={e} ledger={r.ledger} name={e.names[r.ledger] ?? null} />} actionsWidth="8rem" tableClass="words" wide /> : (
             <EmptyState>
-              {e.waits.includes("unsaid") ? (
-                <>
-                  Nothing yet: some fees or claims have no legal entity. <Link href="/setup/finance">Finance setup</Link> says which one runs each business, and the <Link href={`/setup/finance/books?month=${month}`}>Fee register</Link> has every line until then.
-                </>
-              ) : (
-                <>Nothing was earned, spent or paid under {e.name} in {MONTH(month)}.</>
-              )}
+              {outside ? `Nothing is under ${e.name} yet.` : `Nothing was earned, spent or paid under ${e.name} in ${MONTH(month)}.`}
             </EmptyState>
           )}
         </Section>

@@ -146,7 +146,9 @@ window.__uxProbe = function (w, route) {
   // the lit menu link the eye sees (the bottom bar on a phone, where the rail is hidden), named by its accessible name: a hidden link's text runs its words together
   const curs = [...d.querySelectorAll('[aria-current=page]')].filter((e) => !main.contains(e) || main === d.body); const cur = curs.find(vis) || curs[0];
   const curName = cur ? (cur.getAttribute('aria-label') || txt(cur) || cur.textContent.replace(/\s+/g, ' ').trim()) : ''; R.m.menuLabel = curName;
-  if (!crumb && route.split('/').filter(Boolean).length > 1) fail(7, 'no breadcrumb');
+  // a page that is a line of the menu needs none: its line is lit (ADR 0321 point 11)
+  const line = [...d.querySelectorAll('[data-rail] a[aria-current="page"]')].some((x) => x.getAttribute('href') === route);
+  if (!crumb && !line && route.split('/').filter(Boolean).length > 1) fail(7, 'no breadcrumb');
   // a page whose trail names its menu door first (/across: Children › Across every class) is a page of that section, not the section's own page
   const door = d.querySelector('[data-trail-door]');
   if (cur && R.h1 && !door && curName.toLowerCase() !== R.h1.toLowerCase() && route.split('/').filter(Boolean).length === 1) fail(7, `menu "${curName}" vs title "${R.h1}"`);
