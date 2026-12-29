@@ -25,7 +25,7 @@ test.afterAll(async () => {
 const asked = () => sql<{ type_code: string; channel: string; child_id: string | null; absent_from: string | null; body: string }[]>`
   select type_code, channel, child_id, absent_from::text, body from pii.parent_request where parent_id = ${d.mother} order by created_at, child_id`;
 
-test("1. what a parent said on the phone becomes a ticket, and the page shows it first @core", async ({ page }) => {
+test("1. what a parent said on the phone becomes a ticket, and the page shows it first", async ({ page }) => {
   await page.goto(`/setup/families/${d.family}`);
   await page.getByRole("button", { name: "Raise a ticket" }).click();
   const form = page.getByRole("dialog", { name: /^Raise a ticket/ }).getByRole("form", { name: "Raise a ticket" });
