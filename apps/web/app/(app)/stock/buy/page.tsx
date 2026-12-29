@@ -79,7 +79,7 @@ export default async function BuyListPage({ searchParams }: { searchParams: Prom
       {!got.ok ? <EmptyState>{got.words}</EmptyState> : null}
       {got.ok && !got.value.lines.length ? <EmptyState>Nothing needs buying for this month.</EmptyState> : null}
       {got.ok && got.value.lines.length ? (
-        <DataTable label="Buy list" columns={columns} rows={got.value.lines} rowKey={(l) => l.code} extras={{ attrs: (l) => ({ "data-line": l.code, "data-to-confirm": l.to_buy === null ? "yes" : "no" }) }} more={{ page: Number(q.page) || 1, href: (p: number) => stockAt("/stock/buy", { ...keep, page: String(p) }) }} />
+        <DataTable label="Buy list" wide columns={columns} rows={got.value.lines} rowKey={(l) => l.code} extras={{ attrs: (l) => ({ "data-line": l.code, "data-to-confirm": l.to_buy === null ? "yes" : "no" }) }} more={{ page: Number(q.page) || 1, href: (p: number) => stockAt("/stock/buy", { ...keep, page: String(p) }) }} />
       ) : null}
       {got.ok && got.value.classes_without_list.length ? (
         <p className="b-muted" data-without-list>

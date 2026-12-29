@@ -18,7 +18,7 @@
 .ar-lead { font-size: var(--text-lead); line-height: var(--lh-lead); max-width: 60rem; margin: 0; }
 .ar-row { display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
 .ar-box { padding: var(--space-3) var(--space-4); }
-.ar-box > h3 { margin: 0; font-size: var(--text-eyebrow); font-weight: var(--weight-eyebrow); letter-spacing: 0.07em; text-transform: uppercase; color: var(--ink-muted); }
+.ar-box > h3 { margin: 0; font-size: var(--text-eyebrow); font-weight: var(--weight-eyebrow); color: var(--ink-muted); }
 .card.ar-box[data-box="strong"] { border-top: var(--space-1) solid var(--state-ok); }
 .card.ar-box[data-box="next"] { border-top: var(--space-1) solid var(--state-wait-fill); }
 .card.ar-box[data-box="checks"] { border-top: var(--space-1) solid var(--kind-objective); }

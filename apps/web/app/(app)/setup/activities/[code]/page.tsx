@@ -94,7 +94,7 @@ export default async function ActivityScreen({ params, searchParams }: { params:
       <div className={`grid min-w-0 items-start gap-[var(--space-3)] ${sibs.length > 1 ? "lg:grid-cols-[18rem_minmax(0,1fr)]" : ""}`} data-activity-layout>
         {sibs.length > 1 ? (
           <nav aria-label={`${page.section} activities`} className="card grid content-start gap-[var(--space-1)] max-lg:hidden" data-card data-topic-list>
-            <span className="text-[length:var(--text-eyebrow)] font-semibold uppercase tracking-wide text-[var(--ink-muted)]">{[edit.grades[0]?.name, page.section].filter(Boolean).join(" · ")}</span>
+            <span className="text-[length:var(--text-eyebrow)] font-semibold text-[var(--ink-muted)]">{[edit.grades[0]?.name, page.section].filter(Boolean).join(" · ")}</span>
             <h2 className="text-[length:var(--text-title-small)] font-semibold">{sibs.length} activities</h2>
             <ol className="grid gap-[var(--space-0)]">
               {shown.map((a) => {

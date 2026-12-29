@@ -4,7 +4,7 @@ import "./school-tokens.css";
 // gone: the bar's four doors (components/app-frame.tsx) reach every page of it.
 export function EducatorArea({ children }: { children: React.ReactNode }) {
   return (
-    <div data-educator className="flex-1 text-[length:var(--text-body)] text-[var(--ink)] md:px-[var(--space-4)] md:pt-[var(--space-4)]">
+    <div data-educator className="flex-1 text-[length:var(--text-body)] text-[var(--ink)]">
       {children}
     </div>
   );

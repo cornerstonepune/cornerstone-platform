@@ -1,4 +1,5 @@
 import Link from "@/components/link";
+import { CurriculumTabs } from "@/components/curriculum-tabs";
 import { DataTable } from "@/components/data-table";
 import { Details } from "@/components/details";
 import { EmptyState } from "@/components/empty-state";
@@ -116,8 +117,8 @@ export default async function QuestionBank({ searchParams }: { searchParams: Pro
       // a plain number (most answers) reads like every number: one line, on the right; words or parts keep the full drawing
       num: true,
       // words wrap inside the column (a number cell keeps its line): "in words · a teacher reads it" ran 100 px into Level (layout sweep 17 Dec)
-      cell: (it) => (plain(it) ? <span className="num whitespace-nowrap">{it.responses.map((r) => r.answer).join(" · ")}</span> : <span className="block whitespace-normal">{<Answers it={it} />}</span>),
-      width: "12rem",
+      cell: (it) => (plain(it) ? <span className="num whitespace-nowrap">{it.responses.map((r) => r.answer).join(" · ")}</span> : <span className="block whitespace-normal text-left">{<Answers it={it} />}</span>),
+      width: "15rem",
     },
     { key: "level", label: "Level", value: (it) => it.difficulty ?? "", width: "6rem" },
     { key: "kind", label: "Kind", value: (it) => kindWords(words, it.fmt), line: true },
@@ -140,6 +141,8 @@ export default async function QuestionBank({ searchParams }: { searchParams: Pro
   ];
 
   return (
+    <>
+    <CurriculumTabs counts={false} />
     <Screen
       stage={`Grades 1 to 4 · ${n(totals.active)} ready`}
       title="Question bank"
@@ -205,5 +208,6 @@ export default async function QuestionBank({ searchParams }: { searchParams: Pro
         <DataTable label="Questions" wide columns={columns} rows={rows} rowKey={(it) => it.item_key} more={{ page, href, of: total }} extras={{ attrs: (it) => ({ "data-row": it.item_key }) }} />
       )}
     </Screen>
+    </>
   );
 }

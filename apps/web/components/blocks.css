@@ -412,6 +412,8 @@
   .b-marks { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: var(--space-2); }
   .b-markbtn { min-height: 3.5rem; justify-content: center; font-size: var(--text-body); }
   .b-kbd { display: inline-block; min-width: 1.4em; padding: 0 var(--space-0); border: 1px solid currentColor; border-radius: var(--radius-small); font-size: var(--text-label); text-align: center; }
+  /* a plain "open this" line: its arrow is small and quiet, never a black triangle beside the words (page check 71) */
+  main summary::marker { color: var(--ink-faint); font-size: var(--text-label); }
   .b-summary-line { cursor: pointer; }
   .b-lane-empty { padding: var(--space-3) var(--space-2); color: var(--ink-muted); font-size: var(--text-label); }
   .b-nchips { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
@@ -454,6 +456,12 @@
   .b-stats > li:only-child > .b-stat { min-width: 0; padding: 0 var(--space-1); border-color: transparent; background: none; box-shadow: none; align-items: center; }
   .b-stats > li:only-child .b-stat-t { display: inline-flex; flex-direction: row-reverse; align-items: baseline; gap: var(--space-1); }
   .b-stats > li:only-child .b-stat-n { font-size: var(--text-body); line-height: var(--lh-body); }
+  /* figures on one line with the page's buttons stand as tall as a button, number beside word (page check 25: a tile twice the height of the button next to it) */
+  @media (min-width: 768px) {
+    .b-actionrow:has(> :is(.btn, .b-btn, form, button)) .b-stats > li:not(:only-child) > .b-stat { min-width: 0; min-height: var(--control); padding: 0 var(--space-2); align-items: center; }
+    .b-actionrow:has(> :is(.btn, .b-btn, form, button)) .b-stat-t { display: inline-flex; flex-direction: row-reverse; align-items: baseline; gap: var(--space-1); }
+    .b-actionrow:has(> :is(.btn, .b-btn, form, button)) .b-stat-n { font-size: var(--text-body); line-height: var(--lh-body); }
+  }
   /* on a phone a long tile line wraps inside its tile; the figure never does (live sweep 10 Dec: Reports scrolled sideways at 390) */
   @media (max-width: 767px) { .b-stats { gap: var(--space-1); } .b-stats > li { flex: 1 1 40%; max-width: 100%; } .b-stat { flex: 1; flex-wrap: wrap; min-width: 0; max-width: 100%; padding: var(--space-1) var(--space-2); white-space: normal; } }
   .b-stat-n { font-family: var(--font-num); font-size: var(--text-figure); line-height: var(--lh-figure); font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; white-space: nowrap; color: var(--ink); }
@@ -887,12 +895,12 @@
   .b-cmap-was, .b-cmap-new { margin: 0; font-size: var(--text-secondary); line-height: var(--lh-secondary); }
   .b-cmap-was { color: var(--ink-muted); }
   .b-cmap-new { padding-left: var(--space-2); border-left: var(--space-0) solid var(--action); font-weight: 600; color: var(--ink); }
-  .b-cmap-was span, .b-cmap-new span { display: block; font-size: var(--text-label); font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; color: var(--ink-muted); }
+  .b-cmap-was span, .b-cmap-new span { display: block; font-size: var(--text-label); font-weight: 600; color: var(--ink-muted); }
   .b-cmap-why-ai { margin: 0; font-size: var(--text-label); font-style: italic; color: var(--ink-muted); }
   .b-cmap-acts { display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none; font-size: var(--text-secondary); }
   .b-cmap-acts li { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2); }
   .b-cmap-blk { padding: var(--space-2) 0; border-top: 1px solid var(--line); }
-  .b-cmap-blk h3 { display: flex; align-items: center; gap: var(--space-2); margin: 0 0 var(--space-1); font-size: var(--text-label); line-height: var(--lh-label); font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; color: var(--ink-muted); }
+  .b-cmap-blk h3 { display: flex; align-items: center; gap: var(--space-2); margin: 0 0 var(--space-1); font-size: var(--text-label); line-height: var(--lh-label); font-weight: 600; color: var(--ink-muted); }
   .b-cmap-make { margin-left: auto; text-transform: none; letter-spacing: 0; }
   .b-cmap-cam { display: grid; grid-template-columns: 4.5rem 7.5rem 1fr; gap: var(--space-2); align-items: baseline; margin: 0 0 var(--space-1); font-size: var(--text-secondary); }
   .b-cmap-cam [data-relation] { justify-self: start; white-space: nowrap; padding: 0 var(--space-2); border-radius: var(--radius-pill); font-size: var(--text-caption); font-weight: 600; background: var(--state-wait-bg); color: var(--state-wait); }
@@ -969,7 +977,7 @@
   .b-attrs { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin: 0; padding: 0; list-style: none; }
   .b-attr { display: grid; gap: var(--space-0); align-content: start; min-width: 0; }
   .b-attr-wide { flex: 1 1 20rem; }
-  .b-attr-l { color: var(--ink-faint); font-size: var(--text-label); line-height: var(--lh-label); font-weight: 600; letter-spacing: 0.02em; text-transform: uppercase; }
+  .b-attr-l { color: var(--ink-faint); font-size: var(--text-label); line-height: var(--lh-label); font-weight: 600; }
   .b-attr-v { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); min-height: 28px; }
   .b-tagc { display: inline-flex; align-items: center; min-height: 26px; padding: 0 var(--space-2); border-radius: var(--radius-pill); background: var(--surface); color: var(--ink); font-size: var(--text-secondary); line-height: var(--lh-label); font-weight: 600; }
   .b-tagc[data-none] { background: none; border: 1px dashed var(--line-control); color: var(--ink-faint); font-weight: 400; }

@@ -96,7 +96,7 @@ export function Findings({
       {found.map((f) => (
         <Card as="li" key={f.key} data-finding={f.kind} className={`grid gap-[var(--space-2)] p-[var(--space-4)] md:grid-cols-[1fr_18rem]`}>
           <div className="grid gap-[var(--space-1)]">
-            <p className={`m-0 text-[length:var(--text-eyebrow)] font-semibold uppercase ${KIND[f.kind].text}`}>{KIND[f.kind].label}</p>
+            <p className={`m-0 text-[length:var(--text-eyebrow)] font-semibold ${KIND[f.kind].text}`}>{KIND[f.kind].label}</p>
             <h3 className="m-0 text-[length:var(--text-title-small)]">{said(f, name, words)}</h3>
             <p className="m-0 text-[var(--ink-muted)]">{why(f)}</p>
             <ul className="m-0 mt-[var(--space-1)] list-none p-0 text-[length:var(--text-secondary)]">
@@ -120,7 +120,7 @@ export function Findings({
             </p>
           </div>
           <p className="m-0 self-start border-l-2 border-[var(--line)] pl-[var(--space-3)]">
-            <span className="mb-[var(--space-1)] block text-[length:var(--text-eyebrow)] font-semibold uppercase text-[var(--ink-muted)]">
+            <span className="mb-[var(--space-1)] block text-[length:var(--text-eyebrow)] font-semibold text-[var(--ink-muted)]">
               Next step
             </span>
             {next(f, name)}
@@ -130,14 +130,14 @@ export function Findings({
       {quiet.length ? (
         <Card as="li" data-finding="quiet" className="grid gap-[var(--space-2)] p-[var(--space-4)] md:grid-cols-[1fr_18rem]">
           <div className="grid gap-[var(--space-1)]">
-            <p className="m-0 text-[length:var(--text-eyebrow)] font-semibold uppercase text-[var(--ink-muted)]">Not seen yet</p>
+            <p className="m-0 text-[length:var(--text-eyebrow)] font-semibold text-[var(--ink-muted)]">Not seen yet</p>
             <h3 className="m-0 text-[length:var(--text-title-small)]">
               Nobody has written about {name}&apos;s {quiet.map(lower).join(", ")} in the last 6 weeks.
             </h3>
             <p className="m-0 text-[var(--ink-muted)]">Every area gets a look each term, so a quiet child is not missed.</p>
           </div>
           <p className="m-0 self-start border-l-2 border-[var(--line)] pl-[var(--space-3)]">
-            <span className="mb-[var(--space-1)] block text-[length:var(--text-eyebrow)] font-semibold uppercase text-[var(--ink-muted)]">
+            <span className="mb-[var(--space-1)] block text-[length:var(--text-eyebrow)] font-semibold text-[var(--ink-muted)]">
               Next step
             </span>
             <b>{name}&apos;s educators:</b> look for these this week.
@@ -155,7 +155,7 @@ export function FindingsBrief({ name, found, areas }: { name: string; found: Fin
     <ul className="m-0 grid list-none gap-[var(--space-2)] p-0" aria-label={`What adults saw ${name} do`}>
       {found.map((f) => (
         <li key={f.key} data-finding={f.kind} className="grid gap-[var(--space-0)] border-t border-[var(--line)] pt-[var(--space-2)] first:border-t-0 first:pt-0">
-          <span className={`text-[length:var(--text-eyebrow)] font-semibold uppercase ${KIND[f.kind].text}`}>{KIND[f.kind].label}</span>
+          <span className={`text-[length:var(--text-eyebrow)] font-semibold ${KIND[f.kind].text}`}>{KIND[f.kind].label}</span>
           <span className="font-semibold">{said(f, name, words)}</span>
           <span className="text-[length:var(--text-secondary)] text-[var(--ink-muted)]">{why(f)}</span>
         </li>

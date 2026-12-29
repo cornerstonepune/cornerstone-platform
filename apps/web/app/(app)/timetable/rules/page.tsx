@@ -1,4 +1,3 @@
-import { Card } from "@/components/cards";
 import { Screen } from "@/components/app-frame";
 import Link from "@/components/link";
 import { DataTable } from "@/components/data-table";
@@ -96,7 +95,7 @@ export default async function RulesPage({ searchParams }: Props) {
         label: "Draft from the rules",
       }}
     >
-      <Card className="tt">
+      <div className="tt">
         {down ? (
           <p className="tt-chip late" role="alert">
             {down}
@@ -221,7 +220,7 @@ export default async function RulesPage({ searchParams }: Props) {
             <AddRule rules={rules} kind={kind} />
           </>
         )}
-      </Card>
+      </div>
     </Screen>
   );
 }

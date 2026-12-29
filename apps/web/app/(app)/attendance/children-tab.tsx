@@ -1,6 +1,7 @@
 // The Children tab of /attendance (ADR 0190 item 7): one table, a row a child: class, percent of marked days, present, absent, leave, late,
 // unmarked, last away; sortable, every row shown (no pages). The percent leaves unmarked days out; they are counted on their own. A child is named only on the page
 // drawn (`pii.read_child`, logged).
+import { dateWords } from "@/lib/week";
 import { DataTable } from "@/components/data-table";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/empty-state";
@@ -48,8 +49,8 @@ export async function ChildrenTab({ ov, email, names, at, sort, desc, load, only
     { key: "absent", width: "5rem", label: "Absent", num: true, sortable: true, value: (c) => c.absent },
     { key: "leave", width: "5rem", label: "Leave", num: true, sortable: true, value: (c) => c.leave },
     { key: "late", width: "4.5rem", label: "Late", num: true, sortable: true, value: (c) => c.late },
-    { key: "unmarked", width: "7rem", label: "Unmarked", num: true, sortable: true, keep: true, value: (c) => `${c.unmarked} unmarked` },
-    { key: "last", width: "7rem", label: "Last away", value: (c) => c.last_away },
+    { key: "unmarked", width: "7rem", label: "Unmarked", num: true, sortable: true, keep: true, value: (c) => c.unmarked, cell: (c) => <>{c.unmarked}<span className="sr-only"> unmarked</span></> },
+    { key: "last", width: "8rem", label: "Last away", value: (c) => (c.last_away ? dateWords(c.last_away) : null) },
   ];
   // a heading row a class when several are shown, so a long list reads in sections (ADR 0213 P6)
   const classes = [...new Set(rows.map((c) => c.class_id))].sort((a, b) => (names.get(a) ?? "").localeCompare(names.get(b) ?? ""));

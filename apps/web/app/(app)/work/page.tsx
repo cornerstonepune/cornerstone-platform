@@ -100,7 +100,7 @@ export default async function WorkEventsPage({ searchParams }: { searchParams: P
           ],
         }}
       />
-      <Section title="Events" count={rows.length} label="Events">
+      <Section title={{ upcoming: "Upcoming", done: "Done", all: "Every event" }[show]} count={rows.length} label="Events">
         {rows.length ? (
           <DataTable label="School events" columns={cols} rows={rows} rowKey={(e) => e.id} limit={rows.length} tone={() => undefined} tableClass="b-cuelist" wide />
         ) : (

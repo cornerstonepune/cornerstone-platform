@@ -37,7 +37,7 @@ const Rolls = ({ cs }: { cs: readonly ReportCopy[] }) => (
   <>
     Sr. No.{" "}
     {cs.map((c, i) => (
-      <span key={c.id}>{i ? ", " : ""}<Link href={c.report}>{c.said}</Link></span>
+      <span key={c.id}>{i ? ", " : ""}<Link href={c.report}>{c.said}{c.name ? ` ${c.name.split(" ")[0]}` : ""}</Link></span>
     ))}
   </>
 );
@@ -236,8 +236,8 @@ export default async function ClassReportPage({ params, searchParams }: { params
         {waiting.length ? (
           <p data-report-waiting className="b-caption">
             {rolls(waiting)} not signed off yet: joins the report once signed off.{" "}
-            {waiting.map((c) => (
-              <Link key={c.paper} href={c.paper}>Check Sr. No. {c.said}</Link>
+            {waiting.map((c, i) => (
+              <span key={c.paper}>{i ? " · " : ""}<Link href={c.paper}>Check Sr. No. {c.said}</Link></span>
             ))}
           </p>
         ) : null}

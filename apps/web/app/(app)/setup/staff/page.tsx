@@ -69,7 +69,7 @@ export default async function StaffPage({ searchParams }: Props) {
   const leave = open && decides ? await myRequests(open.id) : null;
   // a grant is signed with the coordinator's staff id (the engine's give), older ones with a word: the name when the list knows the id
   const names = new Map(all.map((p) => [p.id, p.name]));
-  const byName = (by: string) => names.get(by) ?? (/^[0-9a-f]{8}-/i.test(by) ? "a former member of staff" : by);
+  const byName = (by: string) => names.get(by) ?? (/^[0-9a-f]{8}-/i.test(by) ? "a former member of staff" : /^\p{Ll}/u.test(by) ? "the school's setup" : by);
   const roles = [...new Set(all.map((p) => p.roleLabel))];
   // this address with the filters kept and the panel as asked: the row links and the panel's close keep what the list shows
   const here = (over: { open?: string } = {}) => {

@@ -8,6 +8,7 @@ import { AddJob } from "@/app/(app)/my-day/on-me-form";
 import type { Request } from "@/app/(app)/staff/leave/data";
 import { dates, KIND, PART } from "@/app/(app)/staff/leave/words";
 import Link from "@/components/link";
+import { dateWords } from "@/lib/week";
 import { MoreAbout } from "@/components/more-about";
 import { AddGrant, EndGrant } from "./grant-forms";
 import { MessageThem } from "./message-them";
@@ -41,7 +42,7 @@ export function personOpened(
         <ul className="grid gap-[var(--space-1)]" aria-label={`${p.name}'s grants`}>
           {o.grants.map((g) => (
             <li key={g.id} data-grant={g.id} className="border-b border-[var(--line)] py-[var(--space-1)] text-[length:var(--text-label)]">
-              {g.roleLabel} · {g.className ?? "every class"} · {g.subject ?? "every subject"} · from {g.from} to {g.to ?? "open"} · granted by {o.byName(g.by)}
+              {g.roleLabel} · {g.className ?? "every class"} · {g.subject ?? "every subject"} · {g.to ? `${dateWords(g.from)} to ${dateWords(g.to)}` : `since ${dateWords(g.from)}`} · given by {o.byName(g.by)}
               {g.open ? null : " · Ended"}
               {g.open && endable.has(g.roleCode) ? (
                 <>
