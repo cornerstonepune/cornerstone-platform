@@ -316,6 +316,11 @@ WEB_CALLS = {
     "finance_bank_spend",
     "finance_bank_kind",
     "finance_bank_undo",
+    # the balance sheet (ADR 0311): the sheet, a company's opening balances, the accountant's entries
+    "finance_sheet_get",
+    "finance_opening_save",
+    "finance_entry_add",
+    "finance_entry_undo",
     "tasks_list",
     "task_get",
     "task_add",

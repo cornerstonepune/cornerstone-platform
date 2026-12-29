@@ -51,3 +51,5 @@ export const yearOf = (m: string) => `${Number(m.slice(0, 4)) - (Number(m.slice(
 export const DAY = (d: string) => new Date(`${d.slice(0, 10)}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).replace("Sept", "Sep");
 /** The first month of the quarter that holds `m`; the first quarter starts in April. */
 export const quarterOf = (m: string) => shiftMonth(m, -((Number(m.slice(5)) + 8) % 3));
+/** The first and last month of the span that holds `m`: the month itself, its quarter, or its accounting year. */
+export const monthsOf = (m: string, span?: string): [string, string] => (span === "year" ? [yearOf(m), shiftMonth(yearOf(m), 11)] : span === "quarter" ? [quarterOf(m), shiftMonth(quarterOf(m), 2)] : [m, m]);
