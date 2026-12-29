@@ -1,5 +1,4 @@
 import { ColumnName } from "@/components/column-name";
-import { Crumbs } from "@/components/crumbs";
 import { Screen } from "@/components/app-frame";
 import { DataTable } from "@/components/data-table";
 import Link from "@/components/link";
@@ -30,7 +29,7 @@ export default async function UploadPage() {
   // the staff reach refuses first, in its own words (its tests name them); then the line's right (ADR 0198)
   await needRight("fees");
   return (
-    <Screen stage="" title="Upload payments" purpose="Upload a CSV of payments, see every row checked, then save the ones you choose." trail={<Crumbs parts={[{ label: "Fees", href: "/fees" }]} here="Upload payments" />}>
+    <Screen stage="" title="Upload payments" purpose="Upload a CSV of payments, see every row checked, then save the ones you choose.">
       <UploadForm
         help={
           <section aria-label="Step 1: the template" className="b-filestep-help">

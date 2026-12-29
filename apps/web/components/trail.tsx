@@ -4,8 +4,8 @@ import { classSaid } from "@/lib/grade-said";
 import type { ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import Link from "@/components/link";
+import { Back } from "./back";
 import { useWalk } from "./frame/walk";
-import { Icon } from "@/lib/icons";
 import { RAIL_GROUPS, inSetup } from "@/lib/menu";
 
 // Where she is: two fixed levels, the section and then the thing (docs/frontend/SPEC.md §3), plus the browser's Back. The section is
@@ -24,12 +24,7 @@ export function Trail({ thing, title }: { thing: ReactNode; /** the plain words 
   if ((top || !door) && path.split("/").filter(Boolean).length < 2) return null;
   return (
     <div className="b-path mb-[var(--space-1)] items-center gap-[var(--space-2)] print:hidden">
-    {/* back beside the path (ADR 0213, P7): the browser's own, where a non-technical educator looks for it. Forward went with ADR 0295: one more button on every page for what the browser has */}
-    <span className="b-hist" data-block="HistoryNav">
-      <button type="button" aria-label="Back" onClick={() => history.back()}>
-        <Icon name="previous" size={16} />
-      </button>
-    </span>
+    <Back />
     <nav aria-label="Where you are" data-trail className="min-w-0">
       <ol className="flex flex-nowrap items-center gap-[var(--space-1)]">
         {group ? (

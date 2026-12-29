@@ -65,18 +65,15 @@ export default async function BillsPage({ searchParams }: Props) {
     { key: "due", label: "Pay by", width: "7.5rem", keep: true, value: (b) => b.due_on, cell: (b) => <span className="whitespace-nowrap">{DAY(b.due_on)}</span> },
     { key: "amount", label: "Amount", width: "8rem", keep: true, num: true, lead: true, value: (b) => rs(b.amount) },
     { key: "state", label: "State", width: "7.5rem", keep: true, value: (b) => b.state, cell: (b) => <StatusChip state={STATE[b.state][0]} words={STATE[b.state][1]} compact /> },
-    {
-      key: "act", label: "", width: "19rem", keep: true, value: () => "",
-      cell: (b) => (
-        <div className="flex flex-wrap gap-[var(--space-2)]" data-bill={b.id}>
-          {b.state === "late" || b.state === "unpaid" ? <PayBill bill={b} today={today} tds={tds.includes(b.entity_id)} /> : null}
-          {b.state === "cancelled" ? b.cancelled_why : <AddBill like={b} {...choices} />}
-          {b.state === "late" || b.state === "unpaid" ? <CancelBill bill={b} /> : null}
-          {b.state === "paid" && b.paid_on ? `${DAY(b.paid_on)} · ${b.paid_ref}` : null}
-        </div>
-      ),
-    },
   ];
+  const act = (b: Bill) => (
+    <div className="flex flex-wrap gap-[var(--space-2)]" data-bill={b.id}>
+      {b.state === "late" || b.state === "unpaid" ? <PayBill bill={b} today={today} tds={tds.includes(b.entity_id)} /> : null}
+      {b.state === "cancelled" ? b.cancelled_why : <AddBill like={b} {...choices} />}
+      {b.state === "late" || b.state === "unpaid" ? <CancelBill bill={b} /> : null}
+      {b.state === "paid" && b.paid_on ? `${DAY(b.paid_on)} · ${b.paid_ref}` : null}
+    </div>
+  );
   const vendorCols: Column<Vendor>[] = [
     { key: "no", label: "No.", width: "5rem", keep: true, value: (v) => `V${v.no}` },
     { key: "name", label: "Vendor", keep: true, line: true, lead: true, value: (v) => v.name },
@@ -85,7 +82,6 @@ export default async function BillsPage({ searchParams }: Props) {
     { key: "kind", label: "Usually for", width: "13rem", line: true, value: (v) => v.kind ?? "" },
     { key: "billed", label: "Billed this year", width: "10rem", num: true, keep: true, value: (v) => rs(v.billed) },
     { key: "tds", label: "TDS kept back", width: "9rem", num: true, value: (v) => (v.tds ? rs(v.tds) : "") },
-    { key: "act", label: "", width: "7rem", keep: true, value: () => "", cell: (v) => <EditVendor vendor={v} kinds={kinds} /> },
   ];
   return (
     <Screen stage="" title={`Bills and rent · ${MONTH(month)}`} purpose="Founders only. What the school owes vendors and landlords. Unpaid bills stay here whichever month you open.">
@@ -101,12 +97,12 @@ export default async function BillsPage({ searchParams }: Props) {
         ]}
       />
       <Section title="Bills" count={bills.length} label="Bills">
-        {bills.length ? <DataTable label="Bills and rent" columns={cols} rows={bills} rowKey={(b) => b.id} limit={bills.length} wide /> : <EmptyState>No bill for {MONTH(month)}, and none unpaid. Add the first one.</EmptyState>}
+        {bills.length ? <DataTable label="Bills and rent" columns={cols} rows={bills} rowKey={(b) => b.id} limit={bills.length} actions={act} actionsWidth="19rem" tableClass="words" wide /> : <EmptyState>No bill for {MONTH(month)}, and none unpaid. Add the first one.</EmptyState>}
       </Section>
       {vendors.length ? (
         <Fold summary={`Vendors (${vendors.length})`}>
           <p className="mb-2 mt-0">A vendor is added by its first bill. The year is April to March, by the bill&apos;s date.</p>
-          <DataTable label="Vendors" columns={vendorCols} rows={vendors} rowKey={(v) => v.id} limit={vendors.length} wide />
+          <DataTable label="Vendors" columns={vendorCols} rows={vendors} rowKey={(v) => v.id} limit={vendors.length} actions={(v) => <EditVendor vendor={v} kinds={kinds} />} actionsWidth="7rem" tableClass="words" wide />
         </Fold>
       ) : null}
     </Screen>

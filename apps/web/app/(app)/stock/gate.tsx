@@ -13,7 +13,7 @@ export type Keeper = { me: Session; kept: string[]; campus: string; reasons: Rea
 export async function keeper(me: Session, title: string, purpose: string, asked: string | undefined): Promise<Keeper | { refused: ReactNode }> {
   const access = await stockAccess(me.email);
   const kept = access?.campuses;
-  if (kept && !kept.length) return { refused: <NotForYou stage="" title={title} who="operations leads and the founders" back={{ href: "/my-day", label: "Back to My day" }} /> };
+  if (kept && !kept.length) return { refused: <NotForYou title={title} who="operations leads and the founders" back={{ href: "/my-day", label: "Back to My day" }} /> };
   if (!kept)
     return {
       refused: (

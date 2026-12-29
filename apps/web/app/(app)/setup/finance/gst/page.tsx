@@ -44,22 +44,16 @@ export default async function GstPage({ searchParams }: Props) {
     { key: "entity", label: "Legal entity", width: "13rem", line: true, value: (i) => i.entity_name },
     { key: "tax", label: "GST", width: "7rem", keep: true, num: true, value: (i) => rupees(i.cgst + i.sgst) },
     { key: "total", label: "Total", width: "8rem", keep: true, num: true, lead: true, value: (i) => rupees(i.total) },
-    {
-      key: "act", label: "", width: "9rem", keep: true, value: () => "",
-      cell: (i) => (i.kind === "credit" ? <StatusChip state="stopped" words="Credit note" compact /> : i.undone ? <StatusChip state="stopped" words="Undone" compact /> : <UndoInvoice invoice={i} />),
-    },
   ];
   const entityCols: Column<GstEntity>[] = [
     { key: "name", label: "Legal entity", keep: true, line: true, value: (e) => e.name, cell: (e) => <CueRow cue="entity" title={e.name}>{e.address}</CueRow> },
     { key: "gst", label: "GST", width: "16rem", keep: true, value: (e) => e.gstin ?? "off", cell: (e) => <span className="inline-flex flex-wrap items-center gap-[var(--space-2)]"><StatusChip state={e.gstin ? "switchOn" : "switchOff"} compact />{e.gstin}</span> },
     { key: "prefix", label: "Numbers begin", width: "9rem", value: (e) => e.prefix ?? "" },
-    { key: "edit", label: "", width: "7rem", keep: true, value: () => "", cell: (e) => <EntityInvoice entity={e} /> },
   ];
   const businessCols: Column<GstBusiness>[] = [
     { key: "name", label: "Business", keep: true, line: true, value: (b) => BUSINESSES[b.code].name, cell: (b) => <CueRow cue={BUSINESSES[b.code].cue} title={BUSINESSES[b.code].name} /> },
     { key: "sac", label: "Service code (SAC)", width: "12rem", keep: true, value: (b) => b.sac ?? "", cell: (b) => b.sac ?? <StatusChip state="waiting" words="not said yet" compact /> },
     { key: "rate", label: "Rate", width: "7rem", keep: true, num: true, value: (b) => (b.rate === null ? "" : `${b.rate}%`) },
-    { key: "edit", label: "", width: "7rem", keep: true, value: () => "", cell: (b) => <BusinessRate row={b} /> },
   ];
 
   return (
@@ -86,16 +80,16 @@ export default async function GstPage({ searchParams }: Props) {
       })}
       <Section title="Issued" count={invoices.length} label="Issued">
         {invoices.length ? (
-          <DataTable label="Invoices and credit notes" columns={cols} rows={invoices} rowKey={(i) => i.id} limit={invoices.length} wide />
+          <DataTable label="Invoices and credit notes" columns={cols} rows={invoices} rowKey={(i) => i.id} limit={invoices.length} actions={(i) => (i.kind === "credit" ? <StatusChip state="stopped" words="Credit note" compact /> : i.undone ? <StatusChip state="stopped" words="Undone" compact /> : <UndoInvoice invoice={i} />)} actionsWidth="9rem" tableClass="words" wide />
         ) : (
           <EmptyState>{off ? <>GST is off for every legal entity, so no fee needs an invoice. <Link href="/setup/finance">Finance setup</Link> turns it on.</> : `No invoice was issued in ${MONTH(month)}.`}</EmptyState>
         )}
       </Section>
       <Section title="On each invoice" count={entities.length} label="On each invoice">
-        <DataTable label="What each entity's invoice says" columns={entityCols} rows={entities} rowKey={(e) => e.id} limit={entities.length} wide />
+        <DataTable label="What each entity's invoice says" columns={entityCols} rows={entities} rowKey={(e) => e.id} limit={entities.length} actions={(e) => <EntityInvoice entity={e} />} actionsWidth="7rem" tableClass="words" wide />
       </Section>
       <Section title="Codes and rates" count={taxed.length} why="As your accountant gives them." label="Codes and rates">
-        {taxed.length ? <DataTable label="GST code and rate of each business" columns={businessCols} rows={taxed} rowKey={(b) => b.code} limit={taxed.length} wide /> : <EmptyState>No business is marked taxable. <Link href="/setup/finance">Finance setup</Link> says which are.</EmptyState>}
+        {taxed.length ? <DataTable label="GST code and rate of each business" columns={businessCols} rows={taxed} rowKey={(b) => b.code} limit={taxed.length} actions={(b) => <BusinessRate row={b} />} actionsWidth="7rem" tableClass="words" wide /> : <EmptyState>No business is marked taxable. <Link href="/setup/finance">Finance setup</Link> says which are.</EmptyState>}
       </Section>
     </Screen>
   );

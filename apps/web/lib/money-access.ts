@@ -20,8 +20,8 @@ export type Tab = { href: string; label: string; count?: number };
 export function tabsFor(access: MoneyAccess | null): Tab[] {
   return [
     { href: "/money", label: "My claims" },
-    ...(access?.can.approve ? [{ href: "/money/approve", label: "To approve", count: access.counts.approve }] : []),
-    ...(access?.can.pay ? [{ href: "/money/pay", label: "To pay", count: access.counts.pay }] : []),
+    ...(access?.can.approve ? [{ href: "/money/approve", label: "Claims to approve", count: access.counts.approve }] : []),
+    ...(access?.can.pay ? [{ href: "/money/pay", label: "Claims to pay", count: access.counts.pay }] : []),
     { href: "/money/rules", label: "Rules" },
   ];
 }

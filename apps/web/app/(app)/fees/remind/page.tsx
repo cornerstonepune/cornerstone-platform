@@ -1,5 +1,4 @@
 import { Screen } from "@/components/app-frame";
-import { Crumbs } from "@/components/crumbs";
 import { DataTable } from "@/components/data-table";
 import { EmptyState } from "@/components/empty-state";
 import { EntityLink } from "@/components/entity-link";
@@ -56,7 +55,6 @@ export default async function RemindPage({ searchParams }: Props) {
       stage=""
       title="Remind on WhatsApp"
       purpose="Open each chat, check the message, press send in WhatsApp. Nothing is sent from here."
-      trail={<Crumbs parts={[{ label: "Fees", href: "/fees" }]} here="Remind" />}
     >
       {rows.length ? (
         <>

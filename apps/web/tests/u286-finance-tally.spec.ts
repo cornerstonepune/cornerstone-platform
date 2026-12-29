@@ -63,7 +63,7 @@ test("1. an owner closes a month and downloads its file for Tally", async ({ bro
   await page.goto(`/setup/finance/tally?month=${month.slice(0, 7)}`);
   const box = page.getByRole("dialog");
   const mine = page.getByRole("region", { name: ENTITY, exact: true });
-  await expect(mine).toContainText("Choose whose bank account takes the fees");
+  await expect(page.getByRole("region", { name: "Whose bank account takes the fees" }), "asked once, over the files").toContainText("Not chosen yet");
   await page.locator("[data-fees-bank]").click();
   await box.getByLabel("Legal entity").selectOption({ label: ENTITY });
   await box.getByRole("button", { name: "Save", exact: true }).click();

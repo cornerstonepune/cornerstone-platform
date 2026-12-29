@@ -32,7 +32,7 @@ export function OpeningEditor({ company, spec, now }: { company: Pick<Company, "
   const changes = bad || off || same ? [] : [`${company.name} owned ${rs(own)} on ${eve(start)}, and owed ${rs(total("owe"))}`, `Its books start on ${DAY(`${start}-01`)}`];
   return (
     <>
-      <Button type="button" variant={company.from ? "outline" : undefined} onClick={w.show} data-opening={company.name}>
+      <Button type="button" variant="outline" onClick={w.show} data-opening={company.name}>
         {company.from ? "Change balances" : "Opening balances"}
         <span className="sr-only">: {company.name}</span>
       </Button>

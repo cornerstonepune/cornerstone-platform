@@ -60,12 +60,15 @@ export const dmy = (iso: string): string => {
 
 /** The due dates the desk reads: the whole family's (ADR 0161), or one service's alone (ADR 0296). */
 const STEPS = (service?: FeeService) => (service ? sql`(select x.* from fee_service_step x where x.service = ${service})` : sql`fee_due_step`);
-/** The year's accounts the same way: owed, paid and balance. */
+/** The year's accounts the same way: owed, paid and balance. A family is in the year with a fee that still stands or money paid; one whose every fee was
+ *  taken back is not, the rule `feeRoll` counts by (docs/figures.md, `fees.families`). */
 const ACCOUNTS = (service?: FeeService) =>
   service
     ? sql`(select x.tenant_id, x.family_id, x.plan_id, sum(x.amount) as owed, sum(x.paid) as paid, sum(x.amount - x.paid) as balance
            from fee_service_step x where x.service = ${service} group by x.tenant_id, x.family_id, x.plan_id having sum(x.amount) <> 0 or sum(x.paid) <> 0)`
-    : sql`fee_year_account`;
+    : sql`(select x.* from fee_year_account x where x.paid <> 0 or exists (
+             select 1 from fee_charge c where c.family_id = x.family_id and c.plan_id = x.plan_id and c.kind <> 'reversal'
+               and not exists (select 1 from fee_charge t where t.reverses = c.id)))`;
 
 /** One year's account per family, as CTEs `acc` (owed, paid, balance, overdue, due_so_far, since, next_on, next_amt) over the views of ADR 0161. */
 const yearAcc = (plan: Year, service?: FeeService) => sql`

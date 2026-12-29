@@ -44,7 +44,6 @@ export default async function FinanceSetup() {
     { key: "business", label: "Business", width: "24rem", keep: true, line: true, value: (b) => BUSINESSES[b.code].name, cell: (b) => <CueRow cue={BUSINESSES[b.code].cue} title={BUSINESSES[b.code].name}>{BUSINESSES[b.code].what}</CueRow> },
     { key: "entity", label: "Legal entity", keep: true, value: (b) => nameOf(b.entity_id), cell: (b) => (b.entity_id ? nameOf(b.entity_id) : <StatusChip state="waiting" words="Choose one" compact />) },
     { key: "gst", label: "Under GST", width: "10rem", keep: true, value: (b) => (b.gst_taxable ? "Taxable" : "Not taxable") },
-    { key: "edit", label: "", width: "7rem", keep: true, value: () => "", cell: (b) => <BusinessEditor row={b} entities={entities} /> },
   ];
   const splitOf = (b: Basis) => split.filter((s) => s.basis === b).sort((x, y) => y.from.localeCompare(x.from));
   const nowOf = (b: Basis) => splitOf(b).find((s) => s.from <= month) ?? null;
@@ -53,19 +52,16 @@ export default async function FinanceSetup() {
     { key: "basis", label: "What is shared", width: "24rem", keep: true, line: true, value: (b) => BASES[b].name, cell: (b) => <CueRow cue={BASES[b].cue} title={BASES[b].name}>{BASES[b].what}</CueRow> },
     { key: "by", label: "Split", width: "8rem", value: (b) => BASES[b].by },
     { key: "now", label: "Shares", keep: true, line: true, value: (b) => (nowOf(b) ? splitWords(nowOf(b)!) : ""), cell: (b) => { const n = nowOf(b), x = nextOf(b); return <>{n ? `${splitWords(n)}, since ${MONTH(n.from)}` : x ? null : <StatusChip state="waiting" words="not said" compact />}{x ? <span className="block">{splitWords(x)}, from {MONTH(x.from)}</span> : null}</>; } },
-    { key: "edit", label: "", width: "9rem", keep: true, value: () => "", cell: (b) => <SplitEditor basis={b} now={nowOf(b) ?? nextOf(b)} month={month} /> },
   ];
   const entityCols: Column<Entity>[] = [
     { key: "name", label: "Legal entity", keep: true, line: true, value: (e) => e.name, cell: (e) => <CueRow cue="entity" title={e.name} /> },
     { key: "on", label: "Switches on", width: "9rem", keep: true, num: true, value: (e) => `${isOn(e)} of ${items.length}` },
     { key: "runs", label: "Runs", width: "20rem", keep: true, value: (e) => businesses.filter((b) => b.entity_id === e.id).map((b) => BUSINESSES[b.code].name).join(", ") || "Not said yet" },
-    { key: "edit", label: "", width: "8rem", keep: true, value: () => "", cell: (e) => <EntityEditor entity={e} /> },
   ];
   const bankCols: Column<Standing>[] = [
     { key: "name", label: "Account", keep: true, line: true, value: (a) => a.name },
     { key: "last4", label: "Ends in", width: "8rem", keep: true, value: (a) => a.last4 },
     { key: "whose", label: "Legal entity", width: "20rem", keep: true, line: true, value: (a) => a.entity },
-    { key: "edit", label: "", width: "9rem", keep: true, value: () => "", cell: (a) => <BankEditor account={a} entities={entities} /> },
   ];
   const changeCols: Column<Change>[] = [
     { key: "when", label: "When", width: "11rem", keep: true, value: (c) => c.when, cell: (c) => <span className="whitespace-nowrap">{c.when}</span> },
@@ -85,16 +81,16 @@ export default async function FinanceSetup() {
         <DataTable label="Finance switches" columns={switchCols} rows={items} rowKey={(i) => i} limit={items.length} wide />
       </Section>
       <Section title="Businesses" count={businesses.length} why="The entity a fee or cost falls to when its contract, bill or bank account does not say." label="Businesses">
-        <DataTable label="Businesses and their entity" columns={businessCols} rows={businesses} rowKey={(b) => b.code} limit={businesses.length} wide />
+        <DataTable label="Businesses and their entity" columns={businessCols} rows={businesses} rowKey={(b) => b.code} limit={businesses.length} actions={(b) => <BusinessEditor row={b} entities={entities} />} actionsWidth="7rem" tableClass="words" wide />
       </Section>
       <Section title="Shared costs" why="Rent, or a person, that serves more than one business. Until the shares are said, these costs stay in the Shared column of the profit and loss." label="Shared costs">
-        <DataTable label="How shared costs are split" columns={splitCols} rows={Object.keys(BASES) as Basis[]} rowKey={(b) => b} limit={2} wide />
+        <DataTable label="How shared costs are split" columns={splitCols} rows={Object.keys(BASES) as Basis[]} rowKey={(b) => b} limit={2} actions={(b) => <SplitEditor basis={b} now={nowOf(b) ?? nextOf(b)} month={month} />} actionsWidth="9rem" tableClass="words" wide />
       </Section>
       <Section title="Legal entities" count={entities.length} label="Legal entities">
-        {entities.length ? <DataTable label="Legal entities" columns={entityCols} rows={entities} rowKey={(e) => e.id} limit={entities.length} wide /> : <EmptyState>No legal entity yet. Add the first one.</EmptyState>}
+        {entities.length ? <DataTable label="Legal entities" columns={entityCols} rows={entities} rowKey={(e) => e.id} limit={entities.length} actions={(e) => <EntityEditor entity={e} />} actionsWidth="8rem" tableClass="words" wide /> : <EmptyState>No legal entity yet. Add the first one.</EmptyState>}
       </Section>
       <Section id="banks" title="Bank accounts" count={accounts.length} why="A statement uploaded for one of these is read both ways and checked against the bank's own balance." label="Bank accounts">
-        {accounts.length ? <DataTable label="Bank accounts" columns={bankCols} rows={accounts} rowKey={(a) => a.id} limit={accounts.length} wide /> : null}
+        {accounts.length ? <DataTable label="Bank accounts" columns={bankCols} rows={accounts} rowKey={(a) => a.id} limit={accounts.length} actions={(a) => <BankEditor account={a} entities={entities} />} actionsWidth="9rem" tableClass="words" wide /> : null}
         <div><BankEditor entities={entities} /></div>
       </Section>
       <Section title="Changed lately" count={changes.length} label="Changes">

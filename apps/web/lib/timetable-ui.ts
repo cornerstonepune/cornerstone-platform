@@ -102,7 +102,8 @@ export async function classesOf(f: Fn): Promise<ClassRow[]> {
     select c.id::text as id, c.grade_code as grade, c.section,
            (select count(*)::int from session s join school_day d on d.id = s.school_day_id
              where s.school_class_id = c.id and d.on_date between ${f.starts_on}::date and ${f.ends_on}::date) as lessons
-    from school_class c where c.academic_year_id = (select academic_year_id from fortnight where id = ${f.id}) order by c.grade_code, c.section`;
+    from school_class c where c.academic_year_id = (select academic_year_id from fortnight where id = ${f.id})
+    order by (select g.ord from grade g where g.tenant_id = c.tenant_id and g.code = c.grade_code), c.section`;
 }
 
 /** Whether educators see a timetable at all: config `educator.timetable_enabled`, the engine's one switch. Read only. */
