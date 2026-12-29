@@ -17,7 +17,7 @@ export async function AttendanceTabs({ on }: { on: AttendanceTab }) {
   const staff = office && ["leave", "families", "register"].every((r) => rights.includes(r));
   if (on === "staff" && !staff) return null;
   return (
-    <nav aria-label="Attendance tabs" className="b-tabs">
+    <nav aria-label="Attendance tabs" data-at-tab="" className="b-tabs">
       {TABS.filter(([t]) => t !== "staff" || staff).map(([t, label, href]) => (
         <Link key={t} href={href} className="b-tab" aria-current={t === on ? "page" : undefined} data-tab={t}>
           {label}

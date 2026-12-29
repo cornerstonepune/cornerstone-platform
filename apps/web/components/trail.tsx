@@ -22,7 +22,7 @@ export function Trail({ thing, title }: { thing: ReactNode; /** the plain words 
   // a top-level page at the top of the address (/today, /fees) needs no trail: the menu says where it is, and the logo keeps its clear space
   if ((top || !door) && path.split("/").filter(Boolean).length < 2) return null;
   return (
-    <div className="mb-[var(--space-1)] flex items-center gap-[var(--space-2)] print:hidden">
+    <div className="b-path mb-[var(--space-1)] items-center gap-[var(--space-2)] print:hidden">
     {/* back beside the path (ADR 0213, P7): the browser's own, where a non-technical educator looks for it. Forward went with ADR 0295: one more button on every page for what the browser has */}
     <span className="b-hist" data-block="HistoryNav">
       <button type="button" aria-label="Back" onClick={() => history.back()}>

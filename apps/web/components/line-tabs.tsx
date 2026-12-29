@@ -19,7 +19,7 @@ export async function LineTabs({ line, keep, hide, only }: { line: keyof typeof 
   });
   if (tabs.length < 2) return null;
   return (
-    <div className="px-[var(--space-3)] pt-[var(--space-2)] md:px-[var(--space-4)] print:hidden">
+    <div className="px-[var(--space-3)] pt-[var(--space-2)] empty:hidden md:px-[var(--space-4)] print:hidden">
       <SectionTabs part={line} label={NAMES[line]} tabs={tabs} keep={keep} hide={hide} only={only} />
     </div>
   );

@@ -36,20 +36,13 @@ export default async function Attendance({ searchParams }: { searchParams: Promi
   const [office, today] = await Promise.all([namesMayShow(), schoolToday()]);
   const purpose = tab === "today" ? (office ? "Who is away today, and whether a parent has told us." : "Take the morning register: Here, Away or Late for each child.") : "How each class and child has been coming this term.";
   const frame = (body: ReactNode) => (
-    <Screen stage="" title="Attendance" purpose={purpose} next={null} action={office && tab !== "today" ? <LoadReport /> : undefined}>
+    <Screen stage="" title="Attendance" purpose={purpose} next={null} action={office && tab !== "today" ? <LoadReport /> : undefined} tabs={<AttendanceTabs on={tab} />}>
       {body}
     </Screen>
   );
   if (!right) return <NotYours what="Attendance" right />;
 
-  const tabs = <AttendanceTabs on={tab} />;
-  if (tab === "today")
-    return frame(
-      <>
-        {tabs}
-        <Today me={me} q={q} />
-      </>,
-    );
+  if (tab === "today") return frame(<Today me={me} q={q} />);
 
   // the term picker (default: this school year so far) and the class filter
   const [year] = await sql<{ from: string }[]>`select starts_on::text as from from academic_year where tenant_id = ${school()} and ${today}::date between starts_on and ends_on limit 1`;
@@ -99,7 +92,6 @@ export default async function Attendance({ searchParams }: { searchParams: Promi
   }
   return frame(
     <>
-      {tabs}
       <form method="get" action={HERE} className="flex flex-wrap items-end gap-[var(--space-2)]">
         <input type="hidden" name="tab" value={tab} />
         <div className="b-field">

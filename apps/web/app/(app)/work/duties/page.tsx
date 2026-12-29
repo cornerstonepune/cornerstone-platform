@@ -62,8 +62,7 @@ export default async function DutiesPage() {
     </span>
   );
   return (
-    <Screen stage="" title="Duties" purpose="" action={may ? <DutyDialog staff={staff} primary /> : undefined} next={null}>
-      <WorkTabs />
+    <Screen stage="" title="Duties" purpose="" action={may ? <DutyDialog staff={staff} primary /> : undefined} next={null} tabs={<WorkTabs />}>
       <Section title="Duty rota" count={rows.length} label="Duty rota">
         {rows.length ? (
           <DataTable label="Duties" columns={cols} rows={rows} rowKey={(d) => d.id} folds={folds} more={{ page: 1, href: () => "/work/duties" }} limit={Math.max(1, rows.length)} tone={() => undefined} tableClass="b-cuelist" actions={may ? acts : undefined} actionsWidth="13rem" wide />
