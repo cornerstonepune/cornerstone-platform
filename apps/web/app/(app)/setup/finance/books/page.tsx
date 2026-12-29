@@ -4,6 +4,7 @@ import { DataTable } from "@/components/data-table";
 import { EmptyState } from "@/components/empty-state";
 import Link from "@/components/link";
 import { NotYours } from "@/components/not-yours";
+import { PhoneList } from "@/components/phone-list";
 import { Section } from "@/components/section";
 import { StatTiles } from "@/components/stat-tile";
 import { StatusChip } from "@/components/status-chip";
@@ -53,14 +54,13 @@ export default async function BooksPage({ searchParams }: Props) {
     { key: "claimed", label: "Staff claims", width: "9rem", keep: true, num: true, value: (r) => rs(r.claimed) },
   ];
   const lineCols: Column<Line>[] = [
-    { key: "day", label: "Date", width: "8rem", keep: true, value: (l) => l.day, cell: (l) => <span className="whitespace-nowrap">{DAY(l.day)}</span> },
+    { key: "day", label: "Date", width: "7rem", keep: true, value: (l) => l.day, cell: (l) => <span className="whitespace-nowrap">{DAY(l.day)}</span> },
     { key: "words", label: "What", keep: true, line: true, value: (l) => l.words, cell: (l) => (l.family_id ? <Link href={`/fees/${l.family_id}`}>{l.words}</Link> : l.words) },
-    { key: "business", label: "Business", width: "8rem", keep: true, value: (l) => BUSINESSES[l.business].name },
-    { key: "campus", label: "Campus", width: "8rem", value: (l) => l.campus ?? "" },
+    { key: "business", label: "Business", width: "7rem", keep: true, value: (l) => BUSINESSES[l.business].name },
+    { key: "campus", label: "Campus", width: "7rem", value: (l) => l.campus ?? "" },
     { key: "entity", label: "Legal entity", width: "10rem", keep: true, line: true, value: (l) => l.entity ?? "", cell: (l) => l.entity ?? unsaid },
-    { key: "amount", label: "Amount", width: "8rem", keep: true, num: true, value: (l) => rs(l.amount) },
-    { key: "paid", label: "Paid", width: "8rem", keep: true, num: true, value: (l) => rs(l.paid) },
-    { key: "move", label: "", width: "7rem", keep: true, value: () => "", cell: (l) => <MoveLine line={l} campuses={places} entities={setup.entities} businesses={setup.businesses} /> },
+    { key: "amount", label: "Amount", width: "7.5rem", keep: true, num: true, value: (l) => rs(l.amount) },
+    { key: "paid", label: "Paid", width: "7.5rem", keep: true, num: true, value: (l) => rs(l.paid) },
   ];
   const moneyCols: Column<Receipt>[] = [
     { key: "day", label: "Date", width: "8rem", keep: true, value: (p) => p.day, cell: (p) => (p.route === "brought_forward" ? "Not known" : <span className="whitespace-nowrap">{DAY(p.day)}</span>) },
@@ -105,13 +105,13 @@ export default async function BooksPage({ searchParams }: Props) {
         {rows.length ? <DataTable label="Money by business" columns={cols} rows={rows} rowKey={(r) => `${r.business}:${r.campus}:${r.entity}`} limit={rows.length} wide /> : <EmptyState>Nothing fell due, came in or was claimed in {MONTH(month)}.</EmptyState>}
       </Section>
       <Section title={one ? BUSINESSES[one].name : "Every line"} count={lines.length === 500 ? "500, the newest" : lines.length} label="Lines" aside={one ? <Link href={href(month, null)}>Every business</Link> : undefined}>
-        {lines.length ? <DataTable label="Fees and claims of the month" columns={lineCols} rows={lines} rowKey={(l) => l.id} limit={PAGE} more={{ page: Number(q.page) || 1, href: (p: number) => href(month, one, p) }} wide /> : <EmptyState>No fee or claim in {MONTH(month)}.</EmptyState>}
+        {lines.length ? <PhoneList rows={Math.min(lines.length, PAGE)}><DataTable label="Fees and claims of the month" columns={lineCols} rows={lines} rowKey={(l) => l.id} limit={PAGE} more={{ page: Number(q.page) || 1, href: (p: number) => href(month, one, p) }} actions={(l) => <MoveLine line={l} campuses={places} entities={setup.entities} businesses={setup.businesses} />} actionsWidth="7.5rem" tableClass="words" wide /></PhoneList> : <EmptyState>No fee or claim in {MONTH(month)}.</EmptyState>}
       </Section>
       <Section title="Money received" count={reg.payments.length} label="Money received">
-        {reg.payments.length ? <DataTable label="Money received" columns={moneyCols} rows={reg.payments.toReversed()} rowKey={(p) => p.id} limit={PAGE} more={turn("got")} wide /> : <EmptyState>No money came in from parents in {MONTH(month)}.</EmptyState>}
+        {reg.payments.length ? <PhoneList rows={Math.min(reg.payments.length, PAGE)}><DataTable label="Money received" columns={moneyCols} rows={reg.payments.toReversed()} rowKey={(p) => p.id} limit={PAGE} more={turn("got")} wide /></PhoneList> : <EmptyState>No money came in from parents in {MONTH(month)}.</EmptyState>}
       </Section>
       <Section title="Where families stand" count={standing.length} label="Where families stand" why={`As on ${DAY(reg.at)}. A fee that is late and another paid in advance are both shown, never set off against each other.`}>
-        {standing.length ? <DataTable label="Where families stand" columns={familyCols} rows={standing} rowKey={(f) => f.id} limit={PAGE} more={turn("families")} wide /> : <EmptyState>No family owes a fee or has paid ahead.</EmptyState>}
+        {standing.length ? <PhoneList rows={Math.min(standing.length, PAGE)}><DataTable label="Where families stand" columns={familyCols} rows={standing} rowKey={(f) => f.id} limit={PAGE} more={turn("families")} wide /></PhoneList> : <EmptyState>No family owes a fee or has paid ahead.</EmptyState>}
       </Section>
     </Screen>
   );

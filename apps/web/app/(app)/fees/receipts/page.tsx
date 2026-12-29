@@ -1,6 +1,5 @@
 import { redirect } from "next/navigation";
 import { requireRight } from "@/lib/rights";
-import { Crumbs } from "@/components/crumbs";
 import { Screen } from "@/components/app-frame";
 import { NotYours } from "@/components/not-yours";
 import { requireStaff } from "@/lib/auth";
@@ -29,8 +28,7 @@ export default async function Receipts({ searchParams }: Props) {
     const [waiting, on] = await Promise.all([emailWaiting(null, families), emailOn()]);
     const words = waiting[0] ? await emailWords(waiting[0].no, waiting[0].first) : { error: "" };
     return (
-      <Screen stage="" title="Email receipts" purpose="Every email these families' receipts would send, before any goes."
-        trail={<Crumbs parts={[{ label: "Fees", href: "/fees" }]} here="Email receipts" />} next={null}>
+      <Screen stage="" title="Email receipts" purpose="Every email these families' receipts would send, before any goes." next={null}>
         <EmailCheck waiting={waiting} words={words} on={on} action={emailChosen} cancel="/fees" fields={{ family: families }} many />
       </Screen>
     );
@@ -47,8 +45,7 @@ export default async function Receipts({ searchParams }: Props) {
     : undefined;
 
   return (
-    <Screen stage="" title="Receipt" purpose="The receipt as the parent gets it. Send it, test it on yourself, or print it."
-      trail={<Crumbs parts={[{ label: "Fees", href: family }]} here={open.no} />} next={null}>
+    <Screen stage="" title="Receipt" purpose="The receipt as the parent gets it. Send it, test it on yourself, or print it." next={null}>
       <ReceiptView r={open} said={said || undefined} check={check} back={family} />
     </Screen>
   );

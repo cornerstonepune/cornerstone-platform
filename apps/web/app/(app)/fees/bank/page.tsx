@@ -2,7 +2,6 @@ import { Screen } from "@/components/app-frame";
 import { EntityLink } from "@/components/entity-link";
 import { Section } from "@/components/section";
 import { ActionButton } from "@/components/ui/action";
-import { Crumbs } from "@/components/crumbs";
 import { DataTable } from "@/components/data-table";
 import { EmptyState } from "@/components/empty-state";
 import { Fold } from "@/components/fold";
@@ -50,7 +49,7 @@ export default async function BankTallyPage({ searchParams }: Props) {
 
   const proposedColumns: Column<Proposed>[] = [
     { key: "on", label: "Bank date", keep: true, value: (r) => r.lineOn, cell: (r) => day(r.lineOn) },
-    { key: "amount", label: "Amount", keep: true, value: (r) => r.amount, cell: (r) => rupees(r.amount) },
+    { key: "amount", label: "Amount", keep: true, num: true, value: (r) => r.amount, cell: (r) => rupees(r.amount) },
     { key: "says", label: "Bank says", keep: true, value: (r) => r.narration },
     { key: "pay", label: "Recorded payment", keep: true, value: (r) => `${r.last ?? "Family"} · ${r.route} ${day(r.paidOn)} · ${r.reference ?? ""}`, cell: (r) => <><EntityLink kind="family" id={r.familyId}>{r.last ?? "Family"}</EntityLink>{` · ${r.route} ${day(r.paidOn)} · ${r.reference ?? ""}`}</> },
     {
@@ -70,7 +69,7 @@ export default async function BankTallyPage({ searchParams }: Props) {
   ];
   const noneColumns: Column<NoPayment>[] = [
     { key: "on", label: "Bank date", keep: true, value: (r) => r.lineOn, cell: (r) => day(r.lineOn) },
-    { key: "amount", label: "Amount", keep: true, value: (r) => r.amount, cell: (r) => rupees(r.amount) },
+    { key: "amount", label: "Amount", keep: true, num: true, value: (r) => r.amount, cell: (r) => rupees(r.amount) },
     { key: "says", label: "Bank says", keep: true, value: (r) => r.narration },
     { key: "chip", label: "State", keep: true, value: () => "no payment recorded", cell: (r) => <StatusChip state="toCheck" words={r.left === r.amount ? "no payment recorded" : `${rupees(r.left)} still to find`} /> },
     {
@@ -95,17 +94,17 @@ export default async function BankTallyPage({ searchParams }: Props) {
     { key: "on", label: "Date", keep: true, value: (r) => r.paidOn, cell: (r) => day(r.paidOn) },
     { key: "route", label: "Route", keep: true, value: (r) => r.route },
     { key: "ref", label: "Reference", keep: true, value: (r) => r.reference ?? "—" },
-    { key: "amount", label: "Amount", keep: true, value: (r) => r.amount, cell: (r) => rupees(r.amount) },
+    { key: "amount", label: "Amount", keep: true, num: true, value: (r) => r.amount, cell: (r) => rupees(r.amount) },
     { key: "chip", label: "State", keep: true, value: () => "not in the bank", cell: () => <StatusChip state="toCheck" words="not in the bank" /> },
   ];
   const matchedColumns: Column<Matched>[] = [
     { key: "on", label: "Bank date", keep: true, value: (r) => r.lineOn, cell: (r) => day(r.lineOn) },
-    { key: "amount", label: "Amount", keep: true, value: (r) => r.amount, cell: (r) => rupees(r.amount) },
+    { key: "amount", label: "Amount", keep: true, num: true, value: (r) => r.amount, cell: (r) => rupees(r.amount) },
     { key: "says", label: "Bank says", keep: true, value: (r) => (r.whole === r.amount ? r.narration : `${r.narration} · part of ${rupees(r.whole)}`) },
     { key: "family", label: "Family", keep: true, value: (r) => (r.aside ? `Set aside: ${r.note ?? ""}` : (r.last ?? "Family")), cell: (r) => (r.aside ? `Set aside: ${r.note ?? ""}` : <EntityLink kind="family" id={r.familyId}>{r.last ?? "Family"}</EntityLink>) },
     { key: "by", label: "Confirmed by", keep: true, value: (r) => r.by },
     // a line set aside can still turn out to be a fee (ADR 0312)
-    { key: "act", label: "", keep: true, value: () => "", cell: (r) => (r.aside ? <Several line={{ ...r, id: r.lineId, left: r.amount }} aside open={notIn} /> : null) },
+    { key: "act", label: "What to do", keep: true, value: () => "", cell: (r) => (r.aside ? <Several line={{ ...r, id: r.lineId, left: r.amount }} aside open={notIn} /> : null) },
   ];
 
   // every row of a table shows; the page scrolls and never pages (ADR 0213 item 12)
@@ -113,7 +112,7 @@ export default async function BankTallyPage({ searchParams }: Props) {
     rows.length ? <DataTable label={label} columns={columns} rows={rows} rowKey={key} limit={rows.length} more={{ page: 1, href: () => "/fees/bank" }} /> : <EmptyState>{empty}</EmptyState>;
 
   return (
-    <Screen trail={<Crumbs parts={[{ label: "Fees", href: "/fees" }]} here="Bank statement" />} stage="Bank statement" title="Bank statement" purpose="The bank's lines against the transfers the office recorded.">
+    <Screen stage="" title="Bank statement" purpose="The bank's lines against the transfers the office recorded.">
       {read && read.length >= 4 ? <Notice tone="neem">Statement read: {read[0]} money-in lines, {read[1]} new ({read[2]} were already here), {read[3]} proposed.{read.length === 6 ? ` ${read[4]} payments out, ${read[5]} new.` : ""}</Notice> : null}
       {q.said ? <Notice tone="terracotta" alert>{q.said}</Notice> : null}
       {q.refused === "note" ? <Notice tone="terracotta" alert>Say why: nothing was changed.</Notice> : null}

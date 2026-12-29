@@ -137,10 +137,10 @@ export default async function FeesPage({ searchParams }: Props) {
   const takeaway = calm || !lowest ? "No grade stands out." : `Lowest collected: ${lowest.name}, ${percent(lowest.collected, lowest.billed)} of ${rs(Math.round(lowest.billed))}.${worst ? ` Most overdue: ${worst.name}, ${rs(Math.round(worst.overdue))}.` : ""}`;
   const gradeColumns: Column<GradeRow>[] = [
     // the grade the takeaway names is the line above the table; the chip opens the families of that grade
-    { key: "grade", width: "8rem", label: "Grade", keep: true, status: true, value: (g) => g.name, cell: (g) => (
+    { key: "grade", width: "7rem", label: "Grade", keep: true, status: true, value: (g) => g.name, cell: (g) => (
       g.code ? <GradeChip grade={g.code} label={g.name} href={href({ ...keep, view: undefined, grade: g.code, drawer: undefined })} /> : <strong>{g.name}</strong>
     ) },
-    { key: "children", width: "6rem", label: "Children", keep: true, num: true, value: (g) => g.children },
+    { key: "children", width: "5rem", label: "Children", keep: true, num: true, value: (g) => g.children },
     { key: "billed", width: "7rem", label: "Billed", keep: true, num: true, value: (g) => g.billed, cell: (g) => whole(g.billed) },
     {
       key: "collected", width: "7rem", label: "Collected", keep: true, num: true, value: (g) => g.collected,
@@ -250,8 +250,7 @@ export default async function FeesPage({ searchParams }: Props) {
   return (
     <Screen
       stage=""
-      trail={<></>}
-      title="Fees"
+      title={view ? "Fees by grade" : "Fees"}
       purpose={verdict}
       action={
         <>
@@ -260,12 +259,10 @@ export default async function FeesPage({ searchParams }: Props) {
               {years.map((y) => <Link key={y} href={href({ ...keep, year: y, status: undefined, drawer: undefined })} aria-current={y === plan.label ? "page" : undefined}>{y}</Link>)}
             </div>
           ) : null}
-          <div data-segments="view" role="group" aria-label="View" className="b-seg">
-            <Link href={href({ ...keep, view: undefined, drawer: undefined })} aria-current={view ? undefined : "page"}>Families</Link>
-            <Link href={href({ ...keep, view: "grades", status: undefined, drawer: undefined })} aria-current={view ? "page" : undefined}>By grade</Link>
-          </div>
+          <span className="contents max-md:order-last max-md:block"><ServiceTags services={services} chosen={service} to={(one) => href({ ...keep, service: one, drawer: undefined })} /></span>
           <span className="ml-auto flex flex-wrap gap-[var(--space-2)]">
-            <ActionLink kind="upload" href="/fees/upload">Upload payments</ActionLink>
+            {/* a sheet of payments is a desk's job: on a phone the one button is the payment */}
+            <span className="contents max-md:hidden"><ActionLink kind="upload" href="/fees/upload">Upload payments</ActionLink></span>
             <ActionLink kind="pay" primary href={open("new")}>Record a payment</ActionLink>
           </span>
         </>
@@ -273,9 +270,6 @@ export default async function FeesPage({ searchParams }: Props) {
     >
       {q.said && !receipt ? <Notice tone="neem">{q.said.slice(0, 300)}</Notice> : null}
       {drawer ? <FeeDrawer receipt={receipt} id={drawer} early={early} plan={plan} families={fams} years={years} actor={me.email} keep={keep} closeHref={href(keep)} here={open(drawer)} day={day} refused={q.refused} said={q.done} done={done} tab={q.tab} /> : null}
-      {/* the year's families and children against the school's roll, so 120 here and 132 on Families read as one whole (ADR 0271) */}
-      <RollLine roll={roll} fees={feesRoll} />
-      <ServiceTags services={services} chosen={service} to={(one) => href({ ...keep, service: one, drawer: undefined })} />
       <StatTiles
         label="Fees summary"
         stats={[
@@ -305,6 +299,8 @@ export default async function FeesPage({ searchParams }: Props) {
           <FilterBar
             action={HERE}
             wrap
+            // the status, the grade and the search are the everyday cut, on one line; the rest wait behind "More filters", which opens by itself while one is on
+            shown={0}
             filters={[
               ...(classes.length ? [{ name: "class", label: "Class", value: cut.klass, all: "Every class", options: classes.map((c) => [c.id, c.name] as const) }] : []),
               { name: "age", label: "Overdue age", value: cut.age, all: "Any", options: AGES.map((a) => [a, AGE_WORDS[a]] as const) },
@@ -392,6 +388,8 @@ export default async function FeesPage({ searchParams }: Props) {
           ) : null}
         </section>
       )}
+      {/* the year's families and children against the school's roll, so 120 here and 132 on Families read as one whole (ADR 0271): under the list, which comes first */}
+      <RollLine roll={roll} fees={feesRoll} />
     </Screen>
   );
 }

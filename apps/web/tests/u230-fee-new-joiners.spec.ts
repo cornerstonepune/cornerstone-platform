@@ -29,6 +29,7 @@ test.afterAll(async () => {
 
 test("1. New joiners lists only the families with a child joining that year", async ({ page }) => {
   await page.goto(`/fees?year=2027-28&q=${TAG}`);
+  await page.getByText("More filters", { exact: true }).click(); // asked once a year, so it waits behind it (ADR 0322 point 8)
   await expect(page.getByLabel("Joining")).toBeVisible();
   await page.goto(`/fees?year=2027-28&joining=new&q=${TAG}`);
   const families = page.getByRole("region", { name: "All families" });

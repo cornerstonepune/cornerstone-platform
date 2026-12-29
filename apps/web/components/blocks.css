@@ -322,7 +322,7 @@
   /* Nothing to show (CP-68): one line and the one useful action, quiet, never a green banner. */
   /* as wide as its line and action, never a dashed band across the page round a few words (P5: no box bigger than its content) */
   .b-empty { display: flex; width: fit-content; max-width: 100%; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); padding: var(--space-card-tight) var(--space-card); border: 1px dashed var(--line-control); border-radius: var(--radius-card); background: var(--ground); color: var(--ink-muted); }
-  .b-empty > p { margin: 0; flex: 0 1 auto; min-width: 0; }
+  .b-empty > p { margin: 0; flex: 0 1 auto; min-width: 0; max-width: calc(100% - var(--space-5) - var(--space-2)); }
   .b-empty > svg { flex: none; }
 
   /* ---------- Form, KeyValue ---------- */
@@ -444,14 +444,14 @@
   a.b-stat:hover { box-shadow: var(--shadow-lift); }
   a.b-stat:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
   .b-stat-i { display: none; }
-  .b-stat-t { display: grid; gap: calc(var(--space-0) / 2); min-width: 0; }
+  .b-stat-t { display: grid; align-content: space-between; gap: calc(var(--space-0) / 2); min-width: 0; }
   .b-stat-l { font-size: var(--text-label); line-height: var(--lh-label); color: var(--ink-faint); }
   /* one figure alone is a fact beside the page's buttons, not a card: its number, then its word */
   .b-stats > li:only-child > .b-stat { min-width: 0; padding: 0 var(--space-1); border-color: transparent; background: none; box-shadow: none; align-items: center; }
   .b-stats > li:only-child .b-stat-t { display: inline-flex; flex-direction: row-reverse; align-items: baseline; gap: var(--space-1); }
   .b-stats > li:only-child .b-stat-n { font-size: var(--text-body); line-height: var(--lh-body); }
   /* on a phone a long tile line wraps inside its tile; the figure never does (live sweep 10 Dec: Reports scrolled sideways at 390) */
-  @media (max-width: 767px) { .b-stats { gap: var(--space-1); } .b-stats > li { flex: 1 1 40%; max-width: 100%; } .b-stat { flex: 1; flex-wrap: wrap; min-width: 0; max-width: 100%; padding: var(--space-1) var(--space-2); white-space: normal; } }
+  @media (max-width: 767px) { .b-stats { gap: var(--space-1); } .b-stats > li { flex: 1 1 40%; max-width: 100%; } .b-stat { flex: 1; flex-wrap: wrap; align-items: stretch; min-width: 0; max-width: 100%; padding: var(--space-1) var(--space-2); white-space: normal; } }
   .b-stat-n { font-family: var(--font-num); font-size: var(--text-figure); line-height: var(--lh-figure); font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; white-space: nowrap; color: var(--ink); }
   .b-stat[data-state="ok"] .b-stat-n { color: var(--state-ok); }
   .b-stat[data-state="wait"] .b-stat-n { color: var(--state-wait); }

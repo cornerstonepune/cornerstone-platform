@@ -9,7 +9,7 @@ import { FilterBar } from "@/components/filter-bar";
 import { GradeChip } from "@/components/grade-chip";
 import Link from "@/components/link";
 import { NotYours } from "@/components/not-yours";
-import { RollLine } from "@/components/roll-line";
+import { OutsideClasses } from "@/components/roll-line";
 import { requireStaff } from "@/lib/auth";
 import { childrenTable, classCards, screensOn, type ClassCard } from "@/lib/children-reads";
 import { byRoll } from "@/lib/children-view";
@@ -78,7 +78,7 @@ export default async function Children({ searchParams }: { searchParams: Promise
               </section>
             );
           })}
-          {roll ? <RollLine roll={roll} /> : null}
+          {roll ? <OutsideClasses roll={roll} /> : null}
         </>
       )}
     </Screen>

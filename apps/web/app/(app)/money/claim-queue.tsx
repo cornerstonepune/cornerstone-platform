@@ -20,8 +20,8 @@ export type Q = { open?: string; page?: string; did?: string; said?: string; tab
 export type Work = { actions: ReactNode };
 
 const COPY = {
-  approve: { title: "To approve", purpose: "Claims at your campus, oldest first. Approve or send back.", waiting: "waiting for you" },
-  pay: { title: "To pay", purpose: "Approved claims, oldest first. Mark each one when paid.", waiting: "to pay" },
+  approve: { title: "Claims to approve", purpose: "Claims at your campus, oldest first. Approve or send back.", waiting: "waiting for you" },
+  pay: { title: "Claims to pay", purpose: "Approved claims, oldest first. Mark each one when paid.", waiting: "to pay" },
 } as const;
 const DID: Record<string, string> = { approved: "Approved.", sent_back: "Sent back.", paid: "Marked paid." };
 
@@ -104,7 +104,7 @@ export function ClaimQueue({ queue, claims, q, work, arrived }: { queue: Queue; 
       stage=""
       title={copy.title}
       purpose={copy.purpose}
-      next={{ href: "/money", label: "My claims" }}
+     
       panel={!claims.length && !open ? undefined : <DetailPanel open={open ? opened(open, queue, work(open, next), arrived, q.tab) : null} summary={{ title: copy.title, stats: claims.length ? [{ id: "waiting", n: claims.length, line: copy.waiting }] : [] }} />}
     >
       {did ? (
