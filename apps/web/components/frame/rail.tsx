@@ -47,7 +47,7 @@ const keep = (open: boolean) => {
   document.cookie = `${RAIL_COOKIE}=${open ? "open" : "folded"}; path=/; max-age=31536000; samesite=lax`;
 };
 /** Whether the window has room for the open rail beside a page: what a person who has never chosen gets (globals.css says the same width). */
-const ROOM = "(min-width: 1200px)";
+const ROOM = "(min-width: 1400px)";
 const onRoom = (said: () => void) => {
   const q = window.matchMedia(ROOM);
   q.addEventListener("change", said);

@@ -139,7 +139,7 @@ export default async function StartPage({ searchParams }: { searchParams: Promis
     {
       key: "source",
       label: "Source",
-      width: "24rem",
+      width: "22rem",
       value: (r) => r.name,
       cell: (r) => (
         <span className="inline-flex items-center gap-[var(--space-2)] md:whitespace-nowrap">

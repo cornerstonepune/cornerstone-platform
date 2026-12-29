@@ -1074,7 +1074,7 @@
   }
 
   /* the person, by their first letter */
-  .b-me { display: inline-grid; place-items: center; width: calc(var(--space-4) + var(--space-1)); height: calc(var(--space-4) + var(--space-1)); border-radius: var(--radius-pill); background: var(--fill-soft, var(--surface)); color: var(--ink); font-size: var(--text-secondary); font-weight: 600; }
+  .b-me { display: inline-grid; place-items: center; width: calc(var(--space-4) + var(--space-1)); height: calc(var(--space-4) + var(--space-1)); border-radius: var(--radius-pill); background: var(--surface); color: var(--ink); font-size: var(--text-secondary); font-weight: 600; }
   /* a figure of nothing asks for nothing: it is left out while another says something */
   .b-stats > li:has(> .b-stat[data-zero]) { display: none; }
 

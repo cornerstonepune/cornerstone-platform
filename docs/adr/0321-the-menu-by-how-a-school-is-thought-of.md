@@ -13,7 +13,7 @@ Nimish, 29 Dec 2026: "office mein, so we have office within which you have famil
 ## What
 
 1. **Five headings**: Today (My day, Messages), People (Children, Families), School day (Attendance; Timetable; Daycare, clubs, bus; Events), Learning (Curriculum, Assessments), Money. The foot holds School setup, Documents and Help.
-2. **The menu is open where there is room** (1200 px and wider), each line a drawing and its name. Narrower, it starts as the strip of ADR 0213. The toggle and "[" still fold and open it, and the choice is kept, under a new cookie name so that an old fold does not hide the new menu.
+2. **The menu is open where there is room** (1400 px and wider, so a 1280 px laptop keeps its width for the page), each line a drawing and its name. Narrower, it starts as the strip of ADR 0213. The toggle and "[" still fold and open it, and the choice is kept, under a new cookie name so that an old fold does not hide the new menu.
 3. **Daycare, clubs, bus is a line of the school day.** Who stays, who is in which club and who rides which bus is asked every day. Its pages keep their addresses. What is owed for them stays Money's, on Fees.
 4. **Staff leave and cover is a tab of Attendance**: who is away today, of the children and of the staff, is one question. A person's own leave stays in their own menu, with no office tabs.
 5. **Staff, Roles and access, and 1:1s are the first part of School setup**, whose page is five parts: People who work here, Classes, Money rules, Supplies, The console. Families, Fees and Documents left it: each has its own line.
