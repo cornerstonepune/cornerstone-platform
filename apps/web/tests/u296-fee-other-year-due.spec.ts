@@ -48,7 +48,8 @@ test("1. a family clear for 2026-27 and late in 2027-28 says both", async ({ pag
   await expect(line).not.toContainText("Paid in full");
   await expect(line.locator('[data-other-year="2027-28"]')).toHaveText(/₹20,000.*10 days late.*for 2027-28/);
   // and the page's tile for that year opens it at its overdue families
-  await page.getByRole("link", { name: /Past due for 2027-28 · 1 family/ }).click();
+  // (the tile counts the whole year, as that year's own page does, not only the family searched for: ADR 0330)
+  await page.getByRole("link", { name: /Past due for 2027-28 · \d+ famil/ }).click();
   await expect(page).toHaveURL(/year=2027-28/);
   await expect(line).toContainText("Overdue");
 });

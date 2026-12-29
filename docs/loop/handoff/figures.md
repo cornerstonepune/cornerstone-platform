@@ -4,3 +4,8 @@
 - Checks: `test_figures.py` (core), the role walk and live sweep (`figure-differs`), `bin/prod-bar` line 17.
 - Left as it is on purpose: the class picture and a child's peek count registry skill areas, a different thing; Parents counts chats with no ticket too, so it can be above the bell.
 - Unverified until live: the figures read against the live pages by a signed-in person.
+
+## After the live comparison (30 Dec)
+Live agreed on every figure compared but one: Fees said 125 families in its first line and 127 in its first tile and its list. Two families whose every fee
+was taken back were still in the list. The list and tiles now follow the first line's rule, and the tile carries the `fees.families` mark, so the walk
+compares the two. Classes on Attendance and Timetable now run in the school's grade order, not the alphabet of their codes.

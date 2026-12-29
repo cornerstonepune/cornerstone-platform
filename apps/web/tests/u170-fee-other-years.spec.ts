@@ -60,7 +60,8 @@ test("2. payments that cleared another year are shown as such, and that year's b
 test("3. an overdue family's Next due is its earliest unpaid step, not 'Nothing due'", async ({ page }) => {
   await page.goto(`/fees?year=2026-27&q=${encodeURIComponent(`Arjun${TAG}L`)}`);
   const row = page.getByRole("row").filter({ hasText: `Arjun${TAG}L` });
-  await expect(row).toContainText("30-Nov-2026");
+  // late money shows how late it is; its date is the cell's title (page check, 29 Dec)
+  await expect(row.locator('[title*="30-Nov-2026"]').first()).toContainText("days late");
   await expect(row).toContainText("72,500");
   await expect(row).not.toContainText("Nothing due");
 });

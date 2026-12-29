@@ -65,7 +65,8 @@ def overview(
     classes = conn.execute(
         "select k.id::text as id, k.grade_code as grade, k.section from school_class k where k.tenant_id = %(t)s"
         " and (%(c)s::uuid[] is null or k.id = any(%(c)s::uuid[])) and exists (select 1 from enrolment e where e.class_id = k.id"
-        " and e.from_date <= %(b)s and (e.to_date is null or e.to_date >= %(a)s)) order by k.grade_code, k.section",
+        " and e.from_date <= %(b)s and (e.to_date is null or e.to_date >= %(a)s))"
+        " order by (select g.ord from grade g where g.tenant_id = k.tenant_id and g.code = k.grade_code), k.section",
         q,
     ).fetchall()
     enrol = conn.execute(

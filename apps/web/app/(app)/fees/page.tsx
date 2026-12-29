@@ -279,7 +279,7 @@ export default async function FeesPage({ searchParams }: Props) {
       <StatTiles
         label="Fees summary"
         stats={[
-          { id: "owed", line: `${service ? `${SERVICE_WORDS[service]} for the year` : "Owed for the year"} · ${families(all.families)}`, value: short(all.owed), icon: "money", tone: "quiet" },
+          { id: "owed", line: `${service ? `${SERVICE_WORDS[service]} for the year` : "Owed for the year"} · ${families(all.families)}`, value: short(all.owed), icon: "money", tone: "quiet", marks: narrowed ? undefined : figure("fees.families", all.families, plan.label) },
           { id: "paid", line: `Collected · ${families(all.payers)}`, value: short(all.paid), icon: "done", tone: "ok" },
           { id: "late", line: `Past due · ${families(all.late)}`, value: short(all.lateSum), icon: "late", tone: all.late ? "act" : "quiet", marks: narrowed ? undefined : figure("fees.past-due", short(all.lateSum), plan.label), href: href({ ...keep, status: "overdue", drawer: undefined }) },
           ...(all.soon ? [{ id: "soon", line: `Due in ${plan.soon} days · ${families(all.soon)}`, value: short(all.soonSum), icon: "to-confirm" as const, tone: "wait" as const, href: href({ ...keep, status: "soon", drawer: undefined }) }] : []),
