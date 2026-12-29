@@ -5,7 +5,8 @@
  *   2 Fix → Correct a payment's amount: the old payment is reversed and the fixed one recorded with the same reference,
  *     in one go; the old receipt is cancelled and the new one has its own number
  *   3 Fix → Correct to another family: it leaves this family and is that family's payment
- *   4 one reference on two families: Payments says so on both, and the saved notice says so when it happens
+ *   4 one reference on two families: Payments says so on both; a new one is refused until the office says one transfer paid both,
+ *     and a transfer with no reference is refused (ADR 0304)
  *   5 a reversal, a reversed payment and a brought-forward payment have no Fix
  * Families are made up (tests/fee-rows.ts). Money is never deleted; `forgetFees` takes the made-up children out.
  */
@@ -128,7 +129,7 @@ test("3. Correct to another family: the payment leaves this family and is the ot
   expect(moved[0].bank).toBe("HDFC");
 });
 
-test("4. one reference on two families is pointed out in Payments and when it is saved", async ({ page }) => {
+test("4. one reference on two families is pointed out in Payments, and saved only when one transfer paid both", async ({ page }) => {
   // c's transfer reference saved again on b, as on live 9 Dec
   await aPayment(sql, b, 1000, "transfer", `UTR${TAG}C`, "2026-12-10");
   let box = await payments(page, c);
@@ -140,6 +141,22 @@ test("4. one reference on two families is pointed out in Payments and when it is
   const form = page.getByRole("dialog").getByRole("region", { name: "Record a payment" });
   await form.getByLabel("Amount").fill("700");
   await form.getByLabel(/^Reference/).fill(`utr${TAG}C `.toLowerCase());
+  const before = await count(a.family);
+  await form.getByRole("button", { name: "Save payment" }).click();
+  await expect(page.getByText(/already on another family's payment/)).toBeVisible();
+  expect(await count(a.family)).toBe(before);
+
+  // and a transfer with no reference is not saved either
+  await page.goto(`/fees?year=2027-28&drawer=${a.family}`);
+  await form.getByLabel("Amount").fill("700");
+  await form.getByRole("button", { name: "Save payment" }).click();
+  await expect(page.getByText(/recorded with its reference/)).toBeVisible();
+  expect(await count(a.family)).toBe(before);
+
+  await page.goto(`/fees?year=2027-28&drawer=${a.family}&refused=twin`);
+  await form.getByLabel("Amount").fill("700");
+  await form.getByLabel(/^Reference/).fill(`utr${TAG}C `.toLowerCase());
+  await form.getByLabel("One transfer paid both families").check();
   await form.getByRole("button", { name: "Save payment" }).click();
   await expect(page.getByText(/₹700(\.00)? recorded for the/)).toBeVisible();
   await expect(page.getByRole("dialog")).toContainText(/Same reference as the .* family/);

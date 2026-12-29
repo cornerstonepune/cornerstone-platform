@@ -298,7 +298,7 @@ export async function FeeDrawer({ id, early, plan, families, years, actor, keep,
   ) : null;
   const form = (
     <section aria-label="Record a payment">
-      <PayForm family={id} families={families} years={years} day={day} keep={keep} />
+      <PayForm family={id} families={families} years={years} day={day} keep={keep} twin={refused === "twin"} />
     </section>
   );
   return (

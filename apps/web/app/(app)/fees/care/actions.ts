@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { requireStaff } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { namesMayShow, school } from "@/lib/queries-coordinator";
+import { takenElsewhere } from "../reference";
 import { refusalOf, ZONE } from "./data";
 
 // SO-care, the office's writes (ticket #1137). Each one: `requireStaff()` then `namesMayShow()` in its own body, then
@@ -37,6 +38,11 @@ export async function decideClaim(form: FormData): Promise<void> {
   const amount = text(form, "amount") || row.amount;
   const reason = text(form, "reason");
   if (accept && !(MONEY.test(amount) && Number(amount) > 0)) go(HERE, { refused: "amount", ...keep });
+  if (accept && !form.get("shared")) {
+    // one bank reference is one transfer (ADR 0304)
+    const claim = await sql<{ family: string; reference: string }[]>`select family_id::text as family, reference from pii.payment_claim where id = ${id} and tenant_id = ${school()}`;
+    if ((await takenElsewhere([...claim])).length) go(HERE, { refused: "twin", ...keep });
+  }
   if (!accept && (reason.length < 1 || reason.length > 300)) go(HERE, { refused: "note", ...keep });
   try {
     await sql`select payment_claim_decide(${school()}, ${id}, ${accept}, ${accept ? amount : null}, ${accept ? null : reason}, ${me.email})`;

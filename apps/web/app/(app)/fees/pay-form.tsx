@@ -15,13 +15,15 @@ export const PAY_REFUSED: Record<string, string> = {
   route: "Choose transfer, cheque or cash.",
   cheque: "A cheque is recorded with its number.",
   cash: "Cash is recorded with its receipt number.",
+  transfer: "A bank transfer is recorded with its reference (UTR).",
+  twin: "This reference is already on another family's payment. Check it. If one transfer paid both families, fill the form again and tick the box that says so.",
   year: "Choose a year from the list.",
   other: "The payment could not be saved.",
 };
 
 /** The one payment form: the Fees page's window and the family's own page show the same one. `family` is a family, or "new" to choose one.
- *  `to` "family": saved from the family's page, and it answers there. */
-export function PayForm({ family, families, years, day, keep, to }: { family: string; families: Option[]; years: string[]; day: string; keep?: Partial<Record<(typeof KEPT)[number], string>>; to?: "family" }) {
+ *  `to` "family": saved from the family's page, and it answers there. `twin`: the reference was refused as another family's, so the form offers the box that says one transfer paid both. */
+export function PayForm({ family, families, years, day, keep, to, twin }: { family: string; families: Option[]; years: string[]; day: string; keep?: Partial<Record<(typeof KEPT)[number], string>>; to?: "family"; twin?: boolean }) {
   return (
     <form action={recordPayment} className="grid gap-[var(--space-2)]">
       {family === "new" ? (
@@ -67,6 +69,12 @@ export function PayForm({ family, families, years, day, keep, to }: { family: st
         Reference (UTR, cheque or receipt no.)
         <input name="reference" />
       </label>
+      {twin ? (
+        <label className="flex items-center gap-[var(--space-2)]">
+          <input type="checkbox" name="shared" value="1" />
+          One transfer paid both families
+        </label>
+      ) : null}
       <label className="b-field">
         Bank (optional)
         <input name="bank" />

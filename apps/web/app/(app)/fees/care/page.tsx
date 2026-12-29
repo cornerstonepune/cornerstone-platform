@@ -211,6 +211,12 @@ export default async function CarePage({ searchParams }: Props) {
                           <span className={MUTED}>Amount the bank shows</span>
                           <input name="amount" inputMode="decimal" defaultValue={open.amount} />
                         </label>
+                        {q.refused === "twin" ? (
+                          <label className="flex items-center gap-[var(--space-2)]">
+                            <input type="checkbox" name="shared" value="1" />
+                            One transfer paid both families
+                          </label>
+                        ) : null}
                         <Button type="submit">Accept: record the amount shown</Button>
                       </form>
                       <form action={decideClaim} className="flex flex-wrap items-end gap-[var(--space-2)]">

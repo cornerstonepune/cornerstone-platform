@@ -4,8 +4,10 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 
 ## 29 Dec: the fee register (ADR 0303, thread "Build the school's finance and payroll")
 - Setup › Finance › Money by business shows every payment and where families stand, with an Excel download; an empty Tally file says why. Migration
-  20270620090000 (reads only). Next, in order: strict bank references and family and student numbers; one list of ledgers with Excel upload; the bank both ways
-  with a "Money to explain" list; opening balances, journals, balance sheet and month lock. Waiting on Nimish: own ledger or ERPNext, and each business's entity.
+  20270620090000 (reads only), live 29 Dec. The console keeps its own books and gives the accountant a month-end file; Tally stays his (Nimish, 29 Dec).
+- ADR 0304: a transfer needs its bank reference; one on another family's payment is refused unless the office says one transfer paid both (`fees/reference.ts`).
+- Next, in order: family and student numbers; one list of expense heads with Excel upload; the bank both ways with "Money to explain"; opening balances,
+  journals, balance sheet, month lock. Waiting on Nimish: each business's company, and both companies' balances at 31 Dec 2026.
 
 ## 22 Dec: reports from staff are numbered tickets (thread "Let staff report bugs and request changes", ADR 0290)
 - Report a problem asks Bug, Change or Feature request first. Each report is a ticket with a number; /setup/reports lists them all in order

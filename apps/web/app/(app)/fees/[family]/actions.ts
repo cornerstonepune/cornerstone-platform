@@ -2,6 +2,7 @@
 
 import { mustHold } from "@/lib/rights";
 import { feeHome } from "../answers";
+import { takenElsewhere } from "../reference";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireStaff } from "@/lib/auth";
@@ -81,9 +82,12 @@ export async function correctPayment(form: FormData): Promise<void> {
   const bank = text(form, "bank");
   const forYear = text(form, "for_year");
   if (!UUID.test(target) || !/^\d{1,8}(\.\d{1,2})?$/.test(amount) || Number(amount) <= 0 || !/^\d{4}-\d{2}-\d{2}$/.test(paidOn)
-      || !["transfer", "cheque", "cash"].includes(route) || (route !== "transfer" && !reference)) redirect(to(back, "refused=payment"));
+      || !["transfer", "cheque", "cash"].includes(route) || !reference) redirect(to(back, "refused=payment"));
   const [there] = await sql`select 1 from family where id = ${target} and tenant_id = ${school()}`;
   if (!there) redirect(to(back, "refused=gone"));
+  // a new bank reference may not be another family's (ADR 0304); one that stays as it was saved was settled then
+  const [was] = await sql<{ reference: string }[]>`select upper(btrim(coalesce(reference, ''))) as reference from fee_payment where id = ${id} and family_id = ${family} and tenant_id = ${school()}`;
+  if (route === "transfer" && was?.reference !== reference.toUpperCase() && (await takenElsewhere([{ family: target, reference }])).length) redirect(to(back, "refused=fixtwin"));
   let plan: string | null = null;
   const { covers, year } = forChoice(forYear); // what the money is for (ADR 0296)
   if (year) {

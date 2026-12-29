@@ -12,7 +12,7 @@ import { ActionButton } from "@/components/ui/action";
 import { rupees } from "@/lib/money-format";
 import type { Column } from "@/lib/ux-rules";
 import { checkFile, savePayments, type SaveState } from "./actions";
-import { csvCell, keyOf, type Checked, type Kind } from "./rows";
+import { csvCell, keyOf, twins, type Checked, type Kind } from "./rows";
 
 const CHIP: Record<Kind, State> = { ready: "ready", pick: "pickFamily", already: "alreadyRecorded", no: "cantSave" };
 const MUTED = "text-[length:var(--text-label)] text-[var(--ink-muted)]";
@@ -45,12 +45,12 @@ export function UploadForm({ help }: { help?: ReactNode }) {
       </div>
       {checked?.notice ? <Notice tone="terracotta" alert>{checked.notice}</Notice> : null}
       {saved?.notice && saved.of === checked?.id ? <Notice tone="terracotta" alert>{saved.notice}</Notice> : null}
-      {checked?.rows ? <Preview key={checked.id} id={checked.id} rows={checked.rows} recorded={checked.recorded ?? []} save={save} saving={saving} /> : null}
+      {checked?.rows ? <Preview key={checked.id} id={checked.id} rows={checked.rows} recorded={checked.recorded ?? []} taken={checked.taken ?? []} save={save} saving={saving} /> : null}
     </>
   );
 }
 
-function Preview({ id, rows, recorded, save, saving }: { id: string; rows: Checked[]; recorded: string[]; save: (form: FormData) => void; saving: boolean }) {
+function Preview({ id, rows, recorded, taken, save, saving }: { id: string; rows: Checked[]; recorded: string[]; taken: string[]; save: (form: FormData) => void; saving: boolean }) {
   const [pick, setPick] = useState<Record<number, string>>({});
   const [again, setAgain] = useState<Record<number, boolean>>({});
   const [show, setShow] = useState<"all" | Kind | "asked">("all");
@@ -65,9 +65,13 @@ function Preview({ id, rows, recorded, save, saving }: { id: string; rows: Check
     if ((r.kind === "pick" || r.kind === "ready") && (old.has(key) || earlier.has(key))) repeats.add(r.row);
     earlier.add(key);
   }
+  const goesTo = (r: Checked) => (r.kind === "pick" ? pick[r.row] ?? "" : r.options[0]?.id ?? "");
+  // a bank reference that is another family's asks too: one transfer may have paid both (ADR 0304)
+  const twin = twins(rows.filter((r) => r.kind !== "no").map((r) => ({ row: r.row, to: goesTo(r), route: r.route, reference: r.cells.reference })), new Set(taken));
+  for (const n of twin) repeats.add(n);
   const go = rows.filter((r) => ((r.kind === "ready" || (r.kind === "pick" && pick[r.row])) && (!repeats.has(r.row) || again[r.row])) || (r.kind === "already" && again[r.row]));
   const k = go.length;
-  const sendable = JSON.stringify(go.map((r) => ({ ...r.cells, row: r.row, to: r.kind === "pick" ? pick[r.row] : r.options[0].id, again: r.kind === "already" || repeats.has(r.row) })));
+  const sendable = JSON.stringify(go.map((r) => ({ ...r.cells, row: r.row, to: goesTo(r), again: r.kind === "already" || repeats.has(r.row) })));
   // A ready row that repeats an earlier picked row is saved only when ticked: it counts under "Need your choice", as the Save button does.
   const asks = (r: Checked) => r.kind === "pick" || r.kind === "already" || repeats.has(r.row);
   const ready = rows.filter((r) => r.kind === "ready" && !asks(r));
@@ -94,7 +98,7 @@ function Preview({ id, rows, recorded, save, saving }: { id: string; rows: Check
         <>
           <StatusChip state={repeats.has(r.row) ? "alreadyRecorded" : CHIP[r.kind]} />
           {r.why ? <span className={`block ${MUTED}`}>{r.why}</span> : null}
-          {repeats.has(r.row) ? <span className={`block ${MUTED}`}>Same amount, date and reference as a payment already recorded or an earlier row</span> : null}
+          {repeats.has(r.row) && r.kind !== "already" ? <span className={`block ${MUTED}`}>{twin.has(r.row) ? "This bank reference is already another family's. Save it only if one transfer paid both" : "Same amount, date and reference as a payment already recorded or an earlier row"}</span> : null}
           {r.kind === "already" || repeats.has(r.row) ? (
             <label className="flex items-center gap-1">
               <input type="checkbox" className="h-[var(--space-5)] w-[var(--space-5)]" checked={again[r.row] ?? false} onChange={(e) => setAgain({ ...again, [r.row]: e.target.checked })} />
