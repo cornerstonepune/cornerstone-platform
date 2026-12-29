@@ -1,5 +1,6 @@
 // Everyone on the staff list with their salary now, as the sheet to fill and upload again (ADR 0309).
 import { requireStaff } from "@/lib/auth";
+import { requireRight } from "@/lib/rights";
 import { financeSetup } from "../../data";
 import { excelFor } from "../../excel";
 import { BUSINESSES } from "../../words";
@@ -8,6 +9,7 @@ import { payOf } from "../data";
 
 export async function GET(): Promise<Response> {
   await requireStaff();
+  if (!(await requireRight("finance"))) return new Response("Not yours to open.", { status: 403 });
   return excelFor("Salaries", async () => {
     const [{ staff }, setup] = await Promise.all([payOf(null), financeSetup()]);
     return [
