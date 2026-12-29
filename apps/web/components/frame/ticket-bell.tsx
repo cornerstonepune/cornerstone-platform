@@ -50,7 +50,7 @@ function BellCount() {
           aria-hidden="true"
           data-bell-count={w.n}
           data-late={w.late ? "" : undefined}
-          className={`absolute top-0 left-1/2 rounded-[var(--radius-pill)] px-[var(--space-1)] text-[length:var(--text-label)] font-semibold tabular-nums ${w.late ? "bg-[var(--state-late)] text-[var(--ground)]" : "bg-[var(--action-soft)] text-[var(--action-soft-ink)]"}`}
+          className={`absolute top-0 left-[calc(50%+var(--space-0))] rounded-[var(--radius-pill)] px-[var(--space-1)] text-[length:var(--text-label)] font-semibold tabular-nums ${w.late ? "bg-[var(--state-late)] text-[var(--ground)]" : "bg-[var(--action-soft)] text-[var(--action-soft-ink)]"}`}
         >
           {w.n.toLocaleString("en-IN")}
         </span>

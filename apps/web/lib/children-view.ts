@@ -39,6 +39,8 @@ export type Row = {
   waiting: number | null;
   /** The skill the child most needs help on, by name only (no mistake, no count), or none. */
   helpOn: string | null;
+  /** That skill is one they get wrong again and again (red), not one they are still practising. */
+  needsHelp: boolean;
   /** Their newest parent report in one word, and whether it waits on someone; null while there is nothing to write one from. */
   report: { words: string; waits: boolean; done: boolean } | null;
 };
@@ -56,7 +58,7 @@ export const quiet = (r: Pick<Row, "lastNote">, today: string, days: number) => 
 /** "for 2 weeks" from the school's own number of days (`children.attention_days`); without one, only a child with no note at all is quiet. */
 export const quietWords = (days: number) => (!Number.isFinite(days) ? "No note yet" : days % 7 === 0 ? `No note for ${days / 7} ${days === 7 ? "week" : "weeks"}` : `No note for ${days} days`);
 
-export const inShow = (r: Row, show: Show, today: string, days: number) => (show === "help" ? Boolean(r.helpOn) : show === "quiet" ? quiet(r, today, days) : Boolean(r.report?.waits));
+export const inShow = (r: Row, show: Show, today: string, days: number) => (show === "help" ? r.needsHelp : show === "quiet" ? quiet(r, today, days) : Boolean(r.report?.waits));
 
 /** A name or a Sr. No. as a person types it: any part of the name, or the start of the number. */
 export const found = (r: Pick<Row, "name" | "roll">, q: string) => {

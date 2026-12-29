@@ -73,6 +73,7 @@ export const CUES = {
   lwf: { area: "care", icon: "class", words: "Labour welfare fund" },
   tds: { area: "run", icon: "claims", words: "Tax deducted" },
   gst: { area: "run", icon: "money", words: "GST" },
+  claims: { area: "run", icon: "claims", words: "Staff claim" },
 } as const satisfies Record<string, Cue>;
 export type CueName = keyof typeof CUES;
 /** A parent's ticket type by its code, or the plain parent cue when the school has added a type of its own. */

@@ -14,7 +14,7 @@ import sys
 import networkx as nx
 
 HERE = pathlib.Path(__file__).parent
-WINDOW_KEYS = {"tab", "view", "show", "section", "new"}
+WINDOW_KEYS = {"tab", "view", "show", "section", "new", "span"}
 
 
 def place_of(href: str, routes: list) -> str | None:
@@ -27,7 +27,7 @@ def place_of(href: str, routes: list) -> str | None:
     r = next((r for r, rx in routes if rx.fullmatch(u.path)), None)
     if not r:
         return None
-    one = {"drawer", "t", "r", "with", "cls", "set", "topic", "preview", "make", "item", "approve"}
+    one = {"drawer", "t", "r", "with", "cls", "set", "topic", "preview", "make", "item", "approve", "head"}
     q = []
     asked = dict(parse_qsl(u.query))
     over = "drawer" in asked or ":" in asked.get("open", "")

@@ -90,7 +90,7 @@
   .b-actionrow:not(:has(> :not(:empty))) { display: none; }
   .b-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--space-3); }
   /* the classes of a campus (ADR 0320): as many cards a line as fit, each the way into its class */
-  .b-classes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); gap: var(--space-3); }
+  .b-classes { display: grid; grid-auto-rows: 1fr; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); gap: var(--space-3); }
   .b-class { gap: var(--space-1); }
   .b-class > .b-gchip { justify-self: start; }
   .b-class-n { color: var(--ink-muted); }
@@ -191,6 +191,24 @@
   .b-spark polyline, .b-trend polyline { fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
   .b-spark circle, .b-trend circle { fill: var(--panel); stroke: currentColor; stroke-width: 2; }
   .b-spark text, .b-trend text { fill: var(--chart-axis); font: var(--text-caption)/var(--lh-caption) var(--font-num); font-variant-numeric: tabular-nums; }
+  /* a figure's months as one thin line in a table's cell, and as bars that open their month (ADR 0322) */
+  .b-mini { display: block; width: 84px; height: 20px; margin-left: auto; color: var(--ink-faint); }
+  .b-mini polyline { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+  .b-mbars figcaption { display: flex; align-items: center; justify-content: space-between; font-size: var(--text-label); color: var(--ink-faint); }
+  .b-inside { display: grid; gap: var(--space-3); margin: 0; padding: var(--space-3); list-style: none; }
+  .b-inside .b-share-bar i { background: var(--action); }
+  .b-when { display: inline-block; max-width: 12rem; }
+  @media (max-width: 767px) { .b-when { flex: 1 1 40%; max-width: none; } }
+  .b-mbars ol { display: flex; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
+  .b-mbars li { flex: 1; min-width: 0; }
+  .b-mbars a { display: grid; justify-items: center; gap: var(--space-1); padding: var(--space-1) 0; border-radius: var(--radius-control); color: var(--ink-muted); font-size: var(--text-label); text-align: center; text-decoration: none; }
+  .b-mbar { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: var(--space-0); width: 100%; height: 11rem; border-bottom: 1px solid var(--line); }
+  .b-mbar i { display: block; width: min(60%, 2rem); height: calc(var(--share) * 0.85%); min-height: 1px; border-radius: var(--radius-small) var(--radius-small) 0 0; background: var(--line-control); opacity: 0.55; transition: opacity var(--motion-fast) var(--motion-ease); }
+  .b-mbars a[aria-current] { color: var(--ink); font-weight: 600; }
+  .b-mbars a[aria-current] .b-mbar i { background: var(--action); opacity: 1; }
+  .b-mbars a:hover { background: var(--surface); }
+  .b-mbars a:hover .b-mbar i { opacity: 1; }
+  .b-mbars a:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
   .b-trend .b-grid { stroke: var(--chart-grid); stroke-width: 1; }
   .b-chart-empty { color: var(--ink-muted); }
 
@@ -433,7 +451,7 @@
   .b-stats > li:only-child .b-stat-t { display: inline-flex; flex-direction: row-reverse; align-items: baseline; gap: var(--space-1); }
   .b-stats > li:only-child .b-stat-n { font-size: var(--text-body); line-height: var(--lh-body); }
   /* on a phone a long tile line wraps inside its tile; the figure never does (live sweep 10 Dec: Reports scrolled sideways at 390) */
-  @media (max-width: 767px) { .b-stats { gap: var(--space-1); } .b-stats > li { flex: 1 1 40%; max-width: 100%; } .b-stat { flex: 1; min-width: 0; max-width: 100%; padding: var(--space-1) var(--space-2); white-space: normal; } }
+  @media (max-width: 767px) { .b-stats { gap: var(--space-1); } .b-stats > li { flex: 1 1 40%; max-width: 100%; } .b-stat { flex: 1; flex-wrap: wrap; min-width: 0; max-width: 100%; padding: var(--space-1) var(--space-2); white-space: normal; } }
   .b-stat-n { font-family: var(--font-num); font-size: var(--text-figure); line-height: var(--lh-figure); font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; white-space: nowrap; color: var(--ink); }
   .b-stat[data-state="ok"] .b-stat-n { color: var(--state-ok); }
   .b-stat[data-state="wait"] .b-stat-n { color: var(--state-wait); }

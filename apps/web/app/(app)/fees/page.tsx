@@ -219,11 +219,12 @@ export default async function FeesPage({ searchParams }: Props) {
         const [words, tone] = left < 0 ? [`${daysWord(-left)} late`, "text-[var(--state-late)]"] : left === 0 ? ["today", "text-[var(--state-wait)]"] : [`in ${daysWord(left)}`, left <= plan.soon ? "text-[var(--state-wait)]" : "text-[var(--ink-muted)]"];
         const own = (
           // three short lines, each never wrapped and each inside the cell (Nimish 18 Dec: "₹2,20,000 · 18 days late" on one line ran
-          // into the Receipt column): the amount, how late or how soon in the state's colour, then the date
+          // into the Receipt column): the amount, how late or how soon in the state's colour, then the date of what is still to
+          // come. Late money's date is the days late said again, so it is the cell's title only (page check, 29 Dec: rows 110 px tall)
           <span className="grid whitespace-nowrap" title={late ? `Everything past its date, the oldest due ${dmy(on)}` : `${f.nextLabel ?? "Instalment"}, due ${dmy(on)}`}>
             <span className="num">{rs(amt)}</span>
             <span className={`text-[length:var(--text-label)] font-semibold ${tone}`}>{words}</span>
-            <span className={MUTED}>{late ? `since ${dmy(on)}` : dmy(on)}</span>
+            {late ? null : <span className={MUTED}>{dmy(on)}</span>}
           </span>
         );
         return others.length ? <div className="grid gap-[var(--space-1)]">{own}{others}</div> : own;
@@ -248,8 +249,7 @@ export default async function FeesPage({ searchParams }: Props) {
 
   return (
     <Screen
-      stage={`Fees ${plan.label}`}
-      stageChip={<StatusChip state={all.late ? "feeOverdue" : all.soon ? "feeSoon" : "feeUpToDate"} />}
+      stage=""
       trail={<></>}
       title="Fees"
       purpose={verdict}

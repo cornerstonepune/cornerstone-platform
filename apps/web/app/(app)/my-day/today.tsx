@@ -148,6 +148,7 @@ export function DueToday({
   checkIn,
   registers,
   tickets,
+  claims,
   names,
   roles,
   now,
@@ -159,6 +160,7 @@ export function DueToday({
   checkIn: React.ReactNode;
   registers: ClassRegister[] | null;
   tickets: Ticket[] | null;
+  /** Staff claims that wait for this person's yes, and the ones to pay (ADR 0322). */ claims: { approve: number; pay: number } | null;
   names: Map<number, string>;
   roles: Map<string, string>;
   now: number;
@@ -215,6 +217,9 @@ export function DueToday({
       };
     }),
   ];
+  const claim = (n: number, to: string, act: string, href: string): Row[] =>
+    n ? [{ key: `claims-${to}`, attrs: { "data-due": "claims" }, cue: "claims", title: `${plural(n, "staff claim")} to ${to}`, facts: null, act: <ActionLink kind={to === "pay" ? "pay" : "sign"} small href={href}>{act}</ActionLink> }] : [];
+  rows.push(...claim(claims?.approve ?? 0, "approve", "Look and approve", "/money/approve"), ...claim(claims?.pay ?? 0, "pay", "Pay", "/money/pay"));
   const more = (tickets?.length ?? 0) - asks.length;
   const nothing = !rows.length && !(check && !check.at) && registers !== null && tickets !== null;
   return (

@@ -7,8 +7,8 @@ export { routesOf } from "./routes.mjs";
 export const { chromium } = createRequire(path.join(process.cwd(), "package.json"))("playwright"); // run from apps/web
 
 // a place is a route and the parts of the query that change what the page is (a tab, a view, an open window), never a filter's value
-const FIXED = new Set(["tab", "view", "show", "section", "new"]);
-const ONE = new Set(["drawer", "t", "r", "with", "cls", "set", "topic", "preview", "make", "item", "approve"]); // opens one thing: which one does not matter
+const FIXED = new Set(["tab", "view", "show", "section", "new", "span"]);
+const ONE = new Set(["drawer", "t", "r", "with", "cls", "set", "topic", "preview", "make", "item", "approve", "head"]); // opens one thing: which one does not matter
 export function placer(routes, base, home) {
   const res = routes.map((r) => [r, new RegExp("^" + r.replace(/\[[^\]]+\]/g, "[^/]+") + "$")]);
   return function placeOf(href) {

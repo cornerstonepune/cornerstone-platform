@@ -13,6 +13,8 @@ import { requireRight } from "@/lib/rights";
 import type { Column } from "@/lib/ux-rules";
 import { rs } from "@/lib/money-format";
 import { financeSetup, mayFinance } from "../data";
+import { Icon } from "@/lib/icons";
+import { sayMonths } from "../period";
 import { MonthNav } from "../month-nav";
 import { ROUTE } from "../../../fees/data";
 import { BUSINESSES, DAY, MONTH, aMonth, yearOf, type Business } from "../words";
@@ -23,12 +25,12 @@ type Props = { searchParams: Promise<Record<string, string | undefined>> };
 const HERE = "/setup/finance/books";
 const PAGE = 50;
 
-// School setup › Finance › Money by business (SO-finance-books, ADR 0282): a month's fees due, money received and staff claims by business, campus and
+// Money › Money in › Fee register (SO-finance-books, ADR 0282; its place ADR 0322): a month's fees due, money received and staff claims by business, campus and
 // legal entity; a business opens its lines, and a founder moves a line that sits in the wrong one. Then every payment of the month with its receipt,
 // where each family stands, and all of it as an Excel file (ADR 0303). Every figure is the database's own.
 export default async function BooksPage({ searchParams }: Props) {
   await requireStaff();
-  if (!(await requireRight("finance")) || !(await mayFinance())) return <NotYours what="Money by business" right />;
+  if (!(await requireRight("finance")) || !(await mayFinance())) return <NotYours what="Fee register" right />;
   const q = await searchParams;
   const { month, rows } = await books(aMonth(q.month));
   const one = q.business && Object.hasOwn(BUSINESSES, q.business) ? (q.business as Business) : null;
@@ -40,7 +42,7 @@ export default async function BooksPage({ searchParams }: Props) {
   const standing = reg.families.filter((f) => f.unpaid > 0 || f.ahead > 0);
   const sum = (k: "due" | "received" | "claimed") => rs(rows.reduce((t, r) => t + r[k], 0));
   const waiting = rows.filter((r) => r.business === null).reduce((t, r) => t + r.received, 0);
-  const unsaid = <StatusChip state="waiting" words="choose one" compact />;
+  const unsaid = <StatusChip state="waiting" words="Choose one" compact />;
 
   const cols: Column<BookRow>[] = [
     { key: "business", label: "Business", width: "16rem", keep: true, line: true, value: (r) => (r.business ? BUSINESSES[r.business].name : "Not matched yet"), cell: (r) => (r.business ? <CueRow cue={BUSINESSES[r.business].cue} title={<Link href={href(month, r.business)}>{BUSINESSES[r.business].name}</Link>} /> : <CueRow cue="fees" title="Not matched yet" />) },
@@ -55,7 +57,7 @@ export default async function BooksPage({ searchParams }: Props) {
     { key: "words", label: "What", keep: true, line: true, value: (l) => l.words, cell: (l) => (l.family_id ? <Link href={`/fees/${l.family_id}`}>{l.words}</Link> : l.words) },
     { key: "business", label: "Business", width: "8rem", keep: true, value: (l) => BUSINESSES[l.business].name },
     { key: "campus", label: "Campus", width: "8rem", value: (l) => l.campus ?? "" },
-    { key: "entity", label: "Legal entity", width: "15rem", keep: true, line: true, value: (l) => l.entity ?? "", cell: (l) => l.entity ?? unsaid },
+    { key: "entity", label: "Legal entity", width: "10rem", keep: true, line: true, value: (l) => l.entity ?? "", cell: (l) => l.entity ?? unsaid },
     { key: "amount", label: "Amount", width: "8rem", keep: true, num: true, value: (l) => rs(l.amount) },
     { key: "paid", label: "Paid", width: "8rem", keep: true, num: true, value: (l) => rs(l.paid) },
     { key: "move", label: "", width: "7rem", keep: true, value: () => "", cell: (l) => <MoveLine line={l} campuses={places} entities={setup.entities} businesses={setup.businesses} /> },
@@ -77,15 +79,17 @@ export default async function BooksPage({ searchParams }: Props) {
     { key: "unpaid", label: "Due and unpaid", width: "10rem", keep: true, num: true, value: (f) => (f.unpaid ? rs(f.unpaid) : "") },
     { key: "ahead", label: "Paid in advance", width: "10rem", keep: true, num: true, value: (f) => (f.ahead ? rs(f.ahead) : "") },
   ];
-  const get = "inline-flex min-h-[var(--tap)] items-center text-[var(--action-soft-ink)]";
 
   return (
     <Screen
-      stage="Money"
-      title={`Money by business · ${MONTH(month)}`}
+      stage=""
+      title={`Fee register · ${MONTH(month)}`}
       purpose="Founders only. A month by business: fees in the month they fall due, money and staff claims in the month they came."
     >
-      <MonthNav month={month} href={(m) => href(m, one)} />
+      <MonthNav month={month} href={(m) => href(m, one)}>
+        <a href={file(month)} download className="b-btn" aria-label="Download the month"><Icon name="download" size={16} />Excel, {MONTH(month)}</a>
+        {yearOf(month) === month ? null : <a href={file(yearOf(month))} download className="b-btn"><Icon name="download" size={16} />Excel, {sayMonths(yearOf(month), month)}</a>}
+      </MonthNav>
       <StatTiles
         label="The month"
         stats={[
@@ -97,16 +101,7 @@ export default async function BooksPage({ searchParams }: Props) {
           { id: "ahead", line: `Paid in advance, ${DAY(reg.at)}`, value: total("ahead"), icon: "money", tone: "quiet" },
         ]}
       />
-      <Section
-        title="By business"
-        label="By business"
-        aside={
-          <span className="inline-flex flex-wrap items-center gap-[var(--space-3)]">
-            <a href={file(month)} download className={get}>Download the month</a>
-            {yearOf(month) === month ? null : <a href={file(yearOf(month))} download className={get}>Download {MONTH(yearOf(month))} to {MONTH(month)}</a>}
-          </span>
-        }
-      >
+      <Section title="By business" label="By business">
         {rows.length ? <DataTable label="Money by business" columns={cols} rows={rows} rowKey={(r) => `${r.business}:${r.campus}:${r.entity}`} limit={rows.length} wide /> : <EmptyState>Nothing fell due, came in or was claimed in {MONTH(month)}.</EmptyState>}
       </Section>
       <Section title={one ? BUSINESSES[one].name : "Every line"} count={lines.length === 500 ? "500, the newest" : lines.length} label="Lines" aside={one ? <Link href={href(month, null)}>Every business</Link> : undefined}>

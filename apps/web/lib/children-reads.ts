@@ -118,8 +118,8 @@ export async function childrenTable(me: Me, only: { classId: string } | { q: str
       away: marks.length ? marks.filter((a) => !a.here).length : null,
       lastNote: notes?.get(k.id),
       waiting: waiting.has(k.class_id) ? (waiting.get(k.class_id)!.get(k.id) ?? 0) : null,
-      // "Needs help" is the red states alone, as the school's words for its colours say (config `state.colours`)
-      helpOn: old.get(k.id)?.needs_help ? (old.get(k.id)!.help?.name ?? null) : null,
+      helpOn: old.get(k.id)?.help?.name ?? null,
+      needsHelp: old.get(k.id)?.help?.rag === "red",
       report: said ? { words: said.short, waits: !report!.note || reportWaits(report!), done: said.short === "approved" } : null,
     };
   });
