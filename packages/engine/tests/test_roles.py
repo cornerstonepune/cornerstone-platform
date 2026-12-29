@@ -221,6 +221,8 @@ WEB_CALLS = {
     "fortnight_approve",  # the one yes for a class's fortnight timetable (CP-7); it checks the approving group itself
     "taught_in",  # whether a class has been taught a topic: any of its skills (goals/f1f-taught-per-class.yaml)
     "class_band",  # a class's grade, the one rule every page asks (goals/ux2-one-count-one-thing.yaml)
+    "attendance_pct",  # the share of days present, one way of working it out (ADR 0330)
+    "school_open_on",  # whether the school is open on a day, by its calendar (ADR 0330)
     "grade_ord",  # a grade's place among the grades, to order and compare by (goals/b0b-grades-from-the-table.yaml)
     "skill_taught_in",  # whether a class has been taught a skill: the one rule (goals/t1-topics-are-operations.yaml)
     "move_child",  # a coordinator's change of a child's grade or class, and its history row (goals/mov_move_a_child.yaml)
