@@ -58,6 +58,7 @@ create table if not exists pii.bank_use (
   kind text check (btrim(kind) <> ''),
   business text check (business in ('school', 'daycare', 'clubs', 'transport', 'shared')),
   note text check (btrim(note) <> '' and length(note) <= 300),
+  paid_here boolean not null default false,
   said_by uuid not null references staff (id),
   undone_at timestamptz,
   undone_by uuid references staff (id),
@@ -69,6 +70,7 @@ create table if not exists pii.bank_use (
   check (in_id is null or kind is not null),
   check (num_nonnulls(undone_at, undone_by, undone_why) in (0, 3))
 );
+comment on column pii.bank_use.paid_here is 'The bill was open until this line marked it paid: undoing the line opens it again';
 comment on table pii.bank_use is 'What a bank line was: bills, salaries, or a kind of finance.bank_kinds; the live rows of a line are its whole amount (ADR 0310)';
 create index if not exists bank_use_out on pii.bank_use (out_id) where undone_at is null;
 create unique index if not exists bank_use_in on pii.bank_use (in_id) where undone_at is null;
@@ -80,6 +82,7 @@ comment on column pii.finance_bill.from_bank is 'Made from a line of the bank st
 
 insert into config (tenant_id, key, value, description)
 select t.id, 'finance.bank_kinds', '[
+  {"code": "claim_out", "way": "out", "name": "Staff claim paid back (counted as a cost already)"},
   {"code": "own_out", "way": "out", "name": "Moved to another account of ours"},
   {"code": "tax_out", "way": "out", "name": "Tax paid to the government (GST, TDS, income tax)"},
   {"code": "dues_out", "way": "out", "name": "PF, ESI, professional tax or LWF paid"},
@@ -119,7 +122,7 @@ create trigger bank_kept before update or delete on pii.bank_out for each row ex
 drop trigger if exists bank_kept on pii.bank_use;
 create trigger bank_kept before update or delete on pii.bank_use for each row execute function internal.bank_kept();
 
--- a paid bill is still never cancelled, but for one made from a bank line that has since been undone
+-- a paid bill stays paid and is never cancelled, but for what a bank line did that has since been undone: a bill it made is cancelled, one it marked paid is open again
 create or replace function internal.finance_bill_kept() returns trigger
 language plpgsql security definer set search_path = public, pg_temp as $$
 declare v_marks text[] := array['paid_on', 'paid_ref', 'paid_by', 'tds_amount', 'cancelled_at', 'cancelled_by', 'cancelled_why', 'updated_at'];
@@ -133,7 +136,9 @@ begin
   if old.paid_on is not null and new.cancelled_at is not null and (not old.from_bank or exists (select from pii.bank_use u where u.bill_id = old.id and u.undone_at is null)) then
     raise exception 'that bill is already paid: it can no longer be cancelled';
   end if;
-  if old.paid_on is not null and (new.paid_on, new.paid_ref, new.paid_by, new.tds_amount) is distinct from (old.paid_on, old.paid_ref, old.paid_by, old.tds_amount) then
+  if old.paid_on is not null and (new.paid_on, new.paid_ref, new.paid_by, new.tds_amount) is distinct from (old.paid_on, old.paid_ref, old.paid_by, old.tds_amount)
+     and not (new.paid_on is null and exists (select from pii.bank_use u where u.bill_id = old.id and u.undone_at is not null and u.paid_here)
+              and not exists (select from pii.bank_use u where u.bill_id = old.id and u.undone_at is null)) then
     raise exception 'that bill is already paid';
   end if;
   return new;
@@ -244,6 +249,9 @@ begin
   l := internal.bank_out_open(p_out);
   if cardinality(v_bills) + cardinality(v_pay) = 0 then raise exception 'choose the bill or the salaries it paid'; end if;
   if v_tds <> 0 and (cardinality(v_bills) <> 1 or cardinality(v_pay) > 0) then raise exception 'say the tax kept back for one bill at a time'; end if;
+  if v_tds < 0 or v_tds = 'NaN' or v_tds > 0.2 * (select amount from pii.finance_bill where id = v_bills[1]) then
+    raise exception 'the payment is short of the bill by more than any tax kept back: it is another bill''s, or enter the parts as bills of their own';
+  end if;
   for b in select * from pii.finance_bill where id = any (v_bills) and tenant_id = v_tenant and cancelled_at is null order by id for update loop
     if exists (select from pii.bank_use where bill_id = b.id and undone_at is null) then raise exception 'the bill of % is already found in the bank', b.vendor; end if;
     if b.paid_on is null then
@@ -251,7 +259,7 @@ begin
       b.tds_amount := v_tds;
     elsif v_tds <> 0 then raise exception 'that bill is already marked paid: its tax is not changed here';
     end if;
-    insert into pii.bank_use (tenant_id, out_id, amount, bill_id, said_by) values (v_tenant, p_out, b.amount - b.tds_amount, b.id, v_me);
+    insert into pii.bank_use (tenant_id, out_id, amount, bill_id, paid_here, said_by) values (v_tenant, p_out, b.amount - b.tds_amount, b.id, b.paid_on is null, v_me);
     v_sum := v_sum + b.amount - b.tds_amount; v_n := v_n + 1;
   end loop;
   for q in select * from pii.payslip where id = any (v_pay) and tenant_id = v_tenant and closed_at is not null and net > 0 order by id for update loop
@@ -308,18 +316,19 @@ begin
   insert into pii.bank_use (tenant_id, in_id, amount, kind, business, note, said_by) values (v_tenant, p_line, v_amount, p_kind, case when (k ->> 'income')::boolean then p_business end, v_note, v_me);
 end $$;
 
--- said wrongly: the line is open again, and a bill it made is cancelled. A bill entered by hand stays paid.
+-- said wrongly: the line is open again, a bill it made is cancelled, a bill it marked paid is open again. A bill already marked paid by hand stays so.
 create or replace function public.finance_bank_undo(p_way text, p_line uuid, p_why text) returns void
 language plpgsql security definer set search_path = public, pg_temp as $$
-declare v_me uuid := internal.finance_founder(); v_tenant uuid := public.my_tenant(); v_why text := btrim(coalesce(p_why, '')); v_bills uuid[]; v_n int;
+declare v_me uuid := internal.finance_founder(); v_tenant uuid := public.my_tenant(); v_why text := btrim(coalesce(p_why, '')); v_bills uuid[]; v_open uuid[]; v_n int;
 begin
   if v_why = '' then raise exception 'say why it is undone'; end if;
   with u as (
     update pii.bank_use set undone_at = now(), undone_by = v_me, undone_why = v_why
-    where tenant_id = v_tenant and undone_at is null and case p_way when 'out' then out_id = p_line when 'in' then in_id = p_line else false end returning bill_id
-  ) select count(*), array_agg(bill_id) filter (where bill_id is not null) into v_n, v_bills from u;
+    where tenant_id = v_tenant and undone_at is null and case p_way when 'out' then out_id = p_line when 'in' then in_id = p_line else false end returning bill_id, paid_here
+  ) select count(*), array_agg(bill_id) filter (where bill_id is not null), array_agg(bill_id) filter (where paid_here) into v_n, v_bills, v_open from u;
   if v_n = 0 then raise exception 'that bank line is not explained yet'; end if;
   update pii.finance_bill set cancelled_at = now(), cancelled_by = v_me, cancelled_why = 'Undone in the bank: ' || v_why where id = any (v_bills) and from_bank;
+  update pii.finance_bill set paid_on = null, paid_ref = null, paid_by = null, tds_amount = 0 where id = any (v_open);
 end $$;
 
 create or replace function internal.finance_lines(p_tenant uuid, p_from date, p_to date)

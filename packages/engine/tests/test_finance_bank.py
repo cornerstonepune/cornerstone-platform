@@ -31,9 +31,12 @@ def statement(*lines, opens=1000, title="", newest_first=False):
         balance += Decimal(str(amount))
         paid, got = (f"{-amount}", "") if amount < 0 else ("", f"{amount}")
         out.append(f"{n},{day},{day},{ref},{narration},{paid},{got},{balance}")
-    return "\n".join([title, HEAD, *(out[::-1] if newest_first else out)])
+    return "\n".join(
+        [title or "Account Number,XXXXXXXX" + (OF[0]), HEAD, *(out[::-1] if newest_first else out)]
+    )
 
 
+OF = ["4321"]  # the last digits the made-up statement says it is of
 DEC = [
     ("05/12/2026", 500, "UPI made up payer", "UTRMADEUP001"),
     ("06/12/2026", -200, "Made-up electric co", "UTRMADEUP002"),
@@ -81,6 +84,7 @@ def test_an_overdrawn_balance_and_a_totals_row_are_read():
         (statement(*DEC).replace(",500,", ",five hundred,"), "row 3 of the file does not read"),
         ("Date,Amount\n01/12/2026,5", "needs a row of headings"),
         (HEAD, "no lines"),
+        (statement(*DEC) + "\n5,,,,No date,20,,1180", "row 7 of the file does not read"),
     ],
 )
 def test_a_file_with_a_line_missing_or_changed_is_refused(text, words):
@@ -106,7 +110,7 @@ def s(c):
     if c.execute("select 1 from fee_plan where tenant_id = %s", (t,)).fetchone() is None:
         pytest.skip("the school has no fee plan")
     entity = one(c, "select public.finance_entity_save(null, 'Made Up Bank Trust', null)")
-    last4 = f"{random.randrange(10000):04d}"
+    last4 = OF[0] = f"{random.randrange(10000):04d}"
     account = one(
         c, "select public.finance_bank_account_save(null, 'Made-up account', %s, %s, null)", last4, entity
     )
@@ -170,7 +174,7 @@ def test_a_file_of_another_account_or_a_broken_one_changes_nothing(c, s):
 
 def test_a_line_first_loaded_without_its_account_takes_it(c, s):
     text = statement(("05/12/2026", 500, "UPI made up payer", f"UTR{s['last4']}001"))
-    tally.load(c, "old.csv", text, by="office@cornerstone.test")
+    tally.store(c, "old.csv", *tally.read_statement(text), by="office@cornerstone.test")
     assert load(c, s, text)["new"] == 0
     assert (account(c, s)["came_in"], account(c, s)["missing"]) == (500, 0)
 
@@ -192,9 +196,38 @@ def test_a_line_pays_bills_already_entered_for_its_whole_amount(c, s):
     assert {(x["paid_on"], x["paid_ref"]) for x in paid} == {(date(2026, 12, 6), "UTRRENT001")}
     assert mine(c, s, "out") == []
     refused(c, SETTLE, (out, [a, b], [], 0), "already explained")
-    # undone: the line is open again; the bill, entered by hand, stays paid and can be found again
+    # undone: the line is open again, and so are the bills it marked paid
     c.execute(UNDO, ("out", out, "a test"))
+    paid = "select count(*) from pii.finance_bill where id = any (%s) and paid_on is not null"
+    assert one(c, paid, [a, b]) == 0
     c.execute(SETTLE, (out, [a, b], [], 0))
+    c.execute(UNDO, ("out", out, "a test"))
+    # a bill marked paid by hand stays so, and is still found in the bank
+    for x in (a, b):
+        c.execute("select public.finance_bill_pay(%s, '2026-12-05', 'by hand', 0)", (x,))
+    c.execute(SETTLE, (out, [a, b], [], 0))
+
+
+def test_a_payment_far_short_of_a_bill_is_not_taken_as_tax_kept_back(c, s):
+    load(c, s, statement(("06/12/2026", -100, "Made-up small payment", "")))
+    day = date(2026, 12, 1)
+    bill = one(c, BILL, "Made-up big vendor", "B1", day, day, day, 10000, s["entity"])
+    refused(c, SETTLE, (mine(c, s, "out")[0]["id"], [bill], [], 9900), "by more than any tax")
+
+
+def test_the_same_file_or_alert_with_no_account_said_adds_nothing(c, s):
+    text = statement(*DEC)
+    load(c, s, text)
+    with pytest.raises(ValueError, match="choose the bank account"):
+        tally.load(c, "again.csv", text, by="office@cornerstone.test")
+    line = tally.read_account(text).came_in
+    assert tally.store(c, "alerts", line, 0, by=tally.ALERT_BY)["new"] == 0
+    assert (load(c, s, text)["new"], account(c, s)["missing"]) == (0, 0)
+
+
+def test_a_file_that_does_not_say_its_account_is_refused(c, s):
+    with pytest.raises(ValueError, match="does not say which account"):
+        load(c, s, statement(*DEC, title="A made-up statement"))
 
 
 def test_an_expense_first_seen_in_the_bank_is_a_paid_bill_and_undoing_it_cancels_it(c, s):

@@ -60,7 +60,8 @@ export function Explain({ line, bills, pay, kinds, heads, campuses }: { line: Li
 
   const sum = way === "bills" ? bills.filter((b) => onBills.includes(b.id)).reduce((t, b) => t + paise(b.amount), 0) : pay.filter((p) => onPay.includes(p.id)).reduce((t, p) => t + paise(p.amount), 0);
   const one = way === "bills" && onBills.length === 1 ? bills.find((b) => b.id === onBills[0]) : undefined;
-  const kept = one?.tds && !one.paid_on && sum > paise(line.amount) ? (sum - paise(line.amount)) / 100 : 0;
+  // tax kept back is at most a fifth of a bill; a payment further short of it is another bill's
+  const kept = one?.tds && !one.paid_on && sum > paise(line.amount) && sum - paise(line.amount) <= sum / 5 ? (sum - paise(line.amount)) / 100 : 0;
   const left = (paise(line.amount) - sum) / 100 + kept;
   const w = useWindow(() => (way === "bills" ? settle(line.id, onBills, [], kept ? String(kept) : "") : way === "pay" ? settle(line.id, [], onPay, "") : way === "spend" ? spend(line.id, f) : nameLine("out", line.id, kind, "", note)));
   const what = kinds.filter((k) => k.way === "out");
@@ -138,7 +139,7 @@ export function Undo({ done }: { done: Done }) {
   return (
     <>
       <Button type="button" variant="ghost" onClick={w.show} data-undo={done.id}>Undo<span className="sr-only">: {rs(done.amount)}, {done.was}</span></Button>
-      <EditWindow {...w.window} title={`Undo · ${rs(done.amount)}`} changes={["The bank line waits to be explained again", "An expense added from it is cancelled; a bill you entered yourself stays paid"]} confirmLabel="Yes, undo it" whyNeeded="Why it is undone">
+      <EditWindow {...w.window} title={`Undo · ${rs(done.amount)}`} changes={["The bank line waits to be explained again", "An expense added from it is cancelled, and a bill it marked paid is open again"]} confirmLabel="Yes, undo it" whyNeeded="Why it is undone">
         <p className="m-0">{DAY(done.line_on)}: {done.was}</p>
       </EditWindow>
     </>

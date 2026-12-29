@@ -166,7 +166,7 @@ def _moved(number: int, row: list[str], head: list[str], cols: tuple[int, int, i
     line_on = _read_date(day)
     if (out is None or into is None) and line_on is None:
         return None
-    if out == 0 and into == 0 or not day:
+    if (out == 0 and into == 0) or not (day or cells[cols[3]]):  # no money, or the totals at the foot
         return None
     amount = out or into
     if (

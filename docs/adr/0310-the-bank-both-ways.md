@@ -10,13 +10,15 @@ Goal: none, proved by packages/engine/tests/test_finance_bank.py and apps/web/te
 
 ## Decision
 1. Founders list the school's bank accounts (a name, the last four digits, the company). A statement is uploaded for one of them.
-2. Such a file is taken whole or not at all: every row must read, and each balance must be the one before it moved by the row's amount. A file of another account is refused.
+2. Such a file is taken whole or not at all: every row must read, and each balance must be the one before it moved by the row's amount. A file of another
+   account, or that does not say its account, is refused.
 3. The page says, for each account, whether the opening balance plus everything in, less everything out, is the bank's closing balance. A gap means days are missing.
 4. A payment out waits on a founders' list until a founder says what it was: bills or salaries already entered (which must add up to it to the paisa), an expense
    not entered yet (which becomes a paid bill, so the profit and loss still reads one list), or a kind that is no expense: own accounts, tax, loans, owners, deposits.
 5. Money in that is no fee is named the same way. Interest, money back from vendors and other income count in the profit and loss; the rest do not.
 6. The kinds are the setting `finance.bank_kinds`. A vendor's next payment starts from their last bill.
-7. A bank line never changes. What was said of it can be undone, saying why; the expense it made is then cancelled. That is the one way a paid bill is cancelled.
+7. A bank line never changes. What was said of it can be undone, saying why; an expense it made is then
+   cancelled, and a bill it marked paid is open again. That is the one way a paid bill changes.
 8. Money out is read only by founders, because it carries salaries. The office uploads the file and works on the fees in it, as before.
 
 ## Consequences

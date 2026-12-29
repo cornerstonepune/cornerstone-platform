@@ -46,6 +46,11 @@ def load(conn: db.Conn, file_name: str, text: str, *, by: str, account: str | No
     loaded_by = `by`); each line into `pii.fee_bank_line` with `on conflict (tenant_id, line_on, amount, narration,
     reference) do nothing` (`already` when it was there). Then `propose(conn, tenant)`."""
     if account is None:
+        if conn.execute(
+            "select 1 from pii.bank_account a join tenant t on t.id = a.tenant_id where t.slug = %s",
+            (db.tenant_slug(),),
+        ).fetchone():
+            raise ValueError("choose the bank account this statement is of")
         return store(conn, file_name, *read_statement(text), by=by)
     whole = read_account(text)
     row = conn.execute(
@@ -54,7 +59,12 @@ def load(conn: db.Conn, file_name: str, text: str, *, by: str, account: str | No
     ).fetchone()
     if row is None:
         raise ValueError("choose the bank account this statement is of")
-    if whole.last4 and whole.last4 != row["last4"]:
+    if whole.last4 is None:
+        raise ValueError(
+            "this file does not say which account it is of: upload it as the bank gives it, with the rows above the"
+            f" headings, or add a first row that says Account Number XXXXX{row['last4']}"
+        )
+    if whole.last4 != row["last4"]:
         raise ValueError(
             f"this file is of an account ending {whole.last4}, not {row['name']} ({row['last4']})"
         )
@@ -104,8 +114,8 @@ def store(
             ),
         )["id"]
         for x, nth in _nth(lines, account is not None):
-            held = _alert_holds(conn, tenant, statement, x, by == ALERT_BY) or (
-                account and _said_before(conn, tenant, x)
+            held = _alert_holds(conn, tenant, statement, x, by == ALERT_BY) or _said_before(
+                conn, tenant, x, account is None
             )
             if held:
                 if account:
@@ -163,11 +173,12 @@ def _nth(lines: list[BankLine], count: bool) -> list[tuple[BankLine, int]]:
     return found
 
 
-def _said_before(conn: db.Conn, tenant: db.Id, x: BankLine) -> db.Id | None:
+def _said_before(conn: db.Conn, tenant: db.Id, x: BankLine, named: bool) -> db.Id | None:
+    """The same line held under an account (`named`: this load names none), or under none (this one names it)."""
     row = conn.execute(
-        "select id from pii.fee_bank_line where tenant_id = %s and account_id is null"
+        "select id from pii.fee_bank_line where tenant_id = %s and (account_id is not null) = %s"
         " and (line_on, amount, narration, reference) = (%s, %s, %s, %s) order by created_at, id limit 1",
-        (tenant, x.line_on, x.amount, x.narration, x.reference),
+        (tenant, named, x.line_on, x.amount, x.narration, x.reference),
     ).fetchone()
     return row["id"] if row else None
 
