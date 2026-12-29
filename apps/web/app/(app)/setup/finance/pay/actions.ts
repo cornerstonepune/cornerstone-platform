@@ -18,10 +18,10 @@ async function kept(write: () => Promise<unknown>, said: string): Promise<Saved>
   return { ok: true, said };
 }
 
-export async function setSalary(staff: string, from: string, monthly: string, business: string, campus: string, entity: string, why: string): Promise<Saved> {
+export async function setSalary(staff: string, from: string, monthly: string, business: string, campus: string, entity: string, why: string, work: string): Promise<Saved> {
   await requireStaff();
   await mustHold("finance");
-  return kept(() => sql`select public.finance_salary_set(${staff}::uuid, ${`${from}-01`}::date, ${monthly || null}::numeric, ${business}, ${campus || null}::uuid, ${entity || null}::uuid, ${why})`, "Salary saved.");
+  return kept(() => sql`select public.finance_salary_set(${staff}::uuid, ${`${from}-01`}::date, ${monthly || null}::numeric, ${business}, ${campus || null}::uuid, ${entity || null}::uuid, ${why}, ${work || null})`, "Salary saved.");
 }
 export async function startPay(month: string): Promise<Saved> {
   await requireStaff();

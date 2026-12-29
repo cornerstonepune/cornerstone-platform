@@ -7,7 +7,9 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
   20270620090000 (reads only), live 29 Dec. The console keeps its own books and gives the accountant a month-end file; Tally stays his (Nimish, 29 Dec).
 - ADR 0304: a transfer needs its bank reference; one on another family's payment is refused unless the office says one transfer paid both (`fees/reference.ts`).
 - ADR 0305: `family.no` and `child.no`, given by the database, shown as F12 and S145; the payments file takes F12. Migration 20270621090000 (additive).
-- Next, in order: one list of expense heads with Excel upload; the bank both ways with "Money to explain"; opening balances,
+- ADR 0306: `finance.heads` is the one list of expense heads; the profit and loss goes income, gross profit (CM1), CM2, EBITDA, before tax, after tax; a
+  salary says the work it is for. Migration 20270622090000 (live had no bill, claim or salary).
+- Next, in order: the entries behind each figure and shared costs split; Excel upload of expenses and salaries; the bank both ways with "Money to explain"; opening balances,
   journals, balance sheet, month lock. Waiting on Nimish: each business's company, and both companies' balances at 31 Dec 2026.
 
 ## 22 Dec: reports from staff are numbered tickets (thread "Let staff report bugs and request changes", ADR 0290)
