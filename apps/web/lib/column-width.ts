@@ -22,12 +22,8 @@ const ICON = 1.5;
 const KEEP = 8;
 /** Up to this many letters a cell is a few words, not a sentence. */
 const SHORT = 20;
-/** One letter of a longer line, which holds more narrow letters than a word or two does. */
-const RUN = 0.45;
 /** A sentence is read on lines no longer than this, in rem: past it, it wraps. */
 export const LONGEST = 44;
-/** What the table keeps for sentences where the page has no room to spare. */
-const READ = 14;
 
 /** The words a cell draws, as far as they can be read before it is drawn: its text, and the words given to a chip or a button. */
 export function wordsOf(node: ReactNode): string {
@@ -83,8 +79,7 @@ export function sized<T>(cols: readonly Column<T>[], rows: readonly T[]): Sized<
     const word = Math.max(0, ...drawn.flatMap((d) => wordsOf(d).split(/\s+/).map((w) => (w.length > 24 ? 0 : w.length))));
     const name = drawn.some(isName);
     const picture = name || drawn.some((d) => titled(d) && (d.props.lead || d.props.cue));
-    const run = letters <= SHORT ? letters * LETTER : Math.max(SHORT * LETTER, letters * RUN);
-    const rem = Math.max(run + (picture ? FACE : 0), c.label.length * LETTER + (c.tip ? FACE : 0)) + SIDES;
+    const rem = Math.max(letters * LETTER + (picture ? FACE : 0), c.label.length * LETTER + (c.tip ? FACE : 0)) + SIDES;
     // short of room, words wrap before the table scrolls sideways; a heading, a number or a state keeps its line, and gives up only the room beside it
     const head = c.label.length * HEAD + (c.tip ? FACE : 0) + TIGHT;
     const line = Math.max(head, letters * LETTER + TIGHT + (c.status ? ICON : 0));
@@ -92,9 +87,9 @@ export function sized<T>(cols: readonly Column<T>[], rows: readonly T[]): Sized<
     // a few words that need more than the page asked for get it ("Grade 1 Gurukul" in 7rem broke over two lines with half the page empty), and give it back first
     if (c.width && !name && letters && letters <= SHORT && rem > parseFloat(c.width) && /^[\d.]+rem$/.test(c.width)) return { ...c, width: `${rem}rem`, least: `${Math.min(least, parseFloat(c.width))}rem` };
     // longer words than the page's own width holds: the column is free to take its longest line, and that width is only the least it keeps
-    if (c.width && !name && !c.num && letters > SHORT && rem > parseFloat(c.width) && /^[\d.]+rem$/.test(c.width)) return { ...c, width: undefined, least: `min(${c.width}, ${Math.max(least, READ)}rem)`, fit: `${Math.min(rem, LONGEST)}rem` };
+    if (c.width && !name && !c.num && letters > SHORT && rem > parseFloat(c.width) && /^[\d.]+rem$/.test(c.width)) return { ...c, width: undefined, least: `min(${c.width}, ${least}rem)`, fit: `${Math.min(rem, LONGEST)}rem` };
     // so is a person's name longer than one line of a name usually is
-    if (name && rem > NAME) return { ...c, width: undefined, least: `${Math.max(least, READ)}rem`, fit: `${rem}rem` };
+    if (name && rem > NAME) return { ...c, width: undefined, least: `${least}rem`, fit: `${rem}rem` };
     if (c.width) return { ...c, width: name ? `max(${c.width}, ${Math.min(rem, NAME)}rem)` : c.width, least: letters ? `min(${c.width}, ${least}rem)` : c.width };
     // nothing could be read (a picture, a form), or sentences: the column takes what the others leave
     if (!letters) return { ...c };
