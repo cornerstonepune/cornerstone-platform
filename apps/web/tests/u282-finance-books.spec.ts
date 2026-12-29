@@ -1,7 +1,7 @@
 /**
- * U282 — money by business (ADR 0282; Nimish, 22 Dec 2026: "daycare is a separate PnL ... all of its receipts, etc. should be considred
+ * U282 — the fee register, by business (ADR 0282, ADR 0322; Nimish, 22 Dec 2026: "daycare is a separate PnL ... all of its receipts, etc. should be considred
  * accorindgly"). Checks, never layout:
- *   1 an owner opens a month from Finance setup, sees the made-up family's fees under School, and moves one to Daycare, which the window refuses
+ *   1 an owner opens the Fee register from Money in, sees the made-up family's fees under School, and moves one to Daycare, which the window refuses
  *     without a why; the database keeps the move with who and why, beside the first tag
  *   2 an owner sees the month's payments, and downloads every fee and payment as an Excel file (ADR 0303)
  *   3 the coordinator is told it is not theirs, no fee is shown, and the file is refused
@@ -29,7 +29,11 @@ const as = async (browser: Browser, email: string) => {
 };
 
 test.beforeAll(async () => {
-  await aPerson(sql, OWNER);
+  const { id } = await aPerson(sql, OWNER);
+  // the owner holds the role by a grant, as Roles and access gives it: Money in asks for the fee desk's right
+  await sql`insert into staff_role_grant (tenant_id, staff_id, role_code, valid_from, granted_by)
+            select tenant_id, id, 'owner', current_date - 1, 'u282' from staff s
+            where s.id = ${id} and not exists (select from staff_role_grant g where g.staff_id = s.id and g.role_code = 'owner' and g.valid_to is null)`;
   f = await aFeeAccount(sql, "U282");
   [{ id: line }] = await sql<{ id: string }[]>`select id::text from fee_charge where family_id = ${f.family} and child_id = ${f.riya} and label = '1st instalment'`;
 });
@@ -41,9 +45,10 @@ test.afterAll(async () => {
 
 test("1. an owner sees the month by business and moves a fee to Daycare with a why", async ({ browser }) => {
   const page = await as(browser, OWNER.email);
-  await page.goto("/setup/finance");
-  await page.getByRole("link", { name: "Money by business" }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("Money by business");
+  // the register is inside Money in, beside the families (ADR 0322)
+  await page.goto("/fees");
+  await page.getByRole("navigation", { name: "Money in", exact: true }).getByRole("link", { name: "Fee register", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Fee register");
   await page.goto("/setup/finance/books?month=2027-03&business=school");
   await page.locator(`[data-move="${line}"]`).click();
   const box = page.getByRole("dialog");

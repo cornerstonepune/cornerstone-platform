@@ -8,6 +8,7 @@ import { rs } from "@/lib/money-format";
 import type { Column } from "@/lib/ux-rules";
 import { DAY, MONTH } from "../words";
 import type { Row } from "./levels";
+import { TotalName, totals } from "./timed";
 import { sheetRows, shortNames, type AdjEntry, type BalanceSheet, type Company } from "./sheet-data";
 import { EntryAdder, EntryUndo, OpeningEditor } from "./sheet-editors";
 
@@ -24,7 +25,7 @@ export function Sheet({ g, month, now }: { g: BalanceSheet; month: string; now: 
   const rows = sheetRows(g.lines);
   const of = (id: string, who = "all") => rows.find((r) => r.id === id)?.by[who] ?? 0;
   const columns: Column<Row>[] = [
-    { key: "what", label: "", keep: true, line: true, value: (r) => r.what, cell: (r) => (r.total ? <><strong>{r.what}</strong><span className="block">{r.under}</span></> : r.what) },
+    { key: "what", label: "", keep: true, line: true, value: (r) => r.what, cell: (r) => (r.total ? <TotalName r={r} /> : r.what) },
     ...[...shortNames(open), ...(open.length > 1 ? [{ id: "all", name: "Together" }] : [])].map((e): Column<Row> => ({
       key: e.id, label: e.name, width: "13rem", keep: true, num: true, lead: e.id === "all",
       value: (r) => rs(r.by[e.id] ?? 0), cell: (r) => (r.total ? <strong>{rs(r.by[e.id] ?? 0)}</strong> : r.by[e.id] ? rs(r.by[e.id]) : ""),
@@ -45,7 +46,7 @@ export function Sheet({ g, month, now }: { g: BalanceSheet; month: string; now: 
         const off = e.from && e.bank.says !== null && !e.bank.short ? Math.round((e.bank.says - e.bank.books) * 100) / 100 : 0;
         const fees = e.from && e.opening ? (e.opening.fees ?? 0) : e.fees_then;
         const list = [...(e.from ? [] : [<>Type its opening balances</>]), ...e.waits.map((w) => WAITS(w, month)), ...(e.bank.open ? [<Link key="open" href="/fees/bank">{e.bank.open} bank {e.bank.open === 1 ? "line" : "lines"} to explain</Link>] : []), ...(off ? [<>The bank says {rs(Math.abs(off))} {off > 0 ? "more" : "less"} than these books</>] : []), ...(fees !== e.fees_then ? [<>Families owed {rs(e.fees_then)} on the day before the books start, by the fee desk; its opening balances say {rs(fees)}</>] : [])];
-        return list.length ? <ul className="m-0 pl-[var(--space-4)]">{list.map((x, i) => <li key={i}>{x}</li>)}</ul> : <StatusChip state="done" words="nothing" compact />;
+        return list.length ? <ul className="m-0 list-none p-0">{list.map((x, i) => <li key={i}>{x}</li>)}</ul> : <StatusChip state="done" words="nothing" compact />;
       },
     },
     { key: "edit", label: "", width: "11rem", keep: true, value: () => "", cell: (e) => <OpeningEditor company={{ id: e.id, name: e.name, from: e.from, opening: e.opening }} spec={g.spec} now={now} /> },
@@ -73,7 +74,7 @@ export function Sheet({ g, month, now }: { g: BalanceSheet; month: string; now: 
             ]}
           />
           <Section title={`On ${DAY(g.day)}`} label="Balance sheet" why="Built from the same entries as the accountant's Tally file, so what is owned always equals what is owed and the owners' money. Provisional until the accountant's tax and depreciation.">
-            <DataTable label="Balance sheet by company" columns={columns} rows={rows} rowKey={(r) => r.id} limit={rows.length} wide />
+            <DataTable label="Balance sheet by company" columns={columns} rows={rows} rowKey={(r) => r.id} limit={rows.length} extras={totals} wide />
           </Section>
         </>
       ) : (

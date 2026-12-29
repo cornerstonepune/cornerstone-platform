@@ -23,6 +23,7 @@ import seed_classes
 import seed_story
 
 from engine.core import db, settings
+from engine.core.money_claims import submit_claim
 from engine.core.staff import NODE_DEFAULT_N, add, give_role, staff_hash
 
 REPO = Path(__file__).resolve().parents[2]
@@ -309,6 +310,18 @@ def attendance(conn: db.Conn, t) -> None:
     print(f"attendance: {len(rows)} marks over {len(days)} school days")
 
 
+def claims(conn: db.Conn) -> None:
+    """Two things staff bought for the school, their claims waiting for a yes: approving one is an everyday job (docs/ux/nav), so one always waits."""
+    today = settings.school_today(conn)
+    for who, amount, vendor, category, campus, ago in (
+        ("asha.educator", 640, "Sharma Stationers", "Printing & copying", "Gurukul", 4),
+        ("farah.educator", 1250, "Green Leaf Nursery", "Housekeeping & hygiene", "Gurukul", 2),
+    ):
+        by = db.one(conn, "select staff_id from pii.staff where email = %s", (f"{who}@example.test",))["staff_id"]
+        submit_claim(conn, by, amount, today - timedelta(days=ago), vendor, category, campus)
+    print("claims: 2 waiting for approval")
+
+
 def main() -> None:
     password = os.environ.get("STAGING_PASSWORD", "")
     if len(password) < 10:
@@ -341,6 +354,7 @@ def main() -> None:
         clubs(conn, t)
         transport(conn, t)
         attendance(conn, t)
+        claims(conn)
         conn.commit()
         seed_story.tell(conn, t)
 

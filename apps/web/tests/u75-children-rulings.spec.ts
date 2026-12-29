@@ -39,9 +39,10 @@ test.use({ viewport: { width: 1440, height: 900 } });
 test("a child's row says the skill they most need help on, by name only", async ({ page }) => {
   await page.goto(`/children/${classId}`);
   const table = page.getByRole("main").locator('table[aria-label^="Children"]');
-  await expect(table.getByRole("columnheader", { name: "Needs help with" })).toBeVisible();
+  // "To work on" (30 Dec 2026): it names the next skill for a child still practising too, and "Needs help" is the tag, kept for a skill they get wrong again and again
+  await expect(table.getByRole("columnheader", { name: "To work on" })).toBeVisible();
   const row = table.locator(`tr[data-child="${kids.Ishaan}"]`);
-  const help = await row.locator("td").nth((await table.locator("thead th").allTextContents()).findIndex((h) => /Needs help with/.test(h))).innerText();
+  const help = await row.locator("td").nth((await table.locator("thead th").allTextContents()).findIndex((h) => /To work on/.test(h))).innerText();
   expect(help.trim().length).toBeGreaterThan(1);
   // the name of the skill only: not the mistake they repeat on it
   const [{ name: mistake }] = await sql<{ name: string }[]>`select mistake_name('M_SMALL_FROM_LARGE', 'NUM.OPS.02') as name`;

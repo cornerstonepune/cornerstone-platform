@@ -110,6 +110,7 @@ export async function childrenTable(me: Me, only: { classId: string } | { q: str
       lastNote: notes?.get(k.id),
       waiting: waiting.has(k.class_id) ? (waiting.get(k.class_id)!.get(k.id) ?? 0) : null,
       helpOn: old.get(k.id)?.help?.name ?? null,
+      needsHelp: old.get(k.id)?.help?.rag === "red",
       report: said ? { words: said.short, waits: !report!.note || reportWaits(report!), done: said.short === "approved" } : null,
     };
   });

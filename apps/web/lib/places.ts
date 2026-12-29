@@ -20,7 +20,9 @@ export function setupPlaces(rights: readonly string[]): Place[] {
     const right = rightOf(href);
     return right === null || (right !== undefined && rights.includes(right));
   };
-  return [...staff, ...IN_SETUP.filter(opens)];
+  // and the pages inside Money's tabs (ADR 0322): "salaries" opens Salaries and pay without going through Money out
+  const money = tabsOf("fees", rights).flatMap(({ href, within = [] }) => within.filter((w) => w.href !== href && (!w.needs || rights.includes(w.needs))).map((w) => ({ href: w.href, label: w.name ?? w.label })));
+  return [...staff, ...money, ...IN_SETUP.filter(opens)];
 }
 
 /** The words a person may type for a page, beside its own name. A page not listed is found by its name alone. */
@@ -40,6 +42,17 @@ const WORDS: Record<string, readonly string[]> = {
   "/work/chat": ["chat", "staff chat", "message a colleague", "group"],
   "/setup/families": ["family", "families", "phone", "contact", "address", "sibling"],
   "/fees": ["fee", "fees", "due", "paid", "payment", "payments", "receipt", "receipts", "balance", "remind"],
+  "/setup/finance/books": ["register", "every fee", "money received", "fees by business"],
+  "/setup/finance/out": ["expenses", "expense", "costs", "spending", "spent", "money out"],
+  "/setup/finance/pay": ["salary", "salaries", "payslip", "pay slip", "payroll", "pf"],
+  "/setup/finance/bills": ["bill", "bills", "rent", "vendor", "vendors", "invoice"],
+  "/money/approve": ["claim", "claims", "approve", "expense claim"],
+  "/money/pay": ["claim", "claims", "pay a claim", "reimburse"],
+  "/setup/finance/profit": ["profit", "loss", "p&l", "pnl", "margin", "ebitda", "income"],
+  "/setup/finance/profit?view=sheet": ["balance sheet", "assets", "owe", "owed"],
+  "/setup/finance/gst": ["gst", "tax", "tax invoice"],
+  "/setup/finance/tally": ["tally", "accountant", "books"],
+  "/fees/bank": ["bank", "statement", "bank statement", "reconcile"],
   "/fees/care": ["daycare", "club", "clubs", "booking", "bookings", "after school"],
   "/fees/transport": ["bus", "transport", "route"],
   "/staff/leave": ["leave", "cover", "who is away"],

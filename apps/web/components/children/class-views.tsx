@@ -1,4 +1,3 @@
-import { Crumbs } from "@/components/crumbs";
 import type { ReactNode } from "react";
 import { Screen } from "@/components/app-frame";
 import { ClassAbout } from "@/components/children/class-about";
@@ -19,13 +18,12 @@ import { childStates } from "@/lib/states";
 // against each topic, a topic opened against its skills). Same reads and rules as those pages; the address carries what is open.
 type Q = Record<string, string | undefined>;
 
-export async function ClassViews({ me, classId, section, count, view, q, toggle }: { me: Session; classId: string; section: string; count: number; view: "topic" | "matrix"; q: Q; toggle: ReactNode }) {
+export async function ClassViews({ me, classId, section, name, count, view, q, toggle }: { me: Session; classId: string; section: string; name: string; count: number; view: "topic" | "matrix"; q: Q; toggle: ReactNode }) {
   const here = `/children/${classId}?view=${view}`;
   return (
     <Screen
       stage={`${count} ${count === 1 ? "child" : "children"}`}
-      title={section}
-      trail={<Crumbs parts={[{ label: "Children", href: "/children" }]} here={section} />}
+      title={name}
       action={<ClassAbout classId={classId} section={section} toggle={toggle} />}
       purpose={view === "topic" ? "Each topic of the class: who is secure, practising or needs help. Open a topic for its skills, a skill for its children." : "Each child against each topic of the class. Open a topic for its skills; a name opens the child."}
       next={null}
