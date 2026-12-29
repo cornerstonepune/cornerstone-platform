@@ -48,3 +48,10 @@ export async function setSwitch(entity: string, item: Item, on: boolean, from: s
   if (!/^\d{4}-\d{2}$/.test(from)) return { ok: false, said: "Choose the month it changes from." };
   return kept(() => sql`select public.finance_switch_set(${entity}::uuid, ${item}, ${on}, ${`${from}-01`}::date, ${registration}, ${why})`);
 }
+
+/** A bank account added (`id` null) or changed: its name, last four digits and company (ADR 0310). */
+export async function saveBank(id: string | null, name: string, last4: string, entity: string, why: string): Promise<Saved> {
+  await requireStaff();
+  await mustHold("finance");
+  return kept(() => sql`select public.finance_bank_account_save(${id}::uuid, ${name}, ${last4}, ${entity || null}::uuid, ${why})`);
+}

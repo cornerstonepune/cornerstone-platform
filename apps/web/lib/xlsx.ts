@@ -1,6 +1,6 @@
 // An Excel workbook from plain rows, for a file another program reads (the Tally file, ADR 0288): text, numbers and days, no formulas and no looks.
-// An .xlsx is a zip of a few XML files; node:zlib packs it, so no library is needed. Pure: no I/O.
-import { crc32, deflateRawSync } from "node:zlib";
+// An .xlsx is a zip of a few XML files; node:zlib packs it, so no library is needed. `readWorkbook` reads one back as text (an expense or salary sheet, ADR 0309). Pure: no I/O.
+import { crc32, deflateRawSync, inflateRawSync } from "node:zlib";
 
 export type Cell = string | number | { day: string } | null;
 export type Sheet = { name: string; rows: Cell[][] };
@@ -69,3 +69,58 @@ export function workbook(sheets: Sheet[]): Buffer {
     ...sheets.map((s, i): [string, string] => [`xl/worksheets/sheet${i + 1}.xml`, sheetXml(s)]),
   ]);
 }
+
+const UNPACKED = 40 * 1024 * 1024;
+const NAMED: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
+const plain = (s: string) => s.replace(/&(?:#x([0-9a-f]+)|#(\d+)|(\w+));/gi, (all, hex, dec, name) => (name ? (NAMED[name] ?? all) : String.fromCodePoint(Math.min(parseInt(hex ?? dec, hex ? 16 : 10), 0x10ffff))));
+const attr = (tag: string, name: string) => new RegExp(`\\s${name}="([^"]*)"`).exec(tag)?.[1];
+/** The text in a shared or an inline string: its runs joined, without the reading aids of East Asian text. */
+const words = (s: string) => [...s.replace(/<rPh\b[\s\S]*?<\/rPh>/g, "").matchAll(/<t(?:\s[^>]*)?>([^<]*)<\/t>/g)].map((m) => plain(m[1])).join("");
+
+/** The files in a zip, each unpacked when asked for. Throws when it is not a zip. */
+function unzip(b: Buffer): (name: string) => string {
+  const end = b.lastIndexOf(Buffer.from("PK\x05\x06", "latin1"));
+  if (end < 0) throw new Error("not a zip");
+  const at = new Map<string, { from: number; size: number; packed: boolean }>();
+  for (let i = 0, p = b.readUInt32LE(end + 16); i < b.readUInt16LE(end + 10); i++) {
+    const [name, extra, note] = [28, 30, 32].map((o) => b.readUInt16LE(p + o));
+    at.set(b.toString("utf8", p + 46, p + 46 + name), { from: b.readUInt32LE(p + 42), size: b.readUInt32LE(p + 20), packed: b.readUInt16LE(p + 10) === 8 });
+    p += 46 + name + extra + note;
+  }
+  return (name) => {
+    const f = at.get(name);
+    if (!f) return "";
+    const start = f.from + 30 + b.readUInt16LE(f.from + 26) + b.readUInt16LE(f.from + 28);
+    const raw = b.subarray(start, start + f.size);
+    return (f.packed ? inflateRawSync(raw, { maxOutputLength: UNPACKED }) : raw).toString("utf8");
+  };
+}
+
+/** Every sheet that is not hidden, as rows of text; a row and a cell stand where they stand in Excel. A day is Excel's number for it (`dayOfSerial`). Throws when it is not an .xlsx. */
+export function readWorkbook(b: Buffer): { name: string; rows: string[][] }[] {
+  const file = unzip(b);
+  const book = file("xl/workbook.xml");
+  if (!book) throw new Error("not a workbook");
+  const targets = new Map([...file("xl/_rels/workbook.xml.rels").matchAll(/<Relationship\s[^>]*>/g)].map(([r]) => [attr(r, "Id"), attr(r, "Target") ?? ""]));
+  const shared = [...file("xl/sharedStrings.xml").matchAll(/<si>([\s\S]*?)<\/si>|<si\/>/g)].map((m) => words(m[1] ?? ""));
+  return [...book.matchAll(/<sheet\s[^>]*>/g)].filter(([s]) => (attr(s, "state") ?? "visible") === "visible").map(([s]) => {
+    const target = targets.get(attr(s, "r:id")) ?? "";
+    const rows: string[][] = [];
+    for (const [, tag, body] of file(target.startsWith("/") ? target.slice(1) : `xl/${target}`).matchAll(/<row\b([^>]*[^/])?>([\s\S]*?)<\/row>/g)) {
+      const y = Number(attr(tag ?? "", "r") ?? rows.length + 1) - 1;
+      if (!(y >= 0 && y < 1_048_576)) continue;
+      const cells: string[] = [];
+      for (const [, about, inner] of body.matchAll(/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
+        const ref = /^[A-Z]{1,3}/.exec(attr(about, "r") ?? "")?.[0];
+        const x = ref ? [...ref].reduce((n, c) => n * 26 + c.charCodeAt(0) - 64, 0) - 1 : cells.length;
+        const v = /<v(?:\s[^>]*)?>([^<]*)<\/v>/.exec(inner ?? "")?.[1] ?? "";
+        const kind = attr(about, "t");
+        cells[x] = kind === "s" ? (shared[Number(v)] ?? "") : kind === "inlineStr" ? words(inner ?? "") : kind === "e" ? "" : plain(v);
+      }
+      rows[y] = Array.from(cells, (c) => c ?? "");
+    }
+    return { name: plain(attr(s, "name") ?? ""), rows: Array.from(rows, (r) => r ?? []) };
+  });
+}
+/** Excel's number for a day, back to the day ("2027-01-05"). */
+export const dayOfSerial = (n: number) => new Date((Math.floor(n) - 25_569) * 86_400_000).toISOString().slice(0, 10);
