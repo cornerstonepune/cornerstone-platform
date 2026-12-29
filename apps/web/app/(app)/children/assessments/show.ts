@@ -15,14 +15,14 @@ export const SHOW = {
 } as const;
 export type Show = keyof typeof SHOW;
 
-/** The stage of a row's next step: made but not yet with the children (approve, print) is Make; with the children or being read, Upload;
+/** The stage of a row's next step: made but not yet with the children (approve) is Make; with the children or being read, Upload;
  *  answers to mark, Check; marks to sign off, results and parent notes to sign, Publish. */
 export const STAGE_OF: Record<string, Exclude<Show, "all">> = {
-  approve: "make", print: "make", upload: "upload", reading: "upload", check: "check", signoff: "publish", results: "publish",
+  approve: "make", upload: "upload", reading: "upload", check: "check", signoff: "publish", results: "publish",
 };
 
 /** A row's place in the table, most urgent first: what needs the educator (marks, sign-off, approval), then what waits elsewhere. */
-const URGENT = ["check", "signoff", "approve", "print", "upload", "reading", "results"];
+const URGENT = ["check", "signoff", "approve", "upload", "reading", "results"];
 const NEEDS = new Set(["check", "signoff", "approve"]);
 
 /** The most rows the table shows: the rest are reached by a narrower tag or week, never by opening a group inside the table. */

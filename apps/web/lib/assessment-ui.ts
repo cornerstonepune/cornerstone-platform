@@ -42,8 +42,6 @@ export function waitsFor(c: Counts, waiting: number): { state: State; words: str
   switch (action.kind) {
     case "approve":
       return { state: "toApprove", words: "Waits for approval", action };
-    case "print":
-      return { state: "toApprove", words: "Waits for approval", action };
     case "upload":
       return { state: "withChildren", words: "With the children", action };
     case "reading":
@@ -64,7 +62,6 @@ export function waitsFor(c: Counts, waiting: number): { state: State; words: str
 /** The stage filter's choices: the one thing each row waits for, in the words the row says. */
 export const STAGE_WORDS: Record<string, string> = {
   approve: "Created, to approve",
-  print: "Approved, to print",
   upload: "Printed, to upload",
   reading: "Uploaded, being read",
   check: "Read, to check",

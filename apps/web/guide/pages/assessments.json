@@ -161,7 +161,7 @@
       "title": "Follow an assessment",
       "steps": [
         "Find its card on the board. The filter row and search help when the board is long.",
-        "Press the card's next button: [[Approve]], [[Print]], [[Upload]], [[Check … answers]], [[Sign off … papers]] or [[See results]].",
+        "Press the card's next button: [[Approve]], [[Upload]], [[Check … answers]], [[Sign off … papers]] or [[See results]].",
         "Press the card itself to see the assessment on the right, or [[Open full page]] for its own page."
       ]
     },

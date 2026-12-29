@@ -98,13 +98,12 @@ export function reachedBy(c: Counts): Record<Step, number> {
 }
 
 /** What an assessment asks of the educator next. What waits on a person now comes before what waits on paper to come back:
- *  an approval first (nothing prints without it), then answers to check, then papers to sign off, then to print, then
- *  to put the papers in, then the engine's own reading, and at last the results. */
-export type Action = { kind: "approve" | "print" | "upload" | "reading" | "check" | "signoff" | "results" | "none"; label: string };
+ *  a home assessment's approval first, then answers to check, then papers to sign off, then a class's papers to approve
+ *  (nothing prints without it, and approving marks them printed: the page they are approved on prints them), then to put the papers in, then the engine's own reading, and at last the results. */
+export type Action = { kind: "approve" | "upload" | "reading" | "check" | "signoff" | "results" | "none"; label: string };
 
 const STEP_OF: Record<Action["kind"], Step | null> = {
   approve: "approve",
-  print: "printed",
   upload: "uploaded",
   reading: "read",
   check: "checked",
@@ -121,7 +120,7 @@ export function actionOf(c: Counts, waiting = 0): Action {
   if (c.home && made > 0) return { kind: "approve", label: "Approve" };
   if (waiting > 0) return { kind: "check", label: `Check ${waiting} answer${waiting === 1 ? "" : "s"}` };
   if (checked > 0) return { kind: "signoff", label: `Sign off ${checked} paper${checked === 1 ? "" : "s"}` };
-  if (made > 0) return { kind: "print", label: "Print" };
+  if (made > 0) return { kind: "approve", label: "Approve" };
   // a copy held away (Nimish, 4 Dec 2026: an absent child kept an assessment "With the children" for ever) is not waited for
   // once another copy is back; with none back, the papers are still with the children
   if (printed > (c.away ?? 0) || (printed > 0 && back === 0)) return { kind: "upload", label: "Upload" };
@@ -176,7 +175,9 @@ export function stepCells(c: Counts, waiting = 0): { cells: Cell[]; next: Step |
   const r = reachedBy(c);
   const total = r.made;
   const steps = STEPS.filter((s) => s !== "approve" || c.home);
-  const next = STEP_OF[actionOf(c, waiting).kind];
+  const at = STEP_OF[actionOf(c, waiting).kind];
+  // a class assessment has no Approved step to stand at: approving marks its copies printed
+  const next = at === "approve" && !c.home ? "printed" : at;
   const cells = steps.map((step): Cell => {
     const reached = r[step];
     if (total > 0 && reached === total) return { step, reached, total, state: "done" };

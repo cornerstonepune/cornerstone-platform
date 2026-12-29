@@ -108,7 +108,7 @@ test("the row's one action opens the next item: an answer waiting for a person c
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Check the answers");
 });
 
-test("with nothing waiting on a person, the row says what comes next: print, then upload", async ({ page }) => {
+test("with nothing waiting on a person, the row says what comes next: approve, then upload", async ({ page }) => {
   const [t] = await sql<{ tenant_id: string; sheet_template_id: string; child_id: string }[]>`
     select tenant_id, sheet_template_id, child_id from sheet_instance where qr_code = ${QR.asha}`;
   const made = async (qr: string, wk: string, status: string) => sql`
@@ -118,10 +118,10 @@ test("with nothing waiting on a person, the row says what comes next: print, the
     where not exists (select 1 from sheet_instance where qr_code = ${qr})`;
   await made("CS81A006", "2026-W03", "new");
   await made("CS81A005", "2026-W02", "printed");
-  // an earlier run's afterAll printed every copy waiting: this one waits to be printed again
+  // an earlier run's afterAll printed every copy waiting: this one waits for approval again
   await sql`update sheet_instance set print_status = 'new', approved_by = null, approved_at = null where qr_code = 'CS81A006'`;
   await page.goto(table(`class=${SECTION}&week=2026-W03`));
-  await expect(page.locator("[data-assessment-next]").first()).toHaveText(/Print/);
+  await expect(page.locator("[data-assessment-next]").first()).toHaveText(/Approve/);
   await page.goto(table(`class=${SECTION}&week=2026-W02`));
   await expect(page.locator("[data-assessment-next]").first()).toHaveText(/Upload/);
 });
