@@ -3,7 +3,7 @@
  * One test for each thing the wireframes show that the first builds did not:
  *   1 Staff: each role group's heading says how many people it holds
  *   2 Staff: "Last changes to classes and roles" lists the latest gives and ends, newest first, with who did it
- *   3 Classes: each class has its Class picture link; a class's children are in two groups, moved in this year first
+ *   3 Classes: each class has the link to its own page; a class's children are in two groups, moved in this year first
  * Rows are the test's own (two classes with a random label, a person, children named from tests/fake-names.ts), made once per run.
  */
 import { expect, test } from "@playwright/test";
@@ -83,13 +83,13 @@ test("2. “Last changes to classes and roles” lists the latest give and end, 
   expect(await page.url()).not.toContain(PERSON.name.split(" ")[0]);
 });
 
-test("3. each class has its Class picture link, and its children are in two groups, moved in this year first", async ({ page }) => {
+test("3. each class has the link to its own page, and its children are in two groups, moved in this year first", async ({ page }) => {
   await page.goto(`/setup/classes?open=class:${fromId}`, { waitUntil: "networkidle" });
   // the class's own link is the panel's (page charter Part C: the class opens on the right)
   const row = page.locator("[data-block=DetailPanel]");
   // the link is drawn once the picture screen is built (no dead link: lib/built.ts), and then it is that class's own
-  if ((built.screens as Record<string, { built: boolean }>).picture?.built) await expect(row.getByRole("link", { name: "Class picture" })).toHaveAttribute("href", new RegExp(`^/children/${fromId}`));
-  else await expect(row.getByRole("link", { name: "Class picture" })).toHaveCount(0);
+  if ((built.screens as Record<string, { built: boolean }>).picture?.built) await expect(row.getByRole("link", { name: "Open the class" })).toHaveAttribute("href", new RegExp(`^/children/${fromId}`));
+  else await expect(row.getByRole("link", { name: "Open the class" })).toHaveCount(0);
   await page.getByRole("button", { name: `Move 1 ${MOVER}` }).click();
   await page.getByLabel("To class").selectOption(TO);
   await page.getByLabel("Sr. No. there").fill("9");

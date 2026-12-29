@@ -63,7 +63,7 @@ export function classOpened(
     closeHref: o.closeHref,
     actions: o.picture ? (
       <Link href={o.picture} className="btn secondary" data-class-picture>
-        Class picture
+        Open the class
       </Link>
     ) : undefined,
     tabs: [

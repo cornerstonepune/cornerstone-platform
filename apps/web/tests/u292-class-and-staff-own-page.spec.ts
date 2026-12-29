@@ -54,8 +54,10 @@ test("1. a class's page is named after it and leads to the rest of the class", a
   await page.goto(`/children/${classId}`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(SECTION);
   const more = page.getByRole("navigation", { name: `More about ${SECTION}` });
-  await expect(more.getByRole("link")).toHaveText(["Attendance", "Timetable", "Tests", "Message the parents"]);
-  await expect(more.getByRole("link", { name: "Attendance" })).toHaveAttribute("href", `/attendance?class=${classId}`);
+  await expect(more.getByRole("link")).toHaveText(["Timetable", "Tests", "Message the parents"]);
+  // what an educator comes to a class to do is a button of its page (ADR 0320)
+  await expect(page.getByRole("link", { name: "Write a note" })).toHaveAttribute("href", `/new/note?class=${classId}`);
+  await expect(page.getByRole("link", { name: "Take attendance" })).toHaveAttribute("href", `/attendance?class=${classId}`);
   await expect(page.getByRole("link", { name: new RegExp(`^${PERSON.name},`) })).toHaveAttribute("href", `/setup/staff?open=person:${id}`);
   // the same on its other views
   await page.goto(`/children/${classId}?view=topic`);

@@ -1,5 +1,5 @@
 // What the Children screens say, worked out from rows already read (UI-3b). Pure: no database, no React, so a plain test can
-// hold every rule. The rules here are computed each time and never stored (groups, buckets, the strip of absences).
+// hold every rule. The rules here are computed each time and never stored (buckets, tags, clusters).
 import { dateWords } from "./week";
 
 /** The school's colour of a state (`child_state.colour`) is all this file knows of a state: no state code is named here. */
@@ -22,24 +22,6 @@ export function countsOf(colours: readonly string[], skillCount: number): Counts
   return c;
 }
 
-/** One day of the strip: noted absent; a lesson was held and none was noted; or no confirmed lesson (blank, never "present"). */
-export type Day = { date: string; cell: "absent" | "none" | "no-lesson" };
-
-/** The strip of one child over the class's last school days: `days` are the days (oldest first) with whether the class had a
- *  confirmed lesson; `absentOn` the days an absence was noted for the child. */
-export function stripOf(days: readonly { date: string; lesson: boolean }[], absentOn: ReadonlySet<string>): Day[] {
-  return days.map((d) => ({ date: d.date, cell: absentOn.has(d.date) ? "absent" : d.lesson ? "none" : "no-lesson" }));
-}
-
-export const noted = (strip: readonly Day[]) => strip.filter((d) => d.cell === "absent").length;
-
-const WEEKDAY = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-const dayName = (iso: string) => WEEKDAY[new Date(`${iso}T12:00:00Z`).getUTCDay()];
-
-/** The strip said for a screen reader: "Absences noted, last 7 school days: none Monday, absent Tuesday, no lesson Thursday". */
-export const stripWords = (strip: readonly Day[]) =>
-  `Absences noted, last ${strip.length} school days: ${strip.map((d) => `${d.cell === "absent" ? "absent" : d.cell === "none" ? "none" : "no lesson"} ${dayName(d.date)}`).join(", ")}`;
-
 export type Row = {
   childId: string;
   roll: string;
@@ -47,71 +29,50 @@ export type Row = {
   classId: string;
   section: string;
   counts: Counts;
-  lastSeen: string | null;
-  /** Notes waiting on the child; null where it is not known (the engine did not answer for the class). */
+  /** Where the child is today, from the register; null while today is not marked for them. */
+  today: "here" | "away" | null;
+  /** How many of the class's last school days the child was marked away; null when none of them is marked. */
+  away: number | null;
+  /** The day of the newest note about the child, null when there is none; undefined when the person may not read the child's notes. */
+  lastNote: string | null | undefined;
+  /** Notes of the person's own waiting for them to confirm; null where it is not known (the engine did not answer for the class). */
   waiting: number | null;
   /** The skill the child most needs help on, by name only (no mistake, no count), or none. */
   helpOn: string | null;
-  strip: Day[];
+  /** Their newest parent report in one word, and whether it waits on someone; null while there is nothing to write one from. */
+  report: { words: string; waits: boolean; done: boolean } | null;
 };
 
-export type Filters = { q?: string; cls?: string; show?: "attention"; group?: Group };
-export const GROUPS = ["class", "doing", "attention"] as const;
-export type Group = (typeof GROUPS)[number];
+/** The tags a class's children are cut by, each over the one table (Nimish, 10 Dec 2026: summaries are tags with counts). */
+export const SHOWS = ["help", "quiet", "report"] as const;
+export type Show = (typeof SHOWS)[number];
 
 /** Days since a date (whole days), `today` being an ISO date. */
 export const daysSince = (iso: string, today: string) => Math.round((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${iso}T00:00:00Z`)) / 86_400_000);
 
-/** Needs attention: never seen on any skill, or not seen for `days` days or more (the school's window, a setting). */
-export const needsAttention = (r: Pick<Row, "lastSeen">, today: string, days: number) => r.lastSeen === null || daysSince(r.lastSeen, today) >= days;
+/** No note about the child for `days` days or more, or none ever. False where the person may not read their notes: nothing is claimed. */
+export const quiet = (r: Pick<Row, "lastNote">, today: string, days: number) => r.lastNote !== undefined && (r.lastNote === null || daysSince(r.lastNote, today) >= days);
 
-/** Search by name or Sr. No. (a part of either, any case), class, and needs attention. */
-export function filterRows(rows: readonly Row[], f: Filters, today: string, days: number): Row[] {
-  const q = f.q?.trim().toLowerCase();
-  return rows.filter(
-    (r) =>
-      (!q || r.name.toLowerCase().includes(q) || r.roll.toLowerCase() === q || r.roll.toLowerCase().startsWith(q)) &&
-      (!f.cls || r.classId === f.cls) &&
-      (f.show !== "attention" || needsAttention(r, today, days)),
-  );
-}
+/** "for 2 weeks" from the school's own number of days (`children.attention_days`); without one, only a child with no note at all is quiet. */
+export const quietWords = (days: number) => (!Number.isFinite(days) ? "No note yet" : days % 7 === 0 ? `No note for ${days / 7} ${days === 7 ? "week" : "weeks"}` : `No note for ${days} days`);
+
+export const inShow = (r: Row, show: Show, today: string, days: number) => (show === "help" ? Boolean(r.helpOn) : show === "quiet" ? quiet(r, today, days) : Boolean(r.report?.waits));
+
+/** A name or a Sr. No. as a person types it: any part of the name, or the start of the number. */
+export const found = (r: Pick<Row, "name" | "roll">, q: string) => {
+  const s = q.trim().toLowerCase();
+  return !s || r.name.toLowerCase().includes(s) || r.roll.toLowerCase().startsWith(s);
+};
 
 /** Sr. No. order: numbers by value, then the rest as text. */
 export const byRoll = (a: Pick<Row, "roll">, b: Pick<Row, "roll">) => a.roll.length - b.roll.length || a.roll.localeCompare(b.roll, "en", { numeric: true });
 
-/** How they are doing, in the words of the three buckets: most skills secure, most practising, or not seen yet. */
-export const doingOf = (c: Counts): Bucket => (c.secure + c.practising === 0 ? UNSEEN : c.secure >= c.practising ? SECURE : PRACTISING);
-
-export const DOING_WORDS: Record<string, string> = { secure: "Secure on most skills seen", practising: "Still practising on most skills seen", unseen: "Not seen yet on any skill" } as const;
-
-/** Groups are computed, never stored: a child is in exactly one, and the counts sum to the rows. Groups keep a fixed order. */
-export function groupRows(rows: readonly Row[], by: Group, today: string, days: number): { key: string; words: string; rows: Row[] }[] {
-  const keyOf = (r: Row): [string, string, number] => {
-    if (by === "class") return [r.classId, r.section, 0];
-    if (by === "doing") {
-      const d = doingOf(r.counts);
-      return [d, DOING_WORDS[d], d === SECURE ? 2 : d === PRACTISING ? 1 : 3];
-    }
-    return needsAttention(r, today, days) ? ["attention", "Needs attention", 0] : ["fine", "Nothing needs attention", 1];
-  };
-  const out = new Map<string, { key: string; words: string; order: number; rows: Row[] }>();
-  for (const r of rows) {
-    const [key, words, order] = keyOf(r);
-    const g = out.get(key) ?? { key, words, order, rows: [] };
-    g.rows.push(r);
-    out.set(key, g);
-  }
-  return [...out.values()]
-    .sort((a, b) => a.order - b.order || a.words.localeCompare(b.words, "en", { numeric: true }))
-    .map(({ key, words, rows: rs }) => ({ key, words, rows: rs.sort(byRoll) }));
-}
-
-/** "Mon" style words for the last-seen column: the date the site says it, or "not yet". */
-export const lastSeenWords = (iso: string | null, today: string) => {
-  if (iso === null) return "not yet";
+const WEEKDAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+/** The day of the newest note as a teacher would say it: "today", "Mon", then the date; "none yet" when there is none. */
+export const noteDay = (iso: string | null, today: string) => {
+  if (iso === null) return "none yet";
   const n = daysSince(iso, today);
-  // the weekday inside the last week (the wireframe says "Mon"), the date beyond it
-  return n <= 0 ? "today" : n < 7 ? WEEKDAY[new Date(`${iso}T12:00:00Z`).getUTCDay()].slice(0, 3) : dateWords(iso);
+  return n <= 0 ? "today" : n < 7 ? WEEKDAY[new Date(`${iso}T12:00:00Z`).getUTCDay()] : dateWords(iso);
 };
 
 /** The initials of a name, for the disc: first letters of the first two words. */

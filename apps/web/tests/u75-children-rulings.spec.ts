@@ -37,11 +37,11 @@ test.afterAll(async () => sql.end());
 test.use({ viewport: { width: 1440, height: 900 } });
 
 test("a child's row says the skill they most need help on, by name only", async ({ page }) => {
-  await page.goto(`/children?cls=${classId}`);
+  await page.goto(`/children/${classId}`);
   const table = page.getByRole("main").locator('table[aria-label^="Children"]');
-  await expect(table.getByRole("columnheader", { name: "Needs help on" })).toBeVisible();
+  await expect(table.getByRole("columnheader", { name: "Needs help with" })).toBeVisible();
   const row = table.locator(`tr[data-child="${kids.Ishaan}"]`);
-  const help = await row.locator("td").nth((await table.locator("thead th").allTextContents()).findIndex((h) => /Needs help on/.test(h))).innerText();
+  const help = await row.locator("td").nth((await table.locator("thead th").allTextContents()).findIndex((h) => /Needs help with/.test(h))).innerText();
   expect(help.trim().length).toBeGreaterThan(1);
   // the name of the skill only: not the mistake they repeat on it
   const [{ name: mistake }] = await sql<{ name: string }[]>`select mistake_name('M_SMALL_FROM_LARGE', 'NUM.OPS.02') as name`;
@@ -53,13 +53,13 @@ test("a child's row says the skill they most need help on, by name only", async 
 });
 
 test("a class's header says how many answers and parent reports wait, as whole counts", async ({ page }) => {
-  await page.goto(`/children?cls=${classId}`);
+  await page.goto(`/children/${classId}`);
   const line = page.locator(`[data-class-counts="${SECTION}"]`);
   await expect(line).toContainText("3 answers waiting");
   await expect(line).not.toContainText(/%|rank|score/i);
-  // no parent report waits in this class, so none is said and nothing links to Reports (a count of nothing is left out, ADR 0279)
+  // no parent report waits in this class, so none is said (a count of nothing is left out, ADR 0279)
   await expect(line).not.toContainText(/parent report/);
-  await page.goto(`/children/${classId}`);
+  await page.goto(`/children/${classId}?view=picture`);
   await expect(page.locator("[data-class-counts]").first()).toContainText("3 answers waiting");
 });
 

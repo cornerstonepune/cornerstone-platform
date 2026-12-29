@@ -16,7 +16,7 @@ says:
   - words: "a proper tabular view here that outlines children with their grades"
     proved_by: "apps/web/tests/u8-children-table.spec.ts::each class is a table of its children in the school's words, and a name is read the one logged way"
   - words: "and then that is clickable"
-    proved_by: "apps/web/tests/u72-children.spec.ts::6 · a name opens the peek, 'Open the child' lands on the child, the toggle goes to the picture and back"
+    proved_by: "apps/web/tests/u72-children.spec.ts::6 · a name opens the child's page, and the class is one press back; the tabs show the same class by skill"
 manual:
   - "On live, once merged: open Children and click a child's row."
 scenarios: []

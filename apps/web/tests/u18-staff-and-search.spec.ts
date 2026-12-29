@@ -68,7 +68,7 @@ test("Children has no second box to find a child: the bar at the top finds them"
   await sql`update config set value = 'true'::jsonb where key = 'voice.screens_enabled'`;
   try {
     await page.goto("/children");
-    await expect(page.getByRole("table").first(), "the page draws its table, not the switched-off line").toBeVisible();
+    await expect(page.locator(".b-class").first(), "the page draws its classes (ADR 0320), not the switched-off line").toBeVisible();
     await expect(page.getByRole("search", { name: "Find a child or paper" }).getByRole("combobox")).toBeVisible();
     await expect(page.getByRole("searchbox", { name: "Find a child" })).toHaveCount(0);
     const boxes = page.getByRole("main").getByRole("searchbox");

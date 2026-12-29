@@ -20,8 +20,8 @@ THINGS = {
         "See skills in a subject": r"Addition|Learning|Skills", "See past papers": r"^Papers", "Add a note": r"Add a note", "See attendance": r"^Present|Attendance",
         "Open the parent report": r"^Reports?", "Change class": r"Edit grade and class", "Give a practice sheet": r"Home assessment|Next checks",
         "Allergy and emergency contact": r"^Care|llerg|mergency", "Reach the parents": r"^Parents|^Mother|^Father|^Call|^WhatsApp", "See fees owed": r"^Fees|and fees$"}),
-    "Class": ("founder", ["/children/[class]", "/children?cls=*"], ["/across?open=class:*"], {
-        "See its children": r"^Details of|Peek", "See skills across the class": r"By topic|Matrix", "See attendance": r"ttendance|egister", "See its timetable": r"imetable",
+    "Class": ("founder", ["/children/[class]", "/children/[class]?view=*"], ["/across?open=class:*"], {
+        "See its children": r"^Skills of", "Write a note about a child": r"^Write a note", "See skills across the class": r"By skill|By topic|Matrix", "See attendance": r"ttendance|egister", "See its timetable": r"imetable",
         "See its test results": r"apers|results|Check|^Tests", "Message its parents": r"otice|Message|parents$", "See who teaches it": r"ducator|teacher"}),
     "Staff member": ("founder", ["/setup/staff?open=person:*"], [], {
         "Change role or class": r"^Role|Classes and roles|Roles", "Reach them": r"^Message|^Call|^Chat", "See their leave": r"[Ll]eave", "Start a 1:1": r"1:1",

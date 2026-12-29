@@ -15,9 +15,9 @@ goal: >
 # grade; at 400 px "Needs help on" began at x = 312 of 400.
 says:
   - words: "It should be teacher-specific and all of those things."
-    proved_by: "apps/web/tests/u35-children-grouped.spec.ts::an educator sees their own class as a table of its children, and no other"
+    proved_by: "apps/web/tests/u35-children-grouped.spec.ts::an educator with one class lands in it: a table of its children, and no other"
   - words: "All these things should be expandable and collapsible."
-    proved_by: "apps/web/tests/u35-children-grouped.spec.ts::the coordinator sees every class in one table and can narrow it to one"
+    proved_by: "apps/web/tests/u35-children-grouped.spec.ts::the coordinator sees every class as a card, and a class opens its children alone"
   - words: "They should have the right set of columns which are important."
     proved_by: "apps/web/tests/u72-children.spec.ts::3 · the bar's segments are secure, practising and not seen, sum to the skill count, and none is red"
   - words: "Most of the pages just have a long list for no reason."

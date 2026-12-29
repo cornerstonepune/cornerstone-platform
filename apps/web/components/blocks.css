@@ -89,6 +89,12 @@
   /* a page's action row with nothing in it takes no row of the column (and so no second gap) */
   .b-actionrow:not(:has(> :not(:empty))) { display: none; }
   .b-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--space-3); }
+  /* the classes of a campus (ADR 0320): as many cards a line as fit, each the way into its class */
+  .b-classes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); gap: var(--space-3); }
+  .b-class { gap: var(--space-1); }
+  .b-class > .b-gchip { justify-self: start; }
+  .b-class-n { color: var(--ink-muted); }
+  .b-class-n b { font-size: var(--text-figure); line-height: var(--lh-figure); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink); }
   .b-rlist { display: grid; gap: var(--space-0); margin: 0; padding: 0; list-style: none; }
   .b-ritem { display: flex; align-items: center; gap: var(--space-2); min-height: 48px; padding: var(--space-1) var(--space-2); border-radius: var(--radius-control); color: var(--ink); text-decoration: none; }
   .b-ritem > span:last-child { display: grid; }
@@ -403,17 +409,11 @@
   .b-peek .b-tli:first-child { border-top: 0; padding-top: 0; }
   .b-peek .b-tli:last-child { border-bottom: 0; }
   .b-peek-more { justify-self: start; }
-  .b-peeksheet { position: fixed; z-index: 40; top: var(--space-4); right: var(--space-4); bottom: var(--space-4); width: min(400px, calc(100vw - 2 * var(--space-4))); overflow-y: auto; }
-  .b-peeksheet > .b-peek { box-shadow: var(--shadow-pop); }
-  @media (max-width: 699px) { .b-peeksheet { inset: 0; width: auto; } .b-peeksheet > .b-peek { min-height: 100%; border-radius: 0; } }
   /* ---------- Children screens (UI-3b): groups with a count, the strip of absences ---------- */
   .b-groups { display: grid; gap: var(--space-4); }
   .b-grp { display: grid; gap: var(--space-2); }
   .b-grp-h { display: flex; align-items: center; gap: var(--space-2); margin: 0; font-size: var(--text-body); font-weight: 600; color: var(--c, var(--ink)); }
   .b-count { min-width: 28px; height: 28px; padding: 0 var(--space-2); border-radius: var(--radius-pill); background: var(--cb, var(--surface)); color: var(--c, var(--ink)); font-size: var(--text-label); font-weight: 600; line-height: 28px; text-align: center; font-variant-numeric: tabular-nums; }
-  .b-days { display: inline-flex; gap: var(--space-0); }
-  .b-days > i { display: grid; place-items: center; width: 28px; height: 28px; border-radius: var(--radius-control); background: var(--cb, transparent); color: var(--c, var(--ink-muted)); box-shadow: inset 0 0 0 1px var(--line); }
-  .b-days > i:empty { background: transparent; }
   .b-ctable td { vertical-align: middle; }
   .b-pending { color: var(--ink-muted); border: 1px dashed var(--line-control); border-radius: var(--radius-control); padding: 0 var(--space-2); }
 
