@@ -22,5 +22,5 @@ Nimish, 29 Dec 2026: "if someone is just looking at this money part or like this
 ## What it costs
 
 - Money opens on Money in, not on the profit and loss as it was drawn: five everyday fee jobs start there, each would have taken one more press, and only the founders may see the profit.
-- The month's salaries take three presses, were two (Money, Money out, Salaries and pay). The profit takes two, was three; approving a claim takes one, was two.
+- The month's salaries take three presses through the tabs, were two (Money, Money out, Salaries and pay); the search box opens them in two ("salary"). The profit takes two, was three; approving a claim takes one, was two.
 - Who may open what is unchanged. No address moved; `/setup/finance/out` is new, the home of what the school spent.

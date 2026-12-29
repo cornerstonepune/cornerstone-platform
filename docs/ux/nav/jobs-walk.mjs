@@ -46,7 +46,8 @@ async function walk(page, job) {
     let at = await page.evaluate(READ);
     let place = home;
     for (const [n, step] of way.entries()) {
-      const found = doors(at, step);
+      const all = doors(at, step);
+      const found = step.named ? all.filter((c) => c.name.includes(step.named)) : all; // a class that has what the job is about: Playgroup has no skills to open
       const pick = found[n === way.length - 1 || way.slice(n + 1).every((s) => !s.row) ? row : 0];
       if (!pick) return refusal || `press ${n + 1} of ${way.length}: nothing on ${place} leads to ${step.to} (it was "${step.press}")`;
       const was = page.url();
