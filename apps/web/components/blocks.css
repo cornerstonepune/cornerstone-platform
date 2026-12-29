@@ -194,7 +194,6 @@
   /* a figure's months as one thin line in a table's cell, and as bars that open their month (ADR 0322) */
   .b-mini { display: block; width: 84px; height: 20px; margin-left: auto; color: var(--ink-faint); }
   .b-mini polyline { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
-  .b-mbars { margin: 0; padding: var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--panel); }
   .b-mbars figcaption { display: flex; align-items: center; justify-content: space-between; font-size: var(--text-label); color: var(--ink-faint); }
   .b-inside { display: grid; gap: var(--space-3); margin: 0; padding: var(--space-3); list-style: none; }
   .b-inside .b-share-bar i { background: var(--action); }

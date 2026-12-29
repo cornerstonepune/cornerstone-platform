@@ -1,3 +1,4 @@
+import { Card } from "@/components/cards";
 import Link from "@/components/link";
 
 export type Bar = { key: string; label: string; value: number; href: string; /** Said for a screen reader and under the pointer: "Nov 2026: ₹4,20,000". */ says: string; on?: boolean };
@@ -6,7 +7,7 @@ export type Bar = { key: string; label: string; value: number; href: string; /**
 export function MonthBars({ bars, label, unit, show, aside }: { bars: readonly Bar[]; label: string; unit: string; show: (value: number) => string; aside?: React.ReactNode }) {
   const top = Math.max(...bars.map((b) => Math.abs(b.value)), 0);
   return (
-    <figure data-block="MonthBars" className="b-mbars" aria-label={label}>
+    <Card as="figure" data-block="MonthBars" className="b-mbars" aria-label={label}>
       <figcaption><span>{unit}</span>{aside}</figcaption>
       <ol>
         {bars.map((b) => (
@@ -21,6 +22,6 @@ export function MonthBars({ bars, label, unit, show, aside }: { bars: readonly B
           </li>
         ))}
       </ol>
-    </figure>
+    </Card>
   );
 }

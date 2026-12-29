@@ -30,7 +30,7 @@ export function Entries({ head, rows, when, page, href }: { head: string; rows: 
     { key: "day", label: "Date", width: "8rem", keep: true, value: (r) => r.day, cell: (r) => <span className="whitespace-nowrap">{DAY(r.day)}</span> },
     { key: "who", label: fees ? "Student" : "Who", keep: true, line: true, value: (r) => r.who ?? "", cell: (r) => (r.family_id ? <Link href={`/fees/${r.family_id}`}>{r.who || "Unnamed"}</Link> : r.who) },
     ...(fees ? [{ key: "no", label: "No.", width: "5rem", value: (r: Entry) => (r.no ? studentNo(r.no) : "") }] : []),
-    { key: "detail", label: "What for", width: papers ? "13rem" : fees ? "12rem" : "17rem", keep: true, line: true, value: (r) => [several ? r.what.replace(/^Claims: /, "") : null, r.detail].filter(Boolean).join(" · ") },
+    ...(several || rows.some((r) => r.detail) ? [{ key: "detail", label: "What for", width: papers ? "13rem" : fees ? "12rem" : "17rem", keep: true, line: true, value: (r: Entry) => [several ? r.what.replace(/^Claims: /, "") : null, r.detail].filter(Boolean).join(" · ") }] : []), // nothing said on any: no column of dashes
     ...(fees || !papers ? [] : [{ key: "ref", label: "Bill or claim", width: "8rem", line: true, value: (r: Entry) => r.ref ?? "" }]),
     { key: "business", label: "Business", width: "7rem", value: (r) => BUSINESSES[r.business].name, cell: (r) => <>{BUSINESSES[r.business].name}{r.shared ? <span className="block">its share</span> : null}</> },
     ...(fees

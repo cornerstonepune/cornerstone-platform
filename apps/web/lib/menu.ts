@@ -188,31 +188,31 @@ export const SECTIONS: readonly Section[] = [
     pages: [
       {
         label: "Money in", href: "/fees", match: ["/fees", "/setup/finance/books"], guide: false, needs: "fees",
-        within: [{ href: "/fees", label: "Families" }, { href: "/setup/finance/books", label: "Fee register", needs: "finance" }],
+        within: [{ label: "Families", href: "/fees" }, { label: "Fee register", href: "/setup/finance/books", needs: "finance" }],
       },
       {
         // the claims waiting for a founder's yes, and paying them, are here; a person's own claims stay in their menu (`money`)
         label: "Money out", href: "/setup/finance/out", match: ["/setup/finance/out", "/setup/finance/pay", "/setup/finance/bills", "/money/approve", "/money/pay"], guide: false, needs: "finance",
         within: [
-          { href: "/setup/finance/out", label: "What it went on" },
-          { href: "/setup/finance/pay", label: "Salaries and pay" },
-          { href: "/setup/finance/bills", label: "Bills and rent" },
-          { href: "/money/approve", label: "Claims to approve" },
-          { href: "/money/pay", label: "Claims to pay" },
+          { label: "What it went on", href: "/setup/finance/out" },
+          { label: "Salaries and pay", href: "/setup/finance/pay" },
+          { label: "Bills and rent", href: "/setup/finance/bills" },
+          { label: "Claims to approve", href: "/money/approve" },
+          { label: "Claims to pay", href: "/money/pay" },
         ],
       },
       {
         label: "Profit and loss", href: "/setup/finance/profit", match: ["/setup/finance/profit"], guide: false, needs: "finance",
         within: [
-          { href: "/setup/finance/profit", label: "Over time" },
-          { href: "/setup/finance/profit?view=business", label: "By business", name: "Profit by business" },
-          { href: "/setup/finance/profit?view=sheet", label: "Balance sheet" },
+          { label: "Over time", href: "/setup/finance/profit" },
+          { label: "By business", href: "/setup/finance/profit?view=business", name: "Profit by business" },
+          { label: "Balance sheet", href: "/setup/finance/profit?view=sheet" },
         ],
       },
       { label: "Bank", href: "/fees/bank", match: ["/fees/bank"], guide: false, needs: "fees" },
       {
         label: "Reports", href: "/setup/finance/gst", match: ["/setup/finance/gst", "/setup/finance/tally"], guide: false, needs: "finance",
-        within: [{ href: "/setup/finance/gst", label: "GST invoices" }, { href: "/setup/finance/tally", label: "Tally files" }],
+        within: [{ label: "GST invoices", href: "/setup/finance/gst" }, { label: "Tally files", href: "/setup/finance/tally" }],
       },
       // receipts are opened from their family's fees; the page is a tab for nobody, and the way in for a person who holds only them
       { label: "Receipts", href: "/fees/receipts", match: ["/fees/receipts"], guide: false, needs: "receipts", tab: false },
