@@ -63,17 +63,15 @@ export default async function PayPage({ searchParams }: Props) {
     { key: "kept", label: "Kept back", width: "8rem", keep: true, num: true, value: (s) => rs(s.kept) },
     { key: "claims", label: "Claims", width: "8rem", keep: true, num: true, value: (s) => rs(s.claims) },
     { key: "net", label: "To the bank", width: "9rem", keep: true, num: true, lead: true, value: (s) => rs(s.net) },
-    { key: "act", label: "", width: "9rem", keep: true, value: () => "", cell: (s) => (s.closed ? <StatusChip state="done" words="Paid" compact /> : <SlipEditor slip={s} on={on[s.entity_id] ?? []} />) },
   ];
   const staffCols: Column<Person>[] = [
     { key: "name", label: "Name", keep: true, line: true, value: (p) => p.name, cell: (p) => <span className="inline-flex items-center gap-[var(--space-2)]"><Face name={p.name} />{p.name}{p.active ? null : LEFT}</span> },
     { key: "role", label: "Role", width: "9rem", value: (p) => p.role ?? "" },
-    { key: "monthly", label: "Salary a month", width: "11rem", keep: true, num: true, lead: true, value: (p) => rs(p.monthly ?? 0), cell: (p) => (p.monthly === null ? <StatusChip state="waiting" words="no salary yet" compact /> : p.monthly === 0 ? "Stopped" : rs(p.monthly)) },
+    { key: "monthly", label: "Salary a month", width: "11rem", keep: true, num: true, lead: true, value: (p) => (p.monthly === null ? "" : p.monthly === 0 ? "Stopped" : rs(p.monthly)) },
     { key: "since", label: "Since", width: "10rem", value: (p) => p.since ?? "", cell: (p) => <>{p.since ? MONTH(p.since) : ""}{p.next_from && p.next_monthly !== null ? <span className="block">{rs(p.next_monthly)} from {MONTH(p.next_from)}</span> : null}</> },
     { key: "business", label: "Business", width: "8rem", value: (p) => (p.business ? BUSINESSES[p.business].name : "") },
     { key: "work", label: "Work", width: "9rem", value: (p) => (p.monthly && p.level ? WORK[p.level].replace(/ \(.*/, "") : ""), cell: (p) => (!p.monthly ? "" : p.level ? WORK[p.level].replace(/ \(.*/, "") : <StatusChip state="waiting" words="not said" compact />) },
     { key: "entity", label: "Employed by", width: "15rem", line: true, value: (p) => p.entity ?? "" },
-    { key: "act", label: "", width: "9rem", keep: true, value: () => "", cell: (p) => <SalaryEditor person={p} month={month} campuses={places} entities={setup.entities} businesses={setup.businesses} /> },
   ];
   return (
     <Screen
@@ -108,14 +106,14 @@ export default async function PayPage({ searchParams }: Props) {
             why={items.length ? `On for this entity: ${items.map((k) => ITEMS[k].name).join(", ")}. Enter what your accountant says is kept back.` : "Nothing is kept back: every switch is off for this entity."}
             aside={open.length ? <ClosePay month={month} entity={e} slips={open} on={items} today={today} /> : done?.paid_on ? `Paid ${DAY(done.paid_on)} · ${done.paid_ref}` : undefined}
           >
-            <DataTable label={`Payslips of ${e.name}`} columns={slipCols} rows={mine} rowKey={(s) => s.id} limit={mine.length} wide />
+            <DataTable label={`Payslips of ${e.name}`} columns={slipCols} rows={mine} rowKey={(s) => s.id} limit={mine.length} actions={(s) => (s.closed ? <StatusChip state="done" words="Paid" compact /> : <SlipEditor slip={s} on={on[s.entity_id] ?? []} />)} actionsWidth="9rem" tableClass="words" wide />
           </Section>
         ) : null;
       })}
       {slips.length ? null : <EmptyState>{paid.length ? `${MONTH(month)}'s pay is not open yet.` : "Add a salary to someone below, then open the month's pay."}</EmptyState>}
       {drafts ? <DropPay month={month} drafts={drafts} /> : null}
       <Section title="Salaries" count={staff.length} label="Salaries">
-        <DataTable label="Everyone's salary" columns={staffCols} rows={staff} rowKey={(p) => p.staff_id} limit={staff.length} wide />
+        <DataTable label="Everyone's salary" columns={staffCols} rows={staff} rowKey={(p) => p.staff_id} limit={staff.length} actions={(p) => <SalaryEditor person={p} month={month} campuses={places} entities={setup.entities} businesses={setup.businesses} />} actionsWidth="9rem" tableClass="words" wide />
       </Section>
     </Screen>
   );

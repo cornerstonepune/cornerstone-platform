@@ -188,7 +188,7 @@ export const SECTIONS: readonly Section[] = [
     pages: [
       {
         label: "Money in", href: "/fees", match: ["/fees", "/setup/finance/books"], guide: false, needs: "fees",
-        within: [{ label: "Families", href: "/fees" }, { label: "Fee register", href: "/setup/finance/books", needs: "finance" }],
+        within: [{ label: "Fees", href: "/fees" }, { label: "By grade", href: "/fees?view=grades", name: "Fees by grade" }, { label: "Fee register", href: "/setup/finance/books", needs: "finance" }],
       },
       {
         // the claims waiting for a founder's yes, and paying them, are here; a person's own claims stay in their menu (`money`)

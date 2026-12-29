@@ -32,12 +32,11 @@ export async function Founders({ bank }: { bank: Bank }) {
       cell: (a) => a.missing === null ? <StatusChip state="waiting" words="upload a statement" compact /> : a.missing === 0 ? <StatusChip state="done" words="Yes, to the paisa" compact /> : <StatusChip state="overdue" words={`${rs(Math.abs(a.missing))} not here: some days are missing`} compact />,
     },
   ];
-  const line = (act: (l: Line) => React.ReactNode, more?: Column<Line>): Column<Line>[] => [
+  const line = (more?: Column<Line>): Column<Line>[] => [
     { key: "on", label: "Bank date", width: "8rem", keep: true, value: (l) => l.line_on, cell: (l) => DAYS(l.line_on) },
     { key: "amount", label: "Amount", width: "8rem", keep: true, num: true, lead: true, value: (l) => rs(l.amount) },
     { key: "says", label: "Bank says", keep: true, line: true, value: (l) => l.narration },
     more ?? { key: "account", label: "Account", width: "12rem", value: (l) => l.account ?? "" },
-    { key: "act", label: "", width: "12rem", keep: true, value: () => "", cell: act },
   ];
   const doneCols: Column<Done>[] = [
     { key: "on", label: "Bank date", width: "8rem", keep: true, value: (d) => d.line_on, cell: (d) => DAYS(d.line_on) },
@@ -45,7 +44,6 @@ export async function Founders({ bank }: { bank: Bank }) {
     { key: "was", label: "What it was", keep: true, line: true, value: (d) => d.was },
     { key: "says", label: "Bank says", line: true, value: (d) => d.narration },
     { key: "who", label: "Said by", width: "10rem", value: (d) => d.who ?? "" },
-    { key: "act", label: "", width: "7rem", keep: true, value: () => "", cell: (d) => <Undo done={d} /> },
   ];
   return (
     <>
@@ -53,17 +51,17 @@ export async function Founders({ bank }: { bank: Bank }) {
         <DataTable label="Bank accounts" columns={accountCols} rows={bank.accounts} rowKey={(a) => a.id} limit={bank.accounts.length} wide />
       </Section>
       <Section title="Paid out: say what it was" label="Paid out" count={bank.out.length}>
-        {bank.out.length ? <DataTable label="Payments out to explain" columns={line((l) => <Explain line={l} bills={bank.bills} pay={bank.pay} kinds={bank.kinds} heads={bank.heads} campuses={places} />)} rows={bank.out} rowKey={(l) => l.id} limit={bank.out.length} wide /> : <EmptyState>Every payment out is explained.</EmptyState>}
+        {bank.out.length ? <DataTable label="Payments out to explain" columns={line()} rows={bank.out} rowKey={(l) => l.id} limit={bank.out.length} actions={(l) => <Explain line={l} bills={bank.bills} pay={bank.pay} kinds={bank.kinds} heads={bank.heads} campuses={places} />} actionsWidth="12rem" tableClass="words" wide /> : <EmptyState>Every payment out is explained.</EmptyState>}
       </Section>
       {bank.in.length ? (
         <Section title="Money in that is not a fee: say what it was" label="Money in that is not a fee" count={bank.in.length}>
-          <DataTable label="Money in to explain" columns={line((l) => <NameIt line={l} kinds={bank.kinds} />, { key: "note", label: "Office's note", width: "14rem", line: true, value: (l) => l.note ?? "" })} rows={bank.in} rowKey={(l) => l.id} limit={bank.in.length} wide />
+          <DataTable label="Money in to explain" columns={line({ key: "note", label: "Office's note", width: "14rem", line: true, value: (l) => l.note ?? "" })} rows={bank.in} rowKey={(l) => l.id} limit={bank.in.length} actions={(l) => <NameIt line={l} kinds={bank.kinds} />} actionsWidth="12rem" tableClass="words" wide />
         </Section>
       ) : null}
       {bank.done_n ? (
         <Fold summary={`Explained by founders (${bank.done_n})`}>
           {bank.done_n > bank.done.length ? <p className="mb-2 mt-0">Showing the newest {bank.done.length} of {bank.done_n}.</p> : null}
-          <DataTable label="Explained bank lines" columns={doneCols} rows={bank.done} rowKey={(d) => d.id} limit={bank.done.length} wide />
+          <DataTable label="Explained bank lines" columns={doneCols} rows={bank.done} rowKey={(d) => d.id} limit={bank.done.length} actions={(d) => <Undo done={d} />} actionsWidth="7rem" tableClass="words" wide />
         </Fold>
       ) : null}
     </>

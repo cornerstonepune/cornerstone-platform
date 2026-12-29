@@ -87,7 +87,7 @@ test.afterAll(async () => {
 test("an operations lead approves, sends back and the next claim opens by itself", async ({ browser }) => {
   const page = await as(browser, LEAD.email);
   await page.goto("/money/approve");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("To approve");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Claims to approve");
   // oldest first; who filed it by first name, never the whole name or an email; the amount in rupees; the bill's picture where there is one
   await expect(rows(page)).toHaveCount(3);
   expect(await rows(page).evaluateAll((r) => r.map((e) => e.textContent ?? ""))).toEqual([
@@ -174,7 +174,7 @@ test("the engine's own words are shown when a claim was decided meanwhile, and a
 test("a founder marks an approved claim paid with the date, how and the reference, and the next claim opens", async ({ browser }) => {
   const page = await as(browser, FOUNDER.email);
   await page.goto("/money/pay");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("To pay");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Claims to pay");
   // only approved claims, oldest first: the one sent back is not here
   await expect(page.locator(`[data-claim-row="${claim.b}"]`)).toHaveCount(0);
   const mine = [claim.a, claim.c];

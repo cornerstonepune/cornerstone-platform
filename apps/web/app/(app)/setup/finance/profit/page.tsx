@@ -102,7 +102,7 @@ function ByBusiness({ lines, p, entity }: { lines: Line[]; p: Period; entity: { 
   const known = lines.some((l) => l.side === "cost");
   const off = (r: Row) => !known && r.total && r.id !== "income";
   const columns: Column<Row>[] = [
-    { key: "what", label: "", keep: true, line: true, value: (r) => r.what, cell: (r) => (r.total ? <TotalName r={r} /> : r.head ? <Link href={headHref({ head: r.head, cost: r.id.startsWith("-1:") }, p.month, p.span, entity?.id ?? null)}>{r.what}</Link> : r.what) },
+    { key: "what", label: "What", keep: true, line: true, value: (r) => r.what, cell: (r) => (r.total ? <TotalName r={r} /> : r.head ? <Link href={headHref({ head: r.head, cost: r.id.startsWith("-1:") }, p.month, p.span, entity?.id ?? null)}>{r.what}</Link> : r.what) },
     ...[...cols, "all"].map((b): Column<Row> => ({
       key: b, label: b === "all" ? "Total" : BUSINESSES[b as Business].name, width: "10rem", keep: true, num: true, lead: b === "all",
       value: (r) => inRs(r.by[b]), cell: (r) => (off(r) ? "" : r.total ? <strong>{inRs(r.by[b])}</strong> : r.by[b] ? inRs(r.by[b]) : ""),

@@ -20,8 +20,8 @@ export type Q = { open?: string; page?: string; did?: string; said?: string; tab
 export type Work = { actions: ReactNode };
 
 const COPY = {
-  approve: { title: "To approve", purpose: "Claims at your campus, oldest first. Approve or send back.", waiting: "waiting for you" },
-  pay: { title: "To pay", purpose: "Approved claims, oldest first. Mark each one when paid.", waiting: "to pay" },
+  approve: { title: "Claims to approve", purpose: "Claims at your campus, oldest first. Approve or send back.", waiting: "waiting for you" },
+  pay: { title: "Claims to pay", purpose: "Approved claims, oldest first. Mark each one when paid.", waiting: "to pay" },
 } as const;
 const DID: Record<string, string> = { approved: "Approved.", sent_back: "Sent back.", paid: "Marked paid." };
 

@@ -25,7 +25,7 @@ export function Sheet({ g, month, now }: { g: BalanceSheet; month: string; now: 
   const rows = sheetRows(g.lines);
   const of = (id: string, who = "all") => rows.find((r) => r.id === id)?.by[who] ?? 0;
   const columns: Column<Row>[] = [
-    { key: "what", label: "", keep: true, line: true, value: (r) => r.what, cell: (r) => (r.total ? <TotalName r={r} /> : r.what) },
+    { key: "what", label: "What", keep: true, line: true, value: (r) => r.what, cell: (r) => (r.total ? <TotalName r={r} /> : r.what) },
     ...[...shortNames(open), ...(open.length > 1 ? [{ id: "all", name: "Together" }] : [])].map((e): Column<Row> => ({
       key: e.id, label: e.name, width: "13rem", keep: true, num: true, lead: e.id === "all",
       value: (r) => rs(r.by[e.id] ?? 0), cell: (r) => (r.total ? <strong>{rs(r.by[e.id] ?? 0)}</strong> : r.by[e.id] ? rs(r.by[e.id]) : ""),
@@ -45,11 +45,10 @@ export function Sheet({ g, month, now }: { g: BalanceSheet; month: string; now: 
         // compared only when every account's statement reaches the month's last day
         const off = e.from && e.bank.says !== null && !e.bank.short ? Math.round((e.bank.says - e.bank.books) * 100) / 100 : 0;
         const fees = e.from && e.opening ? (e.opening.fees ?? 0) : e.fees_then;
-        const list = [...(e.from ? [] : [<>Type its opening balances</>]), ...e.waits.map((w) => WAITS(w, month)), ...(e.bank.open ? [<Link key="open" href="/fees/bank">{e.bank.open} bank {e.bank.open === 1 ? "line" : "lines"} to explain</Link>] : []), ...(off ? [<>The bank says {rs(Math.abs(off))} {off > 0 ? "more" : "less"} than these books</>] : []), ...(fees !== e.fees_then ? [<>Families owed {rs(e.fees_then)} on the day before the books start, by the fee desk; its opening balances say {rs(fees)}</>] : [])];
-        return list.length ? <ul className="m-0 list-none p-0">{list.map((x, i) => <li key={i}>{x}</li>)}</ul> : <StatusChip state="done" words="nothing" compact />;
+        const list = [...e.waits.map((w) => WAITS(w, month)), ...(e.bank.open ? [<Link key="open" href="/fees/bank">{e.bank.open} bank {e.bank.open === 1 ? "line" : "lines"} to explain</Link>] : []), ...(off ? [<>The bank says {rs(Math.abs(off))} {off > 0 ? "more" : "less"} than these books</>] : []), ...(fees !== e.fees_then ? [<>Families owed {rs(e.fees_then)} on the day before the books start, by the fee desk; its opening balances say {rs(fees)}</>] : [])];
+        return list.length ? <ul className="m-0 list-none p-0">{list.map((x, i) => <li key={i}>{x}</li>)}</ul> : e.from ? <StatusChip state="done" words="nothing" compact /> : null;
       },
     },
-    { key: "edit", label: "", width: "11rem", keep: true, value: () => "", cell: (e) => <OpeningEditor company={{ id: e.id, name: e.name, from: e.from, opening: e.opening }} spec={g.spec} now={now} /> },
   ];
   const entries: Column<AdjEntry>[] = [
     { key: "dated", label: "Date", width: "9rem", keep: true, value: (e) => e.dated, cell: (e) => <span className="whitespace-nowrap">{DAY(e.dated)}</span> },
@@ -57,7 +56,6 @@ export function Sheet({ g, month, now }: { g: BalanceSheet; month: string; now: 
     { key: "entity", label: "Company", keep: true, line: true, value: (e) => e.entity },
     { key: "note", label: "Note", line: true, value: (e) => [e.note, e.who].filter(Boolean).join(" · ") },
     { key: "amount", label: "Amount", width: "9rem", keep: true, num: true, lead: true, value: (e) => rs(e.amount) },
-    { key: "undo", label: "", width: "9rem", keep: true, value: () => "", cell: (e) => <EntryUndo entry={{ id: e.id, words: `${e.what}, ${rs(e.amount)}, ${e.entity}` }} /> },
   ];
   const started = g.entities.filter((e) => e.from);
   return (
@@ -83,11 +81,11 @@ export function Sheet({ g, month, now }: { g: BalanceSheet; month: string; now: 
         </EmptyState>
       )}
       <Section title="Companies" count={g.entities.length} label="Companies" why="What still stands between this sheet and the truth, a company a row.">
-        <DataTable label="Companies and what is still to do" columns={companies} rows={g.entities} rowKey={(e) => e.id} limit={g.entities.length} wide />
+        <DataTable label="Companies and what is still to do" columns={companies} rows={g.entities} rowKey={(e) => e.id} limit={g.entities.length} actions={(e) => <OpeningEditor company={{ id: e.id, name: e.name, from: e.from, opening: e.opening }} spec={g.spec} now={now} />} actionsWidth="11rem" tableClass="words" wide />
       </Section>
       {started.length ? (
         <Section title="Accountant's entries" count={g.entries.length} label="Accountant's entries" why="Depreciation and income tax, which only the accountant can work out. They count in the profit and loss too, and are left out of the Tally file because Tally has them." aside={<EntryAdder companies={started.map((e) => ({ id: e.id, name: e.name }))} kinds={g.kinds} month={month} />}>
-          {g.entries.length ? <DataTable label="Accountant's entries" columns={entries} rows={g.entries} rowKey={(e) => e.id} limit={g.entries.length} wide /> : <EmptyState>None yet. Until there are, profit after tax is before depreciation and tax.</EmptyState>}
+          {g.entries.length ? <DataTable label="Accountant's entries" columns={entries} rows={g.entries} rowKey={(e) => e.id} limit={g.entries.length} actions={(e) => <EntryUndo entry={{ id: e.id, words: `${e.what}, ${rs(e.amount)}, ${e.entity}` }} />} actionsWidth="9rem" tableClass="words" wide /> : <EmptyState>None yet. Until there are, profit after tax is before depreciation and tax.</EmptyState>}
         </Section>
       ) : null}
     </>

@@ -21,7 +21,7 @@ export async function mayUpload(kind: Kind) {
   return mayBulk(kind, me.email);
 }
 
-export const notForYou = (kind: Kind) => <NotForYou stage={SPECS[kind].stage} title="Uploading curriculum" who="coordinators" back={{ href: SPECS[kind].back.href, label: "Back to Curriculum" }} />;
+export const notForYou = (kind: Kind) => <NotForYou title="Uploading curriculum" who="coordinators" back={{ href: SPECS[kind].back.href, label: "Back to Curriculum" }} />;
 
 export const trail = (kind: Kind) => <Crumbs parts={[SPECS[kind].back]} here={SPECS[kind].title} />;
 

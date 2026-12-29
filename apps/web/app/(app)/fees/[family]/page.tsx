@@ -130,7 +130,7 @@ export default async function FamilyFeesPage({ params, searchParams }: Props) {
       title={`${a.last} family · fees ${a.year}`}
       heading={<><EntityLink kind="family" id={family}>{a.last} family</EntityLink> · fees {a.year}</>}
       purpose="What the family owes, what it has paid, and the balance."
-      trail={<Crumbs parts={[{ label: "Fees", href: "/fees" }]} here={<EntityLink kind="family" id={family}>{a.last}</EntityLink>} />}
+      trail={<Crumbs parts={[{ label: "Money", href: "/fees" }]} here={<EntityLink kind="family" id={family}>{a.last}</EntityLink>} />}
     >
       {notice}
       {a.plans.length > 1 ? (

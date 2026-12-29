@@ -138,7 +138,7 @@ test("4. Money, and Daycare, clubs, bus, are one line each; Staff is in School s
   // the coordinator keeps fees and holds no finance: no claims to approve, no salaries; their own claims carry no Money tabs
   await page.goto("/fees");
   await expect(page.getByRole("navigation", { name: "Money", exact: true }).getByRole("link")).toHaveText(["Money in", "Bank"]);
-  await expect(page.getByRole("navigation", { name: "Money in", exact: true }), "the register is a founder's").toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: "Money in", exact: true }).getByRole("link"), "the register is a founder's").toHaveText(["Fees", "By grade"]);
   // who stays after school and who rides the bus is a line of the school day, with no tab of Money over it
   await page.locator("nav[data-rail]").getByRole("link", { name: "Daycare, clubs, bus", exact: true }).click();
   await page.waitForURL((u) => u.pathname === "/fees/care");
