@@ -1099,6 +1099,10 @@
   [data-trail] ol { font-size: var(--text-label); line-height: var(--lh-label); color: var(--ink-muted); }
   [data-trail] a { display: inline-flex; align-items: center; min-width: var(--tap); min-height: var(--tap); color: var(--ink-muted); text-decoration: none; }
   [data-trail] a:hover { color: var(--ink); text-decoration: underline; }
+  /* the order of every page's top: the tabs it shares with the pages beside it, the title, its own. Until the title moves into the bar, a page that is itself one of the tabs
+     leaves the path out: Back and "School setup › Staff" between the lit tab and the title said the same thing twice on a phone */
+  .b-path { display: flex; }
+  @media (max-width: 1199px) { main:has([data-at-tab]) .b-path { display: none; } }
 
   /* The page's title in the top bar (ADR 0321, the approved drawing): from 1200 px the path and the title sit at the bar's left and stay there as the page
      scrolls, so the page starts with its work. One line where they fit, the path over the title where they do not. A long title, a narrower window and paper

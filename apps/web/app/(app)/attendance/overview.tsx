@@ -163,7 +163,8 @@ export async function OverviewTab({ ov, email, names, at, load, reg, prev, why, 
       <FilterBar
         action="/attendance"
         filters={[]}
-        keep={{ tab: "overview" }}
+        // a tag keeps the dates and the class she chose: it lists part of what the tiles above count, never another term
+        keep={Object.fromEntries(new URLSearchParams(at({}).split("?")[1]))}
         segments={{
           name: "why",
           label: "What to list",

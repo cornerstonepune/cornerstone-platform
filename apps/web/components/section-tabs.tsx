@@ -36,8 +36,10 @@ export function SectionTabs({ part, label, tabs, keep = [], hide, current, extra
   const at = (href: string) => (kept.size ? `${href}${href.includes("?") ? "&" : "?"}${kept}` : href);
   const open = tabs.find((t) => t.href === on);
   const second = open?.within && open.within.length > 1 ? open.within : null;
+  // the page is a tab's own page, not one inside it: the lit tab already says where she is, so a phone leaves the path out (blocks.css `[data-at-tab]`)
+  const atTab = [...(open ? [open.href] : []), ...(second ?? []).map((t) => t.href)].some((p) => p.split("?")[0] === here);
   const row = (
-    <nav aria-label={label} {...{ [`data-${part}-tabs`]: "" }} className="b-tabs">
+    <nav aria-label={label} {...{ [`data-${part}-tabs`]: "" }} data-at-tab={atTab ? "" : undefined} className="b-tabs">
       {tabs.map((t) => (
         <Link key={t.href} href={at(t.href)} className="b-tab" aria-current={t.href === on ? "page" : undefined} data-tab={t.href.replace(/\?.*$/, "").split("/").slice(2).join("-") + (t.href.includes("?") ? `-${t.href.split("=").pop()}` : "") || "home"}>
           {t.icon ? <Icon name={t.icon} size={18} /> : null}

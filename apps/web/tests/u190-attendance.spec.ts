@@ -74,6 +74,7 @@ test("2. the overview lists the class with its percent, and the child away three
   await expect(page.getByRole("region", { name: "Children to watch" })).toHaveCount(0);
   await page.locator("[data-segments='why']").getByRole("link", { name: /^Everyone to watch/ }).click();
   await expect(classes).toHaveCount(0);
+  await expect(page, "the tag keeps the dates chosen").toHaveURL(/from=2026-11-01&to=2026-11-30/);
   const watch = page.getByRole("region", { name: "Children to watch" });
   const row = watch.getByRole("row").filter({ hasText: AWAY });
   await expect(row).toContainText("Away 3 days running");

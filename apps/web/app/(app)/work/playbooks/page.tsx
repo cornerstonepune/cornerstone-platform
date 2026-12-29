@@ -60,8 +60,8 @@ export default async function PlaybooksPage({ searchParams }: { searchParams: Pr
       title="Playbooks"
       purpose=""
       action={make}
+      tabs={<WorkTabs />}
     >
-      <WorkTabs />
       <FilterBar
         action="/work/playbooks"
         unboxed

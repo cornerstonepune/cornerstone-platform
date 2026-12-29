@@ -31,7 +31,7 @@ function useLines(): { sections: readonly FrameSection[]; lit?: string; here?: s
 const isOn = (s: FrameSection, lit?: string, here?: string) => s.key === lit || s.pages.some((p) => p.href === here);
 
 /** The lines under each of the rail's headings (lib/menu.ts RAIL_GROUPS), the empty headings left out. A heading its one line would only repeat (Money) is
- *  not written: `said`. */
+ *  not written: `said`. A hairline above it says that the heading before it has ended (globals.css `[data-unsaid]`). */
 function grouped(sections: readonly FrameSection[]): { key: string; label: string; said: boolean; lines: FrameSection[] }[] {
   return RAIL_GROUPS.map((g) => ({ key: g.key, label: g.label, lines: sections.filter((s) => s.place === g.key) }))
     .filter((g) => g.lines.length)
@@ -99,7 +99,7 @@ export function MenuRail({ setup, chosen }: { setup: boolean; chosen?: "open" | 
         {/* each group is a plain div, not a labelled region: its heading names it, and a page's own "Classes" region stays the only one */}
         <div className="rail-body">
           {grouped(sections).map((g, gi) => (
-            <div key={g.key} data-rail-group={g.key} className="rail-group">
+            <div key={g.key} data-rail-group={g.key} data-unsaid={g.said ? undefined : ""} className="rail-group">
               {g.said ? (
                 <h2 id={`${uid}-${g.key}`} data-rail-heading className="rail-heading">
                   {g.label}
@@ -147,7 +147,7 @@ export function MenuRail({ setup, chosen }: { setup: boolean; chosen?: "open" | 
           {setup ? (
             <NextLink href="/setup" prefetch={false} data-menu-section="setup" aria-label="School setup" aria-current={onSetup ? "page" : undefined} className={`${LINE} ${onSetup ? ON : OFF}`}>
               <Icon name="setup" size={20} />
-              <span className="rail-name" aria-hidden="true">Setup</span>
+              <span className="rail-name" aria-hidden="true">School setup</span>
               <span className="rail-label">School setup</span>
             </NextLink>
           ) : null}
@@ -183,8 +183,8 @@ export function MenuRail({ setup, chosen }: { setup: boolean; chosen?: "open" | 
 }
 
 /** The phone's menu: a tab bar fixed to the foot of the screen, five items at most, under 901 px. More than five lines: the first four and More,
- *  which opens a sheet with the rest, grouped. */
-export function TabBar() {
+ *  which opens a sheet with the rest, grouped, and under them what the rail's foot holds: School setup (`setup`: for a person who has it), Documents and Help. */
+export function TabBar({ setup }: { setup: boolean }) {
   const { sections, lit, here } = useLines();
   const path = usePathname();
   const uid = useId();
@@ -218,6 +218,12 @@ export function TabBar() {
   const bar = barOrder(sections);
   const tabs = more ? bar.slice(0, 4) : sections;
   const rest = more ? bar.slice(4) : [];
+  const inDocuments = path.startsWith(DOCUMENTS);
+  const foot: { href: string; label: string; icon: "setup" | "form" | "help"; on: boolean }[] = [
+    ...(setup ? [{ href: "/setup", label: "School setup", icon: "setup" as const, on: !lit && inSetup(path) }] : []),
+    { href: DOCUMENTS, label: "Documents", icon: "form", on: inDocuments },
+    { href: guideFor(path), label: "Help", icon: "help", on: false },
+  ];
   const tab = "flex min-h-14 w-full flex-col items-center justify-center gap-[var(--space-0)] px-[var(--space-0)] text-[length:var(--text-label)] no-underline [-webkit-tap-highlight-color:transparent]";
   return (
     <nav
@@ -230,7 +236,7 @@ export function TabBar() {
       {open ? (
         <div id={`${uid}-sheet`} data-tabbar-sheet className="tabbar-sheet absolute inset-x-0 bottom-full overflow-y-auto border-t border-[var(--line)] bg-[var(--panel)] p-[var(--space-2)] shadow-[var(--shadow-pop)]">
           {grouped(rest).map((g) => (
-            <div key={g.key} data-rail-group={g.key} className="pb-[var(--space-1)]">
+            <div key={g.key} data-rail-group={g.key} data-unsaid={g.said ? undefined : ""} className="pb-[var(--space-1)]">
               {g.said ? (
                 <h2 id={`${uid}-${g.key}`} data-rail-heading className="px-[var(--space-2)] py-[var(--space-1)] text-[length:var(--text-eyebrow)] text-[var(--ink-faint)]">
                   {g.label}
@@ -251,6 +257,16 @@ export function TabBar() {
               </ul>
             </div>
           ))}
+          <ul data-tabbar-foot className="grid">
+            {foot.map((f) => (
+              <li key={f.label}>
+                <NextLink href={f.href} prefetch={false} data-menu-section={f.icon === "help" ? undefined : "setup"} aria-current={f.on ? "page" : undefined} className={`${LINE} ${f.on ? ON : "text-[var(--ink)] hover:bg-[var(--surface)]"}`}>
+                  <Icon name={f.icon} size={20} />
+                  {f.label}
+                </NextLink>
+              </li>
+            ))}
+          </ul>
         </div>
       ) : null}
       {/* each tab as wide as its label plus an equal share of what is left: five equal columns clipped "Assessments" at 400 px */}
@@ -297,7 +313,7 @@ export function TabBar() {
               aria-expanded={open}
               aria-controls={open ? `${uid}-sheet` : undefined}
               onClick={() => setOpen(!open)}
-              className={`${tab} cursor-pointer ${open || rest.some((s) => isOn(s, lit, here)) ? "font-semibold text-[var(--action)]" : "text-[var(--ink-muted)]"}`}
+              className={`${tab} cursor-pointer ${open || rest.some((s) => isOn(s, lit, here)) || foot.some((f) => f.on) ? "font-semibold text-[var(--action)]" : "text-[var(--ink-muted)]"}`}
             >
               <span aria-hidden="true">
                 <Icon name="more" size={22} />

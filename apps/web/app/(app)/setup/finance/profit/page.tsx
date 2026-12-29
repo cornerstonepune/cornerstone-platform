@@ -67,8 +67,7 @@ export default async function ProfitPage({ searchParams }: Props) {
   const g = overTime(months, p);
   const row = (id: string) => g.rows.find((r) => r.id === id)!;
   const bare = g.missing.pay.length === monthsBetween(p.from, p.to).length;
-  // set beside the period before only when both have every month's salaries: a missing month is not a better one
-  const fair = !g.missing.pay.length && monthsBetween(...p.was).every((m) => months.find((x) => x.month === m)?.lines.some((l) => l.what === "Salaries"));
+  const fair = g.paid.now && g.paid.was;
   const tile = (id: string, line: string) => {
     const { now, was } = row(id);
     if (id !== "income" && !g.known.now) return { id, line, value: "Not known yet" };
@@ -88,7 +87,7 @@ export default async function ProfitPage({ searchParams }: Props) {
       {entity ? null : <Missing g={g} p={p} />}
       {empty ?? (view === "business" ? <ByBusiness lines={g.lines} p={p} entity={entity} /> : (
         <section aria-label="Profit and loss">
-          <TimedTable label="Profit and loss, month by month" rows={g.rows} p={p} entity={entity?.id ?? null} whole={row("income").now} share="% of income" known={g.known} />
+          <TimedTable label="Profit and loss, month by month" rows={g.rows} p={p} entity={entity?.id ?? null} whole={row("income").now} share="% of income" known={g.known} paid={g.paid} />
         </section>
       ))}
       <Kept g={g} p={p} entity={entity?.id ?? null} />
