@@ -17,6 +17,7 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
   live had no statement).
 - ADR 0311: the balance sheet is a second reading on Profit and loss (`?view=sheet`), added up from `internal.finance_book`; opening balances and the accountant's
   entries are `pii.finance_journal`. Migration 20270626090000 (additive; every kind of bank line now has a ledger).
+- Open: the parents' data register does not name the bank statement lines (`pii.fee_bank_line`, payers' names, since ADR 0144). Its words are Nimish's to approve.
 - Next, in order: one deposit for two families; a vendor list. Waiting on Nimish: each business's company, both companies' balances at 31 Dec 2026.
 
 ## 22 Dec: reports from staff are numbered tickets (thread "Let staff report bugs and request changes", ADR 0290)
