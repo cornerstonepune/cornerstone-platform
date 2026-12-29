@@ -34,7 +34,7 @@ export default async function BillsPage({ searchParams }: Props) {
   const [places, setup] = await Promise.all([campuses(), financeSetup()]);
   if (q.upload)
     return (
-      <Screen stage="Money" title="Upload expenses" purpose="Founders only. Many bills at once from an Excel file, paid or still to pay. What a member of staff paid and claimed is counted already: leave it out.">
+      <Screen stage="Money" title="Upload expenses" purpose="Founders only. Many bills at once, paid or still to pay. Leave out what staff paid and claimed: it is counted already.">
         <p className="m-0"><a href="/setup/finance/bills/template" download className={GET}>Download the template (.xlsx)</a> or use your own sheet: it needs a Vendor and an Amount column, and a date.</p>
         <SheetUpload
           action={uploadBills}
