@@ -114,9 +114,7 @@ def test_the_bar_is_sized_from_the_rules_and_the_search_is_compact():
         look,
     ), "only a wide screen with a mouse has the smaller controls; a thumb keeps 44 px"
     assert (
-        "min-h-[var(--tap)]" in box
-        and "min-[701px]:w-[var(--search-w)]" in box
-        and f"--search-w: {search}px;" in look
+        "min-h-[var(--tap)]" in box and "md:w-[var(--search-w)]" in box and f"--search-w: {search}px;" in look
     ), "the search is sized from the rules"
     # a bare flex-1 stretches the field across the bar; one behind the phone breakpoint is not the desktop's strip
     assert not re.search(r"(?<![\w:\]-])flex-1", box), "the search is a field, not a strip"

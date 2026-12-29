@@ -106,10 +106,10 @@ export function SearchBox({ ask = false }: { ask?: boolean }) {
             setStarting(false);
           }
         }}
-        className="min-h-[var(--tap)] w-full rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--panel)] shadow-[var(--shadow-tile)] pr-[var(--space-2)] pl-9 text-[length:var(--text-secondary)] text-[var(--ink)] min-[701px]:w-[var(--search-w)] min-[701px]:focus:w-85"
+        className="min-h-[var(--tap)] w-full rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--panel)] shadow-[var(--shadow-tile)] pr-[var(--space-2)] pl-9 text-[length:var(--text-secondary)] text-[var(--ink)] md:w-[var(--search-w)] md:focus:w-85"
       />
       {shown !== null ? (
-        <div id={list} className="b-float absolute top-full right-0 left-0 z-40 mt-1 rounded-[var(--radius-card)] p-[var(--space-1)] text-[var(--ink)] min-[701px]:w-105 min-[701px]:left-auto">
+        <div id={list} className="b-float absolute top-full right-0 left-0 z-40 mt-1 rounded-[var(--radius-card)] p-[var(--space-1)] text-[var(--ink)] md:w-105 md:left-auto">
           {shown.length ? (
             <ul aria-label={hits ? "Found" : "Start here"} role="listbox">
               {shown.map((h, i) => (

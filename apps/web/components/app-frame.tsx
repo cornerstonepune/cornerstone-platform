@@ -67,7 +67,7 @@ export async function AppFrame({ me, waiting, tickets, work, children }: { me: S
         <MenuRail setup={rights.includes("setup")} expanded={jar.get(RAIL_COOKIE)?.value === "open"} />
         <div className="flex min-w-0 flex-1 flex-col">
         <header data-bar className="border-b border-[var(--line)] text-[var(--bar-ink)] print:hidden">
-          <div className="flex h-[var(--bar-h)] w-full items-center gap-[var(--space-3)] px-[var(--space-3)] min-[701px]:gap-[var(--space-4)] md:px-[var(--space-4)]">
+          <div className="flex h-[var(--bar-h)] w-full items-center gap-[var(--space-3)] px-[var(--space-3)] md:gap-[var(--space-4)] md:px-[var(--space-4)]">
             {/* under 901 px the logo is here; from there it is the rail's head. It does not load My day in advance: a full
                 prefetch of a dynamic page is the whole page built, and it was built again after every click on every screen
                 (live, 16-17 Dec 2026: 790 builds of My day in 38 hours, 5 s each at the median, 45 s at the worst 5%). */}
