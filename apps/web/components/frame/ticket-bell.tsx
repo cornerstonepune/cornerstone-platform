@@ -29,7 +29,7 @@ export function TicketBell() {
       </button>
       <div
         id="ticket-bell"
-        className={`absolute top-full right-0 z-40 mt-[var(--space-1)] w-80 max-w-[calc(100vw-var(--space-4))] flex-col gap-[var(--space-1)] rounded-[var(--radius-card)] border border-[var(--line)] bg-[var(--panel)] p-[var(--space-2)] text-[length:var(--text-label)] text-[var(--ink)] shadow-[var(--shadow-pop)] ${open ? "flex" : "hidden"}`}
+        className={`b-float absolute top-full right-0 z-40 mt-[var(--space-1)] w-80 max-w-[calc(100vw-var(--space-4))] flex-col gap-[var(--space-1)] rounded-[var(--radius-card)] border border-[var(--line)] p-[var(--space-2)] text-[length:var(--text-label)] text-[var(--ink)] ${open ? "flex" : "hidden"}`}
       >
         <Suspense fallback={null}>
           <BellList />

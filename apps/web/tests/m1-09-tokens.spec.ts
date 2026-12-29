@@ -18,14 +18,14 @@ test("spacing is the approved scale, taps are at least 44 px, one type scale, on
   expect(space.map((k) => px(T[k]))).toEqual([4, 6, 12, 16, 20, 24, 32, 48]);
   expect(px(T["--tap"])).toBeGreaterThanOrEqual(44);
   const scale = ["--text-caption", "--text-label", "--text-body", "--text-lead", "--text-title-small", "--text-title-section", "--text-title-page"].map((k) => px(T[k]));
-  // ADR 0213 (Nimish, 10 Dec 2026: larger, easier type; the page has its whole width) replaces ADR 0153's 12/13/14/20 scale:
-  // 13 labels and captions, 14 secondary, 15 body and lead, 15 a small title, 17 a section, 26 the page title; a fact's figure 18
-  expect(scale).toEqual([13, 13, 15, 15, 15, 17, 26]);
-  expect(px(T["--text-secondary"])).toBe(14);
-  expect(px(T["--text-figure"])).toBe(18);
-  // ADR 0153: Inter for every word, Geist for every number; no serif face is loaded
+  // ADR 0306 (Nimish, 29 Dec 2026: "the font and all is too big ... that fineness is still missing") replaces ADR 0213's 13/15/17/26: Uptimo's
+  // own four sizes. 12 labels and captions, 13 secondary, 14 body and every small title, 20 the page title and a fact's figure
+  expect(scale).toEqual([12, 12, 14, 14, 14, 14, 20]);
+  expect(px(T["--text-secondary"])).toBe(13);
+  expect(px(T["--text-figure"])).toBe(20);
+  // ADR 0306: Inter for every word and every number (its figures line up); no second face is loaded
   expect(T["--font-sans"]).toMatch(/^"Inter", /);
-  expect(T["--font-num"]).toMatch(/^"Geist", /);
+  expect(T["--font-num"]).toMatch(/^"Inter", /);
 });
 
 test("every text colour on its background reaches 4.5:1", () => {

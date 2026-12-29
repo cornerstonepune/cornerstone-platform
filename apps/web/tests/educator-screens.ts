@@ -1,10 +1,11 @@
 // What the K2 educator's screen specs share (task M1-09): the timetable's switch, the screenshots every screen is shot
-// at (1280 and 390 px, and 1280 at 200% zoom), and the rule that every tap is at least 44 px each way at both widths.
+// at (1280 and 390 px, and 1280 at 200% zoom), and the rule that everything pressed is big enough at both widths (tokens-file.ts leastTap).
 import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { mkdirSync } from "node:fs";
 import { expect, type Page } from "@playwright/test";
 import type { Sql } from "postgres";
+import { leastTap } from "./tokens-file";
 
 export const SHOTS = path.resolve(__dirname, "../../../docs/screens/m1-09-built");
 
@@ -24,15 +25,13 @@ export async function shoot(page: Page, name: string) {
   await page.setViewportSize({ width: 1280, height: 900 });
 }
 
-/** Every link and button under `scope` is at least 44 px high and wide, on a desktop and on a phone. */
+/** Every link and button under `scope` is big enough to press: 44 px high and wide on a phone, the kit's small button on a desk (ADR 0306). */
 export async function tapsAreBig(page: Page, scope = "[data-educator]") {
   for (const width of [1280, 390]) {
     await page.setViewportSize({ width, height: 900 });
     const small = await page.locator(`${scope} a:visible, ${scope} button:visible`).evaluateAll((els) =>
-      els
-        .map((e) => [e.textContent?.trim(), Math.round(e.getBoundingClientRect().height), Math.round(e.getBoundingClientRect().width)] as const)
-        .filter(([, h, w]) => h < 44 || w < 44),
-    );
+      els.map((e) => [e.textContent?.trim(), Math.round(e.getBoundingClientRect().height), Math.round(e.getBoundingClientRect().width)] as const),
+    ).then((all) => all.filter(([, h, w]) => h < leastTap(width) || w < leastTap(width)));
     expect(small, `at ${width} px`).toEqual([]);
   }
   await page.setViewportSize({ width: 1280, height: 900 });

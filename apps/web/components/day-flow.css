@@ -28,7 +28,7 @@
   .b-now-t { font-size: var(--text-lead); line-height: var(--lh-lead); overflow-wrap: anywhere; }
   .b-now-l { color: var(--ink-muted); }
   .b-today-in { margin: 0 0 var(--space-2); }
-  .b-tl-t b[data-period-n] { color: var(--ink); font-weight: 700; }
+  .b-tl-t b[data-period-n] { color: var(--ink); font-weight: 600; }
 
   /* the page's full width (Nimish 18 Dec: "its in half"). One column on a phone, in the day's order; from a laptop's width the lessons
      take the left, side by side in time order, and check in, attendance, parents and assess stand in a column on the right. */
@@ -48,7 +48,7 @@
   .b-tl { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
   .b-tl > li { display: grid; grid-template-columns: 3rem minmax(0, 1fr); gap: var(--space-2); align-items: start; }
   .b-tl-t { font-variant-numeric: tabular-nums; color: var(--ink-muted); font-size: var(--text-secondary); padding-top: var(--space-2); display: grid; gap: var(--space-1); justify-items: start; }
-  .b-tl-now { background: var(--action); color: var(--action-ink); border-radius: var(--radius-small); font-size: var(--text-caption); font-weight: 700; padding: 0 var(--space-1); }
+  .b-tl-now { background: var(--action); color: var(--action-ink); border-radius: var(--radius-small); font-size: var(--text-caption); font-weight: 600; padding: 0 var(--space-1); }
   .b-tl-card { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-1) var(--space-2); align-items: center; }
   .b-tl-b { display: grid; min-width: 0; }
   .b-tl-card .b-tl-acts { grid-column: 1 / -1; }

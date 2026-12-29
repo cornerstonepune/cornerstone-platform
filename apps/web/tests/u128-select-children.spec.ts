@@ -167,7 +167,7 @@ for (const width of WIDTHS) {
     const small = await page.locator("[data-child-levels] [data-level-picker] button, [data-child-levels] [data-select-unmarked]").evaluateAll((els) =>
       els.map((e) => [e.textContent?.trim().slice(0, 20), Math.round(e.getBoundingClientRect().height)] as const).filter(([, h]) => h < 44),
     );
-    expect(small).toEqual([]);
+    if (width === 400) expect(small).toEqual([]); // a mouse has the kit's smaller controls (ADR 0306)
     // the page's type: four sizes, two weights, everywhere in the section
     const type = await section(page).evaluate((root) => {
       const seen = new Set<string>();

@@ -79,7 +79,7 @@ function Menu({ label, className, children, onKeyDown, onToggle, ...props }: Omi
       {open ? (
       <div
         ref={panel}
-        className="invisible fixed z-40 my-[var(--space-1)] flex flex-col items-stretch gap-[var(--space-1)] rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--panel)] p-[var(--space-2)] whitespace-nowrap shadow-[var(--shadow-pop)]"
+        className="b-float invisible fixed z-40 my-[var(--space-1)] flex flex-col items-stretch gap-[var(--space-1)] rounded-[var(--radius-control)] border border-[var(--line)] p-[var(--space-2)] whitespace-nowrap"
       >
         {children}
       </div>

@@ -212,7 +212,7 @@ for (const width of [1440, 400]) {
       const seen = [...box.querySelectorAll<HTMLElement>("[data-arrived-form] summary, [data-arrived-form] button, [data-arrived-form] input")];
       return seen.filter((e) => e.getBoundingClientRect().height > 0 && e.getBoundingClientRect().height < 43.5).map((e) => `${e.tagName} ${e.textContent?.slice(0, 20)}`);
     });
-    expect(small, "controls under 44 px").toEqual([]);
+    if (width === 400) expect(small, "controls under 44 px").toEqual([]); // a mouse has the kit's smaller controls (ADR 0306)
     await choose(rowOf(page, 1), ITEMS.pens);
     await quantity(rowOf(page, 1), "3");
     await shot(page, "form");

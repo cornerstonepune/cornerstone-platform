@@ -46,7 +46,7 @@
   .b-keyrow { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
 
   /* ---------- buttons ---------- */
-  .b-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1); min-height: var(--tap); padding: 0 var(--space-3); border: 1px solid transparent; border-radius: var(--radius-control); font-size: var(--text-body); font-weight: 600; text-decoration: none; cursor: pointer; background: var(--panel); color: var(--ink); box-shadow: var(--shadow-card); }
+  .b-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1); min-height: var(--tap); padding: 0 var(--space-3); border: 1px solid var(--line-button); border-radius: var(--radius-control); font-size: var(--text-secondary); font-weight: 600; text-decoration: none; cursor: pointer; background: var(--panel); color: var(--ink); box-shadow: var(--shadow-tile); }
   .b-btn-main { background: var(--action); color: var(--action-ink); border-color: var(--action); box-shadow: none; }
   .b-btn-text { background: transparent; color: var(--ink); border-color: transparent; padding: 0 var(--space-2); box-shadow: none; }
   @media (hover: hover) and (pointer: fine) {
@@ -59,9 +59,9 @@
   /* ---------- Card: the one box (CP-68b; components/cards.tsx) ----------
      Every surface with an edge is this rule and nothing else: a hairline, the card corner, and its own padding, so words never sit
      against an edge. A block's class may lay its inside out (a grid, columns); it never draws the box again
-     (packages/engine/tests/test_design_scale.py). `--card-bg` is how a block tints its card (a state, a subject). The hairline is the
-     shadow's own 1 px ring, so the border keeps its width and is transparent: one edge, never two. */
-  .card { display: grid; align-content: start; gap: var(--space-2); min-width: 0; margin: 0; padding: var(--space-3); border: 1px solid var(--line); border-color: transparent; border-radius: var(--radius-card); background: var(--card-bg, var(--panel)); box-shadow: var(--shadow-card); color: var(--ink); font: inherit; text-align: start; text-decoration: none; list-style: none; }
+     (packages/engine/tests/test_design_scale.py). `--card-bg` is how a block tints its card (a state, a subject). The hairline is
+     the card's own border, so a scroll box round it never cuts the edge off. */
+  .card { display: grid; align-content: start; gap: var(--space-2); min-width: 0; margin: 0; padding: var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--card-bg, var(--panel)); box-shadow: var(--shadow-card); color: var(--ink); font: inherit; text-align: start; text-decoration: none; list-style: none; }
   .card[data-compact] { padding: var(--space-2) var(--space-3); }
   .card[data-flush] { padding: 0; overflow: clip; }
   .card[data-tone="quiet"] { border-color: transparent; box-shadow: none; background: var(--card-bg, var(--surface)); }
@@ -74,7 +74,7 @@
   .card[data-press]:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
   .card[data-press]:active { transform: scale(0.99); }
   @media (hover: hover) and (pointer: fine) {
-    .card[data-press]:hover { border-color: var(--line-control); box-shadow: var(--shadow-lift); transform: var(--motion-lift); }
+    .card[data-press]:hover { border-color: var(--line-button); box-shadow: var(--shadow-lift); transform: var(--motion-lift); }
     .card[data-press]:active { transform: scale(0.99); }
     .card:not([data-tone]) .card[data-press]:hover { box-shadow: none; transform: none; background: var(--highlight); }
   }
@@ -106,7 +106,7 @@
   .b-periods { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
   /* a period is a compact card; its subject's colour is its tint and its tag, never a stripe; the ring of the current or open one (--ring) is kept
      across a hover, which would otherwise lay the card's own lift shadow over both */
-  .b-prow { --ring: 0 0 0 0 transparent; grid-template-columns: 56px 36px minmax(0, 1fr) auto; gap: 0 var(--space-2); align-items: center; align-content: center; min-height: 60px; box-shadow: var(--ring); }
+  .b-prow { --ring: 0 0 0 0 transparent; border-color: transparent; grid-template-columns: 56px 36px minmax(0, 1fr) auto; gap: 0 var(--space-2); align-items: center; align-content: center; min-height: 60px; box-shadow: var(--ring); }
   .b-prow[data-press]:hover { box-shadow: var(--ring); }
   .b-prow .b-t { text-align: right; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
   .b-prow .b-nm { display: grid; }
@@ -266,7 +266,7 @@
   /* a lesson block's activity name (not the kit's typed action .b-act, whose button look it took on by sharing the name) */
   .b-cact { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
   .b-cell .b-subj { display: flex; align-items: center; gap: var(--space-1); min-width: 0; font-size: var(--text-caption); font-weight: 600; color: var(--si, var(--s)); overflow-wrap: anywhere; } /* wraps, never cut (P13) */
-  .b-cell { --ring: 0 0 0 0 transparent; gap: var(--space-1); min-height: 84px; height: 100%; padding: var(--space-2); --card-bg: var(--sb); box-shadow: var(--ring); }
+  .b-cell { --ring: 0 0 0 0 transparent; border-color: transparent; gap: var(--space-1); min-height: 84px; height: 100%; padding: var(--space-2); --card-bg: var(--sb); box-shadow: var(--ring); }
   .b-cell[data-press]:hover { box-shadow: var(--ring); }
   .b-cell[aria-current="time"] { --ring: 0 0 0 2px var(--action); }
   .b-cell > [data-block="StatusChip"] { justify-self: start; }
@@ -326,10 +326,10 @@
   .b-kv dd { margin: 0; }
 
   /* ---------- KanbanBoard, ChildPeek and the pieces beside them (kit revision 1) ---------- */
-  .b-seg { display: inline-flex; gap: var(--space-0); max-width: 100%; overflow-x: auto; padding: var(--space-0); border: 1px solid var(--line-control); border-radius: var(--radius-control); background: var(--ground); }
+  .b-seg { display: inline-flex; gap: var(--space-0); max-width: 100%; overflow-x: auto; padding: calc(var(--space-0) * 0.75); border-radius: var(--radius-control); background: var(--state-quiet-bg); }
   .b-seg > * { flex-shrink: 0; white-space: nowrap; }
-  .b-seg [role="tab"] { display: inline-flex; align-items: center; gap: var(--space-1); min-height: 36px; padding: 0 var(--space-3); border-radius: var(--radius-small); color: var(--ink-muted); font-size: var(--text-secondary); font-weight: 600; text-decoration: none; }
-  .b-seg [aria-selected="true"] { background: var(--action-soft); color: var(--action-soft-ink); box-shadow: var(--shadow-card); }
+  .b-seg [role="tab"] { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--tap-small); padding: 0 var(--space-3); border-radius: var(--radius-small); color: var(--ink-muted); font-size: var(--text-secondary); font-weight: 600; text-decoration: none; }
+  .b-seg [aria-selected="true"] { background: var(--panel); color: var(--ink); box-shadow: var(--shadow-card); }
   .b-count { min-width: 28px; height: 28px; padding: 0 var(--space-2); border-radius: var(--radius-pill); background: var(--cb, var(--surface)); color: var(--c, var(--ink)); font-size: var(--text-label); font-weight: 600; line-height: 28px; text-align: center; margin-left: auto; }
   /* The board (13 Nov 2026: "cards cut, text hard to read, the bold too much"): lanes share the page's width; each card is one white
      box holding its link (kind tile, a title of at most two lines, one muted line, its state) and, at its foot, its one action. */
@@ -417,19 +417,22 @@
   .b-pending { color: var(--ink-muted); border: 1px dashed var(--line-control); border-radius: var(--radius-control); padding: 0 var(--space-2); }
 
   /* ---------- StatTile (page charter A3; ADR 0153, as DS-kit .kpis): one card, 2 to 4 cells, 64 px tall ---------- */
-  /* A page's summary is one card split into cells with a hairline between: an icon in a 32 px tile tinted by the state, the label (12, faint)
-     over the figure (Geist 20/600; red when the educator is needed), a change pill at the right. Never a grid of big cards. */
-  /* Facts (ADR 0213, P5): each figure a pill sized to its content, label beside the number; never a full-width strip of equal cells */
-  .b-stats { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-2); margin: 0; padding: 0; list-style: none; background: none; border: 0; box-shadow: none; }
+  /* A page's figures (ADR 0304, Uptimo's own): two to four small cards, the label over the number, a change beside it when there is one. Each is as
+     wide as it needs, never a strip across the page. */
+  .b-stats { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; list-style: none; background: none; border: 0; box-shadow: none; }
   .b-stats > li { display: flex; min-width: 0; }
-  .b-stat { display: inline-flex; align-items: baseline; gap: var(--space-1); min-height: calc(var(--tap) - var(--space-1)); padding: var(--space-1) var(--space-2); border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--ground); color: var(--ink-muted); text-decoration: none; white-space: nowrap; transition: border-color var(--motion-fast) var(--motion-ease); }
-  a.b-stat:hover { border-color: var(--ink-faint); }
+  .b-stat { display: inline-flex; align-items: flex-end; justify-content: space-between; gap: var(--space-2); min-width: 9rem; padding: var(--space-2) var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--panel); box-shadow: var(--shadow-card); color: var(--ink-muted); text-decoration: none; white-space: nowrap; transition: box-shadow var(--motion-fast) var(--motion-ease); }
+  a.b-stat:hover { box-shadow: var(--shadow-lift); }
   a.b-stat:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
   .b-stat-i { display: none; }
-  .b-stat-t { display: inline-flex; flex-direction: row-reverse; align-items: baseline; gap: var(--space-1); min-width: 0; }
-  .b-stat-l { font-size: var(--text-secondary); line-height: var(--lh-secondary); color: var(--ink-muted); }
+  .b-stat-t { display: grid; gap: calc(var(--space-0) / 2); min-width: 0; }
+  .b-stat-l { font-size: var(--text-label); line-height: var(--lh-label); color: var(--ink-faint); }
+  /* one figure alone is a fact beside the page's buttons, not a card: its number, then its word */
+  .b-stats > li:only-child > .b-stat { min-width: 0; padding: 0 var(--space-1); border-color: transparent; background: none; box-shadow: none; align-items: center; }
+  .b-stats > li:only-child .b-stat-t { display: inline-flex; flex-direction: row-reverse; align-items: baseline; gap: var(--space-1); }
+  .b-stats > li:only-child .b-stat-n { font-size: var(--text-body); line-height: var(--lh-body); }
   /* on a phone a long tile line wraps inside its tile; the figure never does (live sweep 10 Dec: Reports scrolled sideways at 390) */
-  @media (max-width: 767px) { .b-stats > li, .b-stat { max-width: 100%; } .b-stat { white-space: normal; } }
+  @media (max-width: 767px) { .b-stats { gap: var(--space-1); } .b-stats > li { flex: 1 1 40%; max-width: 100%; } .b-stat { flex: 1; min-width: 0; max-width: 100%; padding: var(--space-1) var(--space-2); white-space: normal; } }
   .b-stat-n { font-family: var(--font-num); font-size: var(--text-figure); line-height: var(--lh-figure); font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; white-space: nowrap; color: var(--ink); }
   .b-stat[data-state="ok"] .b-stat-n { color: var(--state-ok); }
   .b-stat[data-state="wait"] .b-stat-n { color: var(--state-wait); }
@@ -457,12 +460,12 @@
   [data-state="unseen"] > .b-sdot { fill: none; stroke: var(--state-quiet); stroke-width: 1px; }
 
   /* ---------- FilterBar: the segmented control (DS-kit .seg) ---------- */
-  .b-seg[data-segments] { display: inline-flex; gap: calc(var(--space-0) / 2); padding: calc(var(--space-0) * 0.75); border: 1px solid var(--line-control); border-radius: var(--radius-control); background: var(--ground); }
-  .b-seg[data-segments] > a { display: inline-flex; align-items: center; gap: var(--space-1); height: 28px; padding: 0 var(--space-2); border-radius: var(--radius-small); font-size: var(--text-secondary); color: var(--ink-muted); text-decoration: none; white-space: nowrap; transition: var(--press-transition); }
+  .b-seg[data-segments] { gap: calc(var(--space-0) / 2); }
+  .b-seg[data-segments] > a { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--tap-small); padding: 0 var(--space-2); border-radius: var(--radius-small); font-size: var(--text-secondary); color: var(--ink-muted); text-decoration: none; white-space: nowrap; transition: var(--press-transition); }
   .b-seg[data-segments] > a > b { font-family: var(--font-num); font-weight: 500; color: var(--ink-faint); }
   .b-seg[data-segments] > a:hover { color: var(--ink); }
   /* written from `.b-seg ` so the design-scale test knows it as the selected tab of a segmented control (the one place the card shadow leaves a card) */
-  .b-seg > a[aria-current]:is([data-segments] > a) { background: var(--action-soft); color: var(--action-soft-ink); font-weight: 600; box-shadow: var(--shadow-card); }
+  .b-seg > a[aria-current]:is([data-segments] > a) { background: var(--panel); color: var(--ink); font-weight: 600; box-shadow: var(--shadow-card); }
   .b-seg[data-segments] > a:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 
   /* ---------- Card chips: one status and one count at most ---------- */
@@ -489,11 +492,11 @@
   .b-dpanel-title:focus, .b-dpanel-title:focus-visible { outline: none; }
   .b-dpanel-x { display: inline-grid; place-items: center; min-width: var(--tap); min-height: var(--tap); border-radius: var(--radius-control); color: var(--ink); }
   .b-dpanel-x:hover { background: var(--surface); }
-  /* ---------- Dialog (ADR 0187): a window over the page; glass is for what floats, so the dimmed page behind it is the scrim ---------- */
+  /* ---------- Dialog (ADR 0187): a window over the page; glass is for what floats, so the page behind it is dimmed and softly blurred ---------- */
   .b-dialog { width: min(40rem, calc(100vw - 2 * var(--space-3))); max-height: 85dvh; margin: auto; box-shadow: var(--shadow-pop); }
   .b-dialog:not([open]) { display: none; }
   .b-dialog[data-wide] { width: min(64rem, calc(100vw - 2 * var(--space-3))); max-height: 90dvh; }
-  .b-dialog::backdrop { background: var(--scrim); }
+  .b-dialog::backdrop, .b-modal::backdrop { background: var(--scrim); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
   .b-dialog-in { width: 100%; min-width: 0; display: flex; flex-direction: column; max-height: inherit; }
   .b-dialog-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2); align-items: center; padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4); border-bottom: 1px solid var(--line); }
   .b-dialog-title { font-family: var(--font-sans); font-size: var(--text-title-section); font-weight: 600; overflow-wrap: anywhere; }
@@ -504,10 +507,15 @@
   @media (max-width: 639px) { .b-dialog-body :where(form, form > div).grid { grid-template-columns: minmax(0, 1fr); } }
   @media (max-width: 639px) { .b-dialog[data-wide] { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; border-radius: 0; } }
   .b-dpanel-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+  /* What floats over the page is glass (DESIGN.md §1): the sticky top bar and the menus that open from it. The bar's blur is on a pseudo-element, so
+     the bar never becomes the frame of a menu inside it, whose own glass then has the page to blur, not the bar. */
+  [data-bar] { position: sticky; top: 0; z-index: 30; background: var(--glass); }
+  [data-bar]::before { content: ""; position: absolute; inset: 0; z-index: -1; -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); pointer-events: none; }
+  .b-float { background: var(--glass-float); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--shadow-pop); }
   .b-dpanel-full { display: inline-flex; align-items: center; min-height: var(--tap); margin-left: auto; }
   .b-tabs { display: flex; gap: var(--space-1); border-bottom: 1px solid var(--line); overflow-x: auto; }
   .b-tabs-extra { margin-left: auto; display: inline-flex; align-items: center; padding-bottom: var(--space-1); }
-  .b-tab { min-height: var(--tap); padding: 0 var(--space-3); border: 0; background: none; color: var(--ink-faint); font-size: var(--text-body); font-weight: 600; cursor: pointer; white-space: nowrap; }
+  .b-tab { min-height: var(--tap); padding: 0 var(--space-2); border: 0; background: none; color: var(--ink-muted); font-size: var(--text-body); font-weight: 500; cursor: pointer; white-space: nowrap; }
   .b-tab[aria-selected="true"], .b-tab[aria-current="page"], .b-tab[aria-current="true"] { color: var(--ink); font-weight: 600; box-shadow: inset 0 -2px 0 var(--action); }
   /* a panel beside the page is 20rem: its tabs sit closer so four fit without a hidden one (live 18 Dec: the lesson panel's History) */
   .b-dpanel[data-inline] .b-tabs { gap: var(--space-0); }
@@ -518,9 +526,8 @@
   .b-tabpanel > [data-tab-body] { display: grid; gap: var(--space-3); min-width: 0; }
   .b-dpanel h3 { font-family: var(--font-sans); }
   /* The large window (DetailPanel `modal`, ADR 0185): a native dialog, the page behind stays where it is; the head with Close stays in view while the body scrolls */
-  .b-modal { width: min(64rem, calc(100% - var(--space-5))); max-width: none; max-height: 90dvh; margin: auto; padding: 0; border: 0; border-radius: var(--radius-control); background: var(--panel); color: var(--ink); box-shadow: var(--shadow-pop); overflow: hidden; }
+  .b-modal { width: min(64rem, calc(100% - var(--space-5))); max-width: none; max-height: 90dvh; margin: auto; padding: 0; border: 0; border-radius: var(--radius-card); background: var(--panel); color: var(--ink); box-shadow: var(--shadow-pop); overflow: hidden; }
   .b-modal[open] { display: flex; flex-direction: column; }
-  .b-modal::backdrop { background: var(--glass); }
   .b-modal-head { display: flex; align-items: start; justify-content: space-between; gap: var(--space-2); padding: var(--space-3); border-bottom: 1px solid var(--line); background: var(--panel); }
   .b-modal-head > .b-dpanel-head { min-width: 0; margin-right: auto; }
   .b-modal-head > .b-dpanel-actions { min-height: var(--tap); }
@@ -555,7 +562,7 @@
     .b-selbar-levels { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .b-selbar .b-level span { display: block; white-space: nowrap; text-overflow: ellipsis; }
   }
-  @media (min-width: 1000px) { .b-dpanel:not([data-inline]) { position: sticky; top: var(--space-3); max-height: calc(100dvh - var(--space-5)); overflow-y: auto; } }
+  @media (min-width: 1000px) { .b-dpanel:not([data-inline]) { position: sticky; top: calc(var(--bar-h) + var(--space-3)); max-height: calc(100dvh - var(--bar-h) - var(--space-5)); overflow-y: auto; } }
   @media (max-width: 999px) { .b-dpanel[data-panel="open"]:not([data-inline]) { position: fixed; inset: 0; z-index: 50; overflow-y: auto; border-radius: 0; isolation: isolate; background: var(--glass); }
     /* the panel carries the glass tint, so it scrolls with a long panel's words; only the blur is on a pseudo-element fixed to the screen: a
        backdrop-filter on the panel itself would make it the containing block of any fixed child (.b-selbar, u137) */
@@ -610,9 +617,9 @@
   @media (max-width: 700px) { .b-periods[data-strip] { grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); } }
 
   /* ---------- GradeChip and Avatar: a grade wears its stage (tokens.json meanings.stage; DS-kit .av) ---------- */
-  .b-gchip { display: inline-flex; align-items: center; min-height: 24px; padding: 0 var(--space-2); border-radius: var(--radius-pill); background: var(--surface); color: var(--ink); font-size: var(--text-label); line-height: var(--lh-label); font-weight: 600; white-space: nowrap; }
+  .b-gchip { display: inline-flex; align-items: center; min-height: 24px; gap: var(--space-1); padding: 0 var(--space-1); border-radius: var(--radius-small); background: var(--surface); color: var(--ink); font-size: var(--text-label); line-height: var(--lh-label); font-weight: 500; white-space: nowrap; }
   /* ---------- LevelTag: a level is its pips and its word, in ink (tokens.json meanings.difficulty; ADR 0249) ---------- */
-  .b-lvl { display: inline-flex; align-items: center; gap: var(--space-1); min-height: 24px; padding: 0 var(--space-2); border-radius: var(--radius-pill); background: var(--surface); color: var(--ink); font-size: var(--text-label); line-height: var(--lh-label); font-weight: 600; white-space: nowrap; }
+  .b-lvl { display: inline-flex; align-items: center; gap: var(--space-1); min-height: 24px; padding: 0 var(--space-2); border-radius: var(--radius-pill); background: var(--surface); color: var(--ink); font-size: var(--text-label); line-height: var(--lh-label); font-weight: 500; white-space: nowrap; }
   /* ---------- PaperType: a paper's type wears one colour, in the filter tag and in the table. The hues are borrowed as `[data-area]` borrows them (ADR 0279,
      no token added); never red, amber or green, which are urgency. A type no longer made stays grey. ---------- */
   [data-ptype] { --k: var(--ink-muted); --kb: var(--surface); }
@@ -620,47 +627,41 @@
   [data-ptype="focus"] { --k: var(--kind-child); --kb: var(--kind-child-bg); }
   [data-ptype="evaluation"] { --k: var(--kind-skill); --kb: var(--kind-skill-bg); }
   [data-ptype="practice"] { --k: var(--kind-activity); --kb: var(--kind-activity-bg); }
-  .b-ptype { display: inline-flex; align-items: center; gap: var(--space-0); min-height: 24px; padding: 0 var(--space-1); border-radius: var(--radius-pill); background: var(--kb); color: var(--k); font-size: var(--text-label); line-height: var(--lh-label); font-weight: 600; white-space: nowrap; }
+  .b-ptype { display: inline-flex; align-items: center; gap: var(--space-0); min-height: 24px; padding: 0 var(--space-1); border-radius: var(--radius-pill); background: var(--kb); color: var(--k); font-size: var(--text-label); line-height: var(--lh-label); font-weight: 500; white-space: nowrap; }
   .b-pmark { display: inline-flex; color: var(--k); }
   .b-pips { display: inline-flex; align-items: center; gap: var(--space-0); }
   .b-pips i { display: block; width: var(--space-0); height: var(--space-0); border-radius: var(--radius-pill); background: var(--line-control); }
   .b-pips i[data-on] { background: var(--ink); }
   /* ---------- ServiceChip: a service is its icon and its word on a neutral chip (DESIGN.md §0 rule 11; no colour of its own) ---------- */
-  .b-svc { display: inline-flex; align-items: center; gap: var(--space-1); min-height: 24px; padding: 0 var(--space-2); border-radius: var(--radius-pill); background: var(--surface); color: var(--ink); font-size: var(--text-label); line-height: var(--lh-label); font-weight: 600; white-space: nowrap; }
+  .b-svc { display: inline-flex; align-items: center; gap: var(--space-1); min-height: 24px; padding: 0 var(--space-2); border-radius: var(--radius-pill); background: var(--surface); color: var(--ink); font-size: var(--text-label); line-height: var(--lh-label); font-weight: 500; white-space: nowrap; }
   .b-avatar { display: inline-grid; place-items: center; width: 28px; height: 28px; flex-shrink: 0; border-radius: var(--radius-pill); background: var(--surface); color: var(--ink-muted); font-style: normal; font-size: var(--text-label); font-weight: 600; }
-  .b-gchip[data-stage="early"], .b-avatar[data-stage="early"] { background: var(--stage-early-bg); color: var(--stage-early); }
-  .b-gchip[data-stage="kg"], .b-avatar[data-stage="kg"] { background: var(--stage-kg-bg); color: var(--stage-kg); }
-  .b-gchip[data-stage="primary"], .b-avatar[data-stage="primary"] { background: var(--stage-primary-bg); color: var(--stage-primary); }
+  .b-gchip[data-stage]::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: var(--radius-pill); background: var(--stage); }
+  .b-gchip[data-stage="early"] { --stage: var(--stage-early); background: var(--stage-early-bg); }
+  .b-avatar[data-stage="early"] { background: var(--stage-early-bg); color: var(--stage-early); }
+  .b-gchip[data-stage="kg"] { --stage: var(--stage-kg); background: var(--stage-kg-bg); }
+  .b-avatar[data-stage="kg"] { background: var(--stage-kg-bg); color: var(--stage-kg); }
+  .b-gchip[data-stage="primary"] { --stage: var(--stage-primary); background: var(--stage-primary-bg); }
+  .b-avatar[data-stage="primary"] { background: var(--stage-primary-bg); color: var(--stage-primary); }
   a.b-gchip { text-decoration: none; }
-  a.b-gchip:hover, a.b-gchip:focus-visible { box-shadow: inset 0 0 0 1px currentColor; }
+  a.b-gchip:hover, a.b-gchip:focus-visible { box-shadow: inset 0 0 0 1px var(--line-button); }
 
-  /* Typed school actions (ADR 0213, P2; components/ui/action.tsx): one drawing and one colour per kind of job, on every page */
-  .b-act { display: inline-flex; align-items: center; gap: var(--space-1); min-height: calc(var(--tap) - var(--space-0)); padding: 0 var(--space-2) 0 var(--space-0); border: 1px solid var(--line-control); border-radius: var(--radius-control); background: var(--ground); color: var(--ink); font: inherit; font-size: var(--text-secondary); font-weight: 600; white-space: nowrap; text-decoration: none; cursor: pointer; }
-  .b-act:hover { border-color: var(--ink-faint); text-decoration: none; }
+  /* Typed school actions (ADR 0213, P2; components/ui/action.tsx): one drawing per kind of job, on every page */
+  .b-act { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--tap); padding: 0 var(--space-2); border: 1px solid var(--line-button); border-radius: var(--radius-control); background: var(--panel); box-shadow: var(--shadow-tile); color: var(--ink); font: inherit; font-size: var(--text-secondary); font-weight: 600; white-space: nowrap; text-decoration: none; cursor: pointer; }
+  .b-act:hover { background: var(--surface); color: var(--ink); text-decoration: none; }
   .b-act:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
   .b-act:disabled { opacity: 0.5; pointer-events: none; }
-  .b-act-i { display: inline-grid; place-items: center; width: calc(var(--space-4) + var(--space-0)); height: calc(var(--space-4) + var(--space-0)); border-radius: var(--radius-small); background: var(--act-bg); color: var(--act); }
-  .b-act-sm { min-height: calc(var(--tap) - var(--space-2)); font-size: var(--text-label); }
-  .b-act-primary { min-height: var(--tap); padding-right: var(--space-3); border-color: transparent; background: var(--act); color: var(--action-ink); font-size: var(--text-body); }
-  /* a phone or a touch screen keeps the thumb's 44 px for every typed action, small or not (u131, u121) */
+  .b-act-i { display: inline-grid; place-items: center; color: var(--action); }
+  .b-act-sm { min-height: var(--tap-small); font-size: var(--text-label); box-shadow: none; }
+  .b-act-primary { border-color: var(--action); background: var(--action); color: var(--action-ink); }
   /* a plain button in a table row, as small as a small typed action on a laptop (a row stays one line, ADR 0213) */
-  .b-btn-sm { min-height: calc(var(--tap) - var(--space-2)); font-size: var(--text-label); box-shadow: none; border-color: var(--line-control); }
+  .b-btn-sm { min-height: var(--tap-small); font-size: var(--text-label); box-shadow: none; border-color: var(--line-button); }
   @media (max-width: 767px), (hover: none), (pointer: coarse) {
     .b-act, .b-act-sm, .b-btn-sm { min-height: var(--tap); }
   }
-  /* on a filled button the icon sits bare in the button's own ink: a pale tile inside a filled button read as a sticker on a
-     disabled button (ADR 0270). The outlined buttons keep their tinted tile: that tile is the action's colour. */
-  .b-act-primary { padding-left: var(--space-2); }
-  .b-act-primary .b-act-i { background: none; color: var(--action-ink); width: auto; }
-  .b-act-primary:hover { border-color: transparent; filter: brightness(1.08); }
-  [data-action="take"] { --act: var(--kind-child); --act-bg: var(--kind-child-bg); }
-  [data-action="upload"] { --act: var(--kind-activity); --act-bg: var(--kind-activity-bg); }
-  [data-action="check"] { --act: var(--kind-assessment); --act-bg: var(--kind-assessment-bg); }
-  [data-action="sign"] { --act: var(--state-ok); --act-bg: var(--state-ok-bg); }
-  [data-action="send"] { --act: var(--kind-objective); --act-bg: var(--kind-objective-bg); }
-  [data-action="print"] { --act: var(--kind-period); --act-bg: var(--kind-period-bg); }
-  [data-action="make"] { --act: var(--action); --act-bg: var(--action-soft); }
-  [data-action="pay"] { --act: var(--kind-note); --act-bg: var(--kind-note-bg); }
+  /* one navy for the page's main action, whatever its job, and a plain drawing in the same ink on the rest (ADR 0304: the eight colours of
+     ADR 0213 P2 read as toy buttons; the drawing and the word still say which job it is) */
+  .b-act-primary .b-act-i { color: var(--action-ink); }
+  .b-act-primary:hover { border-color: var(--action-hover); background: var(--action-hover); color: var(--action-ink); }
 
   /* A tip (ADR 0213, P10; components/tip.tsx): a school word explained in place, on hover, focus or tap */
   .b-tip { position: relative; display: inline-grid; place-items: center; vertical-align: middle; width: 24px; height: 24px; margin-left: var(--space-0); padding: 0; border: 0; border-radius: var(--radius-pill); background: none; color: var(--ink-faint); cursor: help; }
@@ -715,7 +716,7 @@
   .b-apart-lead { margin: 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius-control); background: var(--kind-activity-bg); color: var(--ink); font-size: var(--text-lead); line-height: var(--lh-lead); font-weight: 550; }
   .b-asteps { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
   .b-asteps > li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-2); align-items: start; }
-  .b-asteps-n { display: inline-grid; place-items: center; width: var(--space-4); height: var(--space-4); border-radius: var(--radius-pill); background: var(--action-soft); color: var(--action-soft-ink); font-size: var(--text-caption); font-weight: 700; font-variant-numeric: tabular-nums; }
+  .b-asteps-n { display: inline-grid; place-items: center; width: var(--space-4); height: var(--space-4); border-radius: var(--radius-pill); background: var(--action-soft); color: var(--action-soft-ink); font-size: var(--text-caption); font-weight: 600; font-variant-numeric: tabular-nums; }
   .b-achips { display: flex; flex-wrap: wrap; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
   .b-achips > li { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--space-6); padding: 0 var(--space-2); border: 1px solid var(--line-control); border-radius: var(--radius-pill); background: var(--panel); color: var(--ink); font-size: var(--text-secondary); }
   .b-achips > li > svg { color: var(--kind-activity); }
@@ -739,19 +740,19 @@
   .b-rcpt-logo { display: block; height: var(--space-7); width: auto; margin-bottom: var(--space-1); }
   .b-rcpt-letter, .b-rcpt-note { font-size: var(--text-label); color: var(--ink-muted); }
   .b-rcpt-what { display: grid; gap: var(--space-0); text-align: right; margin-left: auto; }
-  .b-rcpt-kind { font-size: var(--text-figure); font-weight: 700; letter-spacing: 0.06em; color: var(--brand-clay); }
+  .b-rcpt-kind { font-size: var(--text-figure); font-weight: 600; letter-spacing: 0.06em; color: var(--brand-clay); }
   .b-rcpt-no { font-weight: 650; white-space: nowrap; font-variant-numeric: tabular-nums; }
   .b-rcpt-when { color: var(--ink-muted); font-size: var(--text-secondary); }
   .b-rcpt-amount { display: grid; gap: var(--space-0); padding: var(--space-2) var(--space-3); border: 1.5px solid var(--brand-basalt); border-radius: var(--radius-small); }
-  .b-rcpt-big { font-size: var(--text-title-page); line-height: 1.2; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .b-rcpt-big { font-size: var(--text-title-page); line-height: 1.2; font-weight: 600; font-variant-numeric: tabular-nums; }
   .b-rcpt-label { color: var(--ink-muted); }
   .b-rcpt-lines { width: 100%; border-collapse: collapse; }
   .b-rcpt-lines td { padding: var(--space-1) 0; border-bottom: 1px solid var(--line); vertical-align: top; }
   .b-rcpt-lines td.b-num { text-align: right; white-space: nowrap; padding-left: var(--space-3); }
-  .b-rcpt-total td { border-top: 1.5px solid var(--brand-basalt); border-bottom: 0; font-weight: 700; }
+  .b-rcpt-total td { border-top: 1.5px solid var(--brand-basalt); border-bottom: 0; font-weight: 600; }
   .b-rcpt-sign { display: grid; justify-items: end; gap: var(--space-0); margin-top: var(--space-2); text-align: right; }
   .b-rcpt-sig { display: block; height: var(--space-7); width: auto; min-width: var(--space-7); }
-  .b-rcpt-stamp { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(-12deg); margin: 0; padding: var(--space-1) var(--space-3); border: 4px solid var(--brand-basalt); background: var(--panel); font-size: var(--text-title-section); font-weight: 700; white-space: nowrap; pointer-events: none; }
+  .b-rcpt-stamp { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(-12deg); margin: 0; padding: var(--space-1) var(--space-3); border: 4px solid var(--brand-basalt); background: var(--panel); font-size: var(--text-title-section); font-weight: 600; white-space: nowrap; pointer-events: none; }
   @media (max-width: 599px) { .b-rcpt { padding: var(--space-3); } .b-rcpt-what { text-align: left; margin-left: 0; } .b-rcpt-big { font-size: var(--text-figure); } }
   /* the receipt with its ways out beside it (receipts/view.tsx): the paper on the left, send and print on the right; stacked on a phone */
   .b-rcpt-view { display: grid; gap: var(--space-4); align-items: start; }
@@ -840,12 +841,12 @@
   .b-cmap-was, .b-cmap-new { margin: 0; font-size: var(--text-secondary); line-height: var(--lh-secondary); }
   .b-cmap-was { color: var(--ink-muted); }
   .b-cmap-new { padding-left: var(--space-2); border-left: var(--space-0) solid var(--action); font-weight: 600; color: var(--ink); }
-  .b-cmap-was span, .b-cmap-new span { display: block; font-size: var(--text-label); font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; color: var(--ink-muted); }
+  .b-cmap-was span, .b-cmap-new span { display: block; font-size: var(--text-label); font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; color: var(--ink-muted); }
   .b-cmap-why-ai { margin: 0; font-size: var(--text-label); font-style: italic; color: var(--ink-muted); }
   .b-cmap-acts { display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none; font-size: var(--text-secondary); }
   .b-cmap-acts li { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2); }
   .b-cmap-blk { padding: var(--space-2) 0; border-top: 1px solid var(--line); }
-  .b-cmap-blk h3 { display: flex; align-items: center; gap: var(--space-2); margin: 0 0 var(--space-1); font-size: var(--text-label); line-height: var(--lh-label); font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; color: var(--ink-muted); }
+  .b-cmap-blk h3 { display: flex; align-items: center; gap: var(--space-2); margin: 0 0 var(--space-1); font-size: var(--text-label); line-height: var(--lh-label); font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; color: var(--ink-muted); }
   .b-cmap-make { margin-left: auto; text-transform: none; letter-spacing: 0; }
   .b-cmap-cam { display: grid; grid-template-columns: 4.5rem 7.5rem 1fr; gap: var(--space-2); align-items: baseline; margin: 0 0 var(--space-1); font-size: var(--text-secondary); }
   .b-cmap-cam [data-relation] { justify-self: start; white-space: nowrap; padding: 0 var(--space-2); border-radius: var(--radius-pill); font-size: var(--text-caption); font-weight: 600; background: var(--state-wait-bg); color: var(--state-wait); }
@@ -974,8 +975,6 @@
 
   .b-cue { position: relative; display: inline-grid; place-items: center; flex: none; width: var(--cue); height: var(--cue); border-radius: var(--radius-control); color: var(--k); background: var(--kb); }
   .b-cue[data-big] { width: var(--space-7); height: var(--space-7); border-radius: var(--radius-control); }
-  /* on a phone the tile beside a title is a little smaller, so the title stays high on the page (tests/u43) */
-  @media (max-width: 767px) { [data-pagehead] > .b-cue[data-big] { width: calc(var(--tap) - var(--space-0)); height: calc(var(--tap) - var(--space-0)); } }
 
   .b-cuerow { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
   .b-cuerow-t { display: grid; gap: calc(var(--space-0) / 2); min-width: 0; }
@@ -990,10 +989,11 @@
   table.grid td > [data-entity][data-i], table.grid td > a > [data-entity][data-i] { display: inline-flex; align-items: center; gap: var(--space-2); }
   table.grid td > [data-entity][data-i]::before, table.grid td > a > [data-entity][data-i]::before { content: attr(data-i); content: attr(data-i) / ""; display: inline-grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: var(--radius-pill); background: var(--kind-child-bg); color: var(--kind-child); font-size: var(--text-caption); font-weight: 600; }
   table.grid td > [data-entity="staff"][data-i]::before, table.grid td > a > [data-entity="staff"][data-i]::before { background: var(--kind-period-bg); color: var(--kind-period); }
-  table.grid td [data-entity="class"][data-stage] { display: inline-flex; align-items: center; min-height: 24px; padding: 0 var(--space-2); border-radius: var(--radius-pill); font-size: var(--text-label); font-weight: 600; text-decoration: none; white-space: nowrap; }
-  table.grid td [data-entity="class"][data-stage="early"] { background: var(--stage-early-bg); color: var(--stage-early); }
-  table.grid td [data-entity="class"][data-stage="kg"] { background: var(--stage-kg-bg); color: var(--stage-kg); }
-  table.grid td [data-entity="class"][data-stage="primary"] { background: var(--stage-primary-bg); color: var(--stage-primary); }
+  table.grid td [data-entity="class"][data-stage] { display: inline-flex; align-items: center; gap: var(--space-1); min-height: 24px; padding: 0 var(--space-1); border-radius: var(--radius-small); color: var(--ink); font-size: var(--text-label); font-weight: 500; text-decoration: none; white-space: nowrap; }
+  table.grid td [data-entity="class"][data-stage]::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: var(--radius-pill); background: var(--stage); }
+  table.grid td [data-entity="class"][data-stage="early"] { --stage: var(--stage-early); background: var(--stage-early-bg); }
+  table.grid td [data-entity="class"][data-stage="kg"] { --stage: var(--stage-kg); background: var(--stage-kg-bg); }
+  table.grid td [data-entity="class"][data-stage="primary"] { --stage: var(--stage-primary); background: var(--stage-primary-bg); }
 
   /* a share: its figure over a thin bar */
   .b-part { display: inline-grid; gap: calc(var(--space-0) / 2); min-width: 4.5rem; }
@@ -1039,14 +1039,12 @@
   input:focus-visible + .b-regmark { outline: 2px solid var(--focus); }
   @media (min-width: 48rem) { .b-regmark { min-height: 32px; } }
 
-  /* the title's tile: a page whose own band already leads with one keeps that */
-  [data-column]:has([data-block="Band"]) [data-block="PageTile"] { display: none; }
   [data-pagehead] h1 { display: inline; }
   /* a figure of nothing asks for nothing: it is left out while another says something */
   .b-stats > li:has(> .b-stat[data-zero]) { display: none; }
 
   /* where a parent can go from here: a tile and its words in one pill */
-  .b-go { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--tap); padding: calc(var(--space-0) / 2) var(--space-3) calc(var(--space-0) / 2) var(--space-0); border: 1px solid var(--line-control); border-radius: var(--radius-pill); background: var(--ground); color: var(--ink); font-size: var(--text-secondary); font-weight: 600; text-decoration: none; }
+  .b-go { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--tap); padding: calc(var(--space-0) / 2) var(--space-3) calc(var(--space-0) / 2) var(--space-0); border: 1px solid var(--line-button); border-radius: var(--radius-pill); background: var(--ground); color: var(--ink); font-size: var(--text-secondary); font-weight: 600; text-decoration: none; }
   .b-go:hover { background: var(--surface); }
   .b-go .b-cue { border-radius: var(--radius-pill); }
 
@@ -1094,7 +1092,7 @@
   .b-jobs { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); min-width: 0; }
   .b-jobs-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
   [data-filterbar][data-bare] { margin: 0; }
-  [data-filterbar][data-bare] > .card { padding: 0; border: 0; box-shadow: none; background: none; }
+  [data-filterbar] > .card { padding: 0; border: 0; border-radius: 0; box-shadow: none; background: none; }
   .b-cuebar { display: flex; flex-wrap: wrap; gap: var(--space-2); }
   .b-cuebar > a { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--tap); padding: var(--space-0) var(--space-3) var(--space-0) var(--space-0); border-radius: var(--radius-control); background: var(--panel); box-shadow: var(--shadow-tile); color: var(--ink); font-weight: 600; text-decoration: none; }
   .b-cuebar > a:hover { box-shadow: var(--shadow-lift); }
@@ -1144,7 +1142,7 @@
   .b-chats-t { display: grid; min-width: 0; }
   .b-chats-t > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .b-chats-t > strong { font-weight: 600; }
-  .b-chats a[data-new] .b-chats-t > strong { font-weight: 700; }
+  .b-chats a[data-new] .b-chats-t > strong { font-weight: 600; }
   .b-chats-t > span { font-size: var(--text-secondary); color: var(--ink-muted); }
   .b-chats a[data-new] .b-chats-t > span { color: var(--ink); }
   .b-chats-e { display: grid; justify-items: end; gap: var(--space-0); font-size: var(--text-caption); color: var(--ink-muted); white-space: nowrap; }
