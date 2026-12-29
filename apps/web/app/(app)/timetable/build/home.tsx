@@ -8,10 +8,10 @@ import { startFrom } from "./actions";
 // The Build home (wireframe 1; ADR 0213 P3): one row per class: the class, how far it is, its state, one action. A class with no day starts from
 // another class's day, so no grid is ever blank. Only a coordinator sees the start form; everyone else reads.
 const CHIP: Record<CardState, { state: State; words: string }> = {
-  todo: { state: "notAssessed", words: "to do" },
-  waiting: { state: "waiting", words: "to finish" },
-  fix: { state: "toCheck", words: "fix now" },
-  done: { state: "done", words: "ready" },
+  todo: { state: "notAssessed", words: "To do" },
+  waiting: { state: "waiting", words: "To finish" },
+  fix: { state: "toCheck", words: "Fix now" },
+  done: { state: "done", words: "Ready" },
 };
 
 function Start({ card, sources }: { card: HomeCard; sources: HomeCard[] }) {
@@ -39,7 +39,7 @@ function Start({ card, sources }: { card: HomeCard; sources: HomeCard[] }) {
           ))}
         </select>
       )}
-      <button className="btn secondary md:h-[calc(var(--tap)-var(--space-2))] md:min-h-0" data-start={card.class_id}>
+      <button className="btn secondary shrink-0 whitespace-nowrap md:h-[calc(var(--tap)-var(--space-2))] md:min-h-0" data-start={card.class_id}>
         {only ? `Start from ${only.name}` : "Start"}
       </button>
     </form>
@@ -51,7 +51,6 @@ export function BuildHomeView({ home, coordinator }: { home: BuildHome; coordina
   return (
     <DataTable
       label="Classes"
-      wide
       rows={home.classes}
       rowKey={(c) => c.class_id}
       extras={{
@@ -90,7 +89,7 @@ export function BuildHomeView({ home, coordinator }: { home: BuildHome; coordina
         {
           key: "next",
           label: "Next",
-          width: "22rem",
+          width: home.classes.some((c) => !c.has_day) && sources.length > 1 ? "19rem" : "12rem",
           value: (c) => (c.has_day ? "open" : "start"),
           cell: (c) =>
             c.has_day ? (

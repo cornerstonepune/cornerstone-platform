@@ -1,3 +1,4 @@
+import { classSaid } from "@/lib/grade-said";
 import { Screen } from "@/components/app-frame";
 import Link from "@/components/link";
 import { EmptyState } from "@/components/empty-state";
@@ -53,8 +54,7 @@ export default async function BuildPage({ searchParams }: Props) {
         stage=""
         title="Build the timetable"
         purpose="One pattern per class; each fortnight follows it."
-        action={first ? <Link href={`/timetable/build?class=${first.class_id}`} className="btn">Continue {first.name}</Link> : undefined}
-        next={{ href: "/timetable", label: "See the timetable" }}
+        action={first ? <Link href={`/timetable/build?class=${first.class_id}`} className="btn">Continue {classSaid(first.name)}</Link> : undefined}
       >
         {views}
         {error}

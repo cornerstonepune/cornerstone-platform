@@ -8,3 +8,7 @@ export const gradeSaid = (words: string, grades: readonly { code: string; name: 
     .sort((a, b) => b[0].length - a[0].length)
     .find(([w]) => starts(w))?.[1];
 };
+
+/** A class or a grade as every page names it: "G1 Gurukul" is "Grade 1 Gurukul", "N Neev" is "Nursery Neev". The stored name and the addresses keep the short form;
+ *  a longer code ("G2-C") is left as it is. */
+export const classSaid = (words: string): string => words.replace(/(^|[,·:(] ?)G(\d{1,2})(?![\w.-])/g, "$1Grade $2").replace(/(^|[,·:(] ?)N(?= [A-Z]|$|, | · )/g, "$1Nursery");

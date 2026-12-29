@@ -67,7 +67,7 @@ export default async function RemindPage({ searchParams }: Props) {
           <DataTable label="Families to remind" columns={columns} rows={rows} rowKey={(r) => r.id} limit={rows.length} more={{ page: 1, href: () => "/fees/remind" }} />
         </>
       ) : (
-        <EmptyState>Tick families on the Fees list, then press Remind on WhatsApp.</EmptyState>
+        <EmptyState next={{ href: "/fees", label: "Choose families" }}>Tick families on the Fees list, then press Remind on WhatsApp.</EmptyState>
       )}
     </Screen>
   );

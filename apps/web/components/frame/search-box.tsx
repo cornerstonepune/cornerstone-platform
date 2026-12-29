@@ -107,7 +107,7 @@ export function SearchBox({ ask = false }: { ask?: boolean }) {
             setStarting(false);
           }
         }}
-        className="min-h-[var(--tap)] w-full rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--panel)] shadow-[var(--shadow-tile)] pr-[var(--space-2)] pl-9 text-[length:var(--text-secondary)] text-[var(--ink)] md:w-[var(--search-w)] md:focus:w-85"
+        className="min-h-[var(--tap)] w-full rounded-[var(--radius-control)] border border-[var(--line)] bg-[var(--panel)] shadow-[var(--shadow-tile)] pr-[var(--space-2)] pl-9 text-[length:var(--text-secondary)] text-[var(--ink)] md:w-[var(--search-w)]"
       />
       {shown !== null ? (
         <div id={list} className="b-float absolute top-full right-0 left-0 z-40 mt-1 rounded-[var(--radius-card)] p-[var(--space-1)] text-[var(--ink)] md:w-105 md:left-auto">

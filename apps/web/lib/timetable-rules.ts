@@ -1,3 +1,4 @@
+import { DAY_MONTH, dashed } from "./week";
 import { EngineDown, engineSend } from "./engine";
 
 // The timetable's rules as the site reads them (task M1-14 part a). Every check, every write and the history are the
@@ -51,7 +52,7 @@ export const day = (n: number) => DAYS[n] ?? "";
 export function blockWhen(b: Block): string {
   if (b.on_date) {
     const d = new Date(`${b.on_date}T00:00:00Z`);
-    return d.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).replace("Sept", "Sep");
+    return d.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).replace(DAY_MONTH, dashed);
   }
   return `Every ${day(b.weekday ?? 0)}${b.week ? ` (week ${b.week})` : ""}`;
 }

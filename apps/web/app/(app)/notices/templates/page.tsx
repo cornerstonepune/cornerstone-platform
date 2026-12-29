@@ -4,7 +4,7 @@
 import { Screen } from "@/components/app-frame";
 import { CueRow, Fact } from "@/components/cue";
 import { NotYours } from "@/components/not-yours";
-import { Section } from "@/components/section";
+import { Card } from "@/components/cards";
 import { requireStaff } from "@/lib/auth";
 import { requireRight } from "@/lib/rights";
 import { templates } from "@/lib/templates";
@@ -15,6 +15,8 @@ import { TemplateEditor } from "./editor";
 
 const WAY = { email: "Email", whatsapp: "WhatsApp", push: "Phone alert" } as const;
 
+const ICON = { email: "email", whatsapp: "whatsapp", push: "alerts" } as const;
+
 export default async function Templates() {
   const me = await requireStaff();
   if (!(await requireRight("notices"))) return <NotYours what="Message templates" right />;
@@ -23,9 +25,10 @@ export default async function Templates() {
     <Screen stage="" title="Message templates" purpose="" next={null}>
       <NoticesTabs />
       {all.map((t) => (
-        <Section key={t.key} title={t.label} label={`${t.label} by ${WAY[t.channel]}`}>
-          <div className="mb-[var(--space-2)]">
-          <CueRow cue={t.channel} title={WAY[t.channel]}>
+        <Card as="details" flush key={t.key} data-block="Details" className="b-details" aria-label={`${t.label} by ${WAY[t.channel]}`}>
+          <summary>
+          <CueRow cue={t.channel} title={t.label}>
+            <Fact icon={ICON[t.channel]}>{WAY[t.channel]}</Fact>
             <Fact icon="parent">{t.to}</Fact>
             <Fact icon="send">{t.sent_from}</Fact>
             {t.changed_at ? (
@@ -34,9 +37,9 @@ export default async function Templates() {
               </Fact>
             ) : null}
           </CueRow>
-          </div>
+          </summary>
           <TemplateEditor t={t} owner={owner} />
-        </Section>
+        </Card>
       ))}
     </Screen>
   );

@@ -1,0 +1,25 @@
+# The page check's fixes (thread "Fix issues the page check finds")
+
+- 29 Dec 2026, Nimish on a family's fees: the Fee column was far too wide while the child's name broke over four lines. One thread now walks every page against 72 checks, this one fixes what it finds, a release at a time.
+- **A table's column is as wide as what it holds** (`apps/web/lib/column-width.ts`, used by `components/data-table.tsx`): read from the cells' own words. A page's `width` is now the least a column takes; leave it out unless the cell draws no words (a picture, a form). Only a column of sentences takes the room that is left. `like` lines up two tables that stand one under the other.
+- A family's fees say whose they are and what for once over the table where every line is the same, and in columns only where the lines differ.
+- Words on tags and tiles start with a capital (CSS, so the words themselves and what a test reads are unchanged). A date in a table reads "01-Jun-2026", its hyphens no longer pushed apart. A row's buttons have a heading, Actions.
+- `docs/ux/polish-check.js`: what looks careless though nothing is broken. Run it in a page's console: `__polishCheck(window)`.
+- Next: one date format, one class name everywhere, page tops at one height, then the single pages.
+
+## Release 2 (same pull request)
+- `/growth/[id]/map` could not load on live for a child with many answers: `graph_objective_states` planned its join over every child (9 s, limit 7 s).
+  `childMap` (lib/queries-child-map.ts) now reads the child's answers first: 0.1 s, the same rows (261 rows of 60 made-up children compared). The database
+  function is unchanged; a later migration can give it the same shape and the page can go back to calling it.
+- One date form (`lib/week.ts` `DAY_MONTH`, `dashed`), one class name (`lib/grade-said.ts` `classSaid`: "Grade 1 Gurukul", never "G1 Gurukul").
+- A page the menu lights has no button at its foot (u51's own rule); deep pages and pages with no menu line keep "Back to ...".
+- Phone cards: one label and value a line, everywhere (globals.css, the end of the phone card block).
+- Roles grid: the first column stays in sight (`tableClass="pin"`). Sign-off: the objective picker no longer stretches its table.
+- Not checked here: the Sign-off tables with real picks (the made-up school has none); look on live.
+
+## Held from now on
+- `tests/u324-said-one-way.spec.ts` reads the code: a date made by hand in another form fails, in TypeScript and in `to_char`; a class is said one way.
+- `docs/ux/polish-check.js` runs on every page of the pull request walk (`layout-sweep.mjs`). Nine certain rules stop a change (a word broken in the middle,
+  a date or class in another form, a heading off its column, sister tables out of line, more than one title, a heading with no capital, a raw date, a wrong
+  plural). The rest are counted in the walk's log.
+- `lib/column-width.ts`: a few words that need more room than the page's own width get it.

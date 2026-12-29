@@ -28,8 +28,9 @@ test("a topic waiting to be marked taught is a row with its own button, in the g
   await expect(group.getByRole("button", { name: /approve/i })).toHaveCount(0);
 });
 
-test("Curriculum's next step is What needs doing", async ({ page }) => {
+test("Curriculum goes back to My day by the menu, with no second button at its foot", async ({ page }) => {
   await page.goto("/setup/curriculum/skills");
-  await page.locator("[data-ux=next]").click();
+  await expect(page.locator("[data-ux=next]")).toHaveCount(0);
+  await page.locator('nav a[href="/my-day"]').first().click();
   await expect(page).toHaveURL(/\/my-day$/);
 });

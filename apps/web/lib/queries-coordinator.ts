@@ -1,3 +1,4 @@
+import { DAY_MONTH, dashed } from "./week";
 import { sql, TENANT_SLUG } from "./db";
 import { engineSendWithin } from "./engine";
 import { staffList } from "./queries";
@@ -229,7 +230,7 @@ export async function setupCounts(): Promise<SetupCounts> {
 }
 
 /** A date as the wireframes write it in a line of words: 2-Nov. `YYYY-MM-DD` in, the school's own day. */
-export const shortDate = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }).replace("Sept", "Sep").replace(" ", "-");
+export const shortDate = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }).replace(DAY_MONTH, dashed);
 
 const onDay = () => sql`to_char(l.at at time zone (select value #>> '{}' from config where key = 'school.time_zone'), 'YYYY-MM-DD')`;
 

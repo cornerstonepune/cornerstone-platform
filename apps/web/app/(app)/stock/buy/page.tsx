@@ -1,3 +1,4 @@
+import { classSaid } from "@/lib/grade-said";
 import { Screen } from "@/components/app-frame";
 import { ActionLink } from "@/components/ui/action";
 import { DataTable } from "@/components/data-table";
@@ -26,7 +27,7 @@ function From({ line }: { line: BuyLine }) {
     <ul className="grid gap-[var(--space-0)]" data-sources>
       {[...byClass].map(([cls, acts]) => (
         <li key={cls} className="[overflow-wrap:anywhere]">
-          <b>{cls}</b>
+          <b>{classSaid(cls)}</b>
           {acts.length ? <span className="b-muted"> {acts.join(", ")}</span> : null}
         </li>
       ))}
@@ -34,7 +35,7 @@ function From({ line }: { line: BuyLine }) {
   );
 }
 
-const sayWithout = (labels: string[]) => `No materials list yet for ${labels.slice(0, 4).join(", ")}${labels.length > 4 ? ` and ${labels.length - 4} more` : ""}.`;
+const sayWithout = (labels: string[]) => `No materials list yet for ${labels.slice(0, 4).map(classSaid).join(", ")}${labels.length > 4 ? ` and ${labels.length - 4} more` : ""}.`;
 
 export default async function BuyListPage({ searchParams }: { searchParams: Promise<Q> }) {
   await needRight("stock");
@@ -67,7 +68,6 @@ export default async function BuyListPage({ searchParams }: { searchParams: Prom
           </ActionLink>
         ) : undefined
       }
-      next={{ href: "/stock", label: "On hand" }}
     >
       <FilterBar
         action="/stock/buy"

@@ -1,6 +1,7 @@
 // What the school is noticing about a child (ADR 0240, v2: Nimish 16 Dec found area and colour chips confusing). Each finding leads with
 // a sentence, then the counts that make it (notes, days, adults, weeks, all from the notes), the notes themselves, and the next step for
 // the person whose step it is. Area and colour are small words. Most urgent first: an open red follow-up, a pattern to support, a strength.
+import { DAY_MONTH, dashed } from "@/lib/week";
 import type { Area, Finding } from "@/lib/observations";
 import { namer, SIGNAL_WORDS } from "@/lib/observations";
 import { Card } from "@/components/cards";
@@ -89,7 +90,7 @@ export function Findings({
       day: "numeric",
       month: "short",
       timeZone: zone,
-    }).replace("Sept", "Sep");
+    }).replace(DAY_MONTH, dashed);
   return (
     <ul className="m-0 grid list-none gap-[var(--space-3)] p-0" aria-label={`What we are noticing about ${name}`}>
       {found.map((f) => (

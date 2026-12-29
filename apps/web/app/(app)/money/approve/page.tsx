@@ -17,7 +17,7 @@ export default async function ToApprove({ searchParams }: { searchParams: Promis
   if (access.ok && !access.value.can.approve) return <NotForYou stage="" title="To approve" who="operations leads and the founders" back={{ href: "/money", label: "Back to My claims" }} />;
   if (!access.ok || !queue.ok)
     return (
-      <Screen stage="" title="To approve" purpose="Claims waiting for your decision." next={{ href: "/money", label: "My claims" }}>
+      <Screen stage="" title="To approve" purpose="Claims waiting for your decision.">
         <EmptyState>{access.ok ? (queue.ok ? "" : queue.words) : access.words}</EmptyState>
       </Screen>
     );

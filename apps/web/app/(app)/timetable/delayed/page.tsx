@@ -54,7 +54,7 @@ export default async function DelayedPage({ searchParams }: Props) {
   };
   if (!classId || !klass) {
     return (
-      <Screen stage="" title="Delayed lessons" purpose="Lessons not taught, moved to a coming week." next={{ href: "/timetable", label: "Timetable" }}>
+      <Screen stage="" title="Delayed lessons" purpose="Lessons not taught, moved to a coming week.">
         <EmptyState>No class has lessons in this fortnight.</EmptyState>
       </Screen>
     );
@@ -108,7 +108,7 @@ export default async function DelayedPage({ searchParams }: Props) {
     </p>
   );
   return (
-    <Screen stage={`${klass.grade} ${klass.section} · week of ${dateWords(from)}`} title="Delayed lessons" purpose="Lessons not taught, moved to a coming week in one save." next={{ href: "/timetable", label: "Timetable" }} action={<button className="btn" form="delayed-form" data-ux="action" disabled={!late.length || !free.length}>Move the ticked lessons</button>}>
+    <Screen stage={`${klass.grade} ${klass.section} · week of ${dateWords(from)}`} title="Delayed lessons" purpose="Lessons not taught, moved to a coming week in one save." action={<button className="btn" form="delayed-form" data-ux="action" disabled={!late.length || !free.length}>Move the ticked lessons</button>}>
       {q.error ? <TtError>{q.error}</TtError> : null}
       {q.done ? <p role="status" className="tt-note">Done: the ticked lessons are moved.</p> : null}
       <div className="tt-filters">

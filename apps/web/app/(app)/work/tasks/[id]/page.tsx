@@ -1,3 +1,4 @@
+import { DAY_MONTH, dashed } from "@/lib/week";
 import { notFound } from "next/navigation";
 import Link from "@/components/link";
 import { Screen } from "@/components/app-frame";
@@ -40,7 +41,7 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
   const talk = thread[0]?.thread ? await messages(thread[0].thread) : [];
   const byId = new Map(docList.map((d) => [d.id, d]));
   const mustSend = t.docs.filter((d) => d.need === "must_send").map((d) => ({ id: d.document_id, title: byId.get(d.document_id)?.title ?? "A document" }));
-  const when = (d: Date) => d.toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: zone }).replace("Sept", "Sep");
+  const when = (d: Date) => d.toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: zone }).replace(DAY_MONTH, dashed);
   const late = t.state !== "done" && !!t.due_on && t.due_on < today;
   const daysLate = late && t.due_on ? Math.round((Date.parse(today) - Date.parse(t.due_on)) / 86_400_000) : 0;
   const cue = t.event_id ? "eventTask" : "task";

@@ -1,3 +1,4 @@
+import { DAY_MONTH, dashed } from "@/lib/week";
 import { type Block, type Edit, type Fixed, type Limit, type Rules, blockWhen, standing } from "@/lib/timetable-rules";
 
 // The rows of the Rules page (ADR 0213 P6): each kind of rule as table rows, fixed slots grouped by period and what is fixed, and who
@@ -10,7 +11,7 @@ export const when = (iso: string, zone: string) =>
     hour: "2-digit",
     minute: "2-digit",
     timeZone: zone,
-  }).replace("Sept", "Sep");
+  }).replace(DAY_MONTH, dashed);
 
 export function said(e: Edit): string {
   const a = (e.after ?? e.before ?? {}) as Record<string, unknown>;

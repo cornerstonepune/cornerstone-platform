@@ -1,3 +1,4 @@
+import { DAY_MONTH, dashed } from "./week";
 import type { State } from "@/components/status-chip";
 import { classWords, type MyVoice } from "./voice-types";
 import { W } from "./voice-words";
@@ -122,7 +123,7 @@ const none: Ref = { subject: null, topic: null, topicName: null };
 /** When a note reached us, as she reads it: "10:42" today, else "3 Nov 10:42" (the school's clock). */
 function heardAt(iso: string, zone?: string): string {
   const at = new Date(iso);
-  const day = (d: Date) => d.toLocaleDateString("en-IN", { timeZone: zone, day: "numeric", month: "short" }).replace("Sept", "Sep");
+  const day = (d: Date) => d.toLocaleDateString("en-IN", { timeZone: zone, day: "numeric", month: "short" }).replace(DAY_MONTH, dashed);
   const time = at.toLocaleTimeString("en-IN", { timeZone: zone, hour: "2-digit", minute: "2-digit", hour12: false });
   return day(at) === day(new Date()) ? time : `${day(at)} ${time}`;
 }

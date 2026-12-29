@@ -26,7 +26,6 @@ export type MapObjective = {
   levels: MapLevel[];
 };
 
-/** The objectives of the child's grade in `subject`, each with its levels' states (none: not seen yet). */
 /** The name the school calls the map's subject (subject.label of config `curriculum.scope`.subject), for the page's title. */
 export async function mapSubjectLabel(): Promise<string> {
   const [r] = await sql<{ label: string | null }[]>`
@@ -36,9 +35,24 @@ export async function mapSubjectLabel(): Promise<string> {
 }
 
 /** The subject the map draws is the curriculum's own (config `curriculum.scope`.subject, ADR 0197: maths first), never a code written here. */
+/** The rows of `graph_objective_states`, with the child's answers read before they are joined: inside the function the join is
+ *  planned over every child's answers, and on live one child took 9 s, past the 7 s limit (29 Dec 2026). */
 export async function childMap(child: string, band: string): Promise<MapObjective[]> {
   return sql<MapObjective[]>`
-    with s as (select * from graph_objective_states(${child}::uuid)),
+    with o as materialized (
+      select evidence_id, lo_code from evidence_objective where child_id = ${child}::uuid and lo_code is not null
+    ), g as materialized (
+      select id, answer, difficulty from graph_answer where child_id = ${child}::uuid
+    ), seen as (
+      select o.lo_code, g.difficulty, count(distinct g.answer)::int as n_answers from g join o on o.evidence_id = g.id group by 1, 2
+    ), s as (
+      select w.unit as lo_code, w.difficulty, w.level_ord, seen.n_answers, w.latest_at as last_seen, w.repeating as repeating_misconception,
+             graph_state_of(w.tenant_id, w.n_events, w.share, w.days, w.adults, w.min_adults, w.repeating, w.latest_share,
+                            w.rechecked, w.harder) as state
+      from graph_level_window(${child}::uuid, true) w
+      join seen on seen.lo_code = w.unit and seen.difficulty is not distinct from w.difficulty
+      where w.scope = 'objective'
+    ),
     lo as (
       select o.code, o.title, ${taughtAs("o")} as taught_as, coalesce(u.title, o.unit) as unit, u.ord as cu_ord,
              coalesce(o.unit_ord, o.ord) as own_ord
@@ -80,7 +94,7 @@ export async function objectiveOverTime(child: string, lo: string): Promise<Obje
     ), g as materialized (
       select * from graph_answer where child_id = ${child}::uuid and id in (select evidence_id from o)
     )
-    select to_char(min(g.day), 'DD Mon') as day, ${paperName("t")} as paper, g.difficulty, count(distinct g.answer)::int as n,
+    select to_char(min(g.day), 'FMDD-Mon') as day, ${paperName("t")} as paper, g.difficulty, count(distinct g.answer)::int as n,
            count(distinct g.answer) filter (where g.correct)::int as right,
            coalesce(array_agg(distinct m) filter (where m is not null), '{}') as mistakes
     from g

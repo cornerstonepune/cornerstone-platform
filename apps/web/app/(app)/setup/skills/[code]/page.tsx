@@ -20,6 +20,7 @@ import { LOOK_ORDER, groupByLook, peekParam } from "@/lib/children-view";
 import { stateOf } from "@/lib/looks";
 import { skillUse } from "@/lib/detail-trail";
 import { skillOf } from "@/lib/teaching";
+import { levels } from "@/lib/levels";
 import { needRight } from "@/lib/rights";
 
 // One skill (UI-3c): where a class stands on it, from confirmed notes and papers. A child not seen on it is not seen, nothing
@@ -33,6 +34,7 @@ export default async function SkillScreen({ params, searchParams }: { params: Pr
   const [{ code }, q] = await Promise.all([params, searchParams]);
   const s = await skillOf(me, decodeURIComponent(code), q.class);
   if (!s) notFound();
+  const { order } = await levels(); // easiest first, as the school orders them
   const href = (c: string) => screenHref("skill", { code: c }) ?? `/setup/skills/${encodeURIComponent(c)}`;
   const section = s.cls?.section ?? "";
   const squares: Square[] = s.kids.map((k) => ({ classId: s.cls!.id, roll: k.roll, name: k.name, section, counts: k.counts, look: k.look, skill: s.name }));
@@ -95,14 +97,13 @@ export default async function SkillScreen({ params, searchParams }: { params: Pr
         trail={<Crumbs parts={[{ label: "Curriculum", href: "/setup/curriculum" }, { label: "Skills", href: "/setup/curriculum/skills" }]} here={s.name} />}
         title={s.name}
         purpose="What it is, where it is used and how classes are doing."
-        next={{ href: "/setup/curriculum", label: "Curriculum" }}
       >
         <div className="grid gap-[var(--space-3)]">
           <section className={card} data-card aria-labelledby="h-what" id="what">
             <h2 id="h-what" className={h2}>What it is</h2>
             {s.levels.length ? (
               <ul className="grid gap-[var(--space-2)]">
-                {s.levels.map((l) => (
+                {[...s.levels].sort((x, y) => order.indexOf(x.difficulty) - order.indexOf(y.difficulty)).map((l) => (
                   <LevelWords key={`${l.set}/${l.difficulty}`} code={s.code} set={l.set} level={l.difficulty} words={l.looks_like} earlier={earlier.get(`${l.set}/${l.difficulty}`) ?? []} canChange={reviews} />
                 ))}
               </ul>

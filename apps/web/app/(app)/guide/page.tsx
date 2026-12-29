@@ -74,9 +74,8 @@ export default async function Guide({ searchParams }: Props) {
       purpose="What each page is for and the usual jobs. The ? on every page opens its own section here."
       action={
         <>
-          <span>{came ? `You came from ${came.title}.` : "Each page has a section below."}</span>
           <Link href={`/guide#${came?.id ?? "help"}`} className="btn" data-press data-main>
-            Go to its section
+            {came ? `About ${came.title}` : "About this guide"}
           </Link>
         </>
       }

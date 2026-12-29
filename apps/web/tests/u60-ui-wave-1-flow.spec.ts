@@ -281,21 +281,14 @@ test("Curriculum, Maths then English, and Staff and School", async ({ page }) =>
   await wholePage(page, "/setup/classes", /Classes and children/, { filter: false });
 });
 
-test("the flow is one chain: each page's next step opens the following page", async ({ page }) => {
-  // Today has no next link of its own since CP-65: its sections are the next steps (a page that ends on its work, not on a link)
-  const chain = ["/children/assessments"];
-  for (const path of chain) {
+test("a page the menu lights is left by the menu, not by a second button at its foot, and is never a dead end", async ({ page }) => {
+  // Page check, 29 Dec 2026: a button at the foot repeated the menu on every list page. The menu's own line is the way on.
+  for (const path of ["/children/assessments"]) {
     await page.goto(path);
     await expect(page.getByText("This page could not load"), path).toHaveCount(0);
-    const next = page.locator("[data-ux=next]");
-    await expect(next, `${path}: one next step, never a dead end`).toHaveCount(1);
-    const href = (await next.getAttribute("href"))!;
-    const to = new URL(href, page.url());
-    // the queue of answers to check goes on to the next answer, on the same page; every other page goes to another
-    expect(`${to.pathname}${to.search}`, `${path}: its next step is somewhere else`).not.toBe(path);
-    const res = await page.goto(href);
-    expect(res?.status(), `${path} → ${href}`).toBeLessThan(400);
-    await expect(page.getByText("This page could not load"), href).toHaveCount(0);
-    await expect(page.getByRole("heading", { level: 1 }).first(), `${path} → ${href}: a page with a title`).toBeVisible();
+    await expect(page.locator("[data-ux=next]"), path).toHaveCount(0);
+    const others = page.locator(`nav a[href^="/"]:not([aria-current=page])`);
+    expect(await others.count(), `${path}: the menu goes on from here`).toBeGreaterThan(0);
+    await expect(page.locator("nav a[aria-current=page]").first(), `${path}: the menu says where this is`).toBeVisible();
   }
 });

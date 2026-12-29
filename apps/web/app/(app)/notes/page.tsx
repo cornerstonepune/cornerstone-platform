@@ -1,3 +1,4 @@
+import { DAY_MONTH, dashed } from "@/lib/week";
 import Link from "@/components/link";
 import { ActionLink } from "@/components/ui/action";
 import { DayTabs } from "../my-day/day-tabs";
@@ -83,7 +84,7 @@ export default async function Notes({ searchParams }: { searchParams: Promise<Q>
   const chosen = !coord && opened?.kind === "note" ? await noteOf(me, opened.id) : null;
   const oldest = all.find((n) => n.state === "to_confirm" || n.state === "fix_this");
   const title = (n: Row) => noteTitle(n, names);
-  const when = (n: Row) => new Date(n.received_at).toLocaleString("en-IN", { timeZone: zone, day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false }).replace("Sept", "Sep");
+  const when = (n: Row) => new Date(n.received_at).toLocaleString("en-IN", { timeZone: zone, day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false }).replace(DAY_MONTH, dashed);
   const paged = pageOf(all, Number(q.page) || 1);
   const kid = (id: string) => kids[id];
   const count = (k: string) => all.filter((n) => group(n) === k).length;
@@ -119,7 +120,6 @@ export default async function Notes({ searchParams }: { searchParams: Promise<Q>
             </>
           )
         }
-        next={{ href: "/my-day", label: "Today" }}
         panel={
           <DetailPanel
             open={chosen ? noteOpened(chosen, { tab: q.tab, closeHref: href({}), full: `/notes/${chosen.id}`, panel: true }) : null}
