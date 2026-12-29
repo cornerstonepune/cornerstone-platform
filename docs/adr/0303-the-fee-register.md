@@ -14,12 +14,14 @@ Goal: none, proved by packages/engine/tests/test_finance_register.py and apps/we
 2. "Due and unpaid" and "Paid in advance" are two figures and are never set off, in a family or across families. For each family:
    fell due - received = due and unpaid - paid in advance.
 3. One Excel file, for the month or from April to the month, with three sheets: fees charged, money received, where families stand. It has a column for
-   money received for a school year that has not begun, which the accounts must hold as owed teaching and not as income.
+   money received for a school year that has not begun, which the accounts must hold as owed teaching and not as income, and one for money that is
+   for no fee yet. What fell due and what is left are the fees page's own figures (`fee_due_steps`, `fee_lines_left`), never a second sum.
 4. Reversed lines and their reversals stay in the lists, so the lists add up to what was charged and received.
+   The reversal of a corrected payment stands on that payment's day.
 5. Money brought forward shows no day: it was loaded with a stand-in one.
 6. An empty Tally file says why it is empty and where the choice is made.
 
 ## Consequences
 - The file names families and children, so it is for owners only, like the page. It is made when asked for and not kept.
-- What a family owed at an earlier month's end follows today's charges and discounts, not a stored picture of that day. A month lock is a later step.
+- What a family owed at an earlier month's end follows today's charges, discounts and reversals, not a stored picture of that day. A month lock is a later step.
 - No wireframe is changed: the page gains two of the kit's tables and two figures.

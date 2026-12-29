@@ -43,7 +43,7 @@ def s(c):
 
 
 def register(c, first: date, last: date) -> dict:
-    return c.execute("select public.finance_register_get(%s, %s) as g", (first, last)).fetchone()["g"]
+    return c.execute("select public.finance_register_get(%s, %s, true) as g", (first, last)).fetchone()["g"]
 
 
 def stand(got: dict, family) -> dict:
@@ -73,6 +73,7 @@ def test_what_is_owed_and_what_is_paid_in_advance_are_kept_apart_and_add_up(c, s
         "unpaid": 600,
         "ahead": 0,
         "next_year": 0 if begun else 400,
+        "spare": 0,
     }
     assert stand(got, early) == {
         "due": 0,
@@ -80,6 +81,7 @@ def test_what_is_owed_and_what_is_paid_in_advance_are_kept_apart_and_add_up(c, s
         "unpaid": 0,
         "ahead": 700,
         "next_year": 0 if begun else 700,
+        "spare": 0,
     }
     assert stand(got, over) == {
         "due": 1000,
@@ -87,6 +89,7 @@ def test_what_is_owed_and_what_is_paid_in_advance_are_kept_apart_and_add_up(c, s
         "unpaid": 0,
         "ahead": 500,
         "next_year": 0 if begun else 1000,
+        "spare": 500,
     }
     for f in got["families"]:
         due, received, unpaid, ahead = (Decimal(str(f[k])) for k in ("due", "received", "unpaid", "ahead"))
@@ -104,7 +107,7 @@ def test_a_payment_says_what_it_was_for_and_a_reversal_stays_in_the_list(c, s):
         (str(paid), "A made-up line", "REG1000", "stands")
     ]
     fee = next(x for x in got["charges"] if x["id"] == str(line))
-    assert (fee["paid"], fee["business"], fee["child"], fee["state"]) == (1000, "school", "Made", "stands")
+    assert (fee["left"], fee["business"], fee["child"], fee["state"]) == (0, "school", "Made", "stands")
     reverse_payment(c, s, paid)
     got = register(c, today, today)
     mine = [p for p in got["payments"] if p["family_id"] == str(family)]
@@ -112,6 +115,33 @@ def test_a_payment_says_what_it_was_for_and_a_reversal_stays_in_the_list(c, s):
         sorted(p["state"] for p in mine) == ["reversal", "reversed"] and sum(p["amount"] for p in mine) == 0
     )
     assert stand(got, family)["unpaid"] == 1000
+
+
+@pytest.mark.core
+def test_a_discount_and_a_correction_count_as_on_the_fees_page(c, s):
+    today, later = s["today"], s["today"] + timedelta(days=90)
+    before = s["today"].replace(day=1) - timedelta(days=5)
+    family = fee_rows.a_family(c, s)
+    child = fee_rows.a_child(c, s, family, "G1")
+    charge(c, s, family, child, 1000, today)
+    charge(c, s, family, child, 1000, later)
+    charge(c, s, family, child, -300, later, kind="benefit")
+    fee_rows.a_payment(c, s, family, 700, today, ref="REG700")
+    got = stand(register(c, today, today), family)
+    assert (got["due"], got["unpaid"], got["ahead"]) == (1000, 300, 0)
+    # a payment corrected today, whose right entry keeps the old day, is counted once in its own month
+    other = fee_rows.a_family(c, s)
+    charge(c, s, other, fee_rows.a_child(c, s, other, "G1"), 1000, before)
+    wrong = fee_rows.a_payment(c, s, other, 1000, before, ref="REGWRONG")
+    c.execute(
+        "insert into fee_payment (tenant_id, family_id, amount, paid_on, route, reference, reverses, note, recorded_by)"
+        " select tenant_id, family_id, -amount, %s, route, reference, id, 'Corrected: a slip', 'a test' from fee_payment where id = %s",
+        (today, wrong),
+    )
+    fee_rows.a_payment(c, s, other, 1000, before, ref="REGRIGHT")
+    got = register(c, before, before)
+    assert sum(p["amount"] for p in got["payments"] if p["family_id"] == str(other)) == 1000
+    assert (stand(got, other)["received"], stand(got, other)["ahead"]) == (1000, 0)
 
 
 def test_only_the_months_asked_for_are_listed_and_only_to_an_owner(c, s):

@@ -20,12 +20,13 @@ export async function campuses(): Promise<Campus[]> {
 
 // The fee register (ADR 0303): every fee and payment of some months, and where each family stands at their end.
 export type State = "stands" | "reversed" | "reversal";
-export type Fee = { id: string; day: string; family_id: string; family: string | null; child: string | null; words: string; year: string; business: Business | null; entity: string | null; amount: number; paid: number; state: State };
+export type Fee = { id: string; day: string; family_id: string; family: string | null; child: string | null; words: string; year: string; business: Business | null; entity: string | null; amount: number; left: number; state: State };
 export type Receipt = { id: string; day: string; family_id: string; family: string | null; receipt: string | null; route: string; reference: string | null; amount: number; for: string | null; state: State };
-export type Standing = { id: string; family: string | null; due: number; received: number; unpaid: number; ahead: number; next_year: number };
+export type Standing = { id: string; family: string | null; due: number; received: number; unpaid: number; ahead: number; next_year: number; spare: number };
 export type Register = { from: string; to: string; at: string; charges: Fee[]; payments: Receipt[]; families: Standing[] };
 
-export async function register(from: string, to: string): Promise<Register> {
-  const [r] = await sql<{ g: Register }[]>`select public.finance_register_get(${`${from}-01`}::date, ${`${to}-01`}::date) as g`;
+/** `fees`: the fee lines too, which the page does not show and the file does. */
+export async function register(from: string, to: string, fees = false): Promise<Register> {
+  const [r] = await sql<{ g: Register }[]>`select public.finance_register_get(${`${from}-01`}::date, ${`${to}-01`}::date, ${fees}) as g`;
   return r.g;
 }

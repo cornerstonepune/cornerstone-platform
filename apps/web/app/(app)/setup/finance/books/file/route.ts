@@ -13,7 +13,7 @@ export async function GET(req: Request): Promise<Response> {
   const month = aMonth(q.get("month") ?? undefined);
   const from = aMonth(q.get("from") ?? undefined) ?? month;
   if (!month || !from || from > month) return new Response("Not found", { status: 404 });
-  return new Response(new Uint8Array(registerWorkbook(await register(from, month))), {
+  return new Response(new Uint8Array(registerWorkbook(await register(from, month, true))), {
     headers: {
       "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
       "Content-Disposition": `attachment; filename="Fee-register-${from === month ? month : `${from}-to-${month}`}.xlsx"`,
