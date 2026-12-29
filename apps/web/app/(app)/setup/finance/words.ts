@@ -20,6 +20,15 @@ export const BUSINESSES = {
 } as const satisfies Record<string, { name: string; what: string; cue: CueName }>;
 export type Business = keyof typeof BUSINESSES;
 
+/** How a cost marked Shared is split between the businesses (ADR 0307). */
+export const BASES = {
+  space: { name: "Rent and running the campuses", by: "By space", what: "Rent, utilities, housekeeping, repairs", cue: "shared" },
+  hours: { name: "People who work for more than one", by: "By hours", what: "Salaries marked Shared", cue: "shared" },
+} as const satisfies Record<string, { name: string; by: string; what: string; cue: CueName }>;
+export type Basis = keyof typeof BASES;
+/** The businesses a shared cost can fall to: every one but Shared itself. */
+export const EARNERS = ["school", "daycare", "clubs", "transport"] as const satisfies readonly Business[];
+
 /** The kind of work a salary is for (ADR 0306): where it comes off in the profit and loss. */
 export const WORK = {
   teaching: "Teaching (teachers and assistants)",

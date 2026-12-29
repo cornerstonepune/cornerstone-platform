@@ -34,6 +34,7 @@ test.afterAll(async () => {
     await tx`delete from pii.finance_bill where vendor = ${VENDOR}`;
     await tx`delete from pii.legal_entity where name = ${ENTITY}`;
   });
+  await sql`update config set value = '[]' where key = 'finance.split'`;
   await forgetPerson(sql, OWNER.email);
   await sql.end();
 });
@@ -57,6 +58,9 @@ test("1. an owner adds a rent bill, sees it in the profit and loss, and marks it
   // rent comes off after gross profit and before CM2 (ADR 0306)
   await expect(page.getByRole("row").filter({ hasText: "Gross profit (CM1)" })).not.toContainText("43,210");
   for (const step of ["CM2", "EBITDA", "Profit before tax", "Profit after tax (PAT)"]) await expect(page.getByRole("row").filter({ hasText: step })).toContainText("−₹43,210");
+  // the figure opens to the bill behind it (ADR 0307)
+  await page.getByRole("link", { name: "Rent", exact: true }).click();
+  await expect(page.getByRole("row").filter({ hasText: VENDOR })).toContainText("₹43,210");
   await page.goto("/setup/finance/bills?month=2031-02");
   await row.getByRole("button", { name: /^Repeat next month/ }).click();
   await expect(box.getByLabel("Vendor or landlord")).toHaveValue(VENDOR);
@@ -77,4 +81,18 @@ test("2. a coordinator is refused both pages", async ({ browser }) => {
     await expect(page.getByRole("heading", { level: 1, name: "Not yours to open" })).toBeVisible();
     await expect(page.getByText(VENDOR)).toHaveCount(0);
   }
+});
+
+test("3. an owner says how shared rent is split; shares that do not make 100 cannot be saved", async ({ browser }) => {
+  const page = await as(browser, OWNER.email);
+  await page.goto("/setup/finance");
+  await page.locator('[data-split="space"]').click();
+  const box = page.getByRole("dialog");
+  await box.getByLabel("School (%)").fill("70");
+  await expect(box.getByRole("status")).toHaveText("70 of 100");
+  await expect(box.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
+  await box.getByLabel("Daycare (%)").fill("30");
+  await box.getByRole("button", { name: "Save", exact: true }).click();
+  await box.getByRole("button", { name: "Yes, split it so" }).click();
+  await expect(page.getByRole("row").filter({ hasText: "By space" })).toContainText("School 70%, Daycare 30%");
 });

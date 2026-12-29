@@ -7,7 +7,7 @@ import { requireStaff } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { mustHold } from "@/lib/rights";
 import { refusal } from "@/lib/work";
-import type { Business, Item } from "./words";
+import type { Basis, Business, Item } from "./words";
 
 async function kept(write: () => Promise<unknown>): Promise<Saved> {
   try {
@@ -31,6 +31,14 @@ export async function saveBusiness(code: Business, entity: string, taxable: bool
   await requireStaff();
   await mustHold("finance");
   return kept(() => sql`select public.finance_business_save(${code}, ${entity || null}::uuid, ${taxable}, ${why})`);
+}
+
+/** How shared costs are split from a month: a percent for each business, 100 in all. */
+export async function setSplit(basis: Basis, from: string, percent: Record<string, number>, why: string): Promise<Saved> {
+  await requireStaff();
+  await mustHold("finance");
+  if (!/^\d{4}-\d{2}$/.test(from)) return { ok: false, said: "Choose the month it starts." };
+  return kept(() => sql`select public.finance_split_set(${basis}, ${`${from}-01`}::date, ${sql.json(percent)}, ${why})`);
 }
 
 /** A switch on or off for an entity from a month ("YYYY-MM"). */

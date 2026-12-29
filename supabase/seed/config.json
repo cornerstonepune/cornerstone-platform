@@ -2788,6 +2788,12 @@
       "value": {"on": false, "days": 14}
     },
     {
+      "key": "finance.split",
+      "seed_once": true,
+      "description": "How shared costs are split between the businesses (ADR 0307), written only by the founders on Finance setup: {basis: space (the campuses' costs) or hours (people), from: YYYY-MM, and a percent each for school, daycare, clubs, transport that add up to 100}. Empty: a shared cost stays in the Shared column.",
+      "value": []
+    },
+    {
       "key": "finance.heads",
       "seed_once": true,
       "description": "The one list of what money is spent on (ADR 0306), in the order the profit and loss shows it. Each head has a level: children and teaching come off income before gross profit (CM1), campus before CM2, central before EBITDA, then depreciation, interest and tax; asset is something bought to keep and advance is money still owed back, neither a cost. `kinds` are what a founder picks on a bill, `claims` the categories of a staff claim (money.categories), `salary` the kind of work a salary is for. A name under no head shows on the profit and loss as Not sorted yet.",

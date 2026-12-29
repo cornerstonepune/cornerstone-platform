@@ -9,9 +9,9 @@ import { StatusChip } from "@/components/status-chip";
 import { requireStaff } from "@/lib/auth";
 import { requireRight } from "@/lib/rights";
 import type { Column } from "@/lib/ux-rules";
-import { financeSetup, mayFinance, type BusinessRow, type Change, type Entity, type SwitchRow } from "./data";
-import { BusinessEditor, EntityEditor, NumberEditor, SwitchEditor } from "./editors";
-import { BUSINESSES, ITEMS, MONTH, type Item } from "./words";
+import { financeSetup, mayFinance, splitWords, type BusinessRow, type Change, type Entity, type SwitchRow } from "./data";
+import { BusinessEditor, EntityEditor, NumberEditor, SplitEditor, SwitchEditor } from "./editors";
+import { BASES, BUSINESSES, ITEMS, MONTH, type Basis, type Item } from "./words";
 
 // School setup › Finance setup (SO-finance-setup, ADR 0281): the founders' switches. A row an obligation, a column a legal entity: on or off, since
 // when, what is coming, and its registration number; then which entity each business belongs to; then the entities; then who changed what.
@@ -19,7 +19,7 @@ import { BUSINESSES, ITEMS, MONTH, type Item } from "./words";
 export default async function FinanceSetup() {
   await requireStaff();
   if (!(await requireRight("finance")) || !(await mayFinance())) return <NotYours what="Finance setup" right />;
-  const { month, entities, businesses, switches, changes } = await financeSetup();
+  const { month, entities, businesses, switches, split, changes } = await financeSetup();
   const at = (item: Item, e: Entity) => switches.find((s) => s.item === item && s.entity_id === e.id);
   const items = Object.keys(ITEMS) as Item[];
   const nameOf = (id: string | null) => entities.find((e) => e.id === id)?.name ?? "";
@@ -43,6 +43,15 @@ export default async function FinanceSetup() {
     { key: "entity", label: "Legal entity", keep: true, value: (b) => nameOf(b.entity_id), cell: (b) => (b.entity_id ? nameOf(b.entity_id) : <StatusChip state="waiting" words="choose one" compact />) },
     { key: "gst", label: "Under GST", width: "10rem", keep: true, value: (b) => (b.gst_taxable ? "Taxable" : "Not taxable") },
     { key: "edit", label: "", width: "7rem", keep: true, value: () => "", cell: (b) => <BusinessEditor row={b} entities={entities} /> },
+  ];
+  const splitOf = (b: Basis) => split.filter((s) => s.basis === b).sort((x, y) => y.from.localeCompare(x.from));
+  const nowOf = (b: Basis) => splitOf(b).find((s) => s.from <= month) ?? null;
+  const nextOf = (b: Basis) => splitOf(b).filter((s) => s.from > month).at(-1) ?? null;
+  const splitCols: Column<Basis>[] = [
+    { key: "basis", label: "What is shared", width: "24rem", keep: true, line: true, value: (b) => BASES[b].name, cell: (b) => <CueRow cue={BASES[b].cue} title={BASES[b].name}>{BASES[b].what}</CueRow> },
+    { key: "by", label: "Split", width: "8rem", value: (b) => BASES[b].by },
+    { key: "now", label: "Shares", keep: true, line: true, value: (b) => (nowOf(b) ? splitWords(nowOf(b)!) : ""), cell: (b) => { const n = nowOf(b), x = nextOf(b); return <>{n ? `${splitWords(n)}, since ${MONTH(n.from)}` : x ? null : <StatusChip state="waiting" words="not said" compact />}{x ? <span className="block">{splitWords(x)}, from {MONTH(x.from)}</span> : null}</>; } },
+    { key: "edit", label: "", width: "9rem", keep: true, value: () => "", cell: (b) => <SplitEditor basis={b} now={nowOf(b) ?? nextOf(b)} month={month} /> },
   ];
   const entityCols: Column<Entity>[] = [
     { key: "name", label: "Legal entity", keep: true, line: true, value: (e) => e.name, cell: (e) => <CueRow cue="entity" title={e.name} /> },
@@ -69,6 +78,9 @@ export default async function FinanceSetup() {
       </Section>
       <Section title="Businesses" count={businesses.length} why="The entity a fee or cost falls to when its contract, bill or bank account does not say." label="Businesses">
         <DataTable label="Businesses and their entity" columns={businessCols} rows={businesses} rowKey={(b) => b.code} limit={businesses.length} wide />
+      </Section>
+      <Section title="Shared costs" why="Rent, or a person, that serves more than one business. Until the shares are said, these costs stay in the Shared column of the profit and loss." label="Shared costs">
+        <DataTable label="How shared costs are split" columns={splitCols} rows={Object.keys(BASES) as Basis[]} rowKey={(b) => b} limit={2} wide />
       </Section>
       <Section title="Legal entities" count={entities.length} label="Legal entities">
         {entities.length ? <DataTable label="Legal entities" columns={entityCols} rows={entities} rowKey={(e) => e.id} limit={entities.length} wide /> : <EmptyState>No legal entity yet. Add the first one.</EmptyState>}
