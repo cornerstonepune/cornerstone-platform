@@ -3,6 +3,7 @@ import { Notice } from "@/components/parts";
 import { sql } from "@/lib/db";
 import { partOn } from "@/lib/parent-pages";
 import { parentPage } from "@/lib/parent-session";
+import { whoAnswers } from "@/lib/ticket-words";
 import { TellForm, type TellGroup, type TellKid } from "./tell-form";
 
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
@@ -29,15 +30,6 @@ const FROM_KIND: Record<string, { type?: string; group?: string }> = {
   grievance: { type: "grievance" },
 };
 
-/** Who answers a type, in a parent's words (ADR 0263 owner_role; none = the class). Never a time: the school promises none. */
-const OWNER_WORDS: Record<string, string> = {
-  founder: "the founders",
-  owner: "the founders",
-  ops: "the school office",
-  coordinator: "the coordinator",
-  head: "the head of school",
-};
-
 // SO-parent-request, /parent/send (ADR 0273, replacing ADR 0145's three kinds): "Tell the school" in two taps. The parent picks a group,
 // then one of the school's ticket types in it (`ticket_type`, ADR 0263: the same types the WhatsApp sorter uses, seeded from 5,446 old
 // parent notes), so the ticket is typed, levelled and routed by the parent's own pick. Then which child (name chips; one child is picked
@@ -55,7 +47,7 @@ export default async function ParentSendPage({ searchParams }: Props) {
   for (const t of types) {
     let g = groups.find((x) => x.label === t.group_label);
     if (!g) groups.push((g = { label: t.group_label, types: [] }));
-    g.types.push({ code: t.code, label: t.label, who: t.owner_role ? (OWNER_WORDS[t.owner_role] ?? "the school") : "your child's class educator" });
+    g.types.push({ code: t.code, label: t.label, who: whoAnswers(t.owner_role, "your child's class educator") });
   }
   const kids: TellKid[] = children.map((c) => ({ id: c.child_id, name: c.first_name }));
   const start = FROM_KIND[q.kind ?? ""] ?? (types.some((t) => t.code === q.type) ? { type: q.type } : {});

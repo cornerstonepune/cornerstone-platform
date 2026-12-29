@@ -16,7 +16,7 @@ export function Correct({ child, gradeCode, campusId, daycare, options }: { chil
   }, null);
   return (
     <div>
-      <button type="button" className="b-btn" aria-expanded={open} onClick={() => setOpen(!open)}>
+      <button type="button" className="b-act b-act-sm" aria-expanded={open} onClick={() => setOpen(!open)}>
         Correct
       </button>
       {said?.ok ? <Notice tone="neem">{said.said}</Notice> : null}

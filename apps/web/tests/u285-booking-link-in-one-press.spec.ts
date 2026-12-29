@@ -8,6 +8,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import postgres from "postgres";
 import { aCare, forgetCare, ym, type CareRows } from "./care-rows";
+import { messageAbout } from "./family-page";
 
 test.describe.configure({ mode: "serial" });
 const sql = postgres(process.env.DATABASE_URL!, { max: 1 });
@@ -40,10 +41,10 @@ async function pressed(page: Page, href: string) {
   expect(to.searchParams.get("text")).toMatch(/\/parent\/[a-z0-9-]+-[a-z2-9]{16}\n/);
 }
 
-test("1. the family's page sends the booking link in one press", async ({ page }) => {
-  await page.goto(`/setup/families/${d.family}`);
-  await expect(page.getByRole("button", { name: `Copy sign-in link Priya${TAG}` })).toBeVisible();
-  const send = page.getByRole("link", { name: `Send daycare booking link: WhatsApp Priya${TAG}` });
+test("1. the family's Message window sends the booking link, while the month's booking is open", async ({ page }) => {
+  const box = await messageAbout(page, d.family, open ? "Daycare booking" : "Something else", `Priya${TAG}`);
+  await expect(box.getByRole("radio", { name: "Daycare booking" })).toHaveCount(open ? 1 : 0);
+  const send = box.getByRole("link", { name: `Send daycare booking link: WhatsApp Priya${TAG}` });
   await expect(send).toHaveCount(open ? 1 : 0);
   if (!open) return;
   expect(await links(), "looking makes no link").toBe(0);

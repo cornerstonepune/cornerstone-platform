@@ -145,13 +145,12 @@ await sweep(staffRoutes);
 
 // the parent pages, as one family sees them (Families › family › See as parent: read-only, ends with Stop viewing)
 if (parentRoutes.length && !live && !process.argv.includes("--staff-only")) {
-  // a family's own page (Families names each family by its open key, family:<id>)
+  // a family's own page
   await settle("/setup/families");
-  const key = await page.locator('[data-open-key^="family:"]').first().getAttribute("data-open-key").catch(() => null);
-  const family = key ? `/setup/families/${key.slice("family:".length)}` : [...seen.keys()].find((h) => /^\/setup\/families\/[0-9a-f-]{36}$/.test(h));
+  const family = [...seen.keys()].find((h) => /^\/setup\/families\/[0-9a-f-]{36}$/.test(h));
   if (family) {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await settle(family);
+    await settle(`${family}?tab=details`);
     const button = page.getByRole("button", { name: /^See as parent/ }).first();
     if (await button.count()) {
       await Promise.all([page.waitForURL(/\/parent/, { timeout: 30000 }).catch(() => {}), button.click()]);

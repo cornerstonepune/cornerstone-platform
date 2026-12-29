@@ -1,35 +1,34 @@
+import { redirect } from "next/navigation";
 import { RollLine } from "@/components/roll-line";
 import { feeRollNow, schoolRoll } from "@/lib/roll";
 import { myRights, requireRight } from "@/lib/rights";
 import { Screen } from "@/components/app-frame";
 import { DataTable } from "@/components/data-table";
-import { DetailPanel, parseOpen } from "@/components/detail-panel";
+import { parseOpen } from "@/components/detail-panel";
 import { FilterBar } from "@/components/filter-bar";
 import { EntityLink } from "@/components/entity-link";
 import Link from "@/components/link";
 import { NotYours } from "@/components/not-yours";
 import { Notice } from "@/components/parts";
 import PlaceLink from "@/components/place-link";
-import { ShareBar } from "@/components/share-bar";
 import { GradeChip } from "@/components/grade-chip";
-import { ServiceChip, TicketChip, type TicketKind } from "@/components/service-chip";
-import { StatusChip } from "@/components/status-chip";
+import { ServiceChip } from "@/components/service-chip";
+import { StatusChip, type State } from "@/components/status-chip";
 import { rs } from "@/app/(app)/fees/data";
 import { ActionButton } from "@/components/ui/action";
 import { PrintChosen } from "@/components/print-chosen";
 import { Tip } from "@/components/tip";
 import { ContactPeek } from "@/components/contact-peek";
 import { requireStaff } from "@/lib/auth";
-import { SERVICE_WORDS } from "@/lib/fee-services";
 import { formStatus } from "@/lib/joining-form";
 import { namesMayShow } from "@/lib/queries-coordinator";
+import { schoolToday } from "@/lib/school-clock";
 import type { Column } from "@/lib/ux-rules";
+import { dateWords } from "@/lib/week";
 import "./families.css";
 import { markDealtWith } from "./actions";
-import { JoiningCell } from "./joining-cell";
 import { Reminders } from "./reminders";
-import { FamilyView, readFamily } from "./[id]/family-view";
-import { familyList, familyStats, feePlans, nextYear, openExceptions, openTickets, type Exception, type FamilyLine, type Money, type Plan } from "./data";
+import { familyList, feePlans, nextYear, openExceptions, openTickets, type Exception, type FamilyLine, type Kid, type Next } from "./data";
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 const HERE = "/setup/families";
@@ -48,32 +47,33 @@ const REASON: Record<string, [string, string]> = {
   parent_to_confirm: ["Parent to confirm", "Admissions named this parent for a family already here. Add them on the family page only if they really are this family's parent."],
 };
 const person = (first: string | null, last: string | null) => [first, last].filter(Boolean).join(" ");
-const words = (grade: string | null, campus: string | null) => [grade, campus].filter(Boolean).join(" ");
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-/** "2026-10-10" as "10-Oct". */
-const dayMon = (iso: string) => `${iso.slice(8, 10)}-${MONTHS[Number(iso.slice(5, 7)) - 1]}`;
-/** A grade on its stage colour, then its campus in faint words; a space between them (a row reads "K1 Neev"). */
-// The chip shows the grade's code (PG, N, K1, G3) in its stage colour; the name ("Grade 3") is read out and in the title. 18 Dec: with
-// full names the two class columns took 256px and the table ran past its card with the menu open.
-const Class = ({ code, grade, campus, same }: { code: string; grade: string; campus: string | null; same?: boolean }) => (
-  <span className="fam-class" title={campus ? `${grade} ${campus}` : grade}>
-    <span aria-hidden="true"><GradeChip grade={code} label={code} /></span>
-    <span className="sr-only">{grade}</span>
-    {campus ? <>{" "}<span className={same ? "sr-only" : "fam-camp"}>{campus}</span></> : null}
-  </span>
-);
-/** ₹ 1.83 cr, ₹ 4.50 L, ₹ 12,345: the stat strip's short money. */
-const short = (n: number) => (n >= 1e7 ? `₹ ${(n / 1e7).toFixed(2)} cr` : n >= 1e5 ? `₹ ${(n / 1e5).toFixed(2)} L` : `₹ ${n.toLocaleString("en-IN", { maximumFractionDigits: 0 })}`);
-/** The daycare-only children of a family with no daycare booked this month (the record's, then the names it still lacks). */
-const unbooked = (f: FamilyLine) => {
-  const booked = new Set(f.daycare.map((d) => d.first.trim().toLowerCase()));
-  return [...f.kids.filter((k) => k.dayOnly).map((k) => k.first ?? ""), ...f.only].filter((n) => n && !booked.has(n.trim().toLowerCase()));
+const MISSING: State = "notYet";
+/** How a family stands today, from its own lines: what is late, since when, and what waits for the office. */
+type Row = FamilyLine & { late: number; since: string | null; days: number; missing: string[] };
+const DAY = 86_400_000;
+const standing = (f: FamilyLine, next: Next | null, today: string): Row => {
+  const owing = Object.values(f.money).filter((m) => m.balance > 0 && m.late > 0);
+  const since = owing.map((m) => m.lateSince).filter((d) => d !== null).sort()[0] ?? null;
+  const of = (k: Kid, what: string) => (f.kids.length > 1 ? `${k.first}: ${what}` : `${what[0].toUpperCase()}${what.slice(1)}`);
+  return {
+    ...f,
+    late: owing.reduce((t, m) => t + Math.min(m.late, m.balance), 0),
+    since,
+    days: since ? Math.max(0, Math.round((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${since}T00:00:00Z`)) / DAY)) : 0,
+    missing: [
+      ...f.kids.filter((k) => !k.born).map((k) => of(k, "birthday missing")),
+      ...(next ? f.kids.filter((k) => !k.dayOnly && !k.xg && !k.xd).map((k) => of(k, `no class for ${next.label}`)) : []),
+      ...(f.parents.some((p) => p.phone) ? [] : ["No phone"]),
+      ...f.only.map((n) => `${n} not in the record`),
+    ],
+  };
 };
 const SHOW = {
-  due: (f: FamilyLine) => Object.values(f.money).some((m) => m.balance > 0),
-  care: (f: FamilyLine) => f.daycare.length > 0 || f.clubs.length > 0 || unbooked(f).length > 0,
-  tickets: (f: FamilyLine) => Object.keys(f.tickets).length > 0,
-  record: (f: FamilyLine) => f.only.length > 0,
+  late: (f: Row) => f.late > 0,
+  tickets: (f: Row) => Object.keys(f.tickets).length > 0,
+  claims: (f: Row) => f.claims > 0,
+  missing: (f: Row) => f.missing.length > 0,
+  care: (f: Row) => f.daycare.length > 0 || f.clubs.length > 0,
 } as const;
 
 // Families (SO-families, ADR 0187): one table of every family. Office only: the 'families' right.
@@ -83,24 +83,22 @@ export default async function FamiliesPage({ searchParams }: Props) {
   if (!(await requireRight("families"))) return <NotYours what="Families" right />;
   const raw = await searchParams;
   const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
-  const q = { q: one(raw.q), show: one(raw.show), cls: one(raw.class), all: one(raw.all), open: one(raw.open), refused: one(raw.refused) };
+  const q = { q: one(raw.q), show: one(raw.show), cls: one(raw.class), refused: one(raw.refused) };
+  // a link from before ADR 0308 opened the family in a window here: it opens the family's page
+  const old = parseOpen(one(raw.open));
+  if (old?.kind === "family") redirect(`${HERE}/${encodeURIComponent(old.id)}${one(raw.tab) ? `?tab=${encodeURIComponent(one(raw.tab)!)}` : ""}`);
   // the families ticked for fee reminders (?remind=<id>&remind=<id>): a list of WhatsApp chats the office opens one by one
   const remind = new Set([raw.remind ?? []].flat());
   const mayRemind = (await myRights()).includes("fees");
-  const [next, plans] = await Promise.all([nextYear(), feePlans()]);
-  // the joining forms asked for (ADR 0234): dates and counts only
-  const JOINING = await formStatus();
-  const FILTERS = { ...SHOW, joining: (f: FamilyLine) => f.kids.some((k) => JOINING.get(k.id) && !JOINING.get(k.id)!.signed_at) };
-  const tickets = await openTickets(me.email);
-  const [open, stats, all] = await Promise.all([openExceptions(), familyStats(plans, tickets), familyList(q.q ?? "", next, plans, tickets, me.email)]);
-  const show = q.show && q.show in FILTERS ? (q.show as keyof typeof FILTERS) : "";
-  const families = show ? all.filter(FILTERS[show]) : all;
+  const [next, plans, JOINING, tickets, today] = await Promise.all([nextYear(), feePlans(), formStatus(), openTickets(me.email), schoolToday()]);
+  // the joining forms asked for and not signed yet (ADR 0234): dates and counts only
+  const FILTERS = { ...SHOW, joining: (f: Row) => f.kids.some((k) => JOINING.get(k.id) && !JOINING.get(k.id)!.signed_at) };
+  const [open, lines] = await Promise.all([openExceptions(), familyList(q.q ?? "", next, plans, tickets, me.email)]);
+  const all = lines.map((f) => standing(f, next, today));
+  const show = q.show && (q.show in FILTERS || q.show === "record") ? (q.show as keyof typeof FILTERS | "record") : "";
   const count = (k: keyof typeof FILTERS) => all.filter(FILTERS[k]).length;
-  // a family opens over the list (?open=family:<id>): its children corrected and its parents seen without leaving the page
-  const opened = parseOpen(q.open);
-  const shown = opened?.kind === "family" ? await readFamily(opened.id, me.email) : null;
   const keepQ = (extra: Record<string, string | undefined>) => {
-    const p = new URLSearchParams(Object.entries({ q: q.q, show: show || undefined, class: q.cls, all: q.all, ...extra }).flatMap(([k, v]) => (v ? [[k, v]] : [])));
+    const p = new URLSearchParams(Object.entries({ q: q.q, show: show || undefined, class: q.cls, ...extra }).flatMap(([k, v]) => (v ? [[k, v]] : [])));
     return p.size ? `${HERE}?${p}` : HERE;
   };
 
@@ -112,7 +110,7 @@ export default async function FamiliesPage({ searchParams }: Props) {
     { key: "row", label: "In the file", width: "6rem", value: (e) => (e.sourceRow == null ? null : `row ${e.sourceRow}`) },
     {
       key: "family", label: "Family", keep: true, value: (e) => e.familyName,
-      cell: (e) => (e.familyId ? <Link href={keepQ({ open: `family:${e.familyId}` })} data-open-key={`family:${e.familyId}`}><EntityLink kind="family" id={e.familyId} inside>{e.familyName ?? "Family"}</EntityLink></Link> : null),
+      cell: (e) => (e.familyId ? <EntityLink kind="family" id={e.familyId}>{e.familyName ?? "Family"}</EntityLink> : null),
     },
     {
       key: "why", label: "Why", keep: true, width: "14rem", value: (e) => REASON[e.reason]?.[0] ?? e.reason,
@@ -136,191 +134,75 @@ export default async function FamiliesPage({ searchParams }: Props) {
     },
   ];
 
-  // a fee year is one column, the year in its head: what is paid with its bar under it, then what is left (red when late; the
-  // whole bill and the late date sit in the bar's label and the line's title, so two years fit beside each other at 1440)
-  const feeCells = (p: Plan): Column<FamilyLine>[] => [
+  const familyName = (f: FamilyLine) => f.name || f.parents[0]?.last || f.parents[0]?.first || "Family";
+  // one line a family (ADR 0308): who they are, what they owe today and what waits for the office. Everything else is on the family's own page.
+  const familyColumns: Column<Row>[] = [
+    { key: "family", label: "Family", keep: true, width: "9rem", value: (f) => familyName(f), cell: (f) => <strong><EntityLink kind="family" id={f.id}>{familyName(f)}</EntityLink></strong> },
     {
-      key: `fees-${p.id}`, label: `${p.label} fees`, keep: true, num: true, width: "10rem",
-      tone: (f) => { const m: Money | undefined = f.money[p.id]; return !m ? undefined : m.balance > 0 && m.late > 0 ? "act" : undefined; },
-      value: (f) => (f.money[p.id] ? f.money[p.id].balance : null),
+      key: "children", label: "Children", keep: true, value: (f) => f.kids.length + f.only.length,
+      cell: (f) => (
+        <span className="fam-in">
+          {f.kids.map((k) => (
+            <span key={k.id} className="fam-kid">
+              <EntityLink kind="child" id={k.id}>{k.first}</EntityLink>
+              {k.ngc && k.ng ? <span title={[k.ng, k.nc].filter(Boolean).join(" ")}><GradeChip grade={k.ngc} label={k.ng} />{k.nc ? <span className="sr-only"> {k.nc}</span> : null}</span> : k.dayOnly ? <ServiceChip service="daycare" label="Daycare only" /> : null}
+            </span>
+          ))}
+          {f.only.map((n) => <span key={n} className="fam-kid"><EntityLink kind="child" id={null}>{n}</EntityLink><ServiceChip service="daycare" label="Daycare only" /></span>)}
+        </span>
+      ),
+    },
+    {
+      // the first name says who; phone, WhatsApp and email open on a hover or tap over it (Nimish 18 Dec). The phone search still finds them.
+      key: "parents", label: "Parents", keep: true, width: "16.5rem", value: (f) => f.parents.map((p) => `${person(p.first, p.last)} ${p.phone ?? ""}`).join(" "),
+      cell: (f) => (
+        <span className="fam-in">
+          {f.parents.map((p, i) => <ContactPeek key={i} name={(p.last && p.last !== familyName(f) ? person(p.first, p.last) : p.first) || "Parent"} relation={p.relation} phone={p.phone} email={p.email} />)}
+        </span>
+      ),
+    },
+    { key: "owes", label: "Owes now", keep: true, num: true, width: "8rem", value: (f) => f.late, cell: (f) => (f.late > 0 ? <strong>{rs(f.late)}</strong> : <span className="text-[var(--ink-faint)]">Nothing</span>) },
+    { key: "days", label: "Late by", keep: true, width: "7rem", value: (f) => f.days, cell: (f) => (f.since ? <span className="whitespace-nowrap text-[var(--state-late)]" title={`Since ${dateWords(f.since)}`}>{f.days} {f.days === 1 ? "day" : "days"}</span> : null) },
+    {
+      key: "waits", label: "Waiting for the office", keep: true, width: "15rem", value: (f) => Object.values(f.tickets).reduce((t, n) => t + n, 0) + f.claims + f.missing.length || null,
       cell: (f) => {
-        const m: Money | undefined = f.money[p.id];
-        if (!m) return null;
-        const late = f.services.filter((s) => s.plan === p.id && s.late > 0);
-        const split = late.some((s) => s.service !== "school") ? late : [];
-        // what is paid with its bar right under it (the percent is in its title: one line less a row), then what is left (late in red, else what is still to come)
+        const asked = Object.values(f.tickets).reduce((t, n) => t + n, 0);
         return (
-          <div className="fam-money">
-            <ShareBar band share={m.owed > 0 ? (m.paid / m.owed) * 100 : 0} rest={m.balance > 0 && m.late > 0 ? "act" : "quiet"} label={`${rs(m.paid)} of ${rs(m.owed)} paid`}>
-              {/* Nimish 21 Dec: "₹44,500 paid" over a short bar did not say of what; the line now says paid OF the year's bill */}
-              <span className="fam-paid" title={`${rs(m.paid)} of ${rs(m.owed)} paid (${m.owed > 0 ? Math.round((m.paid / m.owed) * 100) : 0}%)`}>
-                <strong className="num">{rs(m.paid)}</strong>{m.balance > 0 ? <span className={MUTED}> of {rs(m.owed)}</span> : <span className={MUTED}> paid</span>}
-              </span>
-            </ShareBar>
-            {m.balance <= 0 ? (
-              <div className="fam-ln fam-ok">paid up</div>
-            ) : m.late > 0 ? (
-              // two lines a year (18 Dec): what is late is the line; what is still to come is in the bar's grey, the title and read out
-              <div
-                className="fam-ln fam-late"
-                title={[m.lateSince ? `Late since ${dayMon(m.lateSince)}` : "", m.balance > m.late ? `${rs(m.balance - m.late)} more to come` : ""].filter(Boolean).join("; ") || undefined}
-              >
-                {/* what is late, each on its own line when it is more than school fees (ADR 0296) */}
-                {split.length ? split.map((s) => <span key={s.service} className="block"><span className="num">{rs(s.late)}</span> late, {SERVICE_WORDS[s.service].toLowerCase()}</span>) : <><span className="num">{rs(Math.min(m.late, m.balance))}</span> late</>}
-                {m.balance > m.late ? <span className="sr-only">, {rs(m.balance - m.late)} to come</span> : null}
-              </div>
-            ) : (
-              <div className={`${MUTED} fam-ln`}>
-                <span className="num">{rs(m.balance)}</span> to come
-              </div>
-            )}
-          </div>
+          <span className="fam-in">
+            {asked ? <PlaceLink href={`${HERE}/${f.id}?tab=tickets`}><StatusChip state="waitingOnUs" words={asked === 1 ? "Ticket open" : `${asked} tickets open`} compact /></PlaceLink> : null}
+            {f.claims ? <Link href="/fees/care?show=claims"><StatusChip state="toConfirm" words="Payment to check" compact /></Link> : null}
+            {show === "joining" ? f.kids.map((k) => { const j = JOINING.get(k.id); return j && !j.signed_at ? <PlaceLink key={k.id} href={`${HERE}/${f.id}?tab=details`}><StatusChip state="waiting" words={`Form: ${j.parts_done} of ${j.parts_needed} filled`} compact /></PlaceLink> : null; }) : null}
+            {f.missing.length ? <PlaceLink href={`${HERE}/${f.id}?tab=details`} title={f.missing.join("; ")}><StatusChip state={MISSING} words={f.missing.length === 1 ? f.missing[0] : `${f.missing.length} details missing`} compact /></PlaceLink> : null}
+          </span>
         );
       },
     },
   ];
-  const familyName = (f: FamilyLine) => f.name || f.parents[0]?.last || f.parents[0]?.first || "Family";
-  const familyColumns: Column<FamilyLine>[] = [
-    {
-      key: "family", label: "Family", keep: true, width: "6rem",
-      value: (f) => familyName(f),
-      cell: (f) => (
-        <div className="fam-lines">
-          <PlaceLink className="fam-name fam-wrap" href={keepQ({ open: `family:${f.id}` })} data-open-key={`family:${f.id}`}><EntityLink kind="family" id={f.id} inside>{familyName(f)}</EntityLink></PlaceLink>
-        </div>
-      ),
-    },
-    {
-      // one parent a line: the name (with how they are related); phone, WhatsApp and email open on a hover or tap over the name
-      // (Nimish 18 Dec), so a family's row is as tall as its children, not its phone numbers. The phone search still finds them.
-      key: "parents", label: "Parents", keep: true, width: "10rem",
-      value: (f) => f.parents.map((p) => `${person(p.first, p.last)} ${p.phone ?? ""}`).join(" "),
-      cell: (f) => (
-        <div className="fam-lines fam-par">
-          {f.parents.map((p, i) => (
-            <div key={i} className="fam-ln">
-              <ContactPeek name={(p.last && p.last !== familyName(f) ? person(p.first, p.last) : p.first) || "Parent"} relation={p.relation} phone={p.phone} email={p.email} />
-            </div>
-          ))}
-        </div>
-      ),
-    },
-    {
-      // each child is a line of its own, and Class now and Next year draw the same lines at the same height, so a child reads across
-      key: "child", label: "Child", keep: true, width: "6rem",
-      value: (f) => f.kids.length + f.only.length,
-      cell: (f) => (
-        <div className="fam-lines">
-          {f.kids.map((k, i) => <div key={i} className="fam-ln"><strong><EntityLink kind="child" id={k.id}>{k.first}</EntityLink></strong></div>)}
-          {f.only.map((n, i) => <div key={`o${i}`} className="fam-ln"><strong><EntityLink kind="child" id={null}>{n}</EntityLink></strong></div>)}
-        </div>
-      ),
-    },
-    {
-      key: "now", label: "Class now", keep: true, width: "8.5rem",
-      value: (f) => f.kids.map((k) => words(k.ng, k.nc)).join(" "),
-      cell: (f) => (
-        <div className="fam-lines">
-          {f.kids.map((k, i) => <div key={i} className="fam-ln">{k.ng && k.ngc ? <Class code={k.ngc} grade={k.ng} campus={k.nc} /> : k.dayOnly ? <ServiceChip service="daycare" label="Daycare only" /> : <span className="fam-faint">—</span>}</div>)}
-          {f.only.map((_, i) => <div key={`o${i}`} className="fam-ln"><ServiceChip service="daycare" label="Daycare only" /></div>)}
-        </div>
-      ),
-    },
-    {
-      key: "next", label: "Next year", width: "6.5rem",
-      value: (f) => f.kids.map((k) => words(k.xg, k.xc)).join(" "),
-      cell: (f) => (
-        <div className="fam-lines">
-          {f.kids.map((k, i) => (
-            <div key={i} className="fam-ln">
-              {k.xg && k.xgc ? (
-                <>
-                  {/* the campus once: next year names it only when it changes (a screen reader still hears it) */}
-                  <Class code={k.xgc} grade={k.xg} campus={k.xc} same={k.xc === k.nc} />
-                  {k.xs === "office" ? <span className="fam-faint" title="Set by the office">· office</span> : null}
-                </>
-              ) : k.xd ? (
-                <ServiceChip service="daycare" label="Daycare" />
-              ) : k.dayOnly ? (
-                <span className="fam-faint">—</span>
-              ) : (
-                // Nimish 21 Dec: a warning chip saying "set" read as "it is set"; it says what is true, and the link says what to do
-                <PlaceLink href={keepQ({ open: `family:${f.id}` })} data-open-key={`family:${f.id}`} aria-label={`Set next year for ${k.first ?? "this child"}`}>
-                  <StatusChip state="toCheck" words="not set" compact />
-                </PlaceLink>
-              )}
-            </div>
-          ))}
-          {f.only.map((_, i) => <div key={`o${i}`} className="fam-ln"><span className="fam-faint">not in record</span></div>)}
-        </div>
-      ),
-    },
-    {
-      // the joining form (ADR 0234): per child, signed, how far, or not asked yet; the office opens the parent's WhatsApp with the link
-      key: "joining", label: "Onboarding form", width: "8.5rem",
-      // never an empty column: a family with no form asked yet still has its Send (sorting reads the signed count first)
-      value: (f) => `${f.kids.filter((k) => JOINING.get(k.id)?.signed_at).length} of ${f.kids.length}`,
-      cell: (f) => <JoiningCell f={f} joining={JOINING} here={HERE} dayMon={dayMon} />,
-    },
-    ...plans.flatMap(feeCells),
-    {
-      key: "care", label: "Daycare · tickets", width: "8rem",
-      value: (f) => f.daycare.length + unbooked(f).length + f.clubs.length + Object.keys(f.tickets).length,
-      cell: (f) =>
-        f.daycare.length || unbooked(f).length || f.clubs.length || Object.keys(f.tickets).length ? (
-          <span className="fam-chips">
-            {f.daycare.map((d, i) => <ServiceChip key={`d${i}`} service="daycare" label={`${d.first} ${d.hours} h`} />)}
-            {unbooked(f).length ? <span className="fam-faint whitespace-nowrap" title={`Daycare only, with no daycare booked this month: ${unbooked(f).join(", ")}`}>none booked</span> : null}
-            {[...new Set(f.clubs)].map((c) => <ServiceChip key={c} service="club" label={c} />)}
-            {Object.entries(f.tickets).map(([k, n]) => (
-              <span key={k} className="fam-ticket">{n} <TicketChip kind={k as TicketKind} /></span>
-            ))}
-          </span>
-        ) : null,
-    },
-  ];
   // so a long list is read a class at a time
-  const toFix = (f: FamilyLine) => f.kids.some((k) => !k.dayOnly && !(k.xg && k.xgc));
   const rank = (code: string | null) => (!code ? 99 : /^P/i.test(code) ? -1 : /^N/i.test(code) ? 0 : /^K(\d)/i.test(code) ? Number(code.slice(1)) : /^G(\d+)/i.test(code) ? 10 + Number(code.slice(1)) : 50);
   const eldest = (f: FamilyLine) => [...f.kids].sort((a, b) => rank(b.ngc) - rank(a.ngc))[0];
   // the eldest child's class is a filter tag with its count (Nimish 10 Dec: summaries are tags over ONE table, never group bars)
   const classOf = (f: FamilyLine) => eldest(f)?.ng ?? "No class";
   const classes = [...new Map(all.map((f) => [classOf(f), rank(eldest(f)?.ngc ?? null)])).entries()].sort((a, b) => a[1] - b[1]).map(([c]) => c);
   const cls = q.cls && classes.includes(q.cls) ? q.cls : "";
-  // what needs the office first (a child with no place next year), then by the eldest child's class
+  const families = show && show !== "record" ? all.filter(FILTERS[show]) : all;
+  // the longest late first, then whoever waits for the office, then by name
   const rows = (cls ? families.filter((f) => classOf(f) === cls) : families)
     .map((f, i) => ({ f, i }))
-    .sort((a, b) => Number(toFix(b.f)) - Number(toFix(a.f)) || rank(eldest(a.f)?.ngc ?? null) - rank(eldest(b.f)?.ngc ?? null) || a.i - b.i)
+    .sort((a, b) => b.f.days - a.f.days || b.f.late - a.f.late || Number(!!(b.f.claims || Object.keys(b.f.tickets).length)) - Number(!!(a.f.claims || Object.keys(a.f.tickets).length)) || Number(b.f.missing.length > 0) - Number(a.f.missing.length > 0) || a.i - b.i)
     .map(({ f }) => f);
-  // ten rows, then the rest one press away: the page stays within its 2.5 screens and never opens on an empty table
-  const FIRST = 10;
-  const shownRows = q.all || q.q ? rows : rows.slice(0, FIRST);
-  // the older year's balance rides on its tag (the stat strip is gone: summaries are the tags' counts)
-  const older = stats.plans.length > 1 ? stats.plans[0] : undefined;
+  const joining = count("joining");
+  const care = count("care");
+  const claims = count("claims");
+  const missing = count("missing");
   const [roll, feesNow] = await Promise.all([schoolRoll(), feeRollNow()]);
 
   return (
     <Screen
       stage=""
       title="Families"
-      purpose="Every family on one page: children, both years' fees, daycare, tickets and phones."
+      purpose="Every family on one line: the children, what is owed today and what waits for the office. Press a family to open it."
     >
-      {shown && opened ? (
-        <DetailPanel
-          modal
-          summary={{ title: "", stats: [] }}
-          open={{
-            key: `family:${opened.id}`,
-            kind: "child",
-            title: shown.family.heading,
-            heading: <EntityLink kind="family" id={opened.id}>{shown.family.heading}</EntityLink>,
-            full: `${HERE}/${opened.id}`,
-            closeHref: keepQ({}),
-            lead: <FamilyView id={opened.id} family={shown.family} next={shown.next} tab={one(raw.tab)} me={me.email} />,
-            tabs: [],
-          }}
-        />
-      ) : null}
       {q.refused === "note" ? <Notice tone="terracotta" alert>A line is marked dealt with only with the office&rsquo;s note.</Notice> : null}
       <RollLine roll={roll} fees={feesNow ?? undefined} families={false} />
       <FilterBar
@@ -329,27 +211,28 @@ export default async function FamiliesPage({ searchParams }: Props) {
         keep={{}}
         segments={[{
           name: "show", label: "Show", value: show,
-          all: { value: "", label: `All · ${roll.children} children`, count: all.length },
+          all: { value: "", label: "All", count: all.length },
           options: [
-            { value: "due", label: older ? `Balance due · ${short(older.balance)}` : "Balance due", count: count("due"), state: older && older.balance > 0 ? "act" : undefined },
-            { value: "care", label: "Daycare or clubs", count: count("care") },
-            { value: "tickets", label: "Open tickets", count: count("tickets"), state: count("tickets") ? "wait" : undefined },
-            { value: "record", label: "Child not in record", count: Math.max(count("record"), open.length) },
-            { value: "joining", label: "Onboarding form to fill", count: count("joining"), state: count("joining") ? "wait" : undefined },
+            { value: "late", label: "Owe now", count: count("late"), state: count("late") ? "act" : undefined },
+            { value: "tickets", label: "Ticket open", count: count("tickets"), state: count("tickets") ? "wait" : undefined },
+            ...(claims || show === "claims" ? [{ value: "claims", label: "Payment to check", count: claims, state: "wait" as const }] : []),
+            ...(missing || show === "missing" ? [{ value: "missing", label: "Detail missing", count: missing }] : []),
+            ...(care || show === "care" ? [{ value: "care", label: "Daycare or clubs", count: care }] : []),
+            ...(joining || show === "joining" ? [{ value: "joining", label: "Onboarding form to fill", count: joining }] : []),
+            ...(open.length || show === "record" ? [{ value: "record", label: "Child not in record", count: open.length }] : []),
           ],
         }, {
           name: "class", label: "Class", value: cls, pick: true,
           all: { value: "", label: "Every class", count: families.length },
           options: classes.map((c) => ({ value: c, label: c, count: families.filter((f) => classOf(f) === c).length })),
         }]}
-        search={{ name: "q", value: q.q, placeholder: "Find a parent, child or phone", wide: true }}
+        search={{ name: "q", value: q.q, placeholder: "Name or phone" }}
       />
-      {mayRemind && remind.size ? <Reminders families={all.filter((f) => remind.has(f.id))} plans={plans} close={keepQ({})} name={familyName} /> : null}
+      {mayRemind && remind.size ? <Reminders families={all.filter((f) => remind.has(f.id))} close={keepQ({})} name={familyName} /> : null}
       {/* "Child not in record" shows the file's lines themselves (below), not the same children a second time as family rows */}
-      {show === "record" && open.length ? null : <section aria-label="All families" className="grid gap-[var(--space-2)]">
-        <h2 className="text-[length:var(--text-title-section)] font-semibold">All families <span className="text-[var(--ink-muted)]">{rows.length}</span> <Tip term="The fee bar">It fills as the year&rsquo;s bill is paid: green from 75%, amber from 50%, red under 50%. The line under it is what is late, or still to come.</Tip></h2>
+      {show === "record" && open.length ? null : <section aria-label="All families">
         {rows.length ? (
-          <DataTable label="All families" columns={familyColumns} rows={shownRows} rowKey={(f) => f.id} selected={(f) => opened?.id === f.id} limit={Math.max(1, shownRows.length)} more={{ page: 1, href: () => HERE }} wide tableClass="words fam-table"
+          <DataTable label="All families" columns={familyColumns} rows={rows} rowKey={(f) => f.id} wide tableClass="fam-table"
             select={{
               form: "families-chosen", name: "remind", value: (f) => f.id, label: (f) => familyName(f), noun: ["family", "families"],
               actions: (
@@ -362,11 +245,6 @@ export default async function FamiliesPage({ searchParams }: Props) {
         ) : (
           <p className={`${MUTED} mt-2`}>Nobody matches.</p>
         )}
-        {rows.length > shownRows.length ? (
-          <p className={MUTED}>
-            {rows.length - shownRows.length} more families · <PlaceLink href={keepQ({ all: "1" })} data-show-all>Show all {rows.length}</PlaceLink>
-          </p>
-        ) : null}
       </section>}
       {/* one list a view: the file's lines the record cannot place open from their tag (or a search), not under the families */}
       {open.length && (show === "record" || q.q) ? (

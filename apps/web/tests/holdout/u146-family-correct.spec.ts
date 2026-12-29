@@ -29,7 +29,7 @@ const next = async (child: string) =>
   )[0];
 
 async function correct(page: Page, grade: string, campus: string, why: string) {
-  await page.goto(`/setup/families/${f.family}`);
+  await page.goto(`/setup/families/${f.family}?tab=details`);
   await page.getByRole("region", { name: "Children" }).getByRole("row").filter({ hasText: `Riya${TAG}` }).getByRole("button", { name: "Correct" }).click();
   const form = page.getByRole("form", { name: "Correct next year's programme" });
   await form.getByLabel("Grade").selectOption({ label: grade });

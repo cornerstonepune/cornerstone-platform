@@ -1,8 +1,8 @@
 /**
  * U145 — SO-families, /setup/families (ADR 0187, School-OS F1, ADR 0143). Three checks, never layout:
- *   1 the office opens it: one table, a row per family, every family on one page: every parent with the full phone, each child
- *     now and next year, the daycare-only child the record lacks, the fee year paid and balance; no "To fix first" on top;
- *     a family opens over the list
+ *   1 the office opens it (ADR 0308): one table, one line per family, every family on one page: each child with the class now, every
+ *     parent with the full phone, the daycare-only child the record lacks, what is owed now; no next year and no "To fix first" on
+ *     top; a family's name opens its full page, and an old address of its window lands there too
  *   2 under the table, "Not in the school record" says why and what to do; Mark dealt with, with a note, takes the line off
  *     and records who and why
  *   3 an educator is refused and sees no family
@@ -31,7 +31,7 @@ test.afterAll(async () => {
   await sql.end();
 });
 
-test("1. one table of every family: parents with full phones, children now and next year, fees, a daycare-only child; Today still opens @core", async ({ page }) => {
+test("1. one line per family: children, parents with full phones, a daycare-only child, what is owed; its name opens its page; Today still opens @core", async ({ page }) => {
   await page.goto(`/setup/families?q=${TAG}`);
   await expect(page.getByRole("heading", { level: 1, name: "Families" })).toBeVisible();
   // the exceptions no longer lead the page, and there are no pages
@@ -47,23 +47,24 @@ test("1. one table of every family: parents with full phones, children now and n
   await expect(row).not.toContainText("xxxxxx");
   await expect(row).toContainText(`Riya${TAG}`);
   await expect(row).toContainText("K1 Neev");
-  await expect(row).toContainText("K2 Gurukul");
   await expect(row).toContainText(`Arjun${TAG}`);
   await expect(row).toContainText("Grade 2 Gurukul");
-  await expect(row).toContainText("Grade 3 Gurukul");
+  // next year's class is on the family's own page, not a column here
+  await expect(row).not.toContainText("Grade 3");
+  await expect(families.getByRole("columnheader", { name: /next year|onboarding/i })).toHaveCount(0);
   // the daycare-only child the record does not hold is in the family's row
   await expect(row).toContainText(`Aarav${TAG}`);
   await expect(row).toContainText(/daycare only/i);
-  // 2027-28: paid 77,500 of 2,88,500, balance 2,11,000
-  await expect(families.getByRole("columnheader", { name: /2027-28/ })).toBeVisible();
-  await expect(row).toContainText("₹77,500");
-  await expect(row).toContainText("₹2,11,000");
-  // the family opens over the list with its full record, without leaving Families
+  await expect(families.getByRole("columnheader", { name: "Owes now" })).toBeVisible();
+  // the family's name opens its full page on its fees: 2027-28 owes 2,11,000 of 2,88,500, with 77,500 paid
   await row.getByRole("link", { name: new RegExp(`Testfamily|Priya${TAG}`) }).first().click();
-  await expect(page).toHaveURL(new RegExp(`open=family%3A${f.family}|open=family:${f.family}`));
-  await expect(page.getByRole("heading", { level: 1, name: "Families" })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Children" }).getByRole("row").filter({ hasText: `Riya${TAG}` })).toContainText("K2");
-  await expect(page.getByRole("link", { name: /full page/i })).toHaveAttribute("href", `/setup/families/${f.family}`);
+  await expect(page).toHaveURL(new RegExp(`/setup/families/${f.family}$`));
+  await expect(page.getByRole("heading", { level: 1, name: "Testfamily family" })).toBeVisible();
+  const year = page.getByRole("region", { name: "Fees 2027-28" }).getByRole("row").filter({ hasText: "Total" });
+  for (const amount of ["₹2,88,500", "₹77,500", "₹2,11,000"]) await expect(year).toContainText(amount);
+  // an address kept from before, when a family opened as a window over the list
+  await page.goto(`/setup/families?open=family:${f.family}`);
+  await expect(page).toHaveURL(new RegExp(`/setup/families/${f.family}`));
   // a child with no class is not a class: Today still opens
   const res = await page.goto("/my-day");
   expect(res?.status()).toBe(200);

@@ -1,6 +1,6 @@
 import { Screen } from "@/components/app-frame";
 import { EntityLink } from "@/components/entity-link";
-import Link from "@/components/link";
+import { Crumbs } from "@/components/crumbs";
 import { NotYours } from "@/components/not-yours";
 import { requireStaff } from "@/lib/auth";
 import { namesMayShow } from "@/lib/queries-coordinator";
@@ -17,8 +17,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 
-// One family (docs/loop/notes/school-os.md §2, SO-family): its children with this year's and next year's programme, and its parents. Office only.
-// The same body opens in the Families page's side panel (?open=family:<id>), so the office corrects a family without leaving the list.
+// One family's full page (ADR 0308): its fees, what it asked and was sent, its parents and children. Office only.
 export default async function FamilyPage({ params, searchParams }: Props) {
   const me = await requireStaff();
   if (!(await namesMayShow())) return <NotYours what="Families" />;
@@ -33,16 +32,21 @@ export default async function FamilyPage({ params, searchParams }: Props) {
   const paid = one("done");
   const refused = fees ? one("refused") : undefined;
   const done = fees && paid && UUID.test(paid) ? await recorded(paid) : null;
+  const raised = one("raised");
   return (
-    <Screen stage="" title={got.family.heading} heading={<EntityLink kind="family" id={id}>{got.family.heading}</EntityLink>} purpose="One family: its children and its parents.">
-      <p className="mb-2">
-        <Link href="/setup/families">← Families</Link> <span className="num text-[var(--ink-muted)]">Family {familyNo(got.family.no)}</span>
-      </p>
+    <Screen
+      stage=""
+      title={got.family.heading}
+      heading={<EntityLink kind="family" id={id}>{got.family.heading}</EntityLink>}
+      trail={<Crumbs parts={[{ label: "Families", href: "/setup/families" }]} here={<><EntityLink kind="family" id={id} inside>{got.family.heading}</EntityLink> <span className="num">{familyNo(got.family.no)}</span></>} />}
+      purpose="One family: what they owe and have paid, what they asked, and their details."
+    >
       {done && done.family === id ? <Saved done={done} /> : null}
       {/* a fee line changed, a payment put right or a charge added on this page answers here too */}
       {fees && paid && saidWords(paid) ? <Notice tone="neem">{saidWords(paid)}</Notice> : null}
       {refused && !PAY_REFUSED[refused] ? <Notice tone="terracotta" alert>{refusedWords(refused)}</Notice> : null}
-      <FamilyView id={id} family={got.family} next={got.next} tab={one("tab")} me={me.email} refused={refused} />
+      {raised && UUID.test(raised) ? <Notice tone="neem">Ticket raised. It is first in the list below, and whoever answers it sees it now.</Notice> : null}
+      <FamilyView id={id} family={got.family} next={got.next} tab={one("tab")} me={me.email} refused={refused} raised={raised} />
     </Screen>
   );
 }

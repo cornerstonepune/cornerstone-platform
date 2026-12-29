@@ -63,7 +63,7 @@ test("1. no birthday: the daycare page asks for the date of birth, with no week 
 });
 
 test("2. the office adds a missing birthday on the family page, once", async ({ page }) => {
-  await page.goto(`/setup/families/${y.family}`);
+  await page.goto(`/setup/families/${y.family}?tab=details`);
   const children = page.getByRole("region", { name: "Children" });
   await expect(children.getByRole("row").filter({ hasText: `Riya${y.tag}` })).toContainText("on record");
   await children.getByRole("button", { name: `Add birthday Arjun${y.tag}` }).click();
