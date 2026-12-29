@@ -12,9 +12,7 @@ from engine.core import money_rules_words as words
 
 KEY = "money.rules"
 CATEGORIES = "money.categories"
-OWNER = (
-    "owner"  # the founders' role on the console, with every right (ADR 0174, point 8): no rule set names it
-)
+OWNER = "owner"  # the founders' role on the console (ADR 0174, point 8; ADR 0281, point 2)
 CATEGORY_MOST = 60  # letters in a category's name: the claim form and the cards show it whole
 
 
@@ -22,18 +20,27 @@ def current(conn: db.Conn) -> dict[str, Any]:
     return settings.config(conn, KEY, {})
 
 
-def rank(rules: dict[str, Any], role: str | None) -> int:
-    """How far up the ladder a role is; -1 for a role not on it. An owner stands on its top step, whatever the rules call that step."""
+def step(rules: dict[str, Any], role: str | None) -> int:
+    """How far up the ladder a role the rules name is; -1 for a role not on it."""
     ladder: list[str] = rules.get("ladder", [])
-    if role == OWNER:
-        return len(ladder) - 1
     return ladder.index(role) if role in ladder else -1
+
+
+def rank(rules: dict[str, Any], role: str | None) -> int:
+    """How far up the ladder a person with this role stands: its own step, and for an owner the top one, whatever the rules call that step. A rule set
+    itself never names `owner` (`step`), so the ladder still has to end at a role of its own."""
+    return len(rules.get("ladder", [])) - 1 if role == OWNER else step(rules, role)
 
 
 def holds(rules: dict[str, Any], role: str | None, capability: str) -> bool:
     """A role holds a capability when it is as high on the ladder as the lowest role the rules give it."""
     lowest: str | None = rules.get("can", {}).get(capability)
-    return lowest is not None and rank(rules, lowest) >= 0 and rank(rules, role) >= rank(rules, lowest)
+    return lowest is not None and rank(rules, role) >= step(rules, lowest) >= 0
+
+
+def _may_name(rules: dict[str, Any], role: str | None, capability: str) -> bool:
+    """Whether a kind of claim may name this role for it: one on the ladder that holds the capability."""
+    return step(rules, role) >= 0 and holds(rules, role, capability)
 
 
 def limit_problems(rules: dict[str, Any]) -> list[str]:
@@ -63,14 +70,14 @@ def problems(rules: dict[str, Any]) -> list[str]:
     if not rules.get("ladder"):
         out.append("the ladder of roles is empty")
     for capability in ("submit", "approve", "pay", "set_rules"):
-        if rank(rules, rules.get("can", {}).get(capability)) < 0:
+        if step(rules, rules.get("can", {}).get(capability)) < 0:
             out.append(f"no role on the ladder may {words.CAPABILITIES[capability]}")
     kinds: dict[str, dict[str, Any]] = rules.get("kinds", {})
     if not kinds:
         out.append("no kind of claim has a route")
     for code, route in kinds.items():
         kind = words.kind(code)
-        if not holds(rules, route.get("approve"), "approve"):
+        if not _may_name(rules, route.get("approve"), "approve"):
             out.append(
                 f"{kind} is approved by {words.role(route.get('approve'))}, who may not approve claims"
             )
@@ -85,7 +92,7 @@ def problems(rules: dict[str, Any]) -> list[str]:
         out += [
             f"{kind} is paid by {words.role(t.get('by'))}, who cannot pay"
             for t in tiers
-            if not holds(rules, t.get("by"), "pay")
+            if not _may_name(rules, t.get("by"), "pay")
         ]
     return out + limit_problems(rules)
 
@@ -111,7 +118,7 @@ def can(conn: db.Conn, staff_id: Any, capability: str, rules: dict[str, Any] | N
 
 def reaches(conn: db.Conn, staff_id: Any, role: str, rules: dict[str, Any]) -> bool:
     """Whether this member of staff is as high on the ladder as `role`."""
-    return any(rank(rules, r) >= rank(rules, role) >= 0 for r in roles_of(conn, staff_id))
+    return any(rank(rules, r) >= step(rules, role) >= 0 for r in roles_of(conn, staff_id))
 
 
 def may_set(conn: db.Conn, staff_id: Any) -> bool:
