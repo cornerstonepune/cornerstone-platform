@@ -3,7 +3,7 @@ import { createElement as h } from "react";
 import { linesOf, sized } from "../lib/column-width";
 import type { Column } from "../lib/ux-rules";
 
-// U327: a table takes the room beside it before its words wrap (lib/column-width.ts; Nimish, 29 Dec 2026, on a family's fees page).
+// U328: a table takes the room beside it before its words wrap (lib/column-width.ts; Nimish, 29 Dec 2026, on a family's fees page).
 // On the drawn pages the walk checks it: docs/ux/polish-check.js, rule 4b
 type Row = { fee: string; note: string };
 const rows: Row[] = [{ fee: "Seat confirmation", note: "A long sentence the office wrote about this payment, and why it was moved to the other month" }];

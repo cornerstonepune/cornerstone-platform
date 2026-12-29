@@ -12,16 +12,16 @@ const GRADES: Record<string, string> = tokens.meanings.stage.grades;
 export const stageOf = (grade: string | undefined): string | undefined => (grade !== undefined && Object.hasOwn(GRADES, grade) ? GRADES[grade] : undefined);
 
 /** `href` makes the chip the link itself (a grade cell that filters or opens its grade): one chip, never a chip beside a plain link (ADR 0213 amendment). */
-export function GradeChip({ grade, label, href }: { grade: string; label: string; href?: string }) {
+export function GradeChip({ grade, label, href }: { grade: string; label: string | null | undefined; href?: string }) {
   if (href)
     return (
       <Link href={href} data-block="GradeChip" data-stage={stageOf(grade)} className="b-gchip">
-        {classSaid(label)}
+        {classSaid(label) || "No class yet"}
       </Link>
     );
   return (
     <span data-block="GradeChip" data-stage={stageOf(grade)} className="b-gchip">
-      {classSaid(label)}
+      {classSaid(label) || "No class yet"}
     </span>
   );
 }
