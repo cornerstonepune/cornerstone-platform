@@ -39,3 +39,5 @@
 - A strip of choices is as wide as its words, and a shut fold standing alone too: neither draws a full-width empty band.
 - A span of three days or more says days only (`lib/tickets.ts`), a cut message ends at a whole word, and unsent alert emails are one fold under a ticket's story.
 - The guide's names for a fortnight and a class are in `docs/frontend/screens.json` (`guide.title`), not the drawing's example names.
+- A page's own column width is the least a column takes, never the most (`lib/column-width.ts`, `fit`): longer words ask for their longest line, and the table grows to it, up to the page, before anything wraps. `tests/u327-room-before-wrap.spec.ts`, and on the drawn pages rule 4b of `docs/ux/polish-check.js`, which fails the staging walk.
+- On a phone card the state takes the room of its tag and the title the rest, not half each.

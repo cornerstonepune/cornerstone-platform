@@ -70,8 +70,8 @@ export default async function AcrossPage({ searchParams }: { searchParams: Promi
             rows={rows}
             rowKey={(c) => c.section}
             extras={{ attrs: (c) => ({ "data-class": c.section, "data-open-key": `class:${key(c)}` }) }}
-            // number columns as wide as their headers, which never wrap (live, 10 Dec: the last two headers ran past the screen); Class and
-            // Stage share the rest
+            // number columns as wide as their headers, which never wrap (live, 10 Dec: the last two headers ran past the screen); Stage's
+            // chips are drawn by a part, so it says its own least
             columns={[
               {
                 key: "class",
@@ -87,6 +87,7 @@ export default async function AcrossPage({ searchParams }: { searchParams: Promi
               {
                 key: "stage",
                 label: "Stage",
+                width: "15rem",
                 keep: true,
                 value: (c) => c.stages.length,
                 cell: (c) =>

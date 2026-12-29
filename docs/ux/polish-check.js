@@ -4,7 +4,7 @@
 (function () {
   // The rules a pull request may not break: each was found on many pages on 29 Dec 2026, was fixed in the part they share, and is certain when it is
   // seen. The other rules are counted in the walk's log for a person to read: a wide column or a tall row can be right.
-  const STOPS = new Set(["3", "5", "6", "21", "23", "33", "36", "53", "58"]);
+  const STOPS = new Set(["3", "4b", "5", "6", "21", "23", "33", "36", "53", "58"]);
   function check(win) {
     const doc = win.document;
     const main = doc.querySelector("main") || doc.body;
@@ -98,6 +98,17 @@
         if (/[:.]$/.test(words(c.h)) && !/\bNo\.$/.test(words(c.h))) add("14 heading punctuation", c.h, c.name);
         if (words(c.h).split(" ").length > 5) add("14 long heading", c.h, c.name);
         if (/^[a-z]/.test(words(c.h))) add("36 heading not capital", c.h, c.name);
+      }
+      // the table stops short of its page while its words stand on two lines (Nimish, 29 Dec 2026: a child's name broken in a table half a page wide)
+      const frame = table.closest(".dt-fit");
+      const beside = frame ? frame.parentElement.getBoundingClientRect().width - frame.getBoundingClientRect().width : 0;
+      if (beside > 24) for (const c of cols) {
+        const broken = c.cells.find((x) => x.getBoundingClientRect().width < 640 && [...x.querySelectorAll("*"), x].some((e) => shown(e) && [...e.childNodes].some((n) => {
+          if (n.nodeType !== 3 || !n.textContent.trim() || n.textContent.includes("\n")) return false;
+          range.selectNodeContents(n);
+          return new Set([...range.getClientRects()].filter((q) => q.width > 1).map((q) => Math.round(q.top / 6))).size > 1;
+        })));
+        if (broken) add("4b wraps beside an empty page", c.h, `${c.name}: "${words(broken).slice(0, 40)}", ${Math.round(beside)}px free beside the table`);
       }
       const box = table.closest(".data-table") || table.parentElement;
       const right = Math.round(box.getBoundingClientRect().right - table.getBoundingClientRect().right);

@@ -1,8 +1,9 @@
-import { isValidElement, type ReactNode } from "react";
+import { isValidElement, type ReactElement, type ReactNode } from "react";
 import type { Column } from "@/lib/ux-rules";
 
 // How wide a table's column is (components/data-table.tsx): read from what its cells say, so a page never guesses it. A page's own `width` is the least a
-// column takes. Without one, a column of short words takes the room of its longest, and only a column of sentences is left free to take what the others leave.
+// column takes, never the most. A column of short words takes the room of its longest; one of longer words asks for its longest line (`fit`), so the table
+// grows to it, up to the page's width, before anything wraps (Nimish, 29 Dec 2026: a child's name on two lines in a table that ended halfway across).
 
 /** One letter of the table's text, the room at a cell's two sides, and the face before a person's name (blocks.css), in rem. */
 const LETTER = 0.5;
@@ -21,6 +22,12 @@ const ICON = 1.5;
 const KEEP = 8;
 /** Up to this many letters a cell is a few words, not a sentence. */
 const SHORT = 20;
+/** One letter of a longer line, which holds more narrow letters than a word or two does. */
+const RUN = 0.45;
+/** A sentence is read on lines no longer than this, in rem: past it, it wraps. */
+export const LONGEST = 44;
+/** What the table keeps for sentences where the page has no room to spare. */
+const READ = 14;
 
 /** The words a cell draws, as far as they can be read before it is drawn: its text, and the words given to a chip or a button. */
 export function wordsOf(node: ReactNode): string {
@@ -32,6 +39,30 @@ export function wordsOf(node: ReactNode): string {
   return wordsOf(children) || [words, label].filter((x) => typeof x === "string").join(" ");
 }
 
+/** A part of a cell that starts a line of its own: a block, or a part a page puts on its own line. */
+const ownLine = (node: ReactNode): boolean =>
+  isValidElement<{ className?: unknown }>(node) && (["div", "p", "ul", "ol", "li", "br", "form", "small"].includes(String(node.type)) || /(^|\s)block(\s|$)/.test(String(node.props.className ?? "")));
+
+const titled = (n: ReactNode): n is ReactElement<{ title: ReactNode; lead?: ReactNode; cue?: unknown }> => isValidElement<{ title?: ReactNode }>(n) && typeof n.type === "function" && !!n.props.title;
+
+/** The words of a cell, line by line, as the page breaks them itself: a name with its number under it is as wide as the longer of the two. */
+export function linesOf(node: ReactNode): string[] {
+  const lines = [""];
+  const walk = (n: ReactNode) => {
+    if (Array.isArray(n)) return n.forEach(walk);
+    const own = ownLine(n);
+    if (own) lines.push("");
+    const inside = isValidElement<{ children?: ReactNode }>(n) ? n.props.children : null;
+    // a part of the kit given a title (CueRow) writes it on a line of its own, over what it holds
+    if (titled(n)) lines.push(...linesOf(n.props.title), "");
+    if (inside != null && typeof inside !== "function") walk(inside);
+    else lines[lines.length - 1] += `${lines[lines.length - 1] ? " " : ""}${wordsOf(n)}`;
+    if (own) lines.push("");
+  };
+  walk(node);
+  return lines.map((l) => l.trim()).filter(Boolean);
+}
+
 /** Whether a cell holds one person's name, and nothing else (an EntityLink of a child, a family or a member of staff). */
 const isName = (node: ReactNode): boolean => isValidElement<{ kind?: unknown; children?: ReactNode }>(node) && ["child", "staff", "family"].includes(String(node.props.kind)) && !!wordsOf(node);
 
@@ -41,25 +72,33 @@ export const unbroken = (v: unknown): boolean => typeof v === "string" && v.spli
 /** A date or a phone number as a value: read on one line, and "01-Jun-2026" breaks at its hyphens. */
 export const oneLine = (v: unknown): boolean => typeof v === "string" && /^(\d{1,2}[- ][A-Z][a-z]{2}([- ]\d{4})?|\+?[\d ]{8,16})$/.test(v.trim());
 
-/** A column with its width settled: `width` what it asks for (none: a column of sentences), `least` what the table keeps for it before it scrolls. */
-export type Sized<T> = Column<T> & { least?: string };
+/** A column with its width settled: `width` what it asks for (none: a column of longer words), `least` what the table keeps for it before it scrolls,
+ *  `fit` the room its longest line takes, which the table grows to while the page has it. */
+export type Sized<T> = Column<T> & { least?: string; fit?: string };
 
 export function sized<T>(cols: readonly Column<T>[], rows: readonly T[]): Sized<T>[] {
   return cols.map((c) => {
     const drawn = rows.map((r) => (c.cell ? c.cell(r) : c.value(r)));
-    const letters = Math.max(0, ...drawn.map((d) => wordsOf(d).length));
+    const letters = Math.max(0, ...drawn.flatMap((d) => linesOf(d).map((l) => l.length)));
     const word = Math.max(0, ...drawn.flatMap((d) => wordsOf(d).split(/\s+/).map((w) => (w.length > 24 ? 0 : w.length))));
     const name = drawn.some(isName);
-    const rem = Math.max(letters * LETTER + (name ? FACE : 0), c.label.length * LETTER + (c.tip ? FACE : 0)) + SIDES;
+    const picture = name || drawn.some((d) => titled(d) && (d.props.lead || d.props.cue));
+    const run = letters <= SHORT ? letters * LETTER : Math.max(SHORT * LETTER, letters * RUN);
+    const rem = Math.max(run + (picture ? FACE : 0), c.label.length * LETTER + (c.tip ? FACE : 0)) + SIDES;
     // short of room, words wrap before the table scrolls sideways; a heading, a number or a state keeps its line, and gives up only the room beside it
     const head = c.label.length * HEAD + (c.tip ? FACE : 0) + TIGHT;
     const line = Math.max(head, letters * LETTER + TIGHT + (c.status ? ICON : 0));
     const least = c.num || c.status ? line : Math.min(line, Math.max(KEEP, head, word * LETTER + TIGHT));
     // a few words that need more than the page asked for get it ("Grade 1 Gurukul" in 7rem broke over two lines with half the page empty), and give it back first
     if (c.width && !name && letters && letters <= SHORT && rem > parseFloat(c.width) && /^[\d.]+rem$/.test(c.width)) return { ...c, width: `${rem}rem`, least: `${Math.min(least, parseFloat(c.width))}rem` };
+    // longer words than the page's own width holds: the column is free to take its longest line, and that width is only the least it keeps
+    if (c.width && !name && !c.num && letters > SHORT && rem > parseFloat(c.width) && /^[\d.]+rem$/.test(c.width)) return { ...c, width: undefined, least: `min(${c.width}, ${Math.max(least, READ)}rem)`, fit: `${Math.min(rem, LONGEST)}rem` };
+    // so is a person's name longer than one line of a name usually is
+    if (name && rem > NAME) return { ...c, width: undefined, least: `${Math.max(least, READ)}rem`, fit: `${rem}rem` };
     if (c.width) return { ...c, width: name ? `max(${c.width}, ${Math.min(rem, NAME)}rem)` : c.width, least: letters ? `min(${c.width}, ${least}rem)` : c.width };
     // nothing could be read (a picture, a form), or sentences: the column takes what the others leave
-    if (!letters || rem > SENTENCE) return { ...c };
+    if (!letters) return { ...c };
+    if (rem > SENTENCE) return { ...c, fit: `${Math.min(rem, LONGEST)}rem` };
     return { ...c, width: `${rem}rem`, least: `${least}rem` };
   });
 }

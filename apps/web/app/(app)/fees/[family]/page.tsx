@@ -67,9 +67,10 @@ export default async function FamilyFeesPage({ params, searchParams }: Props) {
   // a service whose every line was reversed still shows them
   const accounts = FEE_SERVICES.flatMap((service) => a.services.find((s) => s.service === service) ?? (a.charges.some((l) => l.service === service) ? [{ service, owed: 0, paid: 0, balance: 0, overdue: 0 }] : []));
   const several = accounts.length > 1; // each of the four on its own (ADR 0296); a family with one keeps the plain list
+  // the tag says the state in a word; why, in the office's own words, stands under it
+  const undone = (why: string | null | undefined) => <><StatusChip state="notDone" words="reversed" compact />{why ? <span className="block b-label b-muted whitespace-normal">{why}</span> : null}</>;
   const chargeChip = (l: Line) => {
-    if (l.reverses) return <StatusChip state="notDone" words={`reversed: ${l.note ?? ""}`} compact wrap />;
-    if (l.reversedBy) return <StatusChip state="notDone" words={`reversed: ${l.reversedNote ?? ""}`} compact wrap />;
+    if (l.reverses || l.reversedBy) return undone(l.reverses ? l.note : l.reversedNote);
     if (l.kind === "benefit") return <StatusChip state="approved" words={l.benefit === "sibling" ? "benefit · younger child" : l.benefit === "pay_in_full" ? "benefit · paid in full" : `benefit · ${l.benefit}`} compact />;
     if (l.late) return <StatusChip state="overdue" compact />;
     return null;
@@ -82,7 +83,7 @@ export default async function FamilyFeesPage({ params, searchParams }: Props) {
     { key: "due", width: "8rem", label: "Due", keep: true, value: (l) => dateWords(l.dueOn) },
     { key: "amount", width: "8rem", label: "Amount", keep: true, num: true, value: (l) => money(l.amount) },
     { key: "state", width: "11rem", label: "State", status: true, value: (l) => (l.reverses || l.reversedBy || l.kind === "benefit" || l.late ? "chip" : ""), cell: chargeChip },
-    { key: "act", label: "What to do", keep: true, value: (l) => (l.reverses || l.reversedBy ? "" : "Reverse"),
+    { key: "act", label: "What to do", width: "12rem", keep: true, value: (l) => (l.reverses || l.reversedBy ? "" : "Reverse"),
       cell: (l) =>
         l.reverses || l.reversedBy ? null : (
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -95,7 +96,7 @@ export default async function FamilyFeesPage({ params, searchParams }: Props) {
 
   const standing = (p: Pay) => !p.reverses && !p.reversedBy;
   const payChip = (p: Pay) => {
-    if (p.reverses || p.reversedBy) return <StatusChip state="notDone" words={`reversed: ${(p.reverses ? p.note : p.reversedNote) ?? ""}`} compact wrap />;
+    if (p.reverses || p.reversedBy) return undone(p.reverses ? p.note : p.reversedNote);
     if (p.event === "cleared") return <StatusChip state="done" words="cleared" compact />;
     if (p.event === "bounced") return <StatusChip state="fixThis" words="bounced" compact />;
     if (p.route === "cheque") return <StatusChip state="waiting" words="waiting to clear" compact />;
@@ -111,6 +112,7 @@ export default async function FamilyFeesPage({ params, searchParams }: Props) {
     {
       key: "act",
       label: "What to do",
+      width: "12rem",
       keep: true,
       value: (p) => (standing(p) ? "Reverse" : ""),
       cell: (p) =>
@@ -128,7 +130,7 @@ export default async function FamilyFeesPage({ params, searchParams }: Props) {
     <Screen
       stage=""
       title={`${a.last} family · fees ${a.year}`}
-      heading={<><EntityLink kind="family" id={family}>{a.last} family</EntityLink> · fees {a.year}</>}
+      heading={<><EntityLink kind="family" id={family}>{a.last} family</EntityLink> · fees <span className="whitespace-nowrap">{a.year}</span></>}
       purpose="What the family owes, what it has paid, and the balance."
       trail={<Crumbs parts={[{ label: "Fees", href: "/fees" }]} here={<EntityLink kind="family" id={family}>{a.last}</EntityLink>} />}
     >

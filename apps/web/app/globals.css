@@ -841,6 +841,10 @@ table.grid tbody tr[data-tone="wait"] td.lead {
     grid-column: 1 / -1;
     font-weight: 600;
   }
+  /* the state takes the room of its tag, and the title all the rest: half the card each broke a name inside a word */
+  table.grid.list tbody tr:not(.under):has(> td.state) {
+    grid-template-columns: minmax(0, 1fr) fit-content(55%);
+  }
   table.grid.list tbody tr:not(.under):has(> td.state) > td:first-child {
     grid-column: 1;
   }

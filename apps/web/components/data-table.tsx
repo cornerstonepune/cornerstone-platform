@@ -168,7 +168,7 @@ const isZero = (v: string | number | null | undefined) => v === 0 || (typeof v =
 /** The tick column's width (blocks.css `table.grid td.pick`), counted in the table's least and fitted widths. */
 const PICK_WIDTH = "calc(var(--tap) - var(--space-1))";
 
-/** In a table that is not `wide`, a free column's width, in rem: a name and a line under it, a short sentence. */
+/** A free column whose words cannot be read before it is drawn (a picture, a form), in rem. */
 const FIT_COLUMN_REM = 18;
 
 function Grid<T>({ label, cols, rows, folds, rowKey, extras, sort, dense, tableClass, actions, actionsWidth = ACTIONS_REM, selected, tone, wide, select }: { label: string; cols: Sized<T>[]; rows: readonly T[]; folds?: Folds<T>; rowKey: (r: T) => string; extras?: RowExtras<T>; sort?: Sort; dense?: boolean; tableClass?: string; actions?: (r: T) => React.ReactNode; actionsWidth?: string; selected?: (r: T) => boolean; tone?: (r: T) => Tone | null | undefined; wide?: boolean; select?: Select<T> }) {
@@ -176,7 +176,7 @@ function Grid<T>({ label, cols, rows, folds, rowKey, extras, sort, dense, tableC
   const cls = (c: Column<T>) => `a-${alignOf(c)}`;
   // never narrower than its fixed columns plus room for each free one (globals.css reads it from 768 px): narrower, a fixed layout gave
   // the free columns what was left, nothing beside a rail or panel, and a question's words stood one letter a line; now it scrolls in its box
-  const free = cols.filter((c) => !c.width).length;
+  const free = cols.filter((c) => !c.width && !c.least).length;
   const line = (r: T) => {
     const under = extras?.expand?.(r);
     return [
@@ -207,8 +207,9 @@ function Grid<T>({ label, cols, rows, folds, rowKey, extras, sort, dense, tableC
   // embossed cells sit var(--space-0) apart (globals.css table.grid border-spacing): one gap more than there are columns
   const gaps = `(var(--space-0) * ${cols.length + (select ? 1 : 0) + (actions ? 1 : 0) + 1})`;
   const least = `calc(${[...(select ? [PICK_WIDTH] : []), ...cols.flatMap((c) => (c.least ? [c.least] : [])), ...(actions ? [actionsWidth] : []), `${free * FREE_COLUMN_REM}rem`, gaps].join(" + ")})`;
-  // not wide: the card is as wide as its columns read (fixed widths, FIT_COLUMN_REM a free one), so a short table never runs across the page
-  const fit = wide ? undefined : `calc(${[...(select ? [PICK_WIDTH] : []), ...cols.flatMap((c) => (c.width ? [c.width] : [])), ...(actions ? [actionsWidth] : []), `${free * FIT_COLUMN_REM}rem`, gaps, "4px"].join(" + ")})`;
+  // not wide: the card is as wide as its columns read (a free one its longest line), so a short table never runs across
+  // the page, and no table stops short of it while its words wrap
+  const fit = wide ? undefined : `calc(${[...(select ? [PICK_WIDTH] : []), ...cols.map((c) => c.width ?? c.fit ?? `${FIT_COLUMN_REM}rem`), ...(actions ? [actionsWidth] : []), gaps, "4px"].join(" + ")})`;
   return (
     // a box that scrolls sideways is reached by the keyboard too: tab to it, then the arrow keys (axe: scrollable-region-focusable)
     <div className="dt-fit" style={fit ? ({ "--table-fit": fit } as React.CSSProperties) : undefined}>
@@ -230,7 +231,7 @@ function Grid<T>({ label, cols, rows, folds, rowKey, extras, sort, dense, tableC
               </th>
             ) : null}
             {cols.map((c) => (
-              <th key={c.key} scope="col" className={`${cls(c)}${c.num ? " num" : ""}${c.width ? "" : " free"}`} aria-sort={sort && c.sortable && c.key === sort.key ? sort.dir : undefined}>
+              <th key={c.key} scope="col" className={`${cls(c)}${c.num ? " num" : ""}${c.width || c.least ? "" : " free"}`} style={!c.width && c.least ? { minWidth: c.least } : undefined} aria-sort={sort && c.sortable && c.key === sort.key ? sort.dir : undefined}>
                 {sort && c.sortable ? (
                   <Link href={sort.href(c.key)} className={`no-underline ${c.key === sort.key ? "text-[var(--ink)]" : "text-inherit"}`}>
                     {c.label}
