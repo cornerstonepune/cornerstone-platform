@@ -124,7 +124,7 @@ test("2. each step is a choice in the address: grade, subject, unit; the appendi
 test("3. an objective's page shows its whole chain: up to its place, capability and framework statements, down to its skills and activities", async ({ page }) => {
   await page.goto(`/setup/objectives/${code(1)}`);
   const up = page.locator("[data-chain-up]");
-  await expect(up.locator("[data-chain-grade]")).toContainText("G4");
+  await expect(up.locator("[data-chain-grade]")).toContainText("Grade 4");
   await expect(up.locator("[data-chain-topic]")).toContainText("U104 counting bears");
   await expect(up.locator("[data-chain-capability]")).toContainText("Capability:");
   await expect(up.locator("[data-chain-capability] [data-machine]")).toHaveCount(1);
