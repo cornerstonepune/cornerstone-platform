@@ -3,14 +3,17 @@
  * accorindgly"). Checks, never layout:
  *   1 an owner opens a month from Finance setup, sees the made-up family's fees under School, and moves one to Daycare, which the window refuses
  *     without a why; the database keeps the move with who and why, beside the first tag
- *   2 the coordinator is told it is not theirs, and no fee is shown
+ *   2 an owner sees the month's payments, and downloads every fee and payment as an Excel file (ADR 0303)
+ *   3 the coordinator is told it is not theirs, no fee is shown, and the file is refused
  */
+import { readFileSync } from "node:fs";
 import { expect, test, type Browser } from "@playwright/test";
 import postgres from "postgres";
 import { FAKE_STAFF } from "./fake-names";
 import { aFeeAccount, forgetFees, type FeeRows } from "./fee-rows";
 import { sessionFor } from "./inventory-fixtures";
 import { aPerson, forgetPerson } from "./rows";
+import { parts } from "./zip-parts";
 import { TEST_STAFF } from "./global-setup";
 
 test.describe.configure({ mode: "serial" });
@@ -60,9 +63,23 @@ test("1. an owner sees the month by business and moves a fee to Daycare with a w
   ]);
 });
 
-test("2. a coordinator is refused", async ({ browser }) => {
+test("2. an owner downloads the fee register", async ({ browser }) => {
+  const page = await as(browser, OWNER.email);
+  await page.goto("/setup/finance/books?month=2027-03");
+  await expect(page.getByRole("region", { name: "Money received", exact: true })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Where families stand", exact: true })).toBeVisible();
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: "Download the month" }).click()]);
+  expect(download.suggestedFilename()).toBe("Fee-register-2027-03.xlsx");
+  const file = parts(readFileSync(await download.path()));
+  for (const name of ["Fees charged", "Money received", "Where families stand"]) expect(file["xl/workbook.xml"]).toContain(`name="${name}"`);
+  expect(file["xl/worksheets/sheet1.xml"]).toContain("1st instalment");
+  expect(file["xl/worksheets/sheet3.xml"]).toContain("Paid in advance");
+});
+
+test("3. a coordinator is refused", async ({ browser }) => {
   const page = await as(browser, TEST_STAFF.email);
   await page.goto("/setup/finance/books?month=2027-03");
   await expect(page.getByRole("heading", { level: 1, name: "Not yours to open" })).toBeVisible();
   await expect(page.getByText("1st instalment")).toHaveCount(0);
+  expect((await page.request.get("/setup/finance/books/file?month=2027-03")).status()).toBe(403);
 });

@@ -82,7 +82,17 @@ export default async function TallyPage({ searchParams }: Props) {
               {e.waits.map((w) => <li key={w}>{waitsFor(w, e, month)}</li>)}
             </ul>
           ) : null}
-          {e.lines.length ? <DataTable label={`Ledgers of ${e.name}`} columns={cols(e)} rows={ledgers(e)} rowKey={(r) => r.ledger} limit={200} wide /> : <EmptyState>Nothing was earned, spent or paid under {e.name} in {MONTH(month)}.</EmptyState>}
+          {e.lines.length ? <DataTable label={`Ledgers of ${e.name}`} columns={cols(e)} rows={ledgers(e)} rowKey={(r) => r.ledger} limit={200} wide /> : (
+            <EmptyState>
+              {e.waits.includes("unsaid") || !bank ? (
+                <>
+                  This file is empty because the console has not been told which legal entity earns the fees{bank ? "" : ", or whose bank account takes them"}. <Link href="/setup/finance">Setup</Link> has the choice for each business. Until then every fee and payment, with a download, is in <Link href={`/setup/finance/books?month=${month}`}>Money by business</Link>.
+                </>
+              ) : (
+                <>Nothing was earned, spent or paid under {e.name} in {MONTH(month)}.</>
+              )}
+            </EmptyState>
+          )}
         </Section>
       ))}
       <Section title="Whose bank account takes the fees" label="Whose bank account takes the fees" aside={entities.some((e) => e.closed) ? undefined : <FeesBank entities={entities.map(({ id, name }) => ({ id, name }))} now={bank?.id ?? null} />}>
