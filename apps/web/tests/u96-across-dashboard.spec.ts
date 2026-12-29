@@ -56,7 +56,7 @@ test("one table: a class to a row, with stage, overdue checks, papers missing ov
   const table = page.getByRole("table", { name: "Each class" });
   await expect(page.getByRole("table")).toHaveCount(1);
   const heads = (await table.locator("thead th").allTextContents()).map((h) => h.trim());
-  expect(heads).toEqual(["Class", "Stage", "To follow up", "Overdue checks", "Papers not back > 3 days", "Needing help in ≥ 2 subjects"]);
+  expect(heads).toEqual(["Class", "Stage", "To follow up", "Overdue checks", "Papers not back, over 3 days", "Needing help in two subjects"]);
   const row = table.locator(`tr[data-class="${SECTION}"]`);
   await expect(row).toHaveCount(1);
   await expect(row.locator("[data-cell=missing]")).toHaveText("1");
