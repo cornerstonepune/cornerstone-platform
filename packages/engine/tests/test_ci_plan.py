@@ -112,8 +112,7 @@ def test_1_a_draft_runs_the_same_core_as_a_ready_pull_request(files):
         DOCS,
         ["STATE.md", "docs/athena/learnings.md"],
         ["docs/frontend/wireframes/staff.html", "docs/notes/x.md"],
-        ["specs/UI-6b/spec.md", "docs/notes/UI-6b.md"],
-        ["GLOSSARY.md"],
+        ["specs/UI-6b/spec.md", "docs/notes/UI-6b.md", "GLOSSARY.md"],
     ],
 )
 def test_2_a_pull_request_of_docs_alone_runs_no_core(files):
