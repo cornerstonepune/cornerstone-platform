@@ -12,6 +12,8 @@ const FACE = 2.25;
 const SENTENCE = 22;
 /** A person's or a class's name stands on one line up to this, in rem; past it, on two. */
 const NAME = 16;
+/** Short of room, a column of words keeps this much, in rem, or its longest word if that is longer. */
+const KEEP = 8;
 /** Up to this many letters a cell is a few words, not a sentence. */
 const SHORT = 20;
 
@@ -41,14 +43,16 @@ export function sized<T>(cols: readonly Column<T>[], rows: readonly T[]): Sized<
   return cols.map((c) => {
     const drawn = rows.map((r) => (c.cell ? c.cell(r) : c.value(r)));
     const letters = Math.max(0, ...drawn.map((d) => wordsOf(d).length));
+    const word = Math.max(0, ...drawn.flatMap((d) => wordsOf(d).split(/\s+/).map((w) => (w.length > 24 ? 0 : w.length))));
+    const keep = Math.max(KEEP, word * LETTER + SIDES);
     const name = drawn.some(isName);
     const rem = Math.max(letters * LETTER + (name ? FACE : 0), c.label.length * LETTER + (c.tip ? FACE : 0)) + SIDES;
     // short of room, words wrap before the table scrolls sideways; a number or a state keeps its line
     // a few words that need more than the page asked for get it ("Grade 1 Gurukul" in 7rem broke over two lines with half the page empty)
     if (c.width && !name && letters && letters <= SHORT && rem > parseFloat(c.width) && /^[\d.]+rem$/.test(c.width)) return { ...c, width: `${rem}rem`, least: c.width };
-    if (c.width) return { ...c, width: name ? `max(${c.width}, ${Math.min(rem, NAME)}rem)` : c.width, least: letters && !c.num && !c.status ? `min(${c.width}, 12rem)` : c.width };
+    if (c.width) return { ...c, width: name ? `max(${c.width}, ${Math.min(rem, NAME)}rem)` : c.width, least: letters && !c.num && !c.status ? `min(${c.width}, ${keep}rem)` : c.width };
     // nothing could be read (a picture, a form), or sentences: the column takes what the others leave
     if (!letters || rem > SENTENCE) return { ...c };
-    return { ...c, width: `${rem}rem`, least: `${Math.min(rem, 14)}rem` };
+    return { ...c, width: `${rem}rem`, least: `${Math.min(rem, keep)}rem` };
   });
 }
