@@ -18,7 +18,7 @@ ci.yml with suite=full); a red nightly is fixed first the next morning.
   the nightly run (suite=full)              everything: the twelve engine shards, the five browser shards, the proofs.
   a run by hand                             both cores, whatever changed.
   a merge to main                           what its files need, by the lanes below, counted from main's last commit whose CI passed
-                                            (bin/ci-since, ADR 0322); a merge its pull request already proved byte for byte
+                                            (bin/ci-since, ADR 0325); a merge its pull request already proved byte for byte
                                             (--proven true) is built and checked, and not tested a second time.
   a pull request, draft or ready:
     files from DOCS_* alone                 the checks that need no database.

@@ -31,3 +31,6 @@ The whole suite still runs every night on everything merged. The practice site s
 database log showed the same skill query from several pages at once taking 2 to 5 s. So each role opens two pages at a time, and a page that could not load is
 opened once more: if it then loads the run carries a warning naming it, and if it fails again the walk is red. The cost is honest: a page that fails now and
 then is a warning here, not a stop.
+
+**Marking a draft ready starts nothing (29 Dec 2026).** A draft and a ready pull request run the same tests, so the run that "ready for review" started tested the
+same files a second time. It was also the newest run on the commit and still going at the merge, so `bin/ci-since` could never call the merge proved.

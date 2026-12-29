@@ -97,9 +97,8 @@ def jobs(event="pull_request", draft=False, files=(), suite="core", proven=False
 @pytest.mark.parametrize("files", [DOCS, WEB, ENGINE, BOTH, ["goals/x.yaml"]])
 def test_1_a_draft_runs_the_same_core_as_a_ready_pull_request(files):
     assert jobs(draft=True, files=files) == jobs(draft=False, files=files)
-    # marking a draft ready still starts a run (`ready_for_review` is not in GitHub's default list)
-    assert "ready_for_review" in TRIGGERS["pull_request"]["types"]
-    assert {"opened", "synchronize", "reopened"} <= set(TRIGGERS["pull_request"]["types"])
+    # so marking a draft ready starts nothing: its files were tested when they were pushed (ADR 0325)
+    assert set(TRIGGERS["pull_request"]["types"]) == {"opened", "synchronize", "reopened"}
 
 
 # --- the lanes ---------------------------------------------------------------------------------------------------------

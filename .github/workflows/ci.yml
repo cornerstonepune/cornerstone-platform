@@ -11,7 +11,7 @@
 # engine's tests marked `core` (packages/engine/tests/core.txt) and the browser tests tagged `@core`, each on one runner, in
 # under 10 minutes. A screen-only change skips the engine core, an engine-only change skips the browser core, and seed or
 # notes alone keep their fast lane. A merge to main is tested by the same lanes, counted from main's last green commit, and not
-# at all where its pull request passed on the very same files (bin/ci-since, ADR 0322). The whole suite (twelve engine shards, five browser shards) runs once a night on main:
+# at all where its pull request passed on the very same files (bin/ci-since, ADR 0325). The whole suite (twelve engine shards, five browser shards) runs once a night on main:
 # .github/workflows/nightly.yml calls this workflow with suite=full, then runs bin/specs, and opens an issue when it fails.
 # The jobs a gate waits on keep their names (`engine`, `web`, `browser`, `engine-checks`): a job left out reports "skipped", which
 # a required check counts as passing, and `engine` and `browser` say so themselves.
@@ -20,8 +20,9 @@ on:
   push:
     branches: [main]
   pull_request:
-    # `ready_for_review` is not in GitHub's default list: without it, marking a draft ready would start nothing
-    types: [opened, synchronize, reopened, ready_for_review]
+    # Not `ready_for_review`: a draft runs what a ready one runs, so marking it ready only ran the same files twice, and that second
+    # run, still going at the merge, made main test them a third time (ADR 0325)
+    types: [opened, synchronize, reopened]
   # By hand: the core, or with suite=full the whole suite on any branch (nightly.yml runs only from the default branch)
   workflow_dispatch:
     inputs:
@@ -565,7 +566,7 @@ jobs:
   # 390 px, failing on a page that errors or leads nowhere and on any break a person would see (docs/ux/layout-sweep.mjs).
   # One shared staging server cannot do this: ten open pull requests carry ten sets of migrations. The server itself is walked
   # after each merge (layout.yml). The password is made per run (bin/ci-walk), so no secret is held and nobody types one.
-  # The three walk side by side on one runner, one build and one school between them (ADR 0322): a walk is mostly waiting for a page
+  # The three walk side by side on one runner, one build and one school between them (ADR 0325): a walk is mostly waiting for a page
   # to settle, and three runners each built the same site to do it. This job is the check itself, so its name is the one branch
   # protection asks for; left out (documents alone, a push to main, the nightly) it is skipped, which passes.
   walk:
