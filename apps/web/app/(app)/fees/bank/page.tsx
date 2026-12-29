@@ -10,6 +10,7 @@ import { NotYours } from "@/components/not-yours";
 import { Notice } from "@/components/parts";
 import { FileDrop } from "@/components/drop-zone";
 import { StatTiles } from "@/components/stat-tile";
+import { FIELD, LABEL } from "@/components/edit-window";
 import { StatusChip } from "@/components/status-chip";
 import { requireStaff } from "@/lib/auth";
 import { rupees } from "@/lib/money-format";
@@ -19,6 +20,10 @@ import type { Column } from "@/lib/ux-rules";
 import { confirmMatch, setAside, uploadStatement } from "./actions";
 import { matched, matchedCount, noPayment, notInBank, proposed, tally, type Matched, type NoPayment, type NotInBank, type Proposed } from "./data";
 import { needRight } from "@/lib/rights";
+import { mayFinance } from "../../setup/finance/data";
+import { accountsOf, bankOf } from "./founder";
+import { Founders } from "./founders";
+import { NameIt } from "./explain";
 
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
 const MUTED = "text-[length:var(--text-label)] text-[var(--ink-muted)]";
@@ -32,6 +37,7 @@ export default async function BankTallyPage({ searchParams }: Props) {
   await needRight("fees");
   const q = await searchParams;
   const [t, prop, none, notIn, done, doneN] = await Promise.all([tally(), proposed(), noPayment(), notInBank(), matched(), matchedCount()]);
+  const [accounts, bank] = await Promise.all([accountsOf(), mayFinance().then((yes) => (yes ? bankOf() : null))]);
   const waiting = t.proposed + t.noPayment;
   const takeaway = waiting
     ? `${waiting} bank lines wait for a person: ${t.proposed} proposed to confirm, ${t.noPayment} with no payment. ${t.transfers} recorded transfers have no bank line.`
@@ -71,7 +77,7 @@ export default async function BankTallyPage({ searchParams }: Props) {
       label: "What to do",
       keep: true,
       value: () => "Set aside",
-      cell: (r) => (
+      cell: (r) => bank?.accounts.length ? <NameIt line={{ ...r, line_on: r.lineOn, amount: Number(r.amount) }} kinds={bank.kinds} /> : (
         <form action={setAside} className="flex flex-wrap gap-2">
           <input type="hidden" name="line" value={r.id} />
           <div className="b-field"><input name="note" aria-label="Note" placeholder="Note" /></div>
@@ -104,7 +110,7 @@ export default async function BankTallyPage({ searchParams }: Props) {
 
   return (
     <Screen trail={<Crumbs parts={[{ label: "Fees", href: "/fees" }]} here="Bank statement" />} stage="Bank statement" title="Bank statement" purpose="The bank's lines against the transfers the office recorded.">
-      {read && read.length === 4 ? <Notice tone="neem">Statement read: {read[0]} money-in lines, {read[1]} new ({read[2]} were already here), {read[3]} proposed.</Notice> : null}
+      {read && read.length >= 4 ? <Notice tone="neem">Statement read: {read[0]} money-in lines, {read[1]} new ({read[2]} were already here), {read[3]} proposed.{read.length === 6 ? ` ${read[4]} payments out, ${read[5]} new.` : ""}</Notice> : null}
       {q.said ? <Notice tone="terracotta" alert>{q.said}</Notice> : null}
       {q.refused === "note" ? <Notice tone="terracotta" alert>Say why: nothing was changed.</Notice> : null}
       {q.refused === "match" ? <Notice tone="terracotta" alert>The database refused that match: nothing was changed.</Notice> : null}
@@ -113,7 +119,16 @@ export default async function BankTallyPage({ searchParams }: Props) {
         <section aria-label="Upload a statement" className="b-filestep-help">
           <h2>Upload a statement</h2>
           <form action={uploadStatement}>
-            <FileDrop name="statement" label="Bank statement (CSV)" accept=".csv,text/csv" hint="The money-in lines are read; lines already here are skipped.">
+            {accounts.length ? (
+              <label className={LABEL}>
+                Account
+                <select name="account" className={FIELD} defaultValue={accounts.length === 1 ? accounts[0].id : ""} required>
+                  {accounts.length > 1 ? <option value="">Choose one</option> : null}
+                  {accounts.map((a) => <option key={a.id} value={a.id}>{`${a.name} · ${a.last4}`}</option>)}
+                </select>
+              </label>
+            ) : null}
+            <FileDrop name="statement" label="Bank statement (CSV)" accept=".csv,text/csv,.xlsx" hint={accounts.length ? "CSV or .xlsx, as the bank gives it. Money in and out are read and checked against the bank's balance; lines already here are skipped." : "The money-in lines are read; lines already here are skipped."}>
               <ActionButton kind="upload" primary>Upload statement</ActionButton>
             </FileDrop>
           </form>
@@ -134,6 +149,7 @@ export default async function BankTallyPage({ searchParams }: Props) {
           />
         </section>
       </div>
+      {bank ? <Founders bank={bank} /> : null}
       {/* a list with lines takes the full width; the lists with nothing in them sit side by side, one short line each */}
       {(() => {
         const parts = [

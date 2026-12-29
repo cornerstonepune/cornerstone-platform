@@ -10,7 +10,8 @@ import { requireStaff } from "@/lib/auth";
 import { requireRight } from "@/lib/rights";
 import type { Column } from "@/lib/ux-rules";
 import { financeSetup, mayFinance, splitWords, type BusinessRow, type Change, type Entity, type SwitchRow } from "./data";
-import { BusinessEditor, EntityEditor, NumberEditor, SplitEditor, SwitchEditor } from "./editors";
+import { bankOf, type Standing } from "../../fees/bank/founder";
+import { BankEditor, BusinessEditor, EntityEditor, NumberEditor, SplitEditor, SwitchEditor } from "./editors";
 import { BASES, BUSINESSES, ITEMS, MONTH, type Basis, type Item } from "./words";
 
 // School setup › Finance setup (SO-finance-setup, ADR 0281): the founders' switches. A row an obligation, a column a legal entity: on or off, since
@@ -20,6 +21,7 @@ export default async function FinanceSetup() {
   await requireStaff();
   if (!(await requireRight("finance")) || !(await mayFinance())) return <NotYours what="Finance setup" right />;
   const { month, entities, businesses, switches, split, changes } = await financeSetup();
+  const { accounts } = await bankOf();
   const at = (item: Item, e: Entity) => switches.find((s) => s.item === item && s.entity_id === e.id);
   const items = Object.keys(ITEMS) as Item[];
   const nameOf = (id: string | null) => entities.find((e) => e.id === id)?.name ?? "";
@@ -59,6 +61,12 @@ export default async function FinanceSetup() {
     { key: "runs", label: "Runs", width: "20rem", keep: true, value: (e) => businesses.filter((b) => b.entity_id === e.id).map((b) => BUSINESSES[b.code].name).join(", ") || "Not said yet" },
     { key: "edit", label: "", width: "8rem", keep: true, value: () => "", cell: (e) => <EntityEditor entity={e} /> },
   ];
+  const bankCols: Column<Standing>[] = [
+    { key: "name", label: "Account", keep: true, line: true, value: (a) => a.name },
+    { key: "last4", label: "Ends in", width: "8rem", keep: true, value: (a) => a.last4 },
+    { key: "whose", label: "Legal entity", width: "20rem", keep: true, line: true, value: (a) => a.entity },
+    { key: "edit", label: "", width: "9rem", keep: true, value: () => "", cell: (a) => <BankEditor account={a} entities={entities} /> },
+  ];
   const changeCols: Column<Change>[] = [
     { key: "when", label: "When", width: "11rem", keep: true, value: (c) => c.when, cell: (c) => <span className="whitespace-nowrap">{c.when}</span> },
     { key: "who", label: "Who", width: "12rem", keep: true, value: (c) => c.who, cell: (c) => (c.who === "The school" ? c.who : <EntityLink kind="staff" id={null}>{c.who}</EntityLink>) },
@@ -84,6 +92,10 @@ export default async function FinanceSetup() {
       </Section>
       <Section title="Legal entities" count={entities.length} label="Legal entities">
         {entities.length ? <DataTable label="Legal entities" columns={entityCols} rows={entities} rowKey={(e) => e.id} limit={entities.length} wide /> : <EmptyState>No legal entity yet. Add the first one.</EmptyState>}
+      </Section>
+      <Section id="banks" title="Bank accounts" count={accounts.length} why="A statement uploaded for one of these is read both ways and checked against the bank's own balance." label="Bank accounts">
+        {accounts.length ? <DataTable label="Bank accounts" columns={bankCols} rows={accounts} rowKey={(a) => a.id} limit={accounts.length} wide /> : null}
+        <div><BankEditor entities={entities} /></div>
       </Section>
       <Section title="Changed lately" count={changes.length} label="Changes">
         {changes.length ? <DataTable label="Changes to finance setup" columns={changeCols} rows={changes} rowKey={(c) => c.id} limit={changes.length} wide /> : <EmptyState>Nothing has been changed yet.</EmptyState>}
