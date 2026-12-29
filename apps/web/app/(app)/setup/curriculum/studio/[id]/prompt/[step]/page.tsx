@@ -80,7 +80,7 @@ export default async function PromptPageView({ params }: { params: Promise<{ id:
       value: (v) => (v.edited?.share == null ? "–" : percent(v.edited.share)),
       cell: (v) => (
         <span data-edited>
-          {v.edited?.share == null ? "–" : `${percent(v.edited.share)} of ${v.edited.made.toLocaleString("en-IN")}${v.edited.by_time ? `, ${v.edited.by_time.toLocaleString("en-IN")} by when made` : ""}`}
+          {v.edited?.share == null ? "–" : `${percent(v.edited.share)} of ${v.edited.made.toLocaleString("en-IN")}${v.edited.by_time ? ` (${v.edited.by_time.toLocaleString("en-IN")} matched by the time they were made)` : ""}`}
         </span>
       ),
     },
