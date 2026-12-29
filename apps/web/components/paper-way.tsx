@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { Icon, type IconName } from "@/lib/icons";
 
 const STAGES = ["Make", "Upload", "Check", "Publish"] as const;
-const AT: Record<string, number> = { approve: 0, print: 0, upload: 1, reading: 2, check: 2, signoff: 2, results: 4 };
+const AT: Record<string, number> = { approve: 0, upload: 1, reading: 2, check: 2, signoff: 2, results: 4 };
 
 /** So many right of so many: the figure over a thin bar of its share. */
 export function Share({ n, of }: { n: number; of: number }) {

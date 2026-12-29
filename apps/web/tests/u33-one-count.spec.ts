@@ -62,14 +62,14 @@ test("the class papers Today counts are the copies the pages it opens show waiti
 
   // Assessments: the two children's copies wait to be approved; the spare rides with them, counted apart
   await page.goto(`/children/assessments?class=${CLASS}&view=table`);
-  // made, none yet printed: the next thing is to print them (a class's papers are approved as they are printed)
+  // made, none yet approved: the next thing is to approve them, since nothing prints before that (28 Dec 2026)
   await expect(ours(page)).toHaveCount(1);
-  await expect(ours(page).locator("[data-assessment-next]")).toHaveAttribute("data-stage", "print");
-  await expect(ours(page).locator("[data-assessment-next]")).toHaveText("Print");
-  // the stage Make (made, approved, to print; ADR 0249) holds the class's one assessment
+  await expect(ours(page).locator("[data-assessment-next]")).toHaveAttribute("data-stage", "approve");
+  await expect(ours(page).locator("[data-assessment-next]")).toHaveText("Approve");
+  // the stage Make (made, to approve; ADR 0249) holds the class's one assessment
   await page.goto(`/children/assessments?class=${CLASS}&view=table&status=make`);
   await expect(page.getByRole("group", { name: "Stage" }).locator('[data-seg="make"]')).toHaveText(/^Make\s*1$/);
-  await expect(ours(page), "the class's assessment waiting to be printed").toHaveCount(1);
+  await expect(ours(page), "the class's assessment waiting to be approved").toHaveCount(1);
 
   // the papers Today's line opens, and the assessment's own screen: two copies to approve, the spare among the spare
   // copies, the approval counting them as Today does (goals/ux5-papers-grouped.yaml)
@@ -78,10 +78,10 @@ test("the class papers Today counts are the copies the pages it opens show waiti
   const line = panel(page).locator("tr[data-kind=classpaper]").filter({ hasText: `${CLASS} · class practice` }).getByRole("link");
   await expect(line).toHaveAttribute("href", new RegExp(`^/children/assessments\\?class=${CLASS}&`));
   await page.goto((await line.getAttribute("href"))!);
-  // its row's next action, Print, is the assessment's own screen (ADR 0213 batch B2: one table)
+  // its row's next action, Approve, is the assessment's own screen (ADR 0213 batch B2: one table)
   const card = ours(page);
   await expect(card).toHaveCount(1);
-  await expect(card.locator("[data-assessment-next]")).toHaveText("Print");
+  await expect(card.locator("[data-assessment-next]")).toHaveText("Approve");
   await page.goto((await card.locator("[data-assessment-next]").getAttribute("href"))!);
   await expect(page.getByRole("region", { name: "Not printed yet, 2 copies" }).locator("tbody tr")).toHaveCount(2);
   const spares = page.getByRole("region", { name: "Spare copies" }).locator("tbody tr");

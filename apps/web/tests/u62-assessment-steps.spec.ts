@@ -83,8 +83,10 @@ test("steps run Created, Printed, Uploaded, Read, Checked, Results in; a class a
   expect(actionOf(cls({ printed: 28 }), 0)).toEqual({ kind: "upload", label: "Upload" });
 });
 
-test("a class assessment made but not printed asks to print; no approval is asked", () => {
-  expect(actionOf(cls({ made: 28 }), 0).label).toBe("Print");
+test("a class assessment made but not approved asks for the approval: nothing prints without it (28 Dec 2026)", () => {
+  expect(actionOf(cls({ made: 28 }), 0)).toEqual({ kind: "approve", label: "Approve" });
+  // it has no Approved step of its own: approving marks its copies printed
+  expect(stepCells(cls({ made: 28 })).next).toBe("printed");
   expect(stepCells(cls({ made: 28 })).cells[0].state).toBe("done");
 });
 
@@ -167,7 +169,7 @@ test("a file is listed against the assessment its codes belong to; one tied to n
 });
 
 test("a stage can be chosen in the database: the signature reads the same facts as the next step", () => {
-  for (const kind of ["approve", "print", "upload", "reading", "check", "signoff", "results", "none"] as const)
+  for (const kind of ["approve", "upload", "reading", "check", "signoff", "results", "none"] as const)
     for (const sig of sigsFor(kind)) expect(actionOfSig(sig)).toBe(kind);
   const c = cls({ printed: 2, scanned: 1 });
   expect(sigsFor(actionOf(c, 1).kind)).toContain(sigOf(c, 1));
@@ -197,8 +199,8 @@ test("a copy held away is not waited for once another copy is back; with none ba
   // a printed copy not held away is still waited for, whoever else is away or signed off
   expect(actionOf(held({ printed: 2, "signed off": 5 }, 1), 0).kind).toBe("upload");
   expect(actionOf(cls({ printed: 1, "signed off": 5 }), 0).kind).toBe("upload");
-  // a pack not yet printed is printed first
-  expect(actionOf(held({ made: 1, printed: 1, "signed off": 5 }, 1), 0).kind).toBe("print");
+  // a pack nobody has approved is approved first
+  expect(actionOf(held({ made: 1, printed: 1, "signed off": 5 }, 1), 0).kind).toBe("approve");
 });
 
 test("the signature carries the copies held away, so the database chooses the same stage", () => {
@@ -213,7 +215,7 @@ test("the signature carries the copies held away, so the database chooses the sa
   expect(sigsFor("results")).toContain(sigOf(done, 0));
   expect(sigsFor("upload")).not.toContain(sigOf(done, 0));
   // every signature stands at one stage only, and at the stage its own facts say
-  const kinds = ["approve", "print", "upload", "reading", "check", "signoff", "results", "none"] as const;
+  const kinds = ["approve", "upload", "reading", "check", "signoff", "results", "none"] as const;
   const all = kinds.flatMap((k) => sigsFor(k).map((sig) => [sig, k] as const));
   expect(new Set(all.map(([sig]) => sig)).size).toBe(all.length);
   expect(all).toHaveLength(384);

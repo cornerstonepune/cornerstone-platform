@@ -122,9 +122,9 @@ export default async function AssessmentsPage({ searchParams }: Props) {
   };
   const openOf = (r: Row) => `assessment:${openIdOf(r.key)}`;
   const openAt = (r: Row, tab?: string) => at({ open: openOf(r), tab });
-  // the one next action, typed (ADR 0213 P2): approving and printing are on the assessment's own page, checking on the first paper
+  // the one next action, typed (ADR 0213 P2): approving, and printing after it, are on the assessment's own page, checking on the first paper
   // waiting, the results on the class report; uploading and reading are tabs of its panel
-  const KIND: Partial<Record<Action["kind"], ActionKind>> = { approve: "sign", print: "print", upload: "upload", check: "check", signoff: "sign" };
+  const KIND: Partial<Record<Action["kind"], ActionKind>> = { approve: "sign", upload: "upload", check: "check", signoff: "sign" };
   const nextOf = (r: Row) => {
     const k = r.w.action.kind;
     // Publish ends with the parent notes (Nimish, 17 Dec 2026: "it should lie there against every assessment"): once the results are in, a
@@ -133,7 +133,7 @@ export default async function AssessmentsPage({ searchParams }: Props) {
     if (k === "results" && toSign > 0)
       return { href: `${HERE}/parent-notes?${new URLSearchParams({ assessment: r.key, state: "sign" })}`, label: `Sign ${toSign} ${toSign === 1 ? "note" : "notes"}`, kind: "sign" as ActionKind };
     const href =
-      k === "approve" || k === "print" ? assessmentHref(r.key)
+      k === "approve" ? assessmentHref(r.key)
       : k === "check" ? (r.a.judgeRoll ? paperHref(r.key, r.a.judgeRoll, r.a.judgeCopy) : `${assessmentHref(r.key)}?go=check`)
       : k === "signoff" ? `${assessmentHref(r.key)}?go=check`
       : k === "results" ? `${assessmentHref(r.key)}/report`
@@ -187,12 +187,10 @@ export default async function AssessmentsPage({ searchParams }: Props) {
   // every skill, so two papers of one topic read apart (17 Dec 2026: four rows read "Multiplication · 2-digit × 2-digit + 2 more")
   const allSkillsOf = (r: Row) => { const areas = areasOf(r); return (areas.length ? areas.map((x) => x.name) : r.a.skills).join(", "); };
   const levelsOf = (r: Row) => { const areas = areasOf(r); return areas.length ? areas.map((x) => (x.level === EACH_ITS_OWN ? "Mixed levels" : x.level)) : r.a.levels; };
-  // `print` too: its copies are made and nobody has approved them (approving marks them printed), so the engine prints none of them
-  const unapproved = (r: Row) => r.w.action.kind === "approve" || r.w.action.kind === "print";
   // how far the paper has come, in one cell (Nimish, 17 Dec 2026): made papers say how many copies wait for approval; from the children on, how many are
   // back, then how many checked and signed off, each said only once it has begun
   const progressOf = (r: Row) => {
-    if (unapproved(r)) return `Made · ${r.a.copies} ${r.a.copies === 1 ? "copy" : "copies"} to approve`;
+    if (r.w.action.kind === "approve") return `Made · ${r.a.copies} ${r.a.copies === 1 ? "copy" : "copies"} to approve`;
     const checked = r.a.by.checked + r.a.by["signed off"];
     const signed = r.a.by["signed off"];
     const parts = [`${back(r.a)} of ${r.a.copies} back`];
@@ -228,7 +226,7 @@ export default async function AssessmentsPage({ searchParams }: Props) {
     },
   ];
   // a tick prints its assessment's papers; one not yet approved has nothing that prints (the engine refuses a pack with one)
-  const printable = (r: Row) => (unapproved(r) ? "" : r.a.qrs.join(","));
+  const printable = (r: Row) => (r.w.action.kind === "approve" ? "" : r.a.qrs.join(","));
 
   return (
     <Screen
