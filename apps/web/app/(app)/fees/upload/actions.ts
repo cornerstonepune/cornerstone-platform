@@ -21,7 +21,7 @@ const cents = (a: string) => Math.round(Number(a) * 100);
 async function load(actor: string) {
   const [fams, [t]] = await Promise.all([
     sql<Fam[]>`
-      select f.id::text as id,
+      select f.id::text as id, f.no,
         coalesce((select json_agg(json_build_object('first', pp.first_name, 'last', pp.last_name) order by p.created_at, p.id)
                   from parent p join pii.parent pp on pp.parent_id = p.id where p.family_id = f.id), '[]') as parents,
         coalesce((select json_agg(json_build_object('first', n.first_name, 'last', n.last_name, 'grade', c.band) order by n.first_name)

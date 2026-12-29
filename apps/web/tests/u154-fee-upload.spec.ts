@@ -20,6 +20,7 @@ let a: FeeRows, d1: FeeRows, d2: FeeRows, r: FeeRows;
 let today = "", todayIso = "";
 
 const HEADER = "family,amount,paid_on,child,mode,reference,bank";
+let numbered = ""; // the second of the two families of one name, by its permanent number (ADR 0305)
 const file = () =>
   [
     HEADER,
@@ -31,6 +32,7 @@ const file = () =>
     `Priya${TAG}A Testfamily,3000,${today},,cash,,`,
     `Priya${TAG}A Testfamily,3100,${today},,transfer,,`,
     `Priya${TAG}A Testfamily,3200,${today},,transfer,utr${TAG}r,`,
+    `${numbered},4000,${today},,transfer,U${TAG}9,`,
   ].join("\n");
 
 test.beforeAll(async () => {
@@ -42,6 +44,8 @@ test.beforeAll(async () => {
   const [t] = await sql<{ dmy: string; iso: string }[]>`
     with d as (select (now() at time zone (select value #>> '{}' from config where key = 'school.time_zone'))::date as d)
     select to_char(d, 'DD-MM-YYYY') as dmy, d::text as iso from d`;
+  const [{ no }] = await sql<{ no: number }[]>`select no from family where id = ${d2.family}`;
+  numbered = `F${no}`;
   [today, todayIso] = [t.dmy, t.iso];
 });
 test.afterAll(async () => {
@@ -84,6 +88,7 @@ test("2. every row is checked and shown with its kind; nothing is saved yet", as
   await expect(line(page, 8)).toContainText("A transfer needs its reference");
   await expect(line(page, 9)).toContainText("already another family's");
   await expect(line(page, 9).getByLabel("Save anyway")).not.toBeChecked();
+  await expect(line(page, 10)).toContainText("Ready"); // no picking: a number names one family
   expect(await payments(a)).toHaveLength(0);
   expect(await payments(d1)).toHaveLength(0);
   expect(await payments(r)).toHaveLength(1);
@@ -91,16 +96,17 @@ test("2. every row is checked and shown with its kind; nothing is saved yet", as
 
 test("3. saving writes the ready row and the picked row, and nothing else", async ({ page }) => {
   await check(page);
-  await expect(page.getByRole("button", { name: /^Save 1 payment\b/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Save 2 payments\b/ })).toBeVisible();
   await line(page, 3).getByRole("combobox").selectOption({ index: 1 });
-  await page.getByRole("button", { name: /^Save 2 payments\b/ }).click();
-  await expect(page.getByText(/2 payments saved/)).toBeVisible();
+  await page.getByRole("button", { name: /^Save 3 payments\b/ }).click();
+  await expect(page.getByText(/3 payments saved/)).toBeVisible();
 
   const pa = await payments(a);
   expect(pa).toHaveLength(1);
   expect(pa[0]).toMatchObject({ amount: "25000.00", route: "transfer", reference: `U${TAG}1`, bank: "HDFC Bank" });
   expect(pa[0].by).toMatch(/@/);
-  const picked = [...(await payments(d1)), ...(await payments(d2))];
+  const picked = [...(await payments(d1)), ...(await payments(d2))].filter((p) => p.reference !== `U${TAG}9`);
+  expect((await payments(d2)).filter((p) => p.reference === `U${TAG}9`)).toHaveLength(1);
   expect(picked).toHaveLength(1);
   expect(picked[0]).toMatchObject({ amount: "15000.00", route: "transfer", reference: `U${TAG}2` });
   expect(await payments(r)).toHaveLength(1);

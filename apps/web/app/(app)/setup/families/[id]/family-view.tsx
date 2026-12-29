@@ -21,6 +21,7 @@ import { EntityLink } from "@/components/entity-link";
 import { DataTable } from "@/components/data-table";
 import { StatusChip } from "@/components/status-chip";
 import type { Column } from "@/lib/ux-rules";
+import { studentNo } from "@/lib/numbers";
 import { dateWords } from "@/lib/week";
 import { choices, familyList, feePlans, nextYear, oneFamily, openQuestions, type Question, type Child, type Money, type Parent, type Plan } from "../data";
 import { seeAsParent } from "./actions";
@@ -74,6 +75,7 @@ export async function FamilyView({ id, family, next, tab, me, refused }: { id: s
         </span>
       ),
     },
+    { key: "no", label: "No.", width: "5rem", value: (c) => studentNo(c.no) },
     { key: "now", label: "This year", keep: true, width: "9rem", value: (c) => programme(c.ng, c.nc, c.nd) || "—" },
     {
       key: "born",

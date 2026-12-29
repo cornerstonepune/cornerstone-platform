@@ -20,9 +20,9 @@ export async function campuses(): Promise<Campus[]> {
 
 // The fee register (ADR 0303): every fee and payment of some months, and where each family stands at their end.
 export type State = "stands" | "reversed" | "reversal";
-export type Fee = { id: string; day: string; family_id: string; family: string | null; child: string | null; words: string; year: string; business: Business | null; entity: string | null; amount: number; left: number; state: State };
-export type Receipt = { id: string; day: string; family_id: string; family: string | null; receipt: string | null; route: string; reference: string | null; amount: number; for: string | null; state: State };
-export type Standing = { id: string; family: string | null; due: number; received: number; unpaid: number; ahead: number; next_year: number; spare: number };
+export type Fee = { id: string; day: string; family_id: string; family_no: number; child_no: number | null; family: string | null; child: string | null; words: string; year: string; business: Business | null; entity: string | null; amount: number; left: number; state: State };
+export type Receipt = { id: string; day: string; family_id: string; family_no: number; family: string | null; receipt: string | null; route: string; reference: string | null; amount: number; for: string | null; state: State };
+export type Standing = { id: string; family_no: number; family: string | null; due: number; received: number; unpaid: number; ahead: number; next_year: number; spare: number };
 export type Register = { from: string; to: string; at: string; charges: Fee[]; payments: Receipt[]; families: Standing[] };
 
 /** `fees`: the fee lines too, which the page does not show and the file does. */
