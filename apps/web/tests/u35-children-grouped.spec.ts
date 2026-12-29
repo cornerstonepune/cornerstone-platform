@@ -123,7 +123,6 @@ test("at 400 px nothing scrolls sideways and the child is on screen", async ({ b
   const wide = await page.evaluate(() => document.documentElement.scrollWidth);
   expect(wide, "the page is no wider than the phone").toBeLessThanOrEqual(400);
   const first = childRows(page).first();
-  const box = (await first.locator('a[href^="/growth/"]').first().boundingBox())!;
-  expect(box.x + box.width, "the child is on screen").toBeLessThanOrEqual(400);
+  await expect(first.locator('a[href^="/growth/"]').first(), "the child is on screen").toBeInViewport();
   await page.context().close();
 });
