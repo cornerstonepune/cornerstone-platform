@@ -799,6 +799,19 @@
   .b-mailcheck-words { margin: 0; white-space: pre-line; padding: var(--space-3); border-left: var(--space-1) solid var(--line); background: var(--surface); }
   .b-mailcheck form .btn, .b-mailcheck form button { width: auto; }
 
+  /* a phone: the back arrow is a mark on the trail's line, not a box bigger than the title; the place to press stays full size (page check 131) */
+  @media (max-width: 767px) {
+    .b-hist { margin: 0 0 0 calc(-1 * var(--space-2)); }
+    .b-hist button { border-color: transparent; background: none; }
+    /* a strip that runs past the edge fades there until it is slid to its end, so a word is never cut with nothing to say there is more (130) */
+    @supports (animation-timeline: scroll(self inline)) {
+      .b-seg, .b-tabs, [data-filterbar] form { animation: b-more linear both; animation-timeline: scroll(self inline); }
+    }
+  }
+  @keyframes b-more {
+    0%, 98% { mask-image: linear-gradient(to right, var(--ink) calc(100% - var(--space-6)), transparent); }
+    100% { mask-image: none; }
+  }
   @media (min-width: 768px) and (hover: hover) and (pointer: fine) {
     .b-hist button { width: calc(var(--tap) - var(--space-2)); height: calc(var(--tap) - var(--space-2)); }
   }

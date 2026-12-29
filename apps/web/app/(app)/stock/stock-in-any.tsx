@@ -41,7 +41,7 @@ export function StockInAny({ campus, claims }: { campus: string; claims: { id: s
   const bad = (f: "quantity" | "claim") => (error?.field === f ? { "aria-invalid": true, "aria-describedby": `in-any-${f}-error` } : {});
   return (
     <details data-stock-form="in-any" className="min-w-0">
-      <summary className="btn secondary w-fit cursor-pointer">Stock in an item</summary>
+      <summary className="btn w-fit cursor-pointer">Add stock</summary>
       <form onSubmit={send} noValidate className="b-form mt-[var(--space-2)]">
         {error && !error.field ? (
           <p role="alert" data-error className="text-[var(--state-late)] [overflow-wrap:anywhere]">

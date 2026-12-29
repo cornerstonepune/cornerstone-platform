@@ -86,7 +86,7 @@ const columns = (mixed: boolean): Column<Task>[] => [
   ...(mixed ? [{ key: "what", label: "What", width: "11rem", value: (t: Task) => t.what }] : []),
   { key: "where", label: "Where", value: (t) => t.where },
   { key: "many", label: "How many", width: "7rem", value: (t) => t.many },
-  { key: "action", label: "", width: "12rem", keep: true, value: (t) => t.action, cell: (t) => <RowAction t={t} /> },
+  { key: "action", label: "Action", width: "12rem", keep: true, value: (t) => t.action, cell: (t) => <RowAction t={t} /> },
 ];
 
 const KIND: Record<string, PanelKind> = { "school-clash": "period", "school-draft": "period", "school-undone": "period", "school-late": "note", "school-materials": "activity", "group-record": "note", "group-notes": "note", "group-asks": "skill", "group-taught": "objective" };

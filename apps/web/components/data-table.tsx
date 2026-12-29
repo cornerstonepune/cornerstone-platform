@@ -150,7 +150,7 @@ export function DataTable<T>({
 }
 
 /** The least width of a column with no fixed width, in rem: a question or a name, a few words a line. */
-const FREE_COLUMN_REM = 14;
+const FREE_COLUMN_REM = 10;
 /** The icon-button cell: two 32 px buttons and the room round them. */
 const ACTIONS_REM = "5rem";
 /** A number cell that holds nothing to act on (0, ₹0, ₹0.00): drawn quiet, so the figures that need someone stand out (ADR 0270). */
@@ -228,7 +228,8 @@ function Grid<T>({ label, cols, rows, folds, rowKey, extras, sort, dense, tableC
                     {c.key === sort.key ? " ▾" : ""}
                   </Link>
                 ) : (
-                  c.label
+                  // a column of buttons is never left without a heading (page check 14): one with nothing of its own to say is Actions
+                  c.label || (rows.some((r) => c.value(r)) || !rows.length ? "" : "Actions")
                 )}
                 {c.tip ? <Tip term={c.label}>{c.tip}</Tip> : null}
               </th>

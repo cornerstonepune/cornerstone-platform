@@ -136,7 +136,7 @@ export function TypeEditor({ type, groups }: { type?: TType; groups: string[] })
     <>
       {fresh ? (
         <Button type="button" onClick={() => (setSaid(null), setOpen(true))} data-add-type>
-          <Icon name="next" size={16} />
+          <Icon name="act-make" size={16} />
           Add a type
         </Button>
       ) : (

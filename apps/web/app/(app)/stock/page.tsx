@@ -46,10 +46,10 @@ export default async function OnHand({ searchParams }: { searchParams: Promise<Q
   const keep = { campus: k.kept.length > 1 ? k.campus : undefined, q: asked ? q.q : undefined };
   const count = (w: StockItem["word"]) => got.value.items.filter((i) => i.word === w).length;
   const stats = [
-    { id: "items", n: got.value.items.length, line: "items" },
-    { id: "low", n: count("low"), line: "low", tone: "wait" as const },
-    { id: "none", n: count("none"), line: "none", tone: "act" as const },
-    { id: "count", n: count("count it"), line: "to count", tone: "wait" as const },
+    { id: "items", n: got.value.items.length, line: "Items" },
+    { id: "low", n: count("low"), line: "Low", tone: "wait" as const },
+    { id: "none", n: count("none"), line: "None", tone: "act" as const },
+    { id: "count", n: count("count it"), line: "To count", tone: "wait" as const },
   ].filter((s) => s.n > 0);
   const columns: Column<StockItem>[] = [
     {

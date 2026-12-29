@@ -1,6 +1,7 @@
 import { DAY_MONTH, dashed } from "@/lib/week";
 import { Screen } from "@/components/app-frame";
 import { DataTable } from "@/components/data-table";
+import { Fold } from "@/components/fold";
 import { EmptyState } from "@/components/empty-state";
 import { Section } from "@/components/section";
 import { StatTiles, type Stat } from "@/components/stat-tile";
@@ -40,22 +41,22 @@ export default async function HealthPage() {
   const stats: Stat[] = [
     { line: "Website up, last 24 h", value: up == null ? "no pulse yet" : `${up}%`, tone: up == null ? "quiet" : up >= 99.5 ? "ok" : "act", icon: "done" },
     { n: pagesFailed, line: "Pages that could not load, 24 h", tone: pagesFailed ? "act" : "ok" },
-    { line: "Slowest hour, website (p95)", value: ms(worstWeb) || "–", tone: worstWeb > LIMIT.web ? "act" : "ok" },
-    { line: "Slowest hour, database (p95)", value: ms(worstDb) || "–", tone: worstDb > LIMIT.db ? "act" : "ok" },
+    { line: "Slowest hour, pages", value: ms(worstWeb) || "–", tone: worstWeb > LIMIT.web ? "act" : "ok" },
+    { line: "Slowest hour, database", value: ms(worstDb) || "–", tone: worstDb > LIMIT.db ? "act" : "ok" },
     { line: "Connections now", value: last?.conns != null ? `${last.conns} of ${last.max_conns}` : "–", tone: "quiet" },
-    { line: "Longest statement now", value: last?.longest_s != null ? `${last.longest_s} s` : "–", tone: (last?.longest_s ?? 0) > 15 ? "act" : "quiet" },
+    { line: "Longest job now", value: last?.longest_s != null ? `${last.longest_s} s` : "–", tone: (last?.longest_s ?? 0) > 15 ? "act" : "quiet" },
   ];
 
   const hourCols: Column<Slot>[] = [
     { key: "at", label: "Hour", width: "8rem", keep: true, value: (s) => HOUR(s.at), cell: (s) => <span className="whitespace-nowrap">{HOUR(s.at)}</span> },
     { key: "up", label: "Site up", width: "6.25rem", num: true, keep: true, value: (s) => (s.samples ? `${Math.floor(((s.samples - s.web_failed) / s.samples) * 100)}%` : "") },
     { key: "failed", label: "Pages failed", width: "6.25rem", num: true, keep: true, lead: true, value: (s) => failedIn.get(s.at) ?? 0 },
-    { key: "web50", label: "Site p50", width: "6.25rem", num: true, keep: true, value: (s) => ms(s.web_p50) },
-    { key: "web95", label: "Site p95", width: "6.25rem", num: true, keep: true, value: (s) => ms(s.web_p95) },
-    { key: "db50", label: "DB p50", width: "6.25rem", num: true, keep: true, value: (s) => ms(s.db_p50) },
-    { key: "db95", label: "DB p95", width: "6.25rem", num: true, keep: true, value: (s) => ms(s.db_p95) },
-    { key: "dbmax", label: "DB worst", width: "6.25rem", num: true, value: (s) => ms(s.db_max) },
-    { key: "eng", label: "Engine p95", width: "6.25rem", num: true, value: (s) => ms(s.engine_p95) },
+    { key: "web50", label: "Page, usual", width: "6.25rem", num: true, keep: true, value: (s) => ms(s.web_p50) },
+    { key: "web95", label: "Page, slow", width: "6.25rem", num: true, keep: true, value: (s) => ms(s.web_p95) },
+    { key: "db50", label: "Database, usual", width: "6.25rem", num: true, keep: true, value: (s) => ms(s.db_p50) },
+    { key: "db95", label: "Database, slow", width: "6.25rem", num: true, keep: true, value: (s) => ms(s.db_p95) },
+    { key: "dbmax", label: "Database, worst", width: "6.25rem", num: true, value: (s) => ms(s.db_max) },
+    { key: "eng", label: "Engine, slow", width: "6.25rem", num: true, value: (s) => ms(s.engine_p95) },
     { key: "conns", label: "Connections", width: "6.25rem", num: true, keep: true, value: (s) => s.conns_max },
     { key: "longest", label: "Longest", width: "6.25rem", num: true, value: (s) => (s.longest_s ? `${s.longest_s} s` : "") },
     { key: "jobs", label: "Engine jobs", width: "6rem", num: true, value: (s) => s.jobs_max },
@@ -63,7 +64,7 @@ export default async function HealthPage() {
 
   const errCols: Column<Failed>[] = [
     { key: "hour", label: "Hour", width: "8rem", keep: true, value: (e) => HOUR(e.hour), cell: (e) => <span className="whitespace-nowrap">{HOUR(e.hour)}</span> },
-    { key: "route", label: "Page", keep: true, value: (e) => e.route },
+    { key: "route", label: "Page", keep: true, value: (e) => (e.route === "/" ? "Front page" : e.route) },
     { key: "kind", label: "Why", width: "12rem", keep: true, value: (e) => e.kind },
     { key: "n", label: "Times", width: "6rem", num: true, keep: true, lead: true, value: (e) => e.n },
   ];
@@ -83,7 +84,7 @@ export default async function HealthPage() {
       purpose="Is the console up and fast, and when it is not, is the database why. The engine checks every minute; times are your school's."
     >
       <StatTiles label="Live health, last 24 hours" stats={stats} />
-      <Section title="Hour by hour" id="hours">
+      <Section title="Hour by hour" id="hours" why="Usual: half of the checks were faster than this. Slow: 95 of 100 were faster.">
         {slots.length ? (
           <DataTable label="Live health by hour" columns={hourCols} rows={slots} rowKey={(s) => s.at} />
         ) : (
@@ -94,7 +95,8 @@ export default async function HealthPage() {
         {errors.length ? <DataTable label="Pages that could not load" columns={errCols} rows={errors} rowKey={(e) => `${e.hour}${e.route}${e.kind}`} /> : <EmptyState>None in the last 24 hours.</EmptyState>}
       </Section>
       <Section title="The database's costliest work" id="slow">
-        {slow.length ? <DataTable label="Costliest database statements" columns={slowCols} rows={slow} rowKey={(s) => s.query} /> : <EmptyState>The database does not keep these statistics here.</EmptyState>}
+        {/* the database's own words, for whoever builds the console: behind a press */}
+        {slow.length ? <Fold summary={`The ${slow.length} costliest, in the database's own words`}><DataTable label="Costliest database statements" columns={slowCols} rows={slow} rowKey={(s) => s.query} /></Fold> : <EmptyState>The database does not keep these statistics here.</EmptyState>}
       </Section>
     </Screen>
   );

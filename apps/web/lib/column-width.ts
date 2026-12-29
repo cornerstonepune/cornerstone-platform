@@ -7,11 +7,16 @@ import type { Column } from "@/lib/ux-rules";
 /** One letter of the table's text, the room at a cell's two sides, and the face before a person's name (blocks.css), in rem. */
 const LETTER = 0.5;
 const SIDES = 2;
+/** The same two sides, and one letter of a heading, at their tightest (blocks.css, `table.grid`). */
+const TIGHT = 1.5;
+const HEAD = 0.42;
 const FACE = 2.25;
 /** Wider than this, in rem, a column holds sentences: they wrap, and the column takes what is left. */
 const SENTENCE = 22;
 /** A person's or a class's name stands on one line up to this, in rem; past it, on two. */
 const NAME = 16;
+/** The picture before a state's words. */
+const ICON = 1.5;
 /** Short of room, a column of words keeps this much, in rem, or its longest word if that is longer. */
 const KEEP = 8;
 /** Up to this many letters a cell is a few words, not a sentence. */
@@ -44,15 +49,17 @@ export function sized<T>(cols: readonly Column<T>[], rows: readonly T[]): Sized<
     const drawn = rows.map((r) => (c.cell ? c.cell(r) : c.value(r)));
     const letters = Math.max(0, ...drawn.map((d) => wordsOf(d).length));
     const word = Math.max(0, ...drawn.flatMap((d) => wordsOf(d).split(/\s+/).map((w) => (w.length > 24 ? 0 : w.length))));
-    const keep = Math.max(KEEP, word * LETTER + SIDES);
     const name = drawn.some(isName);
     const rem = Math.max(letters * LETTER + (name ? FACE : 0), c.label.length * LETTER + (c.tip ? FACE : 0)) + SIDES;
-    // short of room, words wrap before the table scrolls sideways; a number or a state keeps its line
+    // short of room, words wrap before the table scrolls sideways; a heading, a number or a state keeps its line, and gives up only the room beside it
+    const head = c.label.length * HEAD + (c.tip ? FACE : 0) + TIGHT;
+    const line = Math.max(head, letters * LETTER + TIGHT + (c.status ? ICON : 0));
+    const least = c.num || c.status ? line : Math.min(line, Math.max(KEEP, head, word * LETTER + TIGHT));
     // a few words that need more than the page asked for get it ("Grade 1 Gurukul" in 7rem broke over two lines with half the page empty)
-    if (c.width && !name && letters && letters <= SHORT && rem > parseFloat(c.width) && /^[\d.]+rem$/.test(c.width)) return { ...c, width: `${rem}rem`, least: c.width };
-    if (c.width) return { ...c, width: name ? `max(${c.width}, ${Math.min(rem, NAME)}rem)` : c.width, least: letters && !c.num && !c.status ? `min(${c.width}, ${keep}rem)` : c.width };
+    if (c.width && !name && letters && letters <= SHORT && rem > parseFloat(c.width) && /^[\d.]+rem$/.test(c.width)) return { ...c, width: `${rem}rem`, least: `${least}rem` };
+    if (c.width) return { ...c, width: name ? `max(${c.width}, ${Math.min(rem, NAME)}rem)` : c.width, least: letters ? `min(${c.width}, ${least}rem)` : c.width };
     // nothing could be read (a picture, a form), or sentences: the column takes what the others leave
     if (!letters || rem > SENTENCE) return { ...c };
-    return { ...c, width: `${rem}rem`, least: `${Math.min(rem, keep)}rem` };
+    return { ...c, width: `${rem}rem`, least: `${least}rem` };
   });
 }
