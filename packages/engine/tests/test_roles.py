@@ -322,6 +322,9 @@ WEB_CALLS = {
     "finance_opening_save",
     "finance_entry_add",
     "finance_entry_undo",
+    # the vendor list (ADR 0313)
+    "finance_vendors_get",
+    "finance_vendor_save",
     "tasks_list",
     "task_get",
     "task_add",

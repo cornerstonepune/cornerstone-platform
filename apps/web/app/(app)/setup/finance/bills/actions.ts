@@ -39,3 +39,8 @@ export async function cancelBill(id: string, why: string): Promise<Saved> {
   await mustHold("finance");
   return kept(() => sql`select public.finance_bill_cancel(${id}::uuid, ${why})`, "Cancelled.");
 }
+export async function saveVendor(id: string, pan: string, gstin: string, kind: string): Promise<Saved> {
+  await requireStaff();
+  await mustHold("finance");
+  return kept(() => sql`select public.finance_vendor_save(${id}::uuid, ${pan}, ${gstin}, ${kind})`, "Saved.");
+}
