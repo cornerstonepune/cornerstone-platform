@@ -68,6 +68,7 @@ DOCS_FILES = (
     "README.md",
     "AGENTS.md",
     "ARCHITECTURE.md",
+    "GLOSSARY.md",
     "SPEC.md",
     "docs/sources/cornerstone-blueprint-v2.html",
 )
@@ -86,8 +87,8 @@ WEB_PREFIX = "apps/web/"
 # inventory, the brand and token specs), no engine test does (test_ci_plan.py checks that), so a change to one is a change to the website.
 # The wireframes in the folder stay documents (DOCS_PREFIXES): their checker runs in bin/check.
 WEB_DOC_PREFIX = "docs/frontend/"
-# The page rules and the walk's own scripts (docs/ux), and the drawings: the web job, the walk and bin/check read them, no engine test does.
-WEB_DOC_PREFIXES = (WEB_DOC_PREFIX, "docs/ux/", "design/wireframes/")
+# The page rules and the walk's own scripts (docs/ux), the pictures the browser tests take of them (docs/screens), and the drawings: the web job, the walk and bin/check read them, no engine test does.
+WEB_DOC_PREFIXES = (WEB_DOC_PREFIX, "docs/ux/", "docs/screens/", "design/wireframes/")
 # The website's files where a fault costs more than a crooked page: money, sign-in, who may see or do what, what is written to the
 # database, and the site's own set-up. A change to one runs both cores. The tests beside them are not on it (they are run, not shipped).
 WEB_CAREFUL = re.compile(

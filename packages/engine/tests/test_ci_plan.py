@@ -48,6 +48,7 @@ WEB = [
     "apps/web/tests/today.spec.ts",
     "apps/web/tests/money-access.ts",
     "docs/ux/nav/ways.json",
+    "docs/screens/m1-14a/rules-390.png",  # a page's picture, taken again by its browser test
     "design/wireframes/SO-x.html",
 ]
 # the website where a fault costs money, privacy or a sign-in, or changes what is stored: both cores (ADR 0325)
@@ -112,6 +113,7 @@ def test_1_a_draft_runs_the_same_core_as_a_ready_pull_request(files):
         ["STATE.md", "docs/athena/learnings.md"],
         ["docs/frontend/wireframes/staff.html", "docs/notes/x.md"],
         ["specs/UI-6b/spec.md", "docs/notes/UI-6b.md"],
+        ["GLOSSARY.md"],
     ],
 )
 def test_2_a_pull_request_of_docs_alone_runs_no_core(files):
