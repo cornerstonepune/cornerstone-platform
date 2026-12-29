@@ -168,7 +168,7 @@ test("6. the person's menu holds their own pages and Setup, whose page leads to 
   await page.goto("/my-day");
   const box = await you(page);
   for (const name of MINE.coordinator) await expect(box.getByRole("link", { name, exact: true }), name).toBeVisible();
-  await box.getByRole("link", { name: "Setup", exact: true }).click();
+  await box.getByRole("link", { name: "School setup", exact: true }).click(); // one name for it everywhere (ADR 0321)
   await page.waitForURL((u) => u.pathname === "/setup");
   for (const [label, at] of [["Open Staff", "/setup/staff"], ["Open Classes", "/setup/classes"], ["Open Timetable rules", "/timetable/rules"], ["Open How it works", "/setup/how-it-works"]] as const) {
     await page.goto("/setup");

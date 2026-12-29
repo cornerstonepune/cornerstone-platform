@@ -73,6 +73,7 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
         { title: "Reports from staff", href: "/setup/reports", holds: "What staff told us is broken or missing", show: rights.includes("setup") },
         // live health (17 Dec 2026) opened by the same right as Roles, and linked from nowhere else: an owner found it only by its address
         { title: "Live health", href: "/setup/health", holds: "Is everything up and quick", show: rights.includes("roles") },
+        { title: "What changed lately", href: "/setup?changes=1", holds: "Each change to these pages, by whom and when", show: coordinator },
         { title: "How it works", href: "/setup/how-it-works", holds: "What each part does, and what it leaves to you", show: true },
       ],
     },
@@ -123,7 +124,6 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
               </section>
             ))}
           </div>
-          {coordinator ? <Link href="/setup?changes=1" className="inline-flex min-h-[var(--tap)] items-center" data-setup-changes>What changed lately</Link> : null}
         </section>
       )}
     </Screen>

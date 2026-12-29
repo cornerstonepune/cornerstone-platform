@@ -1261,6 +1261,12 @@ table.grid tbody tr[data-tone="wait"] td.lead {
   nav[data-rail] .rail-group + .rail-group {
     margin-top: var(--space-3);
   }
+  /* a group whose heading is not written (Money) starts under a hairline, or its line reads as one more of the group above */
+  nav[data-rail] .rail-group[data-unsaid] {
+    margin-top: var(--space-2);
+    padding-top: var(--space-2);
+    border-top: 1px solid var(--line);
+  }
   nav[data-rail] .rail-heading {
     padding: var(--space-1) var(--space-2);
     font-size: var(--text-eyebrow);
@@ -1398,6 +1404,10 @@ nav[data-rail] li > a {
 @layer components {
   .tabbar-sheet {
     max-height: 70dvh;
+    & > :is([data-unsaid], [data-tabbar-foot]) {
+      padding-top: var(--space-1);
+      border-top: 1px solid var(--line);
+    }
   }
 }
 

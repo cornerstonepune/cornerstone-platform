@@ -19,6 +19,9 @@ Nimish, 29 Dec 2026: "office mein, so we have office within which you have famil
 5. **Staff, Roles and access, and 1:1s are the first part of School setup**, whose page is five parts: People who work here, Classes, Money rules, Supplies, The console. Families, Fees and Documents left it: each has its own line.
 6. **The page's title stands in the top bar**, on the line of the search, so that a page's first row is its own content.
 7. **The search opens a School setup page by its name** from anywhere, so "staff" is still one word away.
+8. **One order at the top of every page** (added 30 Dec, page check 174 to 178): the tabs a page shares with the pages beside it, then its title, then its own tabs. On a phone, a page that is itself one of those tabs leaves out Back and the path, which only said the lit tab and the title again.
+9. **One name for one place** (added 30 Dec): School setup is "School setup" in the open menu, the strip, the phone's More and the person's menu. The page behind the tab "Staff leave and cover" has that title for whoever decides leave; a person who only asks reads "Leave", as in their own menu.
+10. **More holds the foot too** (added 30 Dec): on a phone, School setup, Documents and Help sit under a line at the end of More. Money, which has no heading of its own, stands under a line as well.
 
 ## What it costs
 

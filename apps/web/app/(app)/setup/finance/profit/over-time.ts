@@ -11,6 +11,9 @@ export type OverTime = {
   rows: Timed[]; kept: Timed[]; lines: Line[]; out: Timed;
   /** Whether any cost is entered in the period, and in the one before: without one there is no profit to say, only income. */
   known: { now: boolean; was: boolean };
+  /** Whether every month of each has its pay closed. A step after costs is set beside the period before, or given as a part of the income, only then: a missing
+   *  month of salaries is not a better one. */
+  paid: { now: boolean; was: boolean };
   /** The months of the period with no pay closed, and with no bill entered. */
   missing: { pay: string[]; bills: string[] };
 };
@@ -45,6 +48,7 @@ export function overTime(months: Month[], p: Period): OverTime {
     rows, kept: all.kept.map(timed), lines: at([p.from, p.to]).flatMap((m) => m.lines),
     out: { id: "out", what: "All money out", total: true, cost: true, now: add("now"), was: add("was"), trend: since.map((m) => costs.reduce((t, r) => t + (each.get(m)?.get(r.id) ?? 0), 0)) },
     known: { now: at([p.from, p.to]).some((m) => m.lines.some(isCost)), was: at(p.was).some((m) => m.lines.some(isCost)) },
+    paid: { now: monthsBetween(p.from, p.to).every((m) => closed([m, m])), was: monthsBetween(...p.was).every((m) => closed([m, m])) },
     missing: { pay: none(paid), bills: none(isBill) },
   };
 }

@@ -64,7 +64,7 @@ export default async function MoneyOutPage({ searchParams }: Props) {
       {entity ? null : <Missing g={g} p={p} costs />}
       {costs.length ? (
         <section aria-label="What it went on">
-          <TimedTable label="Money out" rows={[...costs, g.out]} p={p} entity={entity} whole={g.out.now} share="% of the whole" known={g.known} />
+          <TimedTable label="Money out" rows={[...costs, g.out]} p={p} entity={entity} whole={g.out.now} share="% of the whole" known={g.known} paid={g.paid} />
         </section>
       ) : null}
       <Kept g={g} p={p} entity={entity} />

@@ -77,8 +77,7 @@ export default async function Leave({ searchParams }: { searchParams: Promise<Q>
     </Section>
   );
   return (
-    <Screen stage="" title="Leave" purpose={decides ? "Decide leave, then name who covers the gaps." : "Ask for leave and see the answer."} next={null} panel={panel}>
-      <AttendanceTabs on="staff" />
+    <Screen stage="" title={decides ? "Staff leave and cover" : "Leave"} purpose={decides ? "Decide leave, then name who covers the gaps." : "Ask for leave and see the answer."} next={null} tabs={<AttendanceTabs on="staff" />} panel={panel}>
       {takeaway ? <p className="m-0 mb-[var(--space-3)] text-body">{takeaway}</p> : null}
       {outcomeNotice}
       {decide ? decide.node : null}
