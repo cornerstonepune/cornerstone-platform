@@ -26,16 +26,23 @@ class Statement(BaseModel):
     actor: str
     file_name: str
     text: str
+    account_id: UUID | None = None
 
 
 @keyed.post("/statement")
 def statement(body: Statement, conn=Depends(get_conn, scope="function")):
-    """The statement's money-in lines stored and payments proposed: the counts (`tally.Loaded`). A file whose headings
+    """The statement's lines stored (money in, and out too when it says which account it is of) and payments proposed: the counts (`tally.Loaded`). A file whose headings
     do not read is a 422 with the words of what it needs."""
     if signer.lookup(conn, body.actor) is None:
         raise HTTPException(status_code=403, detail="This sign-in is not on the staff list.")
     try:
-        return tally.load(conn, body.file_name, body.text, by=body.actor)
+        return tally.load(
+            conn,
+            body.file_name,
+            body.text,
+            by=body.actor,
+            account=str(body.account_id) if body.account_id else None,
+        )
     except ValueError as no:
         raise HTTPException(status_code=422, detail=str(no)) from no
 

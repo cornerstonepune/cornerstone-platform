@@ -11,7 +11,7 @@ import type { Column } from "@/lib/ux-rules";
 import { BUSINESSES, DAY, type Business } from "../words";
 
 type Entry = {
-  id: string; source: "charge" | "bill" | "claim" | "payslip" | "invoice"; what: string; business: Business; shared: boolean; amount: number; entity: string | null; who: string | null; no: number | null;
+  id: string; source: "charge" | "bill" | "claim" | "payslip" | "invoice" | "bank" | "journal"; what: string; business: Business; shared: boolean; amount: number; entity: string | null; who: string | null; no: number | null;
   family_id: string | null; detail: string | null; ref: string | null; day: string; whole: number; received: number | null; paid_on: string | null; paid_ref: string | null;
 };
 const PAGE = 50;

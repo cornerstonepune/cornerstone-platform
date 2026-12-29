@@ -438,6 +438,7 @@
  "fee_bank_match.fee_bank_match_payment_id_key": "UNIQUE (payment_id)",
  "fee_bank_match.fee_bank_match_pkey": "PRIMARY KEY (id)",
  "fee_bank_match.fee_bank_match_tenant_id_fkey": "FOREIGN KEY (tenant_id) REFERENCES tenant(id) ON DELETE CASCADE",
+ "fee_bank_statement.fee_bank_statement_account_id_fkey": "FOREIGN KEY (account_id) REFERENCES pii.bank_account(id)",
  "fee_bank_statement.fee_bank_statement_loaded_by_check": "CHECK ((btrim(loaded_by) <> ''::text))",
  "fee_bank_statement.fee_bank_statement_pkey": "PRIMARY KEY (id)",
  "fee_bank_statement.fee_bank_statement_tenant_id_fkey": "FOREIGN KEY (tenant_id) REFERENCES tenant(id) ON DELETE CASCADE",

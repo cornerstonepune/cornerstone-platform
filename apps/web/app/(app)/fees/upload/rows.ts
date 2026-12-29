@@ -13,7 +13,7 @@ export const TOO_MANY = "More than 500 rows: split the file.";
 const MAX_ROWS = 500;
 
 /** CSV text to records: quoted fields may hold commas, newlines and "" for a quote. */
-function records(text: string): string[][] {
+export function records(text: string): string[][] {
   const out: string[][] = [];
   let row: string[] = [];
   let cell = "";
