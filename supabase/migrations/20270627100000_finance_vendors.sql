@@ -4,12 +4,16 @@
 --
 -- ADDITIVE. The bills already here get their vendor. Written to run twice.
 
+-- a vendor's name as the list keeps it: one space between words, the no-break space of a pasted name too
+create or replace function internal.finance_vendor_name(p text) returns text
+language sql immutable parallel safe set search_path = pg_catalog, pg_temp as $$ select btrim(regexp_replace(p, '[[:space:]' || chr(160) || ']+', ' ', 'g')) $$;
+
 create table if not exists pii.finance_vendor (
   id uuid primary key default gen_random_uuid(),
   tenant_id uuid not null references tenant (id) on delete cascade,
   no integer not null check (no > 0),
   name text not null check (btrim(name) <> '' and length(name) <= 120),
-  name_key text not null generated always as (lower(btrim(regexp_replace(name, '\s+', ' ', 'g')))) stored,
+  name_key text not null generated always as (lower(internal.finance_vendor_name(name))) stored,
   pan text check (pan ~ '^[A-Z]{5}[0-9]{4}[A-Z]$'),
   gstin text check (gstin ~ '^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][0-9A-Z]{3}$'),
   usual_kind text check (btrim(usual_kind) <> ''),
@@ -44,7 +48,7 @@ create trigger finance_vendor_kept before update or delete on pii.finance_vendor
 -- a new bill finds its vendor by name, whatever its capitals and spaces, or makes it; the bill then carries the name as the list has it
 create or replace function internal.finance_bill_vendor() returns trigger
 language plpgsql security definer set search_path = public, pg_temp as $$
-declare v pii.finance_vendor; v_name text := btrim(regexp_replace(new.vendor, '\s+', ' ', 'g'));
+declare v pii.finance_vendor; v_name text := internal.finance_vendor_name(new.vendor);
 begin
   -- one at a time, so a number is given once and none is skipped (a file that is only checked gives its numbers back)
   perform pg_advisory_xact_lock(hashtextextended('finance_vendor:' || new.tenant_id, 0));
@@ -63,16 +67,54 @@ create trigger finance_bill_vendor before insert on pii.finance_bill for each ro
 -- the bills already here: their words stay, their vendor is named
 insert into pii.finance_vendor (tenant_id, no, name)
 select n.tenant_id, coalesce((select max(x.no) from pii.finance_vendor x where x.tenant_id = n.tenant_id), 0) + row_number() over (partition by n.tenant_id order by n.first_at, n.name), n.name
-from (select b.tenant_id, (array_agg(btrim(regexp_replace(b.vendor, '\s+', ' ', 'g')) order by b.created_at, b.id))[1] as name, min(b.created_at) as first_at
-      from pii.finance_bill b where b.vendor_id is null group by b.tenant_id, lower(btrim(regexp_replace(b.vendor, '\s+', ' ', 'g')))) n
+from (select b.tenant_id, (array_agg(internal.finance_vendor_name(b.vendor) order by b.created_at, b.id))[1] as name, min(b.created_at) as first_at
+      from pii.finance_bill b where b.vendor_id is null group by b.tenant_id, lower(internal.finance_vendor_name(b.vendor))) n
 where not exists (select from pii.finance_vendor x where x.tenant_id = n.tenant_id and x.name_key = lower(n.name));
 alter table pii.finance_bill disable trigger finance_bill_kept;
 update pii.finance_bill b set vendor_id = x.id from pii.finance_vendor x
-where b.vendor_id is null and x.tenant_id = b.tenant_id and x.name_key = lower(btrim(regexp_replace(b.vendor, '\s+', ' ', 'g')));
+where b.vendor_id is null and x.tenant_id = b.tenant_id and x.name_key = lower(internal.finance_vendor_name(b.vendor));
 alter table pii.finance_bill enable trigger finance_bill_kept;
 alter table pii.finance_bill alter column vendor_id set not null;
 
 -- ------------------------------------------------------------------ the founders' doors
+
+-- `finance_bill_add` (ADR 0285): a bill entered twice is found by its vendor, not by how the name was typed
+create or replace function public.finance_bill_add(p_vendor text, p_kind text, p_bill_no text, p_billed date, p_due date, p_month date, p_amount numeric, p_gst numeric, p_business text, p_campus uuid, p_entity uuid, p_note text)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $$
+declare v_me uuid := internal.finance_founder(); v_tenant uuid := public.my_tenant(); v uuid; v_vendor uuid;
+begin
+  p_vendor := internal.finance_vendor_name(p_vendor);
+  if coalesce(p_vendor, '') = '' then raise exception 'say who the bill is from'; end if;
+  if p_amount is null or p_amount <= 0 or p_amount = 'NaN' then raise exception 'the bill needs an amount above zero'; end if;
+  if coalesce(p_gst, 0) < 0 or p_gst = 'NaN' or coalesce(p_gst, 0) >= p_amount then raise exception 'the GST in a bill is less than its total'; end if;
+  if p_billed is null or p_due is null or p_month is null then raise exception 'the bill needs its date, the day it is due and the month it is for'; end if;
+  if not exists (select from internal.finance_heads(v_tenant) h where h.list = 'kinds' and h.name = p_kind) then raise exception 'choose what the bill is for'; end if;
+  if coalesce(p_business, '') not in ('school', 'daycare', 'clubs', 'transport', 'shared') then raise exception 'that is not one of the school''s businesses'; end if;
+  if p_campus is not null and not exists (select from campus where id = p_campus and tenant_id = v_tenant) then raise exception 'choose the campus'; end if;
+  if p_entity is null or not exists (select from pii.legal_entity where id = p_entity and tenant_id = v_tenant) then raise exception 'choose the legal entity the bill is made out to'; end if;
+  perform pg_advisory_xact_lock(hashtextextended('finance_bill:' || v_tenant, 0));
+  select x.id into v_vendor from pii.finance_vendor x where x.tenant_id = v_tenant and x.name_key = lower(p_vendor);
+  if btrim(coalesce(p_bill_no, '')) <> '' and exists (select from pii.finance_bill b where b.tenant_id = v_tenant and b.vendor_id = v_vendor
+      and lower(btrim(b.bill_no)) = lower(btrim(p_bill_no)) and b.cancelled_at is null
+      and extract(year from b.billed_on - interval '3 months') = extract(year from p_billed - interval '3 months')) then
+    raise exception 'that vendor''s bill number is already entered';
+  end if;
+  -- a bill with no number, such as rent: the same one twice for a month is a slip
+  if btrim(coalesce(p_bill_no, '')) = '' and exists (select from pii.finance_bill b where b.tenant_id = v_tenant and b.bill_no is null and b.cancelled_at is null
+      and b.vendor_id = v_vendor and b.kind = p_kind and b.for_month = date_trunc('month', p_month)::date and b.amount = p_amount
+      and b.business = p_business and (b.campus_id, b.entity_id) is not distinct from (p_campus, p_entity)) then
+    raise exception 'the same bill is already entered for that month: if it is another one, give it a bill number';
+  end if;
+  insert into pii.finance_bill (tenant_id, vendor, kind, bill_no, billed_on, due_on, for_month, amount, gst_amount, business, campus_id, entity_id, note, entered_by)
+  values (v_tenant, btrim(p_vendor), p_kind, nullif(btrim(coalesce(p_bill_no, '')), ''), p_billed, p_due, date_trunc('month', p_month)::date, p_amount, coalesce(p_gst, 0),
+          p_business, p_campus, p_entity, nullif(btrim(coalesce(p_note, '')), ''), v_me)
+  returning id into v;
+  return v;
+end $$;
 
 -- every vendor, with what it billed this accounting year (April to March, by the bill's date) and the tax kept back from it
 create or replace function public.finance_vendors_get() returns jsonb
@@ -119,7 +161,7 @@ end $$;
 
 -- ------------------------------------------------------------------ grants and access
 
-revoke all on function internal.finance_vendor_kept(), internal.finance_bill_vendor(), public.finance_vendors_get(), public.finance_vendor_save(uuid, text, text, text) from public;
+revoke all on function internal.finance_vendor_name(text), internal.finance_vendor_kept(), internal.finance_bill_vendor(), public.finance_vendors_get(), public.finance_vendor_save(uuid, text, text, text) from public;
 revoke all on pii.finance_vendor from public;
 do $$ declare r text; begin
   foreach r in array array['app_web', 'app_engine', 'anon', 'authenticated'] loop

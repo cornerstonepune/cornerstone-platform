@@ -32,9 +32,12 @@ def test_a_bill_finds_its_vendor_by_name_or_makes_it(c, s):  # noqa: F811
         c,
         "select public.finance_bill_add('made-up  power co', 'Rent', 'a1', '2027-06-03', '2027-06-10', '2027-06-01', 9, 0, 'school', null, %s, null)",
         (s["entity"],),
-        "finance_bill_once",
-        psycopg.errors.UniqueViolation,
+        "already entered",
     )
+    # rent has no number: the same bill typed with other spaces, a pasted no-break space too, is still the same bill
+    rent = "select public.finance_bill_add(%s, 'Rent', null, '2027-06-03', '2027-06-10', '2027-06-01', 70, 0, 'school', null, %s, null)"
+    for name in ("Made-up  Landlord Two", "made-up\u00a0landlord two "):
+        refused(c, rent, (name, s["entity"]), "the same bill is already entered")
     refused(c, "delete from pii.finance_vendor where id = %s", (power["id"],), "never deleted")
     refused(c, "update pii.finance_vendor set no = 9999 where id = %s", (power["id"],), "keeps its number")
     assert bill(c, other)

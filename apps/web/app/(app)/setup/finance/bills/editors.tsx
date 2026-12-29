@@ -28,10 +28,13 @@ export function AddBill({ like, month, today, kinds, campuses, entities, busines
     : { vendor: "", kind: "", bill_no: "", billed_on: today, due_on: today, for_month: month, amount: "", gst: "", business: "school", campus: "", entity: entityOf("school"), note: "" };
   const [b, setB] = useState(first);
   const set = (k: keyof BillFields) => (v: string) => setB((was) => ({ ...was, [k]: v, ...(k === "business" ? { entity: entityOf(v) || was.entity } : {}) }));
-  // a vendor on the list fills in what its bills are usually for; what is already chosen stays
+  // a vendor on the list fills in what its bills are usually for; what the founder chose stays, what an earlier match filled in does not
+  const [filled, setFilled] = useState("");
   const setVendor = (v: string) => {
     const known = vendors.find((x) => x.name.toLowerCase() === v.trim().toLowerCase());
-    setB((was) => ({ ...was, vendor: v, ...(known && !was.kind ? { kind: known.kind ?? "", ...(known.business ? { business: known.business, entity: entityOf(known.business) || was.entity } : {}) } : {}) }));
+    const free = !b.kind || b.kind === filled;
+    if (free) setFilled(known?.kind ?? "");
+    setB((was) => ({ ...was, vendor: v, ...(free && filled && !known ? { kind: "", business: first.business, entity: first.entity } : {}), ...(free && known ? { kind: known.kind ?? "", ...(known.business ? { business: known.business, entity: entityOf(known.business) || was.entity } : {}) } : {}) }));
   };
   const w = useWindow(() => addBill(b), () => setB(first));
   const ready = b.vendor.trim() && b.kind && Number(b.amount) > 0 && b.entity && b.billed_on && b.due_on;
