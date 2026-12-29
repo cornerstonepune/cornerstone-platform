@@ -10,6 +10,7 @@ Branch `plan/menu-polish`, after the new menu (#1871) and Money (#1876). Small f
 - 178: Sign out is drawn like the lines above it.
 - 56: "What changed lately" is a line of School setup's last card, not a lone link under the cards.
 - Families (found by the staging sweep on masked data): a missing detail's tag says what is missing; whose it is is in its hover. "<long name>: no class for 2027-28" ran out of its cell.
+- Attendance overview (found by `u190` on a used test database): picking "Everyone to watch" dropped the dates and the class chosen above, so the list and the tiles changed to the whole year. The tag now keeps them; `u190` checks it.
 
 ## Tests changed, and why
 `u171-rail` and `u74-timetable` looked for the person's-menu link "Setup"; its name is now "School setup" (ADR 0321, point 9).
