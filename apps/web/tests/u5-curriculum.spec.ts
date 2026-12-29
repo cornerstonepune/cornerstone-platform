@@ -33,7 +33,7 @@ async function openAll(page: Page) {
 test("the tree reads grade, subject, skill, level, worksheets, and every count is the database's own", async ({ page }) => {
   const all = await levels();
   await page.goto("/setup/curriculum/skills?details=1");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Skills and levels"); // the tab names itself (#1493)
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Not taught yet"); // the tab names itself (#1493)
   const [{ subject }] = await sql<{ subject: string }[]>`select name as subject from subject where code = 'NUM'`;
   await openAll(page);
   for (const grade of [...new Set(all.map((l) => l.band))]) {

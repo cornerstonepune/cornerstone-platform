@@ -117,7 +117,7 @@ test("a link is named as the page it opens, and that page's way back names where
   await page.goto(`/make/${SECTION}`);
   await page.getByRole("link", { name: "What the class did this week" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(`${SECTION} · what the class did this week`);
-  await expect(page.getByRole("link", { name: `← ${SECTION} · home assessments` })).toBeVisible();
+  await expect(page.getByRole("link", { name: `${SECTION} · home assessments`, exact: true })).toBeVisible();
   await page.context().close();
 });
 
