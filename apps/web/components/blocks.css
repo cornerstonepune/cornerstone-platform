@@ -472,7 +472,7 @@
   .b-field > legend { margin-bottom: var(--space-1); font-size: var(--text-label); }
   .b-seg[data-pick] { justify-self: start; flex-wrap: wrap; }
   .b-seg[data-pick] > label { position: relative; display: inline-flex; align-items: center; min-height: var(--tap-small); padding: 0 var(--space-3); border-radius: var(--radius-small); color: var(--ink-muted); font-size: var(--text-secondary); font-weight: 500; cursor: pointer; }
-  .b-seg[data-pick] > label:has(input:checked) { background: var(--panel); color: var(--ink); font-weight: 600; box-shadow: var(--shadow-card); }
+  .b-seg > label:has(input:checked):is([data-pick] > label) { background: var(--panel); color: var(--ink); font-weight: 600; box-shadow: var(--shadow-card); }
   .b-seg[data-pick] > label:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 1px; }
   .b-seg[data-pick] > label:has(input:disabled) { color: var(--ink-faint); cursor: default; }
   /* the radio lies over its whole label, with no look of its own: the words are what is seen, the control is what is pressed */
