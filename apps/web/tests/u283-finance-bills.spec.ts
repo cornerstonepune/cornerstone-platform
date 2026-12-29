@@ -94,5 +94,5 @@ test("3. an owner says how shared rent is split; shares that do not make 100 can
   await box.getByLabel("Daycare (%)").fill("30");
   await box.getByRole("button", { name: "Save", exact: true }).click();
   await box.getByRole("button", { name: "Yes, split it so" }).click();
-  await expect(page.getByRole("row").filter({ hasText: "Rent and running the campuses" })).toContainText("School 70%, Daycare 30%");
+  await expect(page.getByRole("row").filter({ hasText: "By space" })).toContainText("School 70%, Daycare 30%");
 });
