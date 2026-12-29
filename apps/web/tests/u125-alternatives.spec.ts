@@ -75,7 +75,7 @@ for (const width of [1440, 400]) {
       await first.locator("[data-open-key]").click();
       const swap = panel(page).locator("[data-swap]").getByRole("button", { name: `Swap to crayons ${RUN}` });
       await expect(swap).toHaveCount(1); // one control for the one alternative
-      expect(await bigTaps(page)).toEqual([]);
+      if (width === 400) expect(await bigTaps(page)).toEqual([]); // a thumb's 44 px; a mouse has the kit's smaller controls (ADR 0306)
       await shot(page, "class-list-or-panel");
       await swap.click();
 

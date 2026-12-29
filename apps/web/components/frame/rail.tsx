@@ -14,7 +14,7 @@ import { useWalk, type FrameSection } from "./walk";
 // with its name small under it, so the page keeps its width; the toggle at its foot (or the "[" key) widens it to the labelled menu, moving
 // the page over, never drawing over it, and the choice is kept in a cookie (globals.css `[data-rail-box]`, `data-expanded`); under 901 px it is a tab bar at the foot: four lines and More,
 // whose sheet holds the rest, grouped. The logo is the rail's head; School setup (the coordinator's), Documents and Help are its foot. The page you are on is
-// `aria-current="page"` on a soft accent wash. Only My day carries a count (docs/ux-rules.md rule 5), drawn quiet: small, after the word.
+// `aria-current="page"`, raised in white off the grey rail. Only My day carries a count (docs/ux-rules.md rule 5), drawn quiet: small, after the word.
 
 /** The page of the menu an address is: its path and, on the timetable, its view. */
 function useHere(): string | undefined {
@@ -36,8 +36,8 @@ function grouped(sections: readonly FrameSection[]): { key: string; label: strin
 }
 
 const LINE = "flex min-h-[var(--tap)] items-center gap-[var(--space-2)] whitespace-nowrap rounded-[var(--radius-control)] px-[var(--space-2)] text-[length:var(--text-body)] no-underline focus-visible:outline-2";
-const OFF = "text-[var(--menu-ink)] hover:bg-[var(--menu-hover)] hover:text-[var(--menu-ink)]";
-const ON = "bg-[var(--action-soft)] font-semibold text-[var(--action-soft-ink)] hover:text-[var(--action-soft-ink)]";
+const OFF = "text-[var(--menu-ink-muted)] hover:bg-[var(--menu-hover)] hover:text-[var(--menu-ink)]";
+const ON = "bg-[var(--panel)] font-semibold text-[var(--menu-ink)] shadow-[var(--shadow-tile)] hover:text-[var(--menu-ink)]";
 
 /** Widen or fold the rail, keeping the choice for the next page and visit (read by components/app-frame.tsx, so the first paint is right). */
 const flip = (was: boolean) => {

@@ -52,7 +52,7 @@ export default async function AllReportsPage({ searchParams }: Props) {
   ];
 
   return (
-    <Screen stage="To the team" icon="checklist" title="All reports" purpose="Every report from staff, oldest first. Bugs get looked at straight away; a change or a feature waits for a founder's Do it.">
+    <Screen stage="To the team" title="All reports" purpose="Every report from staff, oldest first. Bugs get looked at straight away; a change or a feature waits for a founder's Do it.">
       <ReportTabs />
       <FilterBar
         action="/setup/reports"

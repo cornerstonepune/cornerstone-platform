@@ -12,7 +12,7 @@ Educators use the site on a desktop, so every screen is designed, tested and scr
 was the K2 screens' width until UI-13). A phone (400 px) must not break: every screen passes a smoke test there (it
 renders, one h1, no console error, no sideways scroll of the page). The screens marked `phone_gate` in
 `docs/frontend/screens.json` are held to more at 400 px: the same order, controls of at least 44 × 44 px with 8 px between,
-the keyboard, and the words; a page's heading sits within the top 240 px (the 72 px bar and the
+the keyboard, and the words; a page's heading sits within the top 240 px (the 60 px bar and the
 trail come first). KG observation (S9) is done on a phone and is such a screen.
 
 **Four work states, not five chips.** Work is one of green (done), amber (to confirm, waiting on someone), red (do now,
@@ -73,7 +73,7 @@ One place holds the look: `docs/frontend/tokens.json` (generated into `apps/web/
    states to green (done, right), amber (waiting on someone or something) and red (needs the educator now), and a quiet
    grey for a state with nothing to do. Red is rare. A state is added to `STATES` before a page uses it.
 11. **The bar and the sidebar are for getting around** (page charter A1, Nimish 12 Nov 2026, replacing the four doors of #690). One bar
-   across the whole screen, 72 px high: the school's logo (BrandMark, 48 px high, a link to Today), the search, the person and acting as
+   across the page, 60 px high and in view while it scrolls (ADR 0306): the school's logo (BrandMark, 40 px high, a link to Today), the search, the person and acting as
    (the coordinator's), help and sign out, and nothing else. The menu is a **left sidebar** under the bar, always there from 701 px, folding
    to its icons (kept for the next page) and a drawer on a phone, grouped by the educator's jobs: My day, Timetable, Children, Assessments,
    and School for the coordinator (a view, never a permission: `lib/access.ts` still says what anyone may open). A page's line is marked
@@ -82,7 +82,7 @@ One place holds the look: `docs/frontend/tokens.json` (generated into `apps/web/
    Nothing caps the width: the bar, the main column and the footer use the whole width beside the sidebar with the token gutters (24 px);
    only a running paragraph (the purpose line) keeps a readable line length (62 ch), never a table, grid, list or the page itself (U81). The
    one count in the site is on Today. The search is a typeahead of at most five suggestions with no results page; what is typed travels in a
-   POST body, never in an address or a log. Everything in the bar and the sidebar is at least 44 px tall. Nothing in a shared block, the bar
+   POST body, never in an address or a log. Everything in the bar and the sidebar is a tap tall: 44 px under a thumb, 36 px with a mouse (ADR 0306). Nothing in a shared block, the bar
    or the sidebar names a subject. Above a page's title is its trail: the section, then the thing, and the browser's Back for the rest. A
    control whose target screen is not built is not drawn (`lib/built.ts`).
 12. **A person sees their own.** What a person sees is what their staff row names: its classes and subjects, every class when

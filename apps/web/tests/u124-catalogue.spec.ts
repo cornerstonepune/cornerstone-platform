@@ -17,6 +17,7 @@ import path from "node:path";
 import { FAKE_STAFF } from "./fake-names";
 import { sessionFor } from "./inventory-fixtures";
 import { aPerson } from "./rows";
+import { leastTap } from "./tokens-file";
 
 test.describe.configure({ mode: "serial" });
 const sql = postgres(process.env.DATABASE_URL!, { max: 2 });
@@ -202,7 +203,7 @@ test("4. Not in the list? Add it asks name, unit and category with the engine's 
 });
 
 for (const width of [1440, 400]) {
-  test(`5. at ${width} px the Catalogue and the picker do not scroll sideways, and their controls are 44 px tall`, async ({ browser }) => {
+  test(`5. at ${width} px the Catalogue and the picker do not scroll sideways, and their controls are big enough to press`, async ({ browser }) => {
     const page = await as(browser, COORD.email, width);
     for (const address of ["/setup", "/setup/catalogue", `/setup/catalogue?q=${RUN}`, "/stock"]) {
       await page.goto(address);
@@ -213,13 +214,13 @@ for (const width of [1440, 400]) {
     await page.goto(`/setup/catalogue?q=${encodeURIComponent(`u124 marker ${RUN}`)}`);
     const tall = (selector: string) =>
       page.locator(selector).evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0).map((r) => r.height));
-    // a row's own button is the site's compact 32 px with a mouse (globals.css, dense rows); on a phone it is 44 px like every control
-    for (const h of await tall("[data-category-form] :is(select, button)")) expect(h).toBeGreaterThanOrEqual(width === 400 ? 44 : 32);
+    // with a mouse a control is the kit's compact size (ADR 0306); on a phone it is a thumb's 44 px
+    for (const h of await tall("[data-category-form] :is(select, button)")) expect(h).toBeGreaterThanOrEqual(leastTap(width));
     await page.goto("/setup/catalogue");
     await page.locator("[data-teach] summary").click();
     const teach = await tall("[data-teach] :is(summary, select, button)");
     expect(teach.length).toBeGreaterThanOrEqual(4);
-    for (const h of teach) expect(h).toBeGreaterThanOrEqual(44);
+    for (const h of teach) expect(h).toBeGreaterThanOrEqual(leastTap(width));
     expect(await noSidewaysScroll(page), "Teach a word open").toBe(true);
     await shot(page, "catalogue-teach");
     // the picker: its search, a result, its add form
@@ -230,7 +231,7 @@ for (const width of [1440, 400]) {
     await forStock(page).getByRole("button", { name: "Not in the list? Add it" }).click();
     const boxes = await tall("[data-stock-form=in-any] :is(summary, button, input:not([type=hidden]), select)");
     expect(boxes.length).toBeGreaterThanOrEqual(8);
-    for (const h of boxes) expect(h).toBeGreaterThanOrEqual(44);
+    for (const h of boxes) expect(h).toBeGreaterThanOrEqual(leastTap(width));
     expect(await noSidewaysScroll(page), "the picker open").toBe(true);
     await shot(page, "picker-phone");
     await page.context().close();

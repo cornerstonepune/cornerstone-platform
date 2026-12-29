@@ -13,24 +13,25 @@ in `tokens.json` and nowhere else; this file says what they mean and how to use 
 a short purpose line, one primary action); the school's eight jobs are typed buttons (`ActionLink` / `ActionButton`: take, upload,
 check, sign, send, print, make, pay); lists are real grids; bulk lists have select-many; boxes are sized to their content; long pages have
 sections or tabs; a breadcrumb with back and forward; ⓘ tips (`Tip`) on school words; colour means one thing; plural and number words are
-right; WCAG 2.2 AA; type is large (body and tables 15 px, nothing under 13 px) and the page is white. Where a rule below disagrees, ADR 0213 wins.
+right; WCAG 2.2 AA; the page is white. **The look is ADR 0306 (Nimish, 29 Dec 2026): Uptimo's own**, finer than ADR 0213's: 12/13/14/20 px in Inter
+alone, hairlines, desk-sized controls, one colour for the main action, glass only on what floats, and no number that moves.
 
 1. **Tokens by name, never by value.** `var(--state-late)`, never a hex, `rgb()`, a pixel size or a Tailwind colour. loop-guard
    rule 5 refuses it in a PR; `u160-one-design-system.spec.ts` refuses it in `apps/web/app` (a page's own `<table>`, inline colour or size, typed length, raw colour).
 2. **Compose the kit; never draw a part in a page.** A page uses the parts below. A look the kit lacks is added to the kit in its
    own ticket (with its test), then used. No page writes its own `<table>`, `<button>`, `<input>`, colour, font size or weight.
-3. **Answer first, facts as pills, space to the content (Nimish, 7 Dec 2026; ADR 0213).** A page opens with its title (26 px), one
-   purpose line (20 words at most) and its figures as a row of facts: each a pill sized to its content, the number (in its state colour
-   when it needs someone) beside its label (`StatTiles` draws them). Never a full-width strip of equal cells, never a grid of big cards.
+3. **Answer first, facts as pills, space to the content (Nimish, 7 Dec 2026; ADR 0213).** A page opens with its title (20 px), one
+   purpose line (20 words at most) and its figures as small cards sized to their content: the label over the number (in its state colour
+   when it needs someone), drawn by `StatTiles`; one figure alone is a fact in the line. Never a full-width strip of equal cells, never a grid of big cards.
 3a. **Icons carry the scan.** Every stat, every primary and secondary button, every row's thing (an initials avatar for a person or
    family, the kind icon for anything else) and every row action has an icon from `lib/icons.tsx`. A row action is a small button with its word (and icon), always
    visible: "Details", "Remind" (ADR 0185; an icon alone read as odd).
 4. **One primary action per page** (`Button` default = `action` slate). Everything else is a quiet button or a row's action.
 5. **A status is a tag**: icon + word + tint (`StatusChip`), never colour alone. Green done/paid, amber waiting/due soon, red
    overdue/do now (work and money only; a child is never red), grey nothing to do. Red is rare.
-6. **Tables are real grids** (`DataTable`, ADR 0213): white cells drawn on all four sides in the faint line, the head a firmer line under
-   it, body-size text (15 px), rows about 40 px, the head sticky; text left, numbers right in Geist with tabular figures under a
-   right-aligned head; colour only on a cell that carries a state or the number that matters, never a whole row. A list a person acts on
+6. **A table is one white card with hairlines** (`DataTable`, ADR 0306): a faint line between rows and between columns, a pale head in 12 px,
+   body-size text (14 px), rows about 40 px, the head sticky, no edge or shadow round a cell; a name that opens something is ink over a faint
+   underline, blue under the pointer; text left, numbers right with tabular figures under a right-aligned head; colour only on a cell that carries a state or the number that matters, never a whole row. A list a person acts on
    in bulk has a tick per row and a bar of typed actions (`select`). Long lists scroll (no paging; filters and search stay at the top). A
    row opens its detail in the right panel or a large window (`DetailPanel`, in the URL); every column shows, a wide table scrolls inside its card.
 7. **Numbers**: Indian grouping (₹ 1,83,44,500; lakh and crore compact in a stat, exact in the table); dates DD-Mon-YYYY;
@@ -87,24 +88,24 @@ from the same file. `contrast.mjs` holds every text pair to 4.5:1 and every edge
 
 | Family | Tokens | Meaning |
 |---|---|---|
-| Neutrals | `ground` `surface` `panel` `ink` `ink-muted` `ink-faint` `line` `line-control` `link` `focus` `highlight` `scrim` | white page and card, the quiet `#f7f8fa` strip (table head, hover), text in three steps, hairlines, a control's 3:1 edge, links (underlined), the focus ring, a selected row, behind a drawer |
+| Neutrals | `ground` `surface` `panel` `ink` `ink-muted` `ink-faint` `line` `line-inner` `line-button` `line-control` `link` `focus` `highlight` `scrim` | white page and card, the quiet `#f7f8fa` strip (table head, hover), text in three steps, hairlines (a card's, inside a table, a button's), the 3:1 edge of a box a person types in, links (underlined), the focus ring, a selected row, behind a drawer |
 | Accent | `action` `action-ink` `action-hover` `action-soft` `action-soft-ink` | Uptimo slate `#25394a`: the one primary button, a chosen chip or tab |
-| Frame | `menu*` `bar*` | the rail and header: white with a hairline; the current page in the accent |
+| Frame | `menu*` `bar*` | the rail: a quiet `#f7f8fa`, the page you are on raised in white; the header: glass with a hairline |
 | States | `state-ok` `state-wait` `state-late` `state-quiet`, each with `-bg` (`state-wait-fill` for a bar) | green / amber / red / grey, always with icon and word |
 | Kinds | `kind-*` (+ `-bg`) | which kind of thing a tile or card header is |
 | Subjects | `subject-*` (+ `-bg`) | a lesson's edge, icon and word |
 | Brand | `brand-*` | the logo only; never a state, never the accent |
 
-**Type** (`--text-<name>`, `--lh-<name>`, `--weight-<name>`, `--font-<name>`): Inter (`--font-sans`) for words, Geist
-(`--font-num`, class `.num`) for every number with tabular figures. Four sizes: `title-page` 20 (the one h1, a drawer's title),
-`figure` 20 Geist 600 (a stat's value), `body` / `lead` / `title-section` / `title-small` 14, `secondary` 13, `label` / `eyebrow` /
+**Type** (`--text-<name>`, `--lh-<name>`, `--weight-<name>`, `--font-<name>`): Inter for words (`--font-sans`) and for
+numbers (`--font-num`, class `.num`, tabular figures). Four sizes: `title-page` 20 (the one h1, a drawer's title),
+`figure` 20 (a stat's value), `body` / `lead` / `title-section` / `title-small` 14, `secondary` 13, `label` / `eyebrow` /
 `caption` 12. Weights 400 text, 500 numbers, 600 titles and labels; never 700.
 
 **Spacing** `--space-0`…`--space-7` = 4 / 6 / 12 / 16 / 20 / 24 / 32 / 48; `--space-card` 16, `--space-card-tight` 12; `--tap` 44
-(the least size of anything tappable). 16 between cards and inside a card's edge, 12 between things in a card.
-**Radii** `--radius-card` 14, `--radius-control` 10, `--radius-small` 6, `--radius-pill`. **Shadow** `--shadow-card` (hairline +
-resting shadow), `--shadow-lift` (a clickable card under the pointer, a popover), `--shadow-pop` (a drawer, a sheet).
-**Glass** `--glass` + `--glass-blur`: only what floats (the header, the right drawer, a chart's tooltip, a popover, a toast); never a
+(a control under a thumb); with a mouse on a screen 768 px or wider `--tap` is `--control` 36 and a row's button `--control-small` 30. 16 between cards and inside a card's edge, 12 between things in a card.
+**Radii** `--radius-card` 14, `--radius-control` 10, `--radius-small` 6, `--radius-pill`. **Shadow** `--shadow-card` (the faintest
+ground shadow; the card draws its own hairline), `--shadow-lift` (a clickable card under the pointer, a popover), `--shadow-pop` (a drawer, a sheet).
+**Glass** `--glass` + `--glass-blur`: only what floats (the header, a menu, a chart's tooltip, a toast; the page behind an open window is dimmed by `--scrim` and blurred); never a
 card that holds data (Uptimo rule 3). **Charts** `--series-1`…`--series-8` in order (no state hue; a state is said by a tag),
 `--chart-axis`, `--chart-grid`; one idea per chart, direct labels, a tooltip with the exact value, a source line; small charts are the kit's
 own SVG (`Spark`, `Trend`, `StackBar`, `HeatGrid`); a big trend chart library comes with the first screen that needs one, through the kit.

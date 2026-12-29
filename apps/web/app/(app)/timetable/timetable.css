@@ -70,7 +70,7 @@
 /* the week's day row stays on screen while its periods scroll by: the week fits a laptop, so its box need not scroll sideways */
 @media (min-width: 1024px) {
   [data-view="week"] .b-fgrid-box { overflow-x: visible; }
-  [data-view="week"] .b-fgrid > .b-dh, [data-view="week"] .b-fgrid > span:first-child { position: sticky; top: 0; z-index: 2; background: var(--ground); }
+  [data-view="week"] .b-fgrid > .b-dh, [data-view="week"] .b-fgrid > span:first-child { position: sticky; top: var(--bar-h); z-index: 2; background: var(--ground); }
 }
 .b-fgrid .b-band-body svg { color: var(--line-control); flex: none; }
 /* a lesson block: compact; the subject a small tag in its colour on top, the lesson's name in medium weight on two lines at most, the

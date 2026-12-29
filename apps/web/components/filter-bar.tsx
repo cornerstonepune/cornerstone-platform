@@ -116,7 +116,7 @@ export function FilterBar({
   // One slim bar (13 Nov 2026, "the filters look crowded"): each filter a pill chip with its label inside it, the search at the end of the
   // same bar, and the space below it a block's gap, so the list under it never touches it.
   const chip =
-    "relative inline-flex max-w-full min-w-0 items-center gap-[var(--space-1)] rounded-[var(--radius-pill)] bg-[var(--ground)] pl-[var(--space-3)] pr-[var(--space-1)] text-[length:var(--text-secondary)] text-[var(--ink-muted)] has-[select[data-chosen]]:bg-[var(--action-soft)] has-[select[data-chosen]]:text-[var(--action-soft-ink)] shadow-[inset_0_0_0_1px_var(--line)] transition-shadow duration-[var(--motion-fast)] ease-[var(--motion-ease)] hover:shadow-[inset_0_0_0_1px_var(--line-control)]";
+    "relative inline-flex max-w-full min-w-0 items-center gap-[var(--space-1)] rounded-[var(--radius-control)] bg-[var(--panel)] pl-[var(--space-2)] pr-[var(--space-1)] text-[length:var(--text-secondary)] text-[var(--ink-muted)] has-[select[data-chosen]]:bg-[var(--action-soft)] has-[select[data-chosen]]:text-[var(--action-soft-ink)] shadow-[inset_0_0_0_1px_var(--line-button)] transition-shadow duration-[var(--motion-fast)] ease-[var(--motion-ease)] hover:shadow-[inset_0_0_0_1px_var(--line-control)]";
   const bare =
     "min-h-[var(--tap)] min-w-0 max-w-48 text-ellipsis cursor-pointer rounded-[var(--radius-pill)] border-0 bg-transparent pr-[var(--space-1)] text-[length:var(--text-secondary)] font-semibold text-[var(--ink)] outline-offset-2 focus-visible:outline-2 focus-visible:outline-[var(--focus)]";
   const moreOn = filters.slice(shown).filter((f) => f.value && !f.required && !f.starting).length;
@@ -144,7 +144,7 @@ export function FilterBar({
               defaultValue={search.value ?? ""}
               placeholder={search.placeholder}
               autoComplete="off"
-              className={`min-h-[var(--tap)] ${search.wide ? "w-72" : "w-48"} max-w-full rounded-[var(--radius-pill)] border border-[var(--line)] bg-[var(--ground)] pr-[var(--space-3)] pl-9 text-[length:var(--text-body)] text-[var(--ink)] transition-[width,border-color] duration-[var(--motion-fast)] ease-[var(--motion-ease)] placeholder:text-[var(--ink-muted)] focus:w-72 focus:border-[var(--ink)] outline-offset-2 focus-visible:outline-2 focus-visible:outline-[var(--focus)]`}
+              className={`min-h-[var(--tap)] ${search.wide ? "w-72" : "w-48"} max-w-full rounded-[var(--radius-control)] border border-[var(--line-button)] bg-[var(--ground)] pr-[var(--space-3)] pl-9 text-[length:var(--text-secondary)] text-[var(--ink)] transition-[width,border-color] duration-[var(--motion-fast)] ease-[var(--motion-ease)] placeholder:text-[var(--ink-muted)] focus:w-72 focus:border-[var(--ink)] outline-offset-2 focus-visible:outline-2 focus-visible:outline-[var(--focus)]`}
             />
           </label>
   ) : null;
