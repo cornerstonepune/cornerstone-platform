@@ -26,7 +26,7 @@ export function TopicGrid({ section, steps, kids, states, topicHref, childHref }
             <th className="pin">Child</th>
             {topics.map(([code, name]) => (
               <th key={code} data-topic={code} className="border-l border-basalt/12">
-                <Link href={topicHref(code)}>{name}</Link>
+                <Link href={topicHref(code)} className="text-inherit underline underline-offset-4">{name}</Link>
               </th>
             ))}
           </tr>
@@ -53,7 +53,7 @@ export function TopicGrid({ section, steps, kids, states, topicHref, childHref }
                     {shown.length ? (
                       <span className="grid gap-1">
                         {shown.map((r) => (
-                          <span key={r} className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                          <span key={r} className={`inline-flex items-center gap-1.5 whitespace-nowrap ${r === "green" ? "text-[var(--ink-muted)]" : ""}`}>
                             <Swatch colour={r} label={`${c.first_name}, ${name}: ${n[r]} ${words(r)}`} />
                             {n[r]} {words(r)}
                           </span>

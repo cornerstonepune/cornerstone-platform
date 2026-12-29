@@ -13,8 +13,8 @@ export function Score({ p }: { p: PaperListRow }) {
     <>
       {p.right} of {p.scored}
       {!p.right ? (
-        <span data-warn className="block text-label">
-          {p.blank === p.scored ? "every answer blank" : "none right"}: is this the right page?
+        <span data-warn className="block whitespace-normal text-label">
+          {p.blank === p.scored ? "Every answer blank" : "None right"}: right page?
         </span>
       ) : null}
     </>

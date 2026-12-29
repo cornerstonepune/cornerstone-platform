@@ -243,7 +243,7 @@ export function FilterBar({
         ) : null}
         {segs.length < 2 || inline ? searchBox : null}
         {(inline ? [] : segs.slice(1)).map((sg, i) => (
-          <div key={sg.name} className="flex min-w-0 max-w-full basis-full flex-wrap items-center gap-[var(--space-2)]">
+          <div key={sg.name} data-row data-on={sg.value ? "" : undefined} className="flex min-w-0 max-w-full basis-full flex-wrap items-center gap-[var(--space-2)]">
             <span className="text-[length:var(--text-secondary)] text-[var(--ink-muted)]">{sg.label}</span>
             {seg(sg)}
             {i === 0 ? searchBox : null}

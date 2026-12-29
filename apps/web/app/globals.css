@@ -787,6 +787,13 @@ input[type="file"]::file-selector-button {
 details[data-more-filters]:not([open]) > :not(summary) {
   display: none;
 }
+/* on a phone the second and third row of choices wait behind it too, unless one is chosen: four strips filled the first screen before the first paper */
+@media (max-width: 767px) {
+  [data-filterbar] form:has(> details[data-more-filters]:not([open])) > [data-row]:not([data-on]) > :not(label),
+  [data-filterbar] form:has(> details[data-more-filters]:not([open])) > [data-row]:not([data-on]):not(:has(> label)) {
+    display: none;
+  }
+}
 
 /* a table never makes its page wider than the screen: it scrolls inside its own box instead */
 .data-table {

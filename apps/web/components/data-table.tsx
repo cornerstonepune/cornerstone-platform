@@ -209,9 +209,14 @@ function Grid<T>({ label, cols, rows, folds, rowKey, extras, sort, dense, tableC
   // embossed cells sit var(--space-0) apart (globals.css table.grid border-spacing): one gap more than there are columns
   const gaps = `(var(--space-0) * ${cols.length + (select ? 1 : 0) + (actions ? 1 : 0) + 1})`;
   const least = `calc(${[...(select ? [PICK_WIDTH] : []), ...cols.flatMap((c) => (c.least ? [c.least] : [])), ...(actions ? [actionsWidth] : []), `${free * FREE_COLUMN_REM}rem`, gaps].join(" + ")})`;
+  // `wide` is for a column nobody can measure (a picture, a form): when every column says its own width the table is their sum, whatever the page
+  // asked. Attendance's seven narrow columns were stretched over the page, with 360 px of nothing beside a small line (30 Dec 2026)
   // not wide: the card is as wide as its columns read (a free one its longest line), so a short table never runs across
   // the page, and no table stops short of it while its words wrap
-  const fit = wide ? undefined : `calc(${[...(select ? [PICK_WIDTH] : []), ...cols.map((c) => c.width ?? c.fit ?? `${FIT_COLUMN_REM}rem`), ...(actions ? [actionsWidth] : []), gaps, "4px"].join(" + ")})`;
+  const measured = cols.every((c) => c.width || c.fit);
+  const sum = [...(select ? [PICK_WIDTH] : []), ...cols.map((c) => c.width ?? c.fit ?? `${FIT_COLUMN_REM}rem`), ...(actions ? [actionsWidth] : []), gaps, "4px"].join(" + ");
+  // (one that asked for the page keeps a sixth more than its words, for what a cell draws beside them: a face, a tag, a button)
+  const fit = wide && !measured ? undefined : wide ? `calc((${sum}) * 1.17)` : `calc(${sum})`;
   return (
     // a box that scrolls sideways is reached by the keyboard too: tab to it, then the arrow keys (axe: scrollable-region-focusable)
     <div className="dt-fit" style={fit ? ({ "--table-fit": fit } as React.CSSProperties) : undefined}>

@@ -54,13 +54,16 @@ export async function suggest(me: Session, typed: string, rights: readonly strin
     /^cs[0-9a-f]{6}$/i.test(q)
       ? sql<{ qr: string }[]>`select qr_code as qr from sheet_instance where upper(qr_code) = upper(${q}) and print_status <> 'void' and ${seesSheet(me, sql`id`)}`
       : Promise.resolve([]),
+    // (a name that starts with what was typed comes first: "avi" is Avisha before Bhavik)
     // a child by part of their name, or by Sr. No. (roll number), within the classes the person sees
     sql<{ id: string; name: string; band: string; section: string; roll_no: string }[]>`
-      select c.id, n.first_name as name, class_band(c.tenant_id, c.section) as band, c.section, c.roll_no
+      select c.id, concat_ws(' ', n.first_name, nullif(n.last_name, '')) as name, class_band(c.tenant_id, c.section) as band, c.section, c.roll_no
       from child_now c, lateral pii.read_child(c.id, ${me.email}) n
       where c.active and c.band is not null and ${seesClass(me, sql`c.section`)} and (${/^\d+$/.test(q)} and c.roll_no = ${q}
                           or position(lower(${q}) in lower(n.first_name || ' ' || n.last_name)) > 0)
-      order by c.section, roll_order(c.roll_no), c.roll_no limit ${MOST_SUGGESTIONS}`,
+      order by position(lower(${q}) in lower(' ' || n.first_name || ' ' || n.last_name)) <> 2,
+               position(' ' || lower(${q}) in lower(' ' || n.first_name || ' ' || n.last_name)) = 0,
+               c.section, roll_order(c.roll_no), c.roll_no limit ${MOST_SUGGESTIONS}`,
     // an assessment — a class paper given in a week — by the skill or the title it tests, as Assessments lists it
     sql<{ name: string; kind: string; section: string; band: string; week: string | null; set: string }[]>`
       select coalesce(ss.name, t.key ->> 'title', t.code) as name, si.kind, si.section, class_band(si.tenant_id, si.section) as band,

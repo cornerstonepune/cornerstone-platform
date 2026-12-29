@@ -80,10 +80,10 @@ function Statements({ rows }: { rows: Statement[] }) {
     { key: "code", label: "Code", keep: true, width: "8rem", value: (s) => s.printed ?? s.code, cell: (s) => <code className="b-code">{s.printed ?? s.code}</code> },
     {
       key: "words", label: "What it says", keep: true, line: true, value: (s) => s.text,
-      cell: (s) => (s.text && s.text !== (s.printed ?? s.code) ? s.text : <span className="b-muted">{s.text ? "the code is its words" : "words held privately"}</span>),
+      cell: (s) => (s.text && s.text !== (s.printed ?? s.code) ? s.text : <span className="b-muted">{s.text ? "only its code is loaded" : "words held privately"}</span>),
     },
     { key: "fit", label: "Fit", keep: true, width: "7.5rem", value: (s) => s.relation, cell: (s) => <span className="b-fit" data-fit={FIT[s.relation] ?? "quiet"}>{s.relation.replace(/_/g, " ")}</span> },
-    { key: "by", label: "Linked by", keep: true, width: "7rem", value: (s) => (s.origin ? ORIGIN_WORDS[s.origin] : null), cell: (s) => (s.origin === "machine" ? <MachineMark /> : <span className="b-muted">{s.origin ? ORIGIN_WORDS[s.origin] : "—"}</span>) },
+    { key: "by", label: "Linked by", width: "7rem", value: (s) => (s.origin ? ORIGIN_WORDS[s.origin] : null), cell: (s) => (s.origin === "machine" ? <MachineMark /> : <span className="b-muted">{s.origin ? ORIGIN_WORDS[s.origin] : "—"}</span>) },
   ];
   return (
     <div data-chain-statements aria-label="Held against" role="group">

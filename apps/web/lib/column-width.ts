@@ -14,7 +14,7 @@ const HEAD = 0.42;
 const FACE = 2.25;
 /** Wider than this, in rem, a column holds sentences: they wrap, and the column takes what is left. */
 const SENTENCE = 22;
-/** A person's or a class's name stands on one line up to this, in rem; past it, on two. */
+/** A name, or a few words, stands on one line up to this, in rem; past it, on two. */
 const NAME = 16;
 /** The picture before a state's words. */
 const ICON = 1.5;
@@ -81,7 +81,15 @@ export type Sized<T> = Column<T> & { least?: string; fit?: string };
 
 export function sized<T>(cols: readonly Column<T>[], rows: readonly T[]): Sized<T>[] {
   return cols.map((c) => {
-    const drawn = rows.map((r) => (c.cell ? c.cell(r) : c.value(r)));
+    // a cell drawn by a part of the page's own (TotalName) cannot be read before it is drawn: its value says at least some of its words
+    let guessed = false;
+    const drawn = rows.map((r) => {
+      const cell = c.cell ? c.cell(r) : c.value(r);
+      const value = c.value(r);
+      if (!cell || typeof value !== "string" || !value || wordsOf(cell)) return cell;
+      guessed = true;
+      return value;
+    });
     const letters = Math.max(0, ...drawn.flatMap((d) => linesOf(d).map((l) => l.length)));
     const word = Math.max(0, ...drawn.flatMap((d) => wordsOf(d).split(/\s+/).map((w) => (w.length > 24 ? 0 : w.length))));
     const name = drawn.some(isName);
@@ -92,11 +100,12 @@ export function sized<T>(cols: readonly Column<T>[], rows: readonly T[]): Sized<
     const line = Math.max(head, letters * LETTER + TIGHT + (c.status ? ICON : 0));
     // (a state with a sentence under it is words: the sentence wraps, the state above it does not)
     const least = c.num || (c.status && letters <= SHORT) ? line : Math.min(line, Math.max(KEEP, head, word * LETTER + TIGHT));
+    if (guessed) return c.width ? { ...c, least: c.width } : { ...c, fit: `${Math.max(NAME + SIDES, Math.min(rem, LONGEST))}rem` };
     // a few words that need more than the page asked for get it ("Grade 1 Gurukul" in 7rem broke over two lines with half the page empty), and give it back first
-    if (c.width && !name && letters && letters <= SHORT && rem > parseFloat(c.width) && /^[\d.]+rem$/.test(c.width)) return { ...c, width: `${rem}rem`, least: `${Math.min(least, parseFloat(c.width))}rem` };
+    if (c.width && !name && letters && rem <= NAME && rem > parseFloat(c.width) && /^[\d.]+rem$/.test(c.width)) return { ...c, width: `${rem}rem`, least: `${Math.min(least, parseFloat(c.width))}rem` };
     // longer words than the page's own width holds: the column is free to take its longest line, and that width is only the least it keeps
     // (not a column of buttons, which has no value of its own: its width is the page's)
-    if (c.width && !name && !c.num && rows.some((r) => c.value(r) != null) && letters > SHORT && rem > parseFloat(c.width) && /^[\d.]+rem$/.test(c.width)) return { ...c, width: undefined, least: `min(${c.width}, ${least}rem)`, fit: `${Math.min(rem, LONGEST)}rem` };
+    if (c.width && !name && !c.num && rows.some((r) => c.value(r) != null) && rem > NAME && rem > parseFloat(c.width) && /^[\d.]+rem$/.test(c.width)) return { ...c, width: undefined, least: `min(${c.width}, ${least}rem)`, fit: `${Math.min(rem, LONGEST)}rem` };
     // so is a person's name longer than one line of a name usually is
     if (name && rem > NAME) return { ...c, width: undefined, least: `${least}rem`, fit: `${rem}rem` };
     if (c.width) return { ...c, width: name ? `max(${c.width}, ${Math.min(rem, NAME)}rem)` : c.width, least: letters ? `min(${c.width}, ${least}rem)` : c.width };

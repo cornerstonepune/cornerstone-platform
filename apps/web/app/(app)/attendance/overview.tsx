@@ -130,7 +130,7 @@ export async function OverviewTab({ ov, email, names, at, load, reg, prev, why, 
       // plain figures, not links (seventy month links on one screen, live sweep 10 Dec); the cell's own tone carries the colour, so the
       // figure is bare text on one line (a padded block inside the cell read as a second line)
       cell: (c) => (c.months[m] == null ? null : say(c.months[m]!).replace("%", "")),
-      tone: (c) => (c.months[m] == null ? null : ({ ok: "ok", wait: "wait", late: "act" } as const)[lookOf(c.months[m]!, ov.watch_pct)]),
+      tone: (c) => (c.months[m] == null ? null : ({ ok: null, wait: "wait", late: "act" } as const)[lookOf(c.months[m]!, ov.watch_pct)]),
     })),
   ];
 
@@ -179,7 +179,7 @@ export async function OverviewTab({ ov, email, names, at, load, reg, prev, why, 
       {watching ? null : (
       <section aria-label="Classes" className="grid gap-[var(--space-2)]">
         <h2>Classes</h2>
-        <p className="text-[var(--ink-muted)]">Percent present of marked days: this term, the last eight weeks, and each month. Green from 90%, amber from {ov.watch_pct}%, red below.</p>
+        <p className="text-[var(--ink-muted)]">Percent present of marked days: this term, the last eight weeks, and each month. Amber under 90%, red under {ov.watch_pct}%.</p>
         {ov.weekdays.length ? (
           <p aria-label="By weekday, whole school" className="flex flex-wrap items-baseline gap-x-[var(--space-3)] gap-y-[var(--space-1)]">
             <span className="text-[var(--ink-muted)]">By weekday, whole school:</span>

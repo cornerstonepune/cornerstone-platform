@@ -44,7 +44,8 @@ export function ParentTabs({ tabs, child }: { tabs: readonly ParentTab[]; child?
 }
 
 /** The family's children as chips: one link each to `?child=<id>`, on Progress or Timetable that same page, else Home. `shown` is the child on
- *  show, worked out by the server from the family's own children; a chip is `aria-current` only on a page it links to. */
+ *  show, worked out by the server from the family's own children; a chip is lit, and `aria-current`, only on a page about one child:
+ *  Fees, Receipts and Messages are the whole family's. */
 export function ParentKids({ kids, shown }: { kids: readonly ParentKid[]; shown?: string }) {
   const path = usePathname();
   const page = SHOWS.includes(path) ? path : "/parent";
@@ -56,7 +57,7 @@ export function ParentKids({ kids, shown }: { kids: readonly ParentKid[]; shown?
           <Link
             href={`${page}?child=${k.id}`}
             aria-current={page === path && k.id === shown ? "page" : undefined}
-            className={`inline-flex min-h-[calc(var(--tap)-var(--space-1))] items-center gap-[var(--space-1)] rounded-[var(--radius-pill)] border px-[var(--space-3)] text-[length:var(--text-secondary)] font-semibold no-underline ${k.id === shown ? "border-[var(--ink)] bg-[var(--ink)] text-[var(--ground)]" : "border-[var(--line-control)] bg-[var(--ground)] text-[var(--ink)]"}`}
+            className={`inline-flex min-h-[calc(var(--tap)-var(--space-1))] items-center gap-[var(--space-1)] rounded-[var(--radius-pill)] border px-[var(--space-3)] text-[length:var(--text-secondary)] font-semibold no-underline ${page === path && k.id === shown ? "border-[var(--ink)] bg-[var(--ink)] text-[var(--ground)]" : "border-[var(--line-control)] bg-[var(--ground)] text-[var(--ink)]"}`}
           >
             <Icon name="child" size={16} />
             {k.name}

@@ -31,11 +31,22 @@ export async function packsOf(ids: string[]): Promise<Pack[]> {
   return packs;
 }
 
+/** Numbers that follow each other as one stretch: "1 to 12, 14 and 15", never twelve numbers in a row. */
+export function stretches(rolls: string[]): string {
+  const out: string[][] = [];
+  for (const r of rolls) {
+    const last = out.at(-1);
+    if (last && Number(r) === Number(last.at(-1)) + 1) last.push(r);
+    else out.push([r]);
+  }
+  const said = out.flatMap((s) => (s.length > 2 ? [`${s[0]} to ${s.at(-1)}`] : s));
+  return said.length < 2 ? (said[0] ?? "") : `${said.slice(0, -1).join(", ")} and ${said.at(-1)}`;
+}
+
 /** "Made on 17-Nov-2026 for Sr. No. 24 and 25." */
 export const madeWords = (p: Pack) => {
   const n = p.rolls.length;
-  const list = n === 0 ? "" : n === 1 ? p.rolls[0] : `${p.rolls.slice(0, -1).join(", ")} and ${p.rolls[n - 1]}`;
-  return `Made on ${dateWords(p.made)}${n ? ` for Sr. No. ${list}` : ""}.`;
+  return `Made on ${dateWords(p.made)}${n ? ` for Sr. No. ${stretches(p.rolls)}` : ""}.`;
 };
 
 export function ApprovalLedger({ packs }: { packs: Pack[] }) {

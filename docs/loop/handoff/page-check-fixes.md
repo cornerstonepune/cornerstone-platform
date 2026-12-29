@@ -52,3 +52,10 @@
 - Adding a person opens in a window, like every other Add.
 
 Held for a small pull request of its own (money pages): what is due sorted by date, the width of "What" on Profit and loss, the last use of an upload page's `stage`.
+
+## Fifth pull request (30 Dec)
+- `wide` no longer stretches a table whose columns can all be measured (`components/data-table.tsx`): it is their sum and a sixth more. It still means the whole page for a column nobody can measure. `tests/u331-no-stretched-table.spec.ts`.
+- `lib/column-width.ts`: words only a screen reader hears take no room, a column of buttons keeps the page's width, a cell the page draws itself is measured by its value, and a few words up to 16 rem ask for one line.
+- On a phone the second and third row of filter choices wait behind More filters, unless one is chosen (`app/globals.css`).
+- Search: a name that starts with what was typed comes first, and the surname is shown (`lib/search.ts`).
+- A parent's child chip is lit only on a page about one child, not on Fees or Receipts.
