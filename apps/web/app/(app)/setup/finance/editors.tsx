@@ -6,10 +6,10 @@ import { useState } from "react";
 import { EditWindow, FIELD, LABEL } from "@/components/edit-window";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/lib/icons";
-import { saveBusiness, saveEntity, setSwitch } from "./actions";
+import { saveBusiness, saveEntity, setSplit, setSwitch } from "./actions";
 import { useWindow } from "./use-window";
-import type { BusinessRow, Entity, SwitchRow } from "./data";
-import { BUSINESSES, ITEMS, MONTH, monthsFrom } from "./words";
+import type { BusinessRow, Entity, Split, SwitchRow } from "./data";
+import { BASES, BUSINESSES, EARNERS, ITEMS, MONTH, monthsFrom, yearOf, type Basis } from "./words";
 
 /** A switch's cell press: turns it on (the month and the registration number) or off (the month). */
 export function SwitchEditor({ row, entity, month }: { row: SwitchRow; entity: Entity; month: string }) {
@@ -140,6 +140,46 @@ export function EntityEditor({ entity }: { entity?: Entity }) {
           Full legal name
           <input name="name" value={name} onChange={(e) => setName(e.target.value)} className={FIELD} maxLength={120} autoComplete="off" />
         </label>
+      </EditWindow>
+    </>
+  );
+}
+
+/** How shared costs of one kind are split, from a month: a percent for each business, saved only when they make 100. */
+export function SplitEditor({ basis, now, month }: { basis: Basis; now: Split | null; month: string }) {
+  const first = Object.fromEntries(EARNERS.map((b) => [b, now?.[b] ? String(now[b]) : ""]));
+  const [pct, setPct] = useState<Record<string, string>>(first);
+  const months = monthsFrom(yearOf(month), 24);
+  const [from, setFrom] = useState(now ? month : (months.find((m) => m.endsWith("-01")) ?? month));
+  const percent = Object.fromEntries(EARNERS.filter((b) => Number(pct[b]) > 0).map((b) => [b, Number(pct[b])]));
+  const total = Object.values(percent).reduce((t, n) => t + n, 0);
+  const w = useWindow((why) => setSplit(basis, from, percent, why));
+  const changes = total === 100 ? [`From ${MONTH(from)}: ${EARNERS.filter((b) => percent[b]).map((b) => `${BUSINESSES[b].name} ${percent[b]}%`).join(", ")}`, "The profit and loss of those months is worked out again"] : [];
+  return (
+    <>
+      <Button type="button" variant="outline" onClick={w.show} data-split={basis}>
+        {now ? "Change" : "Set the split"}
+        <span className="sr-only">: {BASES[basis].name}</span>
+      </Button>
+      <EditWindow {...w.window} title={BASES[basis].name} changes={changes} confirmLabel="Yes, split it so">
+        <p className="m-0">{BASES[basis].what}. Only what is marked Shared is split.</p>
+        <label className={LABEL}>
+          From the month
+          <select value={from} onChange={(e) => setFrom(e.target.value)} className={FIELD}>
+            {months.map((m) => (
+              <option key={m} value={m}>
+                {MONTH(m)}
+              </option>
+            ))}
+          </select>
+        </label>
+        {EARNERS.map((b) => (
+          <label key={b} className={LABEL}>
+            {BUSINESSES[b].name} (%)
+            <input type="number" min="0" max="100" step="1" value={pct[b]} onChange={(e) => setPct((was) => ({ ...was, [b]: e.target.value }))} className={FIELD} />
+          </label>
+        ))}
+        <p className="m-0" role="status">{total} of 100</p>
       </EditWindow>
     </>
   );

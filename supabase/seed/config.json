@@ -2788,10 +2788,16 @@
       "value": {"on": false, "days": 14}
     },
     {
-      "key": "finance.bill_kinds",
+      "key": "finance.split",
       "seed_once": true,
-      "description": "What a vendor's bill can be for, as the founders choose it on Bills and rent (ADR 0285); each is a cost line of the profit and loss.",
-      "value": ["Rent", "Electricity & water", "Internet & software", "Food & catering", "Transport & fuel", "Housekeeping & security", "Repairs & maintenance", "Books & materials", "Marketing", "Professional fees", "Furniture & equipment", "Insurance & taxes", "Other"]
+      "description": "How shared costs are split between the businesses (ADR 0307), written only by the founders on Finance setup: {basis: space (the campuses' costs) or hours (people), from: YYYY-MM, and a percent each for school, daycare, clubs, transport that add up to 100}. Empty: a shared cost stays in the Shared column.",
+      "value": []
+    },
+    {
+      "key": "finance.heads",
+      "seed_once": true,
+      "description": "The one list of what money is spent on (ADR 0306), in the order the profit and loss shows it. Each head has a level: children and teaching come off income before gross profit (CM1), campus before CM2, central before EBITDA, then depreciation, interest and tax; asset is something bought to keep and advance is money still owed back, neither a cost. `kinds` are what a founder picks on a bill, `claims` the categories of a staff claim (money.categories), `salary` the kind of work a salary is for. A name under no head shows on the profit and loss as Not sorted yet.",
+      "value": [{"head": "Teachers", "level": "teaching", "salary": ["teaching"]}, {"head": "Teaching materials", "level": "children", "kinds": ["Books & materials"], "claims": ["Books, kits & curriculum", "Stationery & art supplies", "Teaching & activity materials (TLM)", "Printing & copying"]}, {"head": "Food", "level": "children", "kinds": ["Food & catering"]}, {"head": "Buses", "level": "children", "kinds": ["Transport & fuel"]}, {"head": "Events", "level": "children", "kinds": ["Events & trips"], "claims": ["Events & celebrations"]}, {"head": "Rent", "level": "campus", "kinds": ["Rent"]}, {"head": "Utilities", "level": "campus", "kinds": ["Electricity & water", "Internet & phone"], "claims": ["Utilities & services"]}, {"head": "Housekeeping and security", "level": "campus", "kinds": ["Housekeeping & security"], "claims": ["Housekeeping & hygiene"]}, {"head": "Repairs", "level": "campus", "kinds": ["Repairs & maintenance"], "claims": ["Repairs & maintenance"]}, {"head": "Campus staff", "level": "campus", "salary": ["campus"], "claims": ["Staff payments & uniforms", "Staff welfare & hospitality"]}, {"head": "Local travel and deliveries", "level": "campus", "claims": ["Local transport & logistics"]}, {"head": "Office staff", "level": "central", "salary": ["central"]}, {"head": "Marketing and admissions", "level": "central", "kinds": ["Marketing"], "claims": ["Marketing & admissions"]}, {"head": "Software", "level": "central", "kinds": ["Software"]}, {"head": "Professional fees", "level": "central", "kinds": ["Professional fees"]}, {"head": "Insurance, rates and taxes", "level": "central", "kinds": ["Insurance & taxes"]}, {"head": "Bank charges", "level": "central", "kinds": ["Bank charges"]}, {"head": "Depreciation", "level": "depreciation"}, {"head": "Interest", "level": "interest", "kinds": ["Loan interest"]}, {"head": "Income tax", "level": "tax"}, {"head": "Furniture, computers and equipment", "level": "asset", "kinds": ["Furniture & equipment"], "claims": ["Furniture, equipment & IT (capex)"]}, {"head": "Advances to staff", "level": "advance", "claims": ["Advances & adjustments"]}]
     },
     {
       "key": "care.full_day_discount",
