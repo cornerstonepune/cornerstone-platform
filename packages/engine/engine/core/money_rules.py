@@ -12,6 +12,9 @@ from engine.core import money_rules_words as words
 
 KEY = "money.rules"
 CATEGORIES = "money.categories"
+OWNER = (
+    "owner"  # the founders' role on the console, with every right (ADR 0174, point 8): no rule set names it
+)
 CATEGORY_MOST = 60  # letters in a category's name: the claim form and the cards show it whole
 
 
@@ -20,8 +23,10 @@ def current(conn: db.Conn) -> dict[str, Any]:
 
 
 def rank(rules: dict[str, Any], role: str | None) -> int:
-    """How far up the ladder a role is; -1 for a role not on it."""
+    """How far up the ladder a role is; -1 for a role not on it. An owner stands on its top step, whatever the rules call that step."""
     ladder: list[str] = rules.get("ladder", [])
+    if role == OWNER:
+        return len(ladder) - 1
     return ladder.index(role) if role in ladder else -1
 
 

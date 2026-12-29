@@ -42,6 +42,18 @@ def test_each_role_holds_what_the_roles_below_it_hold(conn):
         assert [c for c in ("submit", "approve", "pay", "set_rules") if mr.holds(rules, role, c)] == can, role
 
 
+def test_an_owner_stands_on_the_ladder_s_top_step(conn):
+    """The founders hold `owner` on the console, with every right (ADR 0174, point 8); the rules name only `founder`, so nobody could pay a claim."""
+    rules = mr.current(conn)
+    assert "owner" not in rules["ladder"]
+    assert mr.rank(rules, "owner") == mr.rank(rules, "founder") == len(rules["ladder"]) - 1
+    assert [c for c in rules["can"] if not mr.holds(rules, "owner", c)] == []
+    assert mr.rank({}, "owner") == -1, "rules with no ladder give nobody anything"
+    owner, _ = rows.a_member_of_staff(conn)
+    grant(conn, rows.tenant(conn), owner, "owner", settings.school_today(conn), "test")
+    assert mr.set_rules(conn, owner, rules) == 2
+
+
 def test_only_a_founder_may_change_the_rules(conn):
     nobody, _ = rows.a_member_of_staff(conn)
     with pytest.raises(PermissionError):
