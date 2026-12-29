@@ -27,7 +27,9 @@ def sheet(c, month):
     by = {}
     for x in g["lines"]:
         by.setdefault(x["entity"], {})[x["code"]] = Decimal(str(x["amount"]))
-    assert all(sum(v.values()) == 0 for v in by.values()), "what is owned is what is owed and the owners' money"
+    assert all(sum(v.values()) == 0 for v in by.values()), (
+        "what is owned is what is owed and the owners' money"
+    )
     return g, by
 
 
@@ -66,7 +68,13 @@ def test_opening_balances_must_balance_and_are_the_first_sheet(c, s):
     opened(c, s, "bank", bank=100, assets=50, vendors=30, kept=-10, owners=130)
     g, by = sheet(c, before)
     got = by[str(s["bank"])]
-    assert (got["bank"], got["assets"], got["vendors"], got["kept"], got["owners"]) == (100, 50, -30, 10, -130)
+    assert (got["bank"], got["assets"], got["vendors"], got["kept"], got["owners"]) == (
+        100,
+        50,
+        -30,
+        10,
+        -130,
+    )
     assert "profit" not in got and str(s["buses"]) not in by
     e = next(x for x in g["entities"] if x["id"] == str(s["bank"]))
     assert e["from"] == str(s["month"][2])

@@ -88,6 +88,11 @@ test("2. depreciation comes off the assets and the profit, and can be taken back
 test("3. both reports are in the Excel file, and only for a founder", async ({ browser }) => {
   const { page, context } = await anOwner(sql, browser, TAG);
   await page.goto(`/setup/finance/profit?view=sheet&month=${now}`);
+  // a tall window opened from a phone's table card shows its fields: they once lay outside it
+  await page.setViewportSize({ width: 390, height: 844 });
+  await row(page, "Companies", ENTITY).getByRole("button", { name: /^Change balances/ }).click();
+  await expect(page.getByRole("dialog").getByLabel("The books start in")).toBeInViewport();
+  await page.keyboard.press("Escape");
   const got = await context.request.get((await page.getByRole("link", { name: "Download both (Excel)" }).getAttribute("href"))!);
   const book = readWorkbook(await got.body());
   expect(book.map((s) => s.name)).toEqual(["Profit and loss", "Balance sheet"]);

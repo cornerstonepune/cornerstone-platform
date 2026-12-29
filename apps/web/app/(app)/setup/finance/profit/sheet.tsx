@@ -8,7 +8,7 @@ import { rs } from "@/lib/money-format";
 import type { Column } from "@/lib/ux-rules";
 import { DAY, MONTH } from "../words";
 import type { Row } from "./levels";
-import { sheetRows, type AdjEntry, type BalanceSheet, type Company } from "./sheet-data";
+import { sheetRows, shortNames, type AdjEntry, type BalanceSheet, type Company } from "./sheet-data";
 import { EntryAdder, EntryUndo, OpeningEditor } from "./sheet-editors";
 
 const WAITS = (w: Company["waits"][number], month: string) =>
@@ -25,7 +25,7 @@ export function Sheet({ g, month, now }: { g: BalanceSheet; month: string; now: 
   const of = (id: string, who = "all") => rows.find((r) => r.id === id)?.by[who] ?? 0;
   const columns: Column<Row>[] = [
     { key: "what", label: "", keep: true, line: true, value: (r) => r.what, cell: (r) => (r.total ? <><strong>{r.what}</strong><span className="block">{r.under}</span></> : r.what) },
-    ...[...open.map((e) => ({ id: e.id, name: e.name })), ...(open.length > 1 ? [{ id: "all", name: "Together" }] : [])].map((e): Column<Row> => ({
+    ...[...shortNames(open), ...(open.length > 1 ? [{ id: "all", name: "Together" }] : [])].map((e): Column<Row> => ({
       key: e.id, label: e.name, width: "13rem", keep: true, num: true, lead: e.id === "all",
       value: (r) => rs(r.by[e.id] ?? 0), cell: (r) => (r.total ? <strong>{rs(r.by[e.id] ?? 0)}</strong> : r.by[e.id] ? rs(r.by[e.id]) : ""),
     })),

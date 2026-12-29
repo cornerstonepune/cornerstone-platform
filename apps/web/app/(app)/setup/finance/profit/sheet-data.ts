@@ -35,3 +35,10 @@ export function sheetRows(lines: SheetLine[]): Row[] {
     return [...[...new Set(mine.map((l) => l.name))].map((what) => ({ id: `${side}:${what}`, what, by: by(mine.filter((l) => l.name === what)) })), { id: side, what: total, under, total: true as const, by: by(mine) }];
   });
 }
+
+/** Companies as column heads: without "Private Limited", nor the first word when they all share it ("School Foundation", "Technologies"). */
+export function shortNames(companies: { id: string; name: string }[]): { id: string; name: string }[] {
+  const first = companies[0]?.name.split(" ")[0];
+  const shared = companies.length > 1 && companies.every((c) => c.name.startsWith(`${first} `));
+  return companies.map((c) => ({ id: c.id, name: (shared ? c.name.slice(first.length + 1) : c.name).replace(/ (Private Limited|Pvt\.? Ltd\.?)$/i, "") }));
+}
