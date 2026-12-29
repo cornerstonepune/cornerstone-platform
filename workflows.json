@@ -262,7 +262,7 @@
       "/growth/[id]/parent": ["shell", "taglist"],
       "/growth/[id]/report": ["shell"],
       "/library": ["table"],
-      "/make/[section]/week": ["shell", "taglist"],
+      "/make/[section]/week": ["shell"],
       "/make/custom": ["purpose", "shell", "taglist"],
       "/refused": ["shell"],
       "/skill-sets/[code]/edit": ["shell", "taglist"],

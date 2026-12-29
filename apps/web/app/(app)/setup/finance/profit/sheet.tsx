@@ -25,7 +25,7 @@ export function Sheet({ g, month, now }: { g: BalanceSheet; month: string; now: 
   const rows = sheetRows(g.lines);
   const of = (id: string, who = "all") => rows.find((r) => r.id === id)?.by[who] ?? 0;
   const columns: Column<Row>[] = [
-    { key: "what", label: "What", keep: true, line: true, value: (r) => r.what, cell: (r) => (r.total ? <TotalName r={r} /> : r.what) },
+    { key: "what", label: "What", width: "19rem", keep: true, line: true, value: (r) => r.what, cell: (r) => (r.total ? <TotalName r={r} /> : r.what) },
     ...[...shortNames(open), ...(open.length > 1 ? [{ id: "all", name: "Together" }] : [])].map((e): Column<Row> => ({
       key: e.id, label: e.name, width: "13rem", keep: true, num: true, lead: e.id === "all",
       value: (r) => rs(r.by[e.id] ?? 0), cell: (r) => (r.total ? <strong>{rs(r.by[e.id] ?? 0)}</strong> : r.by[e.id] ? rs(r.by[e.id]) : ""),

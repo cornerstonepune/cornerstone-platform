@@ -22,6 +22,9 @@ const ICON = 1.5;
 const KEEP = 8;
 /** Up to this many letters a cell is a few words, not a sentence. */
 const SHORT = 20;
+/** The room a table has on a laptop, and the most a few words keep of it, in rem, beside a sentence that needs more. */
+const PAGE = 72;
+const TWO = 11;
 /** A sentence is read on lines no longer than this, in rem: past it, it wraps. */
 export const LONGEST = 44;
 
@@ -86,7 +89,33 @@ const partRead = <T,>(c: Column<T>, r: T): boolean => {
 };
 
 export function sized<T>(cols: readonly Column<T>[], rows: readonly T[]): Sized<T>[] {
-  return cols.map((c) => ({ ...measure(c, rows), ...(!c.width && rows.some((r) => partRead(c, r)) ? { guessed: true } : {}) }));
+  const all = cols.map((c): Sized<T> => ({ ...measure(c, rows), ...(!c.width && rows.some((r) => partRead(c, r)) ? { guessed: true } : {}) }));
+  // beside a column whose sentences wrap, no other column keeps room its own words do not use ("English" in 10rem, beside a skill on five lines)
+  if (!all.some((c) => c.fit && !c.width)) return all;
+  // and when the page cannot hold every line, a column of a few words stands on two, so the sentence is not the one squeezed into five
+  const rem = (x?: string) => (x && /^[\d.]+rem$/.test(x) ? parseFloat(x) : 0);
+  const tight = all.reduce((sum, c) => sum + (rem(c.width) || rem(c.fit)), 0) > PAGE;
+  return all.map((c, i) => {
+    const need = rem(c.width) ? needs(cols[i], rows, tight) : null;
+    if (!need) return c;
+    const words = tight && !c.guessed && !c.num && !c.status && !cols[i].width && need > TWO && !rows.some((r) => isName(c.cell?.(r)));
+    const width = Math.min(rem(c.width), words ? Math.max(TWO, need / 2 + SIDES) : need);
+    return width < rem(c.width) ? { ...c, width: `${width}rem`, least: `min(${c.least ?? c.width}, ${width}rem)` } : c;
+  });
+}
+
+/** Every part of a cell is plain text, with no chip, face or button of the kit in it. */
+const plain = (n: ReactNode): boolean =>
+  Array.isArray(n) ? n.every(plain) : !isValidElement<{ children?: ReactNode; className?: unknown }>(n) || (typeof n.type === "string" && !/chip|tag|btn/.test(String(n.props.className ?? "")) && plain(n.props.children));
+
+/** The most a column of values can use, in rem: its longest line, and the chip and the picture it may stand in; `tight` counts a letter at its real width.
+ *  None when a row has no value to read (a column of buttons). */
+function needs<T>(c: Column<T>, rows: readonly T[], tight: boolean): number | null {
+  const cells = rows.map((r) => (c.cell ? c.cell(r) : c.value(r)));
+  if (!rows.length || rows.some((r) => c.value(r) == null)) return null;
+  const letters = cells.flatMap((x, i) => [...linesOf(x), ...(wordsOf(x).length < String(c.value(rows[i])).length ? [String(c.value(rows[i]))] : [])].map((l) => l.length));
+  const parts = cells.every(plain) ? 0 : FACE + (cells.some((x) => !wordsOf(x)) ? ICON : 0);
+  return Math.max(...letters, c.label.length) * (tight ? 0.47 : LETTER) + SIDES + (c.tip || parts ? Math.max(parts, FACE) : 0);
 }
 
 function measure<T>(c: Column<T>, rows: readonly T[]): Sized<T> {

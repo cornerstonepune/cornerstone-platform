@@ -3,6 +3,7 @@
 // Work › Playbooks › "Draft from last year's files" (ADR 0260): choose the event and last year's files; the engine's model proposes a
 // playbook; the person edits the steps in a grid (title, role, days before, instructions, do's and don'ts one to a line) and presses Save.
 // Nothing is saved before that. "Keep these files in Documents" also files them (category Events) and links each to the steps ticked.
+import { FileDrop } from "@/components/drop-zone";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Dialog } from "@/components/dialog";
@@ -94,10 +95,7 @@ export function DraftFromFiles({ roles }: { roles: Role[] }) {
                 Event
                 <input value={event} onChange={(e) => setEvent(e.target.value)} required maxLength={120} className={FIELD} placeholder="Annual Day" />
               </label>
-              <label className={LABEL}>
-                Last year&apos;s files (up to 8, together under 4 MB; PDF, Word, Excel or .txt)
-                <input type="file" multiple accept=".pdf,.docx,.xlsx,.txt,.md,.csv" className={FIELD} onChange={(e) => setFiles(Array.from(e.target.files ?? []))} />
-              </label>
+              <FileDrop name="files" label="Last year's files" hint="Up to 8, together under 4 MB; PDF, Word, Excel or .txt" accept=".pdf,.docx,.xlsx,.txt,.md,.csv" onFiles={setFiles} />
               <div className="flex flex-wrap gap-[var(--space-2)]">
                 <ActionButton kind="make" primary disabled={busy || !event.trim() || !files.length}>
                   {busy ? "Drafting…" : "Draft"}

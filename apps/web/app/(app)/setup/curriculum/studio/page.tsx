@@ -115,7 +115,7 @@ async function Builds({ email, searchParams }: { email: string; searchParams: Pr
           stats={[
             { id: "curricula", n: all.length, line: "curricula", icon: "activity" },
             { id: "waiting", n: mine.length, line: "waiting on you", tone: mine.length ? "wait" : "ok" },
-            { id: "gate", n: pastGate, line: "past gate 1", tone: pastGate ? "ok" : "quiet" },
+            { id: "gate", n: pastGate, line: "units signed", tone: pastGate ? "ok" : "quiet" },
             { id: "spent", value: rupees(studio.spend.month_inr), line: caps ? `spent this month · cap ${caps}` : "spent this month · no campaign cap", icon: "activity" },
           ]}
         />
@@ -158,7 +158,7 @@ async function Builds({ email, searchParams }: { email: string; searchParams: Pr
       ) : (
         <EmptyState>
           No curriculum is being built yet. Each one is a subject and grade taken from a source, such as a framework in the school&apos;s library, through
-          objectives, units, lessons and questions, with your signature at two gates. Start one with Start a curriculum.
+          objectives, units, lessons and questions, with your signature twice on the way. Start one with Start a curriculum.
         </EmptyState>
       )}
     </>

@@ -77,7 +77,7 @@ export default async function CurriculumPage({ searchParams }: Props) {
   return (
     <Screen
       stage=""
-      title="Skills and levels"
+      title="Not taught yet"
       purpose="Every skill of every grade, with its levels and status. Open one to read what each level asks."
       details={{ href: details ? "/setup/curriculum/skills" : "/setup/curriculum/skills?details=1", label: details ? "Hide question bank details" : "Question bank details" }}
       action={

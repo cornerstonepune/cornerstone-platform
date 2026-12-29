@@ -40,7 +40,7 @@ export function TimedTable({ label, rows, p, entity, whole, share, known = { now
   const tone = (r: Timed) => (r.was && Math.abs(change(r)) >= Math.abs(r.was) / 10 ? ((change(r) > 0) === r.cost ? "text-[var(--state-late)]" : "text-[var(--state-ok)]") : "text-[var(--ink-muted)]");
   const bold = (r: Timed, words: React.ReactNode) => (r.total ? <strong>{words}</strong> : words);
   const cols: Column<Timed>[] = [
-    { key: "what", label: "What", keep: true, line: true, value: (r) => r.what, cell: (r) => (r.head ? <Link href={headHref(r, p.month, p.span, entity)}>{r.what}</Link> : <TotalName r={r} />) },
+    { key: "what", label: "What", width: "19rem", keep: true, line: true, value: (r) => r.what, cell: (r) => (r.head ? <Link href={headHref(r, p.month, p.span, entity)}>{r.what}</Link> : <TotalName r={r} />) },
     { key: "was", label: sayMonths(...p.was), width: "11rem", num: true, value: (r) => inRs(r.was), cell: (r) => (blind(r, "was") ? NOT_KNOWN : bold(r, inRs(r.was))) },
     { key: "now", label: sayMonths(p.from, p.to), width: "11rem", keep: true, num: true, value: (r) => inRs(r.now), cell: (r) => (blind(r, "now") ? NOT_KNOWN : bold(r, inRs(r.now))) },
     { key: "change", label: "Change", width: "9rem", keep: true, num: true, value: (r) => inRs(change(r)), cell: (r) => (blind(r, "now") || blind(r, "was") || !fair(r) ? "" : <span className={tone(r)}>{change(r) ? `${change(r) > 0 ? "+" : ""}${inRs(change(r))}` : "Same"}</span>) },

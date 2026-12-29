@@ -120,7 +120,13 @@ export default async function ClassReportPage({ params, searchParams }: { params
   const all = done.flatMap((c) => c.answers);
   const t = tally(all);
   // children at different levels hold different papers: one block per paper version, its level the heading
-  const versions = [...new Set(done.map((c) => c.template))].map((tpl) => done.filter((c) => c.template === tpl));
+  // (children who each hold a paper of their own share one block a level: a question only one child was asked is on that child's report)
+  const papers = [...new Set(done.map((c) => c.template))].map((tpl) => done.filter((c) => c.template === tpl));
+  const own = papers.filter((cs) => cs.length === 1).flat();
+  const versions = [
+    ...papers.filter((cs) => cs.length > 1).map((cs) => ({ cs, same: true })),
+    ...[...new Set(own.map((c) => c.level))].map((level) => ({ cs: own.filter((c) => c.level === level), same: false })),
+  ];
   const base = assessmentHref(key);
   const errs = classErrors(done);
   // a mostly blank paper is checked before it is read (ADR 0203 item 3): it counts in no verdict, group or summary
@@ -134,13 +140,13 @@ export default async function ClassReportPage({ params, searchParams }: { params
   return (
     <Screen
       stage=""
-      title={`Class report: ${report.title}`}
+      title="Class report"
       purpose="Signed-off papers only: which questions the class missed, the mistake behind it, and who needs a skill again."
       next={null}
       action={<PrintButton label="Print class report" />}
     >
       <style>{"@page { size: A4 landscape; margin: 10mm; }"}</style>
-      <p className="print:hidden"><Link href={`${base}/report/print`}>Print every child</Link> · <Link href={base}>Back to the assessment</Link></p>
+      <p className="flex flex-wrap gap-x-[var(--space-4)]"><Link href={base}>{report.title}</Link><Link className="print:hidden" href={`${base}/report/print`}>Print every child</Link></p>
       <div className="grid gap-[var(--space-3)]">
         <StatTiles
           label="The class report"
@@ -241,12 +247,14 @@ export default async function ClassReportPage({ params, searchParams }: { params
             ))}
           </p>
         ) : null}
-        {versions.map((cs) => {
+        {versions.map(({ cs, same }) => {
           // the paper's questions, as the union of what its children answered, in paper order; a child who lacks one has an empty cell
-          const qs = [...new Map(cs.flatMap((c) => c.answers).map((a) => [a.qid, a])).values()].sort((x, y) => x.at - y.at);
+          const of = (a: ReportAnswer) => (same ? a.qid : a.label);
+          const qs = [...new Map(cs.flatMap((c) => c.answers).map((a) => [of(a), a])).values()].sort((x, y) => x.at - y.at);
           return (
             <section key={cs[0].template} className="grid gap-[var(--space-3)]" aria-label={`${cs[0].level || "Paper"}, ${cs.length} children`}>
               <h2>{cs[0].level || "Paper"} · {cs.length} {cs.length === 1 ? "child" : "children"}</h2>
+              {same ? <>
               <h3>Question by question</h3>
               <div className="grid gap-[var(--space-2)] md:grid-cols-2 xl:grid-cols-4">
                 {qs.map((q) => {
@@ -264,6 +272,7 @@ export default async function ClassReportPage({ params, searchParams }: { params
                   );
                 })}
               </div>
+              </> : cs.length > 1 ? <p className="b-muted">Each child has their own questions: open a child for what was asked.</p> : null}
               <h3>Children × questions</h3>
               <div data-report-legend className="flex flex-wrap gap-[var(--space-2)]">
                 {Object.values(MARKS).map((m) => <StatusChip key={m} state={m} compact />)}
@@ -274,7 +283,7 @@ export default async function ClassReportPage({ params, searchParams }: { params
                   days={qs.map((q) => `Q${q.label}`)}
                   rows={cs.map((c) => {
                     const s = tally(c.answers);
-                    const own = qs.map((q) => c.answers.find((a) => a.qid === q.qid));
+                    const own = qs.map((q) => c.answers.find((a) => of(a) === of(q)));
                     return {
                       id: c.roll,
                       label: `Sr. No. ${c.roll}${c.name ? ` · ${c.name}` : ""}`,

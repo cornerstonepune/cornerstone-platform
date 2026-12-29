@@ -45,8 +45,8 @@ export function Grants({ chips, choices, fixed, addLabel, pick }: { chips: Chip[
                 </span>
                 {c.note ? <span className={MUTED}>{c.note}</span> : null}
                 {c.end ? (
-                  <Button type="button" variant="ghost" size="sm" aria-label={`End ${c.text}`} onClick={() => (setEnding(ending === key(c) ? null : key(c)), setSaid(null))}>
-                    End
+                  <Button type="button" variant="ghost" size="sm" aria-label={`End this role: ${c.text}`} onClick={() => (setEnding(ending === key(c) ? null : key(c)), setSaid(null))}>
+                    End this role
                   </Button>
                 ) : null}
               </span>

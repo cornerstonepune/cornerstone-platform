@@ -25,7 +25,7 @@ const VALUE = "flex flex-wrap items-center justify-between gap-x-[var(--space-2)
 /** The lines of one list, school fees, transport, daycare and clubs apart (ADR 0296): each has its name and its own total once there is
  *  more than one. `coming`: not due yet, so a line says its day. `pay`: the UPI press for one of the three alone, under its last lines. */
 function Lines({ lines, coming, pay }: { lines: readonly DueLine[]; coming?: boolean; pay?: (covers: Covers) => { href: string; words: string } | null }) {
-  const groups = FEE_SERVICES.map((service) => ({ service, rows: lines.filter((l) => l.account === service) })).filter((g) => g.rows.length);
+  const groups = FEE_SERVICES.map((service) => ({ service, rows: lines.filter((l) => l.account === service).toSorted((a, b) => a.due_on.localeCompare(b.due_on) || a.label.localeCompare(b.label, "en", { numeric: true })) })).filter((g) => g.rows.length);
   return (
     <div className="grid gap-[var(--space-2)]">
       {groups.map(({ service, rows }, i) => {

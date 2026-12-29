@@ -51,7 +51,6 @@
 - One file box on forms (`FileDrop`, now also for a picture kept by the page), in place of the browser's bare "Choose File".
 - Adding a person opens in a window, like every other Add.
 
-Held for a small pull request of its own (money pages): what is due sorted by date, the width of "What" on Profit and loss, the last use of an upload page's `stage`.
 
 ## Fifth pull request (30 Dec)
 - `wide` no longer stretches a table whose columns can all be measured (`components/data-table.tsx`): it is their sum and a sixth more. It still means the whole page for a column nobody can measure. `tests/u331-no-stretched-table.spec.ts`.
@@ -59,3 +58,14 @@ Held for a small pull request of its own (money pages): what is due sorted by da
 - On a phone the second and third row of filter choices wait behind More filters, unless one is chosen (`app/globals.css`).
 - Search: a name that starts with what was typed comes first, and the surname is shown (`lib/search.ts`).
 - A parent's child chip is lit only on a page about one child, not on Fees or Receipts.
+
+## Sixth pull request (30 Dec): the last of the night, with the money, parent and roles pages
+Shared parts:
+- `lib/column-width.ts`: beside a sentence, a short column keeps no more than its own words use, and on a full page a few words stand on two lines so the sentence is not the one squeezed (`needs`, `tight`; page check 197). `docs/ux/polish-check.js` rule 2b fails the walk when one column runs to three lines while others have room for it.
+- `components/drop-zone.tsx` FileDrop is the only file box (documents, notices, playbooks, attendance, a parent's screenshot); `tests/u332-one-file-box.spec.ts` holds it.
+- `app/globals.css`: a row's buttons are always shown. Until now they waited for the pointer, so the column read as an empty one.
+Pages:
+- Class report: children who each hold a paper of their own share one grid a level, not fifteen cards a child; the title is "Class report" and the topic is the link back.
+- What a parent owes is listed by its date. "End this role". "Clear the hours". Cambridge's words are not cut at 80 letters. The tab and the title both say "Not taught yet".
+- What the class did this week: one way back, in the path (`workflows.json` lists the page's tags). An upload page's `stage` is gone (`lib/bulk-kinds.ts`).
+Left, with the reason: Families stays one list on a phone (Nimish: no pages). The same level sentence twice on a skill page belongs to two skill groups, each changed on its own.
