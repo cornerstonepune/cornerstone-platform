@@ -122,7 +122,7 @@ declare v_me uuid := internal.finance_founder(); v_tenant uuid := public.my_tena
 begin
   if coalesce(p_basis, '') not in ('space', 'hours') then raise exception 'choose what is being split'; end if;
   v_year := (date_trunc('year', internal.school_day(v_tenant, now()) - interval '3 months') + interval '3 months')::date;
-  if p_from is null or p_from < v_year or p_from > v_year + interval '2 years' then raise exception 'choose a month of this accounting year or the next'; end if;
+  if p_from is null or p_from < v_year or p_from >= v_year + interval '2 years' then raise exception 'choose a month of this accounting year or the next'; end if;
   if jsonb_typeof(p_percent) is distinct from 'object' or exists (select from jsonb_each(p_percent) e where e.key <> all (c_codes) or jsonb_typeof(e.value) <> 'number') then
     raise exception 'say each business''s share as a number';
   end if;
