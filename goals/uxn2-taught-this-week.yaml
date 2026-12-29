@@ -9,7 +9,7 @@ says:
   - words: "make it easy to navigate, and ensure the entire design consistency"
     proved_by: "apps/web/tests/u52-taught-this-week.spec.ts::a topic waiting to be marked taught is a row with its own button, in the group that opens Curriculum"
   - words: "You have to look at every screen from a teacher educator's point of view"
-    proved_by: "apps/web/tests/u52-taught-this-week.spec.ts::Curriculum's next step is What needs doing"
+    proved_by: "apps/web/tests/u52-taught-this-week.spec.ts::Curriculum goes back to My day by the menu, with no second button at its foot"
 manual: []
 scenarios: []
 criteria:

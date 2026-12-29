@@ -133,7 +133,7 @@ test("CP-19: with both approvals on every line, Send appears only when consent i
   await expect(page.getByRole("button", { name: /^send$/i })).toHaveCount(0);
 });
 
-test("the summary's tiles count what waits, the reports are grouped by stage, and the consent bar counts consent (carried from the old list's counts)", async ({ page }) => {
+test("the summary's tiles count what waits, the reports are grouped by stage (carried from the old list's counts)", async ({ page }) => {
   // after the tests above: the first two children hold a line approved twice (the first has consent, the second has none), the third a line
   // nobody has approved, and the rest of the class have no lines yet
   const kids = Object.keys(rows.children).length;
@@ -148,8 +148,8 @@ test("the summary's tiles count what waits, the reports are grouped by stage, an
   await expect(page.getByRole("heading", { level: 3, name: "Coordinator approved, ready to send 2" })).toBeVisible();
   await expect(page.getByRole("heading", { level: 3, name: `No lines yet ${kids - 3}` })).toBeVisible();
 
-  // the consent bar, the coordinator's alone: the first child has consent, the rest of the class have none
-  await expect(page.getByRole("img", { name: `1 on file, ${kids - 1} missing` })).toBeVisible();
+  // who has no consent is said once, in its tile above: no bar under it says the same number again
+  await expect(page.getByLabel("Consent on file")).toHaveCount(0);
 
   // a stage chosen shows only its reports
   await page.goto(`/children/reports?class=${rows.section}&state=drafted`);

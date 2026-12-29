@@ -51,17 +51,18 @@ test("each class's count of what waits on it is its own column, not a tile row b
   await expect(page.locator("[data-block=DetailPanel] [data-panel-title]")).toContainText(SECTION);
 });
 
-test("one table: a class to a row, with stage, overdue checks, papers missing over 3 days, and children struggling in two or more subjects", async ({ page }) => {
+test("one table: a class to a row, with stage, overdue checks, and papers missing over 3 days", async ({ page }) => {
   await page.goto("/across");
   const table = page.getByRole("table", { name: "Each class" });
   await expect(page.getByRole("table")).toHaveCount(1);
   const heads = (await table.locator("thead th").allTextContents()).map((h) => h.trim());
-  expect(heads).toEqual(["Class", "Stage", "To follow up", "Overdue checks", "Papers not back, over 3 days", "Needing help in two subjects"]);
+  expect(heads).toEqual(["Class", "Stage", "To follow up", "Overdue checks", "Papers not back, over 3 days"]);
   const row = table.locator(`tr[data-class="${SECTION}"]`);
   await expect(row).toHaveCount(1);
   await expect(row.locator("[data-cell=missing]")).toHaveText("1");
   await expect(row.locator("[data-cell=overdue]")).toHaveText("0");
-  await expect(row.locator("[data-cell=help]")).toHaveText("0");
+  // help in two subjects is a column only once the school has two subjects: this one has maths alone
+  await expect(row.locator("[data-cell=help]")).toHaveCount(0);
   // a number opens the class on the tab of the rows it counts
   await row.locator("[data-cell=missing]").click();
   await expect(page).toHaveURL(new RegExp(`open=class:${classId}&tab=missing`));
