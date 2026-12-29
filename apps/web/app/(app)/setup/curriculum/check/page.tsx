@@ -76,7 +76,6 @@ export default async function CheckPage({ searchParams }: { searchParams: Promis
       title="Check this week"
       purpose="What the machine made and nobody has looked at yet, by grade and subject."
       action={<Link className="btn" href="/setup/curriculum?view=appendix&part=objectives&origin=machine">See every machine-made objective</Link>}
-      next={{ href: "/setup/curriculum", label: "Curriculum" }}
     >
       {q.error ? <p role="alert" className="tt-error">{q.error}</p> : null}
       {q.confirmed !== undefined ? (

@@ -341,7 +341,7 @@ export function Screen({
           {next ? (
             <nav className="border-t border-[var(--line)] pt-[var(--space-3)]" aria-label="Next step">
               <Link href={next.href} className="chip" data-ux="next">
-                {next.label} →
+                {/^Back to /.test(next.label) ? `← ${next.label}` : `${next.label} →`}
               </Link>
             </nav>
           ) : null}

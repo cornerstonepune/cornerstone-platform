@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRef, type ReactNode } from "react";
 import { Card } from "@/components/cards";
+import { classSaid } from "@/lib/grade-said";
 import { StateDot, type Tone } from "@/components/status-chip";
 
 // The one filter row over every table (docs/ux-rules.md, rule 9): dropdown filters, a compact search, the filters that
@@ -98,7 +99,7 @@ export function FilterBar({
   const wrap = wrapAsked || inline || stacked; // side-by-side controls wrap on a narrow screen rather than scroll
   const on = [
     ...filters.flatMap((f) =>
-      f.value && !f.required && !f.starting ? [{ name: f.name, label: `${f.label}: ${(f.options.find(([v]) => v === f.value)?.[1] ?? f.value).replace(COUNTED, "")}` }] : [],
+      f.value && !f.required && !f.starting ? [{ name: f.name, label: `${f.label}: ${classSaid((f.options.find(([v]) => v === f.value)?.[1] ?? f.value).replace(COUNTED, ""))}` }] : [],
     ),
     ...(search?.value ? [{ name: search.name, label: `Search: “${search.value}”` }] : []),
   ];
@@ -160,7 +161,7 @@ export function FilterBar({
             <Link key={o.value || "all"} href={href([], [sg.name, v])} aria-current={cur === v ? "true" : undefined} data-seg={v || "all"} data-state={o.state ? SEG_STATE[o.state] : undefined}>
               {o.state ? <StateDot /> : null}
               {o.mark}
-              {o.label}
+              {classSaid(o.label)}
               {o.count != null ? <b>{o.count.toLocaleString("en-IN")}</b> : null}
             </Link>
           );
@@ -182,7 +183,7 @@ export function FilterBar({
                     .filter(([v]) => g.values.includes(v))
                     .map(([v, words]) => (
                       <option key={v} value={v}>
-                        {words}
+                        {classSaid(words)}
                       </option>
                     ))}
                 </optgroup>
@@ -191,13 +192,13 @@ export function FilterBar({
                 .filter(([v]) => !f.groups!.some((g) => g.values.includes(v)))
                 .map(([v, words]) => (
                   <option key={v} value={v}>
-                    {words}
+                    {classSaid(words)}
                   </option>
                 )),
             ]
           : f.options.map(([v, words]) => (
               <option key={v} value={v}>
-                {words}
+                {classSaid(words)}
               </option>
             ))}
       </select>

@@ -1,3 +1,4 @@
+import { DAY_MONTH, dashed } from "@/lib/week";
 import type { ReactNode } from "react";
 import { Screen } from "@/components/app-frame";
 import { EmptyState } from "@/components/empty-state";
@@ -73,7 +74,7 @@ export default async function ChatPage({ searchParams }: { searchParams: Promise
   const when = (d: Date, long = false) => {
     const day = d.toLocaleDateString("en-CA", { timeZone: zone });
     const hm = d.toLocaleTimeString("en-IN", { timeZone: zone, hour: "2-digit", minute: "2-digit", hour12: false });
-    return day === today ? hm : `${d.toLocaleDateString("en-IN", { timeZone: zone, day: "numeric", month: "short" }).replace("Sept", "Sep")}${long ? ` ${hm}` : ""}`;
+    return day === today ? hm : `${d.toLocaleDateString("en-IN", { timeZone: zone, day: "numeric", month: "short" }).replace(DAY_MONTH, dashed)}${long ? ` ${hm}` : ""}`;
   };
   const shown: Line[] = lines.map((m) => ({
     id: m.id,

@@ -148,7 +148,6 @@ export default async function RulesPage({ searchParams }: Props) {
               ) : kind === "history" ? (
                 <DataTable
                   label={view.heading}
-                  wide
                   columns={
                     [
                       {
@@ -173,7 +172,6 @@ export default async function RulesPage({ searchParams }: Props) {
               ) : (
                 <DataTable
                   label={view.heading}
-                  wide
                   columns={
                     [
                       { key: "rule", label: "Rule", value: (r: Row) => r.name },
@@ -191,7 +189,7 @@ export default async function RulesPage({ searchParams }: Props) {
                       },
                       {
                         key: "edit",
-                        label: "Edit",
+                        label: "Actions",
                         value: () => "Edit",
                         width: "6rem",
                         cell: (r: Row) => (

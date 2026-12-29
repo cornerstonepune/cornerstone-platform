@@ -19,7 +19,7 @@ import { Button } from "@/components/ui/button";
 import { requireStaff } from "@/lib/auth";
 import { Icon } from "@/lib/icons";
 import type { Column } from "@/lib/ux-rules";
-import { dateWords } from "@/lib/week";
+import { DAY_MONTH, dashed, dateWords } from "@/lib/week";
 import { askLeave, decideLeave, nameCover, withdrawLeave } from "./actions";
 import { dates, KIND, PART } from "./words";
 import { className, cover, gaps, mayDecide, myRequests, names, oneRequest, realDay, stripDays, waitingOthers, type Gap, type Request } from "./data";
@@ -43,7 +43,7 @@ const REFUSED: Record<string, string> = {
 };
 const DONE: Record<string, string> = { asked: "Sent to the coordinator.", approved: "Approved.", declined: "Declined.", withdrawn: "Withdrawn." };
 
-const SHORT = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" }).replace("Sept", "Sep").replace(",", "");
+const SHORT = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" }).replace(DAY_MONTH, dashed).replace(",", "");
 const NOMONTH = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "long" });
 const daysWords = (r: Request) => (r.part === "whole" ? String(r.days) : "½");
 const chip = (status: string) =>

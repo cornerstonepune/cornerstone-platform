@@ -1,3 +1,4 @@
+import { classSaid } from "@/lib/grade-said";
 import type { ReactNode } from "react";
 import type { Session } from "@/lib/auth";
 import { Card } from "./cards";
@@ -22,7 +23,7 @@ export function PageHeader({ stage, stageName, title, heading, sub, lead, inColu
       {trail ?? <Trail thing={heading ?? title} title={title} />}
       <div data-pagehead="">
         <div className="min-w-0">
-          <h1 className="text-title-page leading-tight md:text-title-page">{heading ?? title}</h1>
+          <h1 className="text-title-page leading-tight md:text-title-page">{heading ?? classSaid(title)}</h1>
           {sub ? (
             <span data-purpose="">
               <Tip term={title}>{sub}</Tip>
@@ -32,7 +33,7 @@ export function PageHeader({ stage, stageName, title, heading, sub, lead, inColu
             <div className="flex flex-wrap items-center gap-[var(--space-1)] text-[length:var(--text-eyebrow)] text-[var(--ink-muted)]" data-testid="stage">
               {eyebrowSays(stage, title) ? (
                 <span>
-                  {stage}
+                  {classSaid(stage)}
                   {stageName ? <> · {stageName}</> : null}
                 </span>
               ) : null}

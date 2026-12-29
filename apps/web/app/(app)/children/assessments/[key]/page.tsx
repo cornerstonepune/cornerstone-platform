@@ -326,7 +326,6 @@ export default async function AssessmentPage({ params, searchParams }: Props) {
       }
       title={title}
       purpose="One assessment: each child's copy, the scans, the answers to check and the results."
-      next={{ href: "/children", label: "Children" }}
       // with nothing of its own to press, the one main action is the class's results, or the way back to the board before there are any
       action={mainId ? undefined : settled ? <Link href={`${assessmentHref(key)}/report`} className="btn">See the class report</Link> : <Link href="/children/assessments" className="btn">Every assessment</Link>}
     >

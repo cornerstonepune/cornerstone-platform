@@ -1,3 +1,4 @@
+import { DAY_MONTH, dashed } from "./week";
 import { EngineDown, engineSend } from "./engine";
 
 // The money rules as the Rules screen reads and changes them (CP-80). Every check, the history in words and the save are the engine's
@@ -126,5 +127,5 @@ export async function refusal(res: Response, fallback: string): Promise<string> 
 export function dayWords(on: string): string {
   const d = new Date(`${on}T00:00:00Z`);
   const year = d.getUTCFullYear() === new Date().getUTCFullYear() ? {} : { year: "numeric" as const };
-  return d.toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC", ...year }).replace("Sept", "Sep");
+  return d.toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC", ...year }).replace(DAY_MONTH, dashed);
 }

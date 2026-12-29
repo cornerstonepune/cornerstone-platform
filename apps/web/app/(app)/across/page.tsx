@@ -57,7 +57,6 @@ export default async function AcrossPage({ searchParams }: { searchParams: Promi
           Check answers
         </ActionLink>
       }
-      next={{ href: "/children", label: "Children" }}
       panel={<DetailPanel open={panel} summary={summary} />}
     >
       <section className="mt-[var(--space-4)] grid min-w-0 gap-[var(--space-2)]" aria-labelledby="classes-h">

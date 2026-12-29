@@ -1,3 +1,4 @@
+import { DAY_MONTH, dashed } from "@/lib/week";
 import { notFound } from "next/navigation";
 import Link from "@/components/link";
 import { ActivitySections } from "@/components/activity-page";
@@ -149,7 +150,7 @@ export default async function ActivityScreen({ params, searchParams }: { params:
                   <GradeChip grade={f.grade} label={gnames?.name(f.grade) ?? f.grade} href={`/children/${f.class_id}`} />
                   <span>{nameOf.get(f.staff_id) ?? "Educator"}</span>
                   <Link href={`/period/${f.session_id}`} className="whitespace-nowrap">
-                    {new Date(`${f.on_day}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" }).replace("Sept", "Sep")}
+                    {new Date(`${f.on_day}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" }).replace(DAY_MONTH, dashed)}
                   </Link>
                 </span>
                 {f.words ? <span className="whitespace-pre-line">{f.words}</span> : null}

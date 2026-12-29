@@ -1,5 +1,6 @@
 // What waits on a person in Money (CP-80, specs/CP-80/spec.md): the engine's `/money/access` and `/money/queue`, read once for each request, and the
 // words a decision's refusal comes back in. Nothing is decided here: who may approve or pay, and by which rules, is the engine's.
+import { DAY_MONTH, dashed } from "./week";
 import { cache } from "react";
 import { EngineDown, engineSend } from "./engine";
 import type { Session } from "./auth";
@@ -62,5 +63,5 @@ export function afterDecision(waiting: readonly Pick<Waiting, "id">[], hint: str
 export function dayWords(iso: string): string {
   const [y, m, d] = iso.split("-").map(Number);
   if (!y || !m || !d) return iso;
-  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).replace("Sept", "Sep");
+  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).replace(DAY_MONTH, dashed);
 }

@@ -1,6 +1,7 @@
 // What a coordinator needs to edit an activity where it is shown (CP-70, specs/CP-70/spec.md): the grades it is tagged to and the ones it
 // can be added to, the objectives and skills it can be tied to, and what has been changed on it, in plain words, with whether one change can
 // be taken back. Server only. Nothing here decides who may edit or what an undo does: the engine does (`w1_bank/curriculum_edit.py`).
+import { DAY_MONTH, dashed } from "./week";
 import { curriculumTree } from "./curriculum-cache";
 import { sql } from "./db";
 import { engineSend } from "./engine";
@@ -86,7 +87,7 @@ async function inWords(shown: Entry[], all: Entry[], gradeName: (g: string) => s
     const later = keys.some((k) => touched.has(k));
     for (const k of keys) touched.add(k);
     if (i >= shown.length) return [];
-    const base = { id: e.id, when: new Date(e.at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true, timeZone: zone }).replace("Sept", "Sep"), who: e.staff_id ? (staff.find((s) => s.id === e.staff_id)?.name ?? "A member of staff") : "The system" };
+    const base = { id: e.id, when: new Date(e.at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true, timeZone: zone }).replace(DAY_MONTH, dashed), who: e.staff_id ? (staff.find((s) => s.id === e.staff_id)?.name ?? "A member of staff") : "The system" };
     if (link) {
       const tie = e.op === "insert" ? "tied" : e.op === "delete" ? "untied" : "kept as a person's";
       return [{ ...base, what: `${link.word} ${tie}`, from: "", to: named(e.table, e.after ?? e.before), undo: !!e.staff_id && !later && e.op !== "update" }];

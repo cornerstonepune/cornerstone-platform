@@ -123,7 +123,6 @@ export default async function SkillPage({ params, searchParams }: Props) {
       trail={<Crumbs parts={[{ label: "Curriculum", href: "/setup/curriculum" }, { label: g.name(s.band), href: treeAt({ grade: s.band }) }]} here={s.name} />}
       title={s.learning_objective}
       purpose="Its levels, the questions and mistakes, and the skills it covers."
-      next={{ href: "/setup/curriculum", label: "Curriculum" }}
     >
       <div className="grid gap-[var(--space-3)]">
         <Changed q={q} />

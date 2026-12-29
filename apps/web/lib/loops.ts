@@ -1,3 +1,4 @@
+import { DAY_MONTH, dashed } from "./week";
 import { sql } from "@/lib/db";
 import type { LearningKind, Went } from "@/lib/loop-words";
 
@@ -5,7 +6,7 @@ import type { LearningKind, Went } from "@/lib/loop-words";
 // Staff names come from `staff_list` (lib/work.ts staffNames), never pii.staff.
 
 const SHORT = (d: string | Date) =>
-  new Date(typeof d === "string" ? `${d.slice(0, 10)}T00:00:00Z` : d).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" }).replace("Sept", "Sep");
+  new Date(typeof d === "string" ? `${d.slice(0, 10)}T00:00:00Z` : d).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" }).replace(DAY_MONTH, dashed);
 
 /** What this person said about this lesson, if anything. */
 export async function myLessonFeedback(staff: string | undefined, session: string): Promise<{ went: Went; words: string | null; when: string } | null> {

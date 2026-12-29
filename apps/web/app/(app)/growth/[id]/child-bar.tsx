@@ -36,7 +36,7 @@ export async function ChildLinks({ child, present = null }: { child: Pick<ChildR
     >
       {present === null ? null : (
         <Link href={viewHref(child.id, "attendance")} className="b-gchip whitespace-nowrap max-md:min-h-[var(--tap)]" data-attendance-chip title="Days present in the last 40 school days">
-          Present {present}%
+          Present {present}%, last 40 days
         </Link>
       )}
     </MoreAbout>

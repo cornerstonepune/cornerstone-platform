@@ -25,7 +25,6 @@ export default async function HowItWorks({ searchParams }: { searchParams: Promi
           </Link>
         )
       }
-      next={{ href: screenHref("setup") ?? "/", label: "Setup" }}
     >
       <FilterBar
         action="/setup/how-it-works"

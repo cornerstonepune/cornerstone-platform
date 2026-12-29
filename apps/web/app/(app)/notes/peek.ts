@@ -1,5 +1,6 @@
 "use server";
 
+import { DAY_MONTH, dashed } from "@/lib/week";
 import { requireStaff } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { EngineDown, engineSend } from "@/lib/engine";
@@ -15,7 +16,7 @@ import { mustHold } from "@/lib/rights";
 // come from the school's rows here: outcomes, activity names, staff names. Only a person who may read the class gets an answer.
 type Entry = { kind: "observation" | "evidence" | "paper"; at: string; who: string | null; what: Record<string, string | null> };
 
-const whenIn = (zone: string) => (iso: string) => new Date(iso).toLocaleDateString("en-IN", { timeZone: zone, day: "numeric", month: "short" }).replace("Sept", "Sep").replace(" ", "-");
+const whenIn = (zone: string) => (iso: string) => new Date(iso).toLocaleDateString("en-IN", { timeZone: zone, day: "numeric", month: "short" }).replace(DAY_MONTH, dashed);
 
 export async function peekHistory(classId: string, roll: string): Promise<Seen[]> {
   await mustHold("today");

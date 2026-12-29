@@ -1,3 +1,4 @@
+import { classSaid } from "@/lib/grade-said";
 import { Screen } from "@/components/app-frame";
 import { DataTable } from "@/components/data-table";
 import { DetailPanel, parseOpen } from "@/components/detail-panel";
@@ -49,7 +50,7 @@ export default async function ClassesPage({ searchParams }: Props) {
       value: (c) => c.label,
       cell: (c) => (
         <Link href={here({ open: `class:${c.id}` })} scroll={false} data-class-row data-open-key={`class:${c.id}`} aria-current={open?.id === c.id ? "true" : undefined}>
-          {c.label}
+          {classSaid(c.label)}
         </Link>
       ),
     },

@@ -115,7 +115,7 @@ export function FamilyYears({ accounts, next, today, soon }: { accounts: readonl
     return (
       <Section key={a.year} title={title} label={`Fees ${a.year}`}>
         {rows.length && (!several || !mixed) ? (
-          <p className="note mb-[var(--space-2)]">
+          <p className="b-muted mb-[var(--space-2)]">
             {mixed ? "Every fee here is" : SERVICE_WORDS[rows[0].service]}{!several && rows[0].children.length ? <> for <Kids of={rows[0].children} /></> : null}
           </p>
         ) : null}

@@ -50,7 +50,7 @@ export default async function CataloguePage({ searchParams }: { searchParams: Pr
   const keeps = rights.includes("stock") && !!stores?.length;
   if (!got.ok)
     return (
-      <Screen stage="" title="Catalogue" purpose={PURPOSE} next={{ href: "/setup", label: "Setup" }}>
+      <Screen stage="" title="Catalogue" purpose={PURPOSE}>
         <EmptyState>{got.words}</EmptyState>
       </Screen>
     );
@@ -76,7 +76,6 @@ export default async function CataloguePage({ searchParams }: { searchParams: Pr
       stage=""
       title="Catalogue"
       purpose={PURPOSE}
-      next={{ href: "/setup", label: "Setup" }}
       action={
         can.categorise || keeps ? (
           <>

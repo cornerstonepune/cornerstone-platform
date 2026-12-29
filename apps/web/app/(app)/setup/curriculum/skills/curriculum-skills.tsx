@@ -1,3 +1,4 @@
+import { classSaid } from "@/lib/grade-said";
 import Link from "@/components/link";
 import { DataTable } from "@/components/data-table";
 import { StatusChip } from "@/components/status-chip";
@@ -28,7 +29,7 @@ export function Say({ line }: { line: Pick<SkillLine, "untaught" | "topicOf" | "
         >
           {classes.map((c) => (
             <option key={c} value={c}>
-              {c}
+              {classSaid(c)}
             </option>
           ))}
         </select>
@@ -38,7 +39,7 @@ export function Say({ line }: { line: Pick<SkillLine, "untaught" | "topicOf" | "
         className="btn secondary whitespace-nowrap text-[length:var(--text-caption)]"
       >
         {classes.length === 1
-          ? `Say it is taught in ${classes[0]}`
+          ? `Say it is taught in ${classSaid(classes[0])}`
           : "Say it is taught"}
       </button>
     </form>

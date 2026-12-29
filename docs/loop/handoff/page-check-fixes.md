@@ -6,3 +6,13 @@
 - Words on tags and tiles start with a capital (CSS, so the words themselves and what a test reads are unchanged). A date in a table reads "01-Jun-2026", its hyphens no longer pushed apart. A row's buttons have a heading, Actions.
 - `docs/ux/polish-check.js`: what looks careless though nothing is broken. Run it in a page's console: `__polishCheck(window)`.
 - Next: one date format, one class name everywhere, page tops at one height, then the single pages.
+
+## Release 2 (same pull request)
+- `/growth/[id]/map` could not load on live for a child with many answers: `graph_objective_states` planned its join over every child (9 s, limit 7 s).
+  `childMap` (lib/queries-child-map.ts) now reads the child's answers first: 0.1 s, the same rows (261 rows of 60 made-up children compared). The database
+  function is unchanged; a later migration can give it the same shape and the page can go back to calling it.
+- One date form (`lib/week.ts` `DAY_MONTH`, `dashed`), one class name (`lib/grade-said.ts` `classSaid`: "Grade 1 Gurukul", never "G1 Gurukul").
+- A page the menu lights has no button at its foot (u51's own rule); deep pages and pages with no menu line keep "Back to ...".
+- Phone cards: one label and value a line, everywhere (globals.css, the end of the phone card block).
+- Roles grid: the first column stays in sight (`tableClass="pin"`). Sign-off: the objective picker no longer stretches its table.
+- Not checked here: the Sign-off tables with real picks (the made-up school has none); look on live.

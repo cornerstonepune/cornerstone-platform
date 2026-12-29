@@ -104,7 +104,6 @@ export function ClaimQueue({ queue, claims, q, work, arrived }: { queue: Queue; 
       stage=""
       title={copy.title}
       purpose={copy.purpose}
-      next={{ href: "/money", label: "My claims" }}
       panel={!claims.length && !open ? undefined : <DetailPanel open={open ? opened(open, queue, work(open, next), arrived, q.tab) : null} summary={{ title: copy.title, stats: claims.length ? [{ id: "waiting", n: claims.length, line: copy.waiting }] : [] }} />}
     >
       {did ? (

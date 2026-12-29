@@ -181,7 +181,6 @@ export async function SkillsToApprove({ q }: { q: Q }) {
       stage={`${waiting.length} waiting`}
       title="Skills to approve"
       purpose="Read each skill's levels and approve them one at a time. What a wrong answer counts against is shown beside it."
-      next={{ href: "/setup/curriculum", label: "Curriculum" }}
       action={action}
       panel={
         <DetailPanel

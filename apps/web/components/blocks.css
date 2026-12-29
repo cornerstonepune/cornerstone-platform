@@ -1035,6 +1035,13 @@
   /* a subject, a fact or a level keeps its drawing and its word on one line in any table */
   table.grid td :is(.b-subj, .b-fact, .b-lvl) { flex-wrap: nowrap !important; white-space: nowrap !important; overflow-wrap: normal; }
 
+  /* a table with a column for each role: what a row is about stays in sight while the roles scroll under it, and what is on stands out */
+  .b-on { font-weight: 600; color: var(--state-ok); }
+  @media (min-width: 768px) {
+    .data-table table.grid.pin :is(th, td):first-child { position: sticky; left: 0; z-index: 1; background: var(--ground); box-shadow: 1px 0 0 var(--line); }
+    .data-table table.grid.pin th:first-child { background: var(--surface); }
+  }
+
   /* on a phone a chip that is a link keeps a thumb's height while it is drawn as a chip */
   @media (max-width: 767px) {
     table.grid.list td a:is([data-entity="class"][data-stage], .b-gchip) { box-sizing: border-box; border-block: calc(var(--space-2) - 2px) solid transparent; background-clip: padding-box; }

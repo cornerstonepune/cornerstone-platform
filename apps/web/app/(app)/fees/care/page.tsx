@@ -86,7 +86,7 @@ export default async function CarePage({ searchParams }: Props) {
           <Avatar name={r.parent} />
           <span>
             <Link href={keep({ claim: r.id })}><EntityLink kind="family" id={r.familyId} inside>{r.parent}</EntityLink></Link>
-            <span className={`${MUTED} block`}>sent {dayWords(r.sent)}</span>
+            <span className={`${MUTED} block`}>Sent {dayWords(r.sent)}</span>
           </span>
         </span>
       ),
