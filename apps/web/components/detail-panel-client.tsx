@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Card } from "@/components/cards";
 import { Icon } from "@/lib/icons";
 import { restorePlace, savePlace } from "@/components/place-link";
+import { StatusChip, type State } from "@/components/status-chip";
 
 // The DetailPanel's behaviour (components/detail-panel.tsx): it takes focus when it opens (its title), Escape or the × closes it and focus
 // goes back to the thing that opened it, and its tabs are a WAI-ARIA tab list (arrow keys, Home, End; one tab stop). The tab chosen is kept
@@ -125,7 +126,7 @@ export function PanelReturn() {
   return null;
 }
 
-export function PanelTabs({ tabs, initial, children }: { tabs: readonly { key: string; label: string }[]; initial?: string; children: ReactNode }) {
+export function PanelTabs({ tabs, initial, children }: { tabs: readonly { key: string; label: string; /** what waits behind the tab, in a chip beside its name */ chip?: { state: State; words: string } }[]; initial?: string; children: ReactNode }) {
   const id = useId();
   const [chosen, setOn] = useState(initial ?? tabs[0]?.key);
   // the tab the address names changed from outside (a form comes back to its own tab): follow it. A tab chosen here is written to the address
@@ -173,6 +174,7 @@ export function PanelTabs({ tabs, initial, children }: { tabs: readonly { key: s
             className="b-tab"
           >
             {t.label}
+            {t.chip ? <><span className="sr-only"> · </span><StatusChip state={t.chip.state} words={t.chip.words} compact /></> : null}
           </button>
         ))}
       </div>

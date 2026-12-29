@@ -42,8 +42,8 @@ test.afterAll(async () => {
 });
 
 test("1. the office's Send records the ask and opens the parent's WhatsApp with the link", async ({ page }) => {
-  await page.goto(`/setup/families?q=${encodeURIComponent(`Arjun${TAG}`)}`);
-  const send = page.getByRole("link", { name: "Send the Onboarding Form" }).first();
+  await page.goto(`/setup/families/${d.family}?tab=details`);
+  const send = page.getByRole("region", { name: "Onboarding form" }).getByRole("row").filter({ hasText: `Arjun${TAG}` }).getByRole("link", { name: "Send the Onboarding Form" });
   await expect(send).toHaveAttribute("href", `/setup/families/joining/${d.arjun}`);
   const res = await page.request.get(`/setup/families/joining/${d.arjun}`, { maxRedirects: 0 });
   expect(res.status()).toBe(307);

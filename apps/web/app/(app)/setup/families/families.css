@@ -1,48 +1,7 @@
-/* Families (ADR 0187, ADR 0213): one row per family, each child a line of its own, so a child's name, class now and next year
-   read across on one line. Only the lines' layout lives here; the look is the kit's (white grid, GradeChip, ServiceChip, ShareBar). */
-@media (min-width: 768px) {
-  .data-table table.grid.fam-table td { vertical-align: top; }
-  /* nine columns, two fee years among them, fit 1440 without scrolling sideways: a tighter cell side than the kit's default */
-  .data-table table.grid.fam-table :is(td, th):not(.pick) { padding-inline: var(--space-1); }
-}
-.fam-lines, .fam-money { display: grid; align-content: start; }
-.fam-ln { display: flex; align-items: center; gap: var(--space-1); min-height: var(--space-5); white-space: nowrap; }
-/* the paid figure, its bar and percent are one block; what is left is the line under it (18 Dec: a row as tall as its children) */
-.fam-money { gap: var(--space-0); }
-.fam-paid { white-space: nowrap; }
-.fam-faint, .fam-camp { color: var(--ink-faint); }
-.fam-camp { font-size: var(--text-label); }
-.fam-name { font-weight: 600; }
-.fam-late { color: var(--state-late); }
-.fam-ok { color: var(--state-ok); }
-.fam-money .b-share { width: 100%; }
-.fam-out { display: inline-flex; align-items: center; color: var(--state-quiet); font-size: var(--text-label); white-space: nowrap; }
-.fam-chips { display: flex; flex-wrap: wrap; gap: var(--space-1); padding-block: var(--space-0); }
-.fam-ticket { display: inline-flex; align-items: center; gap: var(--space-0); }
-.fam-table td.num .fam-ln { justify-content: flex-end; }
-.fam-table td.num .fam-money { justify-items: end; }
-.fam-table td.num .fam-money .b-share { justify-self: stretch; }
-.fam-wrap { display: block; white-space: normal; overflow-wrap: anywhere; padding-block: var(--space-0); }
-/* a daycare or club chip wraps its words inside the column rather than running past its edge */
-.fam-chips .b-svc { white-space: normal; max-width: 100%; }
-/* On a phone a family is a card of whole lines: each value under its own label, full width, so two fee years, a parent's phone or
-   a class with its campus never squeeze into half a card. Next year, the form and daycare are one tap away (the family's own page). */
-@media (max-width: 767px) {
-  table.grid.list.fam-table tbody tr:not(.under) > td:not(.pick) { grid-column: 1 / -1; }
-  table.grid.list.fam-table tbody tr:not(.under) > :is(td[data-label="Child"], td[data-label="Class now"]) .fam-ln { min-height: var(--tap); }
-  /* each child beside their class, read across like the table on a laptop */
-  table.grid.list.fam-table tbody tr:not(.under) > td[data-label="Child"] { grid-column: 1; }
-  table.grid.list.fam-table tbody tr:not(.under) > td[data-label="Class now"] { grid-column: 2; }
-  table.grid.list.fam-table tbody tr:not(.under) > :is(td[data-label="Child"], td[data-label="Class now"])::before { display: none !important; }
-}
-/* 18 Dec (live check): the percent took a line of its own in every fee cell and set the row's height; the bar's length and colour
-   say the share, the figure's title gives the percent */
-.fam-money .b-share-pct { display: none; }
-.fam-class { display: inline-flex; align-items: center; gap: var(--space-1); white-space: nowrap; }
-/* 18 Dec (live, menu open at 1440): ten columns ran ~90px past the card. A child's Send button is a line tall, so each child reads across at the same height in every column. */
-@media (min-width: 701px) { .fam-table .fam-ln .b-act { min-height: 0; height: var(--space-5); padding-block: 0; } }
-/* 21 Dec (live): a long parent name ran over the Child column, and "0 of 5 filled" with Resend over the fees: both wrap inside their cell */
-/* 21 Dec (live sweep, every row at 1440): a long child name, a long class with "· office", "Daycare only" and long parent names
-   ran past their cells. Every text line wraps inside its own cell; a figure never breaks (td.num and .num stay on one line). */
-.fam-table td:not(.num) .fam-ln { white-space: normal; overflow-wrap: anywhere; flex-wrap: wrap; row-gap: var(--space-0); }
-.fam-table .fam-ln .num, .fam-table .fam-class { white-space: nowrap; }
+/* Families (ADR 0308): one line per family. What several people share in a cell (children with their class, parents, what waits) sits side by side
+   and wraps inside its own cell; the look is the kit's. */
+.fam-in { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-0) var(--space-3); min-width: 0; }
+.fam-kid { display: inline-flex; align-items: center; gap: var(--space-1); white-space: nowrap; }
+/* the family's own page: who they are and how to reach them on one line, its two buttons at the right */
+.fam-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4); }
+.fam-who { color: var(--ink-muted); white-space: nowrap; }

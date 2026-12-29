@@ -3,8 +3,8 @@
  *   1 the office presses Record a payment there, saves it, and the page answers with the new balance; the Fees tab lists the payment
  *   2 a cheque with no number is refused on the same page, in words, and nothing is recorded
  *   3 a wrong payment is put right there (Fix → Reverse, with why): the page says so and the money is owed again
- *   4 a family with money due has a Remind button per parent with a phone, a line a founder can change, and a WhatsApp button that opens the
- *     parent's chat while the page keeps the number masked
+ *   4 a family with money late has Send a reminder beside its fees, with the words each parent gets; a line a founder can change; and a
+ *     parent's own chat in the Message window (ADR 0308)
  *   5 a role that opens Families but not Fees sees no button and no payment there
  */
 import { createHmac } from "node:crypto";
@@ -14,6 +14,7 @@ import { aFamilyDue, forgetFees, type FeeRows } from "./fee-rows";
 import { inventoryRows } from "./inventory-fixtures";
 import { anOwner } from "./owner";
 import { aPerson } from "./rows";
+import { messageAbout } from "./family-page";
 
 test.describe.configure({ mode: "serial" });
 const sql = postgres(process.env.DATABASE_URL!, { max: 1 });
@@ -76,20 +77,26 @@ test("3. a wrong payment is reversed there, with why, and the page answers", asy
 test("4. money due: a reminder, a change and a chat start on the family's page", async ({ page: office, browser }) => {
   // whoever may not change a fee (the coordinator's desk) sees what is charged and no Change
   await office.goto(`/setup/families/${late.family}?tab=fees`);
+  await office.getByText("Change a fee, or add a charge or transport").click();
   await expect(office.getByRole("region", { name: "What is charged" })).toContainText("Seat confirmation");
   await expect(office.getByRole("region", { name: "What is charged" }).getByRole("button", { name: "Change" })).toHaveCount(0);
   const { page, context } = await anOwner(sql, browser, TAG);
   await page.goto(`/setup/families/${late.family}`);
-  const due = page.getByRole("group", { name: "Remind about what is due" });
-  await expect(due).toContainText("9,000 is due now");
-  await expect(due.getByRole("link", { name: `Remind Priya${TAG}L` })).toHaveAttribute("href", /wa\.me|\/whatsapp\?parent=0/);
-  const mother = page.getByRole("region", { name: "Parents" }).getByRole("row").filter({ hasText: `Priya${TAG}L` });
-  await expect(mother).toContainText("90xxxxxx01");
-  const chat = await mother.getByRole("link", { name: `WhatsApp Priya${TAG}L`, exact: true }).getAttribute("href");
+  await expect(page.getByRole("tab", { name: /^Fees/ })).toContainText("₹9,000 late");
+  await page.getByRole("button", { name: "Send a reminder" }).click();
+  const reminder = page.getByRole("dialog", { name: /^Message the / });
+  await expect(reminder.getByRole("textbox", { name: "Message" })).toHaveValue(/₹9,000/);
+  await expect(reminder.getByRole("link", { name: `Remind Priya${TAG}L on WhatsApp` })).toHaveAttribute("href", /wa\.me|\/whatsapp\?parent=0/);
+  // the parent's number is in full on the family's own page, and their chat opens with nothing written
+  const window = await messageAbout(page, late.family, "Something else", `Priya${TAG}L`);
+  await expect(page.getByRole("link", { name: late.phone })).toHaveAttribute("href", `tel:${late.phone}`);
+  const chat = await window.getByRole("link", { name: `WhatsApp Priya${TAG}L`, exact: true }).getAttribute("href");
   const went = await page.request.get(chat!, { maxRedirects: 0 });
   expect(went.status()).toBe(307);
   expect(went.headers().location).toBe(`https://wa.me/91${late.phone}`);
-  await page.getByRole("tab", { name: /^Fees/ }).click();
+  await page.goto(`/setup/families/${late.family}`);
+  await expect(page.getByRole("region", { name: /^Fees / }).getByRole("row").filter({ hasText: "Seat confirmation" })).toContainText("5 days late");
+  await page.getByText("Change a fee, or add a charge or transport").click();
   const line = page.getByRole("region", { name: "What is charged" }).getByRole("row").filter({ hasText: "Seat confirmation" });
   await expect(line).toContainText("Overdue");
   await line.getByRole("button", { name: "Change" }).click();

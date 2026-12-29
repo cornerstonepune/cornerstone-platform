@@ -7,7 +7,7 @@ import { school, today } from "@/lib/queries-coordinator";
 
 export type Next = { id: string; label: string };
 export type Exception = { id: string; sourceRow: number | null; first: string; last: string; familyId: string | null; familyName: string | null; reason: string; programmeText: string };
-export type Kid = { id: string; first: string | null; ng: string | null; ngc: string | null; nc: string | null; xg: string | null; xgc: string | null; xc: string | null; xs: string | null; nd?: boolean; xd?: boolean; dayOnly?: boolean };
+export type Kid = { id: string; first: string | null; ng: string | null; ngc: string | null; nc: string | null; xg: string | null; xgc: string | null; xc: string | null; xs: string | null; nd?: boolean; xd?: boolean; dayOnly?: boolean; born: boolean };
 export type Who = { relation: string | null; first: string | null; last: string | null; phone: string | null; email?: string | null };
 /** A fee year of one family: what is billed, paid and left, and the date of the oldest step already past its date and unpaid (ISO), or null. */
 /** One family's fee year: `late` is what is unpaid on steps already due (a part of `balance`; the rest falls due later). */
@@ -17,18 +17,19 @@ export type ServiceMoney = Money & { plan: string; service: FeeService };
 export type Plan = { id: string; label: string };
 export type FamilyLine = {
   /** the family's name, the one rule (ADR 0271, `pii.family_name`): the children's surname, else the first parent's */
-  id: string; name: string | null; parents: Who[]; kids: Kid[]; only: string[]; money: Record<string, Money>; services: ServiceMoney[]; daycare: { first: string; hours: number }[]; clubs: string[]; tickets: Record<string, number>;
+  id: string; name: string | null; parents: Who[]; kids: Kid[]; only: string[]; money: Record<string, Money>; services: ServiceMoney[]; daycare: { first: string; hours: number }[]; clubs: { first: string; name: string }[]; tickets: Record<string, number>;
+  /** payments a parent says they made and the office has not checked yet */
+  claims: number;
 };
 export type Ticket = { family: string; kind: string; n: number };
-export type Stats = { families: number; children: number; siblings: number; daycare: number; tickets: number; plans: (Plan & { owed: number; paid: number; balance: number })[] };
 
 export type Child = {
-  no: number; id: string; first: string; last: string; ng: string | null; nc: string | null; nd: boolean; joinedOn: string | null; intake: string | null;
+  no: number; id: string; first: string; last: string; ng: string | null; ngCode: string | null; nc: string | null; nd: boolean; joinedOn: string | null; intake: string | null;
   xg: string | null; xgCode: string | null; xcId: string | null; xc: string | null; xd: boolean; xs: string | null; xnote: string | null;
   /** a birthday is on record (pii.child_birthday_known): without one the child has no daycare rate (ADR 0248) */
   born: boolean;
 };
-export type Parent = { id: string; relation: string; first: string; last: string; phone: string | null; email: string | null; consent: boolean };
+export type Parent = { id: string; relation: string; first: string; last: string; phone: string | null; email: string | null };
 
 /** The school's earliest year that starts after this year ends: the year being set up. */
 export async function nextYear(): Promise<Next | null> {
@@ -50,7 +51,7 @@ export async function oneFamily(id: string, next: Next | null, actor: string): P
     ), this_year as (
       select id from academic_year where tenant_id = ${school()} and starts_on <= ${today()} order by starts_on desc limit 1
     )
-    select k.child_id::text as id, me.no, k.first_name as first, k.last_name as last, ag.name as ng, ac.name as nc, coalesce(a.daycare, false) as nd,
+    select k.child_id::text as id, me.no, k.first_name as first, k.last_name as last, ag.name as ng, a.grade_code as "ngCode", ac.name as nc, coalesce(a.daycare, false) as nd,
            a.joined_on::text as "joinedOn", a.intake, bg.name as xg, b.grade_code as "xgCode", b.campus_id::text as "xcId", bc.name as xc, coalesce(b.daycare, false) as xd,
            b.set_by as xs, b.note as xnote, pii.child_birthday_known(${school()}, k.child_id) as born
     from kids k join child me on me.id = k.child_id
@@ -62,8 +63,7 @@ export async function oneFamily(id: string, next: Next | null, actor: string): P
     left join campus bc on bc.id = b.campus_id
     order by k.first_name, k.child_id`;
   const parents = await sql<Parent[]>`
-    select p.id::text, p.relation, pp.first_name as first, pp.last_name as last, p.message_consent as consent, pp.email,
-           case when pp.phone is null then null else left(pp.phone, 2) || 'xxxxxx' || right(pp.phone, 2) end as phone
+    select p.id::text, p.relation, pp.first_name as first, pp.last_name as last, pp.email, pp.phone
     from parent p join pii.parent pp on pp.parent_id = p.id
     where p.family_id = ${id} and p.tenant_id = ${school()}
     order by p.created_at, p.id`;
@@ -110,30 +110,19 @@ export async function openTickets(actor: string): Promise<Ticket[]> {
   return sql<Ticket[]>`select family_id::text as family, kind, count(*)::int as n from pii.office_requests(${actor}) where answered_at is null group by family_id, kind`;
 }
 
-/** One family's unanswered questions, oldest first, each with its ticket when the signed-in person may answer it. The same door as `openTickets`. */
-export type Question = { id: string; kind: string; body: string; on: string; ticket: string | null };
-export async function openQuestions(family: string, actor: string): Promise<Question[]> {
-  return sql<Question[]>`
-    select r.id::text, r.kind, r.body, (r.created_at at time zone (select value #>> '{}' from config where key = 'school.time_zone'))::date::text as "on", t.id::text as ticket
-    from pii.office_requests(${actor}) r left join public.my_tickets('open') t on t.request_id = r.id
-    where r.family_id = ${family} and r.answered_at is null order by r.created_at, r.id`;
-}
-
-/** The yardsticks of the strip: counts of the whole school, never of a search. */
-export async function familyStats(plans: Plan[], tickets: Ticket[]): Promise<Stats> {
-  const ids = plans.map((p) => p.id);
-  const [r] = await sql<Omit<Stats, "plans" | "tickets">[]>`
-    select (select count(*)::int from family where tenant_id = ${school()}) as families,
-           (select count(*)::int from family_child where tenant_id = ${school()}) as children,
-           (select count(*)::int from (select 1 from family_child where tenant_id = ${school()} group by family_id having count(*) > 1) s) as siblings,
-           (select count(distinct child_id)::int from care_booking b where b.tenant_id = ${school()} and b.month in (date_trunc('month', ${today()})::date, (date_trunc('month', ${today()}) + interval '1 month')::date) and b.status = 'booked'
-              and b.version = (select max(version) from care_booking x where x.child_id = b.child_id and x.month = b.month)) as daycare`;
-  const sums = ids.length
-    ? await sql<{ id: string; owed: string; paid: string; balance: string }[]>`
-        select plan_id::text as id, sum(owed)::text as owed, sum(paid)::text as paid, sum(greatest(balance, 0))::text as balance
-        from fee_year_account where tenant_id = ${school()} and plan_id in ${sql(ids)} group by plan_id`
-    : [];
-  return { ...r, tickets: tickets.reduce((a, t) => a + t.n, 0), plans: plans.map((p) => { const s = sums.find((x) => x.id === p.id); return { ...p, owed: Number(s?.owed ?? 0), paid: Number(s?.paid ?? 0), balance: Number(s?.balance ?? 0) }; }) };
+/** Everything one family asked that the signed-in office may see, newest first, answered or not, each with its ticket when they may open it: the
+ *  database's own door (`pii.office_requests`, which applies who may read a complaint and logs the read). `office`: written down here for the
+ *  parent (`pii.raise_request`, ADR 0308), not sent by them. */
+export type Asked = { id: string; type: string | null; body: string; at: string; who: string; office: boolean; answer: string | null; answered: string | null; ticket: string | null; due: Date | null; replied: Date | null; state: "open" | "resolved" | null };
+export async function familyAsked(family: string, actor: string): Promise<Asked[]> {
+  return sql<Asked[]>`
+    with z as (select value #>> '{}' as zone from config where tenant_id = ${school()} and key = 'school.time_zone')
+    select r.id::text, coalesce(t.type_label, case r.kind when 'absence' then 'Absence' when 'grievance' then 'Complaint' else 'Question' end) as type, r.body,
+           to_char(r.created_at at time zone z.zone, 'YYYY-MM-DD"T"HH24:MI') as at, r.parent_first_name as who, r.channel = 'outside' as office, r.answer,
+           (r.answered_at at time zone z.zone)::date::text as answered, t.id::text as ticket, t.reply_due as due, t.replied_at as replied, t.state
+    from z, pii.office_requests(${actor}) r
+    left join public.my_tickets() t on t.request_id = r.id
+    where r.family_id = ${family} order by r.created_at desc, r.id`;
 }
 
 /** Every family, sorted by the first parent's name: one query for each concern, joined here by family. A search matches a parent's name, a phone number (only when the query is one) or a child. A daycare-only child is read whether or not its exception is resolved. */
@@ -159,11 +148,11 @@ export async function familyList(q: string, next: Next | null, plans: Plan[], ti
   const ids = [...new Set(parents.map((p) => p.family))];
   if (!ids.length) return [];
   const planIds = plans.map((p) => p.id);
-  const [names, kids, only, money, services, daycare, clubs] = await Promise.all([
+  const [names, kids, only, money, services, daycare, clubs, claims] = await Promise.all([
     sql<{ family: string; name: string | null }[]>`select id::text as family, nullif(pii.family_name(id), '') as name from family where id in ${sql(ids)}`,
     sql<(Kid & { family: string })[]>`
       select fc.family_id::text as family, fc.child_id::text as id, n.first_name as first, ag.name as ng, ag.code as ngc, ac.name as nc, bg.name as xg, bg.code as xgc, bc.name as xc, b.set_by as xs,
-             coalesce(a.daycare, false) as nd, coalesce(b.daycare, false) as xd
+             coalesce(a.daycare, false) as nd, coalesce(b.daycare, false) as xd, pii.child_birthday_known(fc.tenant_id, fc.child_id) as born
       from family_child fc cross join lateral pii.read_child(fc.child_id, ${actor}) n
       left join year_programme a on a.child_id = fc.child_id and a.academic_year_id = (select id from academic_year where tenant_id = ${school()} and starts_on <= ${today()} order by starts_on desc limit 1)
       left join grade ag on ag.tenant_id = a.tenant_id and ag.code = a.grade_code
@@ -205,9 +194,11 @@ export async function familyList(q: string, next: Next | null, plans: Plan[], ti
                                   and y.version = (select max(version) from care_booking z where z.child_id = y.child_id and z.month = y.month)
                                   and y.month in (date_trunc('month', ${today()})::date, (date_trunc('month', ${today()}) + interval '1 month')::date)), date_trunc('month', ${today()})::date)
         and b.version = (select max(version) from care_booking x where x.child_id = b.child_id and x.month = b.month)`,
-    sql<{ family: string; name: string }[]>`
-      select fc.family_id::text as family, c.name from club_place cp join club c on c.id = cp.club_id join family_child fc on fc.child_id = cp.child_id
+    sql<{ family: string; first: string; name: string }[]>`
+      select fc.family_id::text as family, n.first_name as first, c.name from club_place cp join club c on c.id = cp.club_id join family_child fc on fc.child_id = cp.child_id
+        cross join lateral pii.read_child(fc.child_id, ${actor}) n
       where fc.family_id in ${sql(ids)} and cp.from_month <= (date_trunc('month', ${today()}) + interval '1 month')::date and (cp.to_month is null or cp.to_month >= greatest(cp.from_month, date_trunc('month', ${today()})::date))`,
+    sql<{ family: string; n: number }[]>`select family_id::text as family, count(*)::int as n from pii.payment_claim where tenant_id = ${school()} and status = 'submitted' and family_id in ${sql(ids)} group by family_id`,
   ]);
   const by = <T extends { family: string }>(rows: T[]) => Map.groupBy(rows, (r) => r.family);
   const [K, O, D, C, T, P, S] = [by(kids), by(only), by(daycare), by(clubs), by(tickets), by(parents), by(services)];
@@ -228,8 +219,9 @@ export async function familyList(q: string, next: Next | null, plans: Plan[], ti
       money: Object.fromEntries(money.filter((m) => m.family === id).map((m) => [m.plan, { owed: Number(m.owed), paid: Number(m.paid), balance: Number(m.balance), late: Number(m.late), lateSince: m.lateSince }])),
       services: FEE_SERVICES.flatMap((service) => (S.get(id) ?? []).filter((s) => s.service === service)),
       daycare: (D.get(id) ?? []).map((d) => ({ first: d.first, hours: Number(d.hours) })),
-      clubs: (C.get(id) ?? []).map((c) => c.name),
+      clubs: (C.get(id) ?? []).map((c) => ({ first: c.first, name: c.name })),
       tickets: Object.fromEntries((T.get(id) ?? []).map((t) => [t.kind, t.n])),
+      claims: claims.find((c) => c.family === id)?.n ?? 0,
     }))
     .sort((a, b) => (a.name ?? a.parents[0]?.last ?? "\uffff").toLowerCase().localeCompare((b.name ?? b.parents[0]?.last ?? "\uffff").toLowerCase()) || (a.parents[0]?.first ?? "").toLowerCase().localeCompare((b.parents[0]?.first ?? "").toLowerCase()) || a.id.localeCompare(b.id));
 }

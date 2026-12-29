@@ -146,3 +146,41 @@ export async function addBirthday(_before: Said, form: FormData): Promise<Said> 
   revalidatePath("/setup/families", "layout");
   return { ok: true, said: "Birthday saved. Daycare can be booked now." };
 }
+
+/** The office raises a ticket for a parent (ADR 0308), through `pii.raise_request` only: the same typed ticket the parent's own form makes, so its
+ *  type says who answers and by when. An absence of "all" is one request a child, as the parent's form does it. Nothing is sent to anyone outside
+ *  the school. Saved: the family's Tickets and messages, the new one on top. Refused: why, beside the form, with every word kept. */
+export async function raiseTicket(_before: Said, form: FormData): Promise<Said> {
+  const me = await requireStaff();
+  await mustHold("families");
+  await mustHold("tickets");
+  if (!(await namesMayShow())) return no("Only the office can raise a ticket for a parent.");
+  const [family, parent, child, type] = [text(form, "family"), text(form, "parent"), text(form, "child"), text(form, "type")];
+  const body = text(form, "body").slice(0, 2000);
+  if (!UUID.test(family) || !UUID.test(parent)) return no("This family has no parent on record to raise a ticket for.");
+  if (!/^[a-z][a-z0-9_]{0,39}$/.test(type)) return no("Choose what it is about. Nothing was raised.");
+  if (!body) return no("Write what they said. Nothing was raised.");
+  const day = (name: string) => (type === "absence" && /^\d{4}-\d{2}-\d{2}$/.test(text(form, name)) ? text(form, name) : null);
+  const [from, to] = [day("from"), day("to")];
+  if (type === "absence" && (!from || !to || to < from)) return no("Give the first and the last day of the absence. Nothing was raised.");
+  // the parent is of the family this page is about: the database checks the school and the child
+  const [mine] = await sql<{ kids: string[] }[]>`
+    select array(select fc.child_id::text from family_child fc join child c on c.id = fc.child_id and c.active where fc.family_id = p.family_id order by fc.child_id) as kids
+    from parent p where p.id = ${parent} and p.family_id = ${family} and p.tenant_id = ${school()}`;
+  if (!mine) return no("That parent is not of this family. Nothing was raised.");
+  const children: (string | null)[] = UUID.test(child) ? [child] : type === "absence" ? mine.kids : mine.kids.length === 1 ? mine.kids : [null];
+  if (type === "absence" && !children.length) return no("This family has no child in the school record. Nothing was raised.");
+  let raised: string;
+  try {
+    // one statement: an absence of two children is both or neither
+    const rows = await sql<{ id: string }[]>`
+      select pii.raise_request(${parent}, c, ${type}, ${body}, ${from}::date, ${to}::date, ${me.email})::text as id from unnest(${children}::uuid[]) c`;
+    raised = rows[0].id;
+  } catch (e) {
+    const code = (e as { code?: string }).code;
+    if (code === "42501" || code === "23514" || code === "22008" || code === "22007") return no("That could not be raised. Check the child and the days. Nothing was raised.");
+    throw e;
+  }
+  revalidatePath("/setup/families", "layout");
+  redirect(`/setup/families/${family}?tab=tickets&raised=${raised}`);
+}

@@ -10,6 +10,7 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import postgres from "postgres";
 import { aDesk, aWaLink, forgetDesk, signedOut, type DeskRows } from "./parent-desk-rows";
+import { messageAbout } from "./family-page";
 
 test.describe.configure({ mode: "serial" });
 const sql = postgres(process.env.DATABASE_URL!, { max: 1 });
@@ -37,7 +38,7 @@ test.afterAll(async () => {
 });
 
 const officeTakes = async (page: Page) => {
-  await page.goto(`/setup/families/${d.family}`);
+  await messageAbout(page, d.family, "Sign-in link", `Priya${TAG}`);
   await page.getByRole("button", { name: `Copy sign-in link Priya${TAG}` }).click();
   return page.getByRole("textbox", { name: /sign-in link/i }).inputValue();
 };
@@ -108,7 +109,7 @@ test("4. the office cancels it: nothing opens, the phone is signed out, a new li
   await oldPhone.getByRole("button", { name: OPEN }).click();
   await expect(oldPhone).toHaveURL(/\/parent$/);
 
-  await page.goto(`/setup/families/${d.family}`);
+  await messageAbout(page, d.family, "Sign-in link", `Priya${TAG}`);
   await page.getByRole("button", { name: `Cancel link Priya${TAG}` }).click();
   await page.getByRole("button", { name: "Yes, cancel it" }).click();
   await expect(page.getByText("Cancelled.")).toBeVisible();
