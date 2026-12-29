@@ -196,7 +196,7 @@ export default async function Period({ params, searchParams }: { params: Promise
             </Link>
           )
         }
-        next={{ href: day, label: "Today" }}
+        next={null}
         panel={panel}
         rail={panel ? undefined : <Rail edges={edges} />}
       >

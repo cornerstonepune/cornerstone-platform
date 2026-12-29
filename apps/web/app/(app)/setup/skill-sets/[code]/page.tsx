@@ -1,3 +1,4 @@
+import { signer } from "@/lib/signer";
 import { Card } from "@/components/cards";
 import { ActionButton } from "@/components/ui/action";
 import { notFound } from "next/navigation";
@@ -91,7 +92,7 @@ export default async function SkillPage({ params, searchParams }: Props) {
   const decide = (
     <>
       {s.status === "ratified" ? (
-        <Pill tone="neem">Approved · {s.ratified_by?.split(" (")[0]}</Pill>
+        <Pill tone="neem">Approved · {signer(s.ratified_by)}</Pill>
       ) : !mayApprove ? (
         // approving a skill is the coordinator's (people.decides); an educator is not offered it (goals/ux1-who-sees-what.yaml)
         <Pill tone="bamboo">Waiting for the coordinator&rsquo;s approval</Pill>

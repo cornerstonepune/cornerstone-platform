@@ -1,3 +1,4 @@
+import { signer } from "@/lib/signer";
 import { Pill } from "@/components/parts";
 import { Section } from "@/components/section";
 import { ActionButton } from "@/components/ui/action";
@@ -47,7 +48,7 @@ export function WaysPanel({ ways, code, mayApprove }: { ways: WaysRow[]; code: s
                 <td>
                   {w.by && w.at ? (
                     <Pill tone="neem">
-                      Approved · {w.by.split(" (")[0]} · {dateWords(w.at)}
+                      Approved · {signer(w.by)} · {dateWords(w.at)}
                     </Pill>
                   ) : mayApprove ? (
                     <form action={approveWay}>

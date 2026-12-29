@@ -358,7 +358,6 @@
   .b-seg > * { flex-shrink: 0; white-space: nowrap; }
   .b-seg [role="tab"] { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--tap-small); padding: 0 var(--space-3); border-radius: var(--radius-small); color: var(--ink-muted); font-size: var(--text-secondary); font-weight: 600; text-decoration: none; }
   .b-seg [aria-selected="true"] { background: var(--panel); color: var(--ink); box-shadow: var(--shadow-card); }
-  .b-count { min-width: 28px; height: 28px; padding: 0 var(--space-2); border-radius: var(--radius-pill); background: var(--cb, var(--surface)); color: var(--c, var(--ink)); font-size: var(--text-label); font-weight: 600; line-height: 28px; text-align: center; margin-left: auto; }
   /* The board (13 Nov 2026: "cards cut, text hard to read, the bold too much"): lanes share the page's width; each card is one white
      box holding its link (kind tile, a title of at most two lines, one muted line, its state) and, at its foot, its one action. */
   .b-kanban { display: grid; grid-template-columns: repeat(var(--lanes, 3), minmax(240px, 1fr)); gap: var(--space-3); align-items: stretch; overflow-x: auto; padding-bottom: var(--space-1); }
@@ -436,7 +435,7 @@
   .b-groups { display: grid; gap: var(--space-4); }
   .b-grp { display: grid; gap: var(--space-2); }
   .b-grp-h { display: flex; align-items: center; gap: var(--space-2); margin: 0; font-size: var(--text-body); font-weight: 600; color: var(--c, var(--ink)); }
-  .b-count { min-width: 28px; height: 28px; padding: 0 var(--space-2); border-radius: var(--radius-pill); background: var(--cb, var(--surface)); color: var(--c, var(--ink)); font-size: var(--text-label); font-weight: 600; line-height: 28px; text-align: center; font-variant-numeric: tabular-nums; }
+  .b-count { min-width: 28px; height: 28px; padding: 0 var(--space-2); border-radius: var(--radius-pill); background: var(--cb, var(--surface)); color: var(--c, var(--ink)); font-size: var(--text-label); font-weight: 600; line-height: 28px; text-align: center; font-variant-numeric: tabular-nums; margin-left: auto; }
   .b-ctable td { vertical-align: middle; }
   .b-pending { color: var(--ink-muted); border: 1px dashed var(--line-control); border-radius: var(--radius-control); padding: 0 var(--space-2); }
 
@@ -452,9 +451,8 @@
   .b-stat-t { display: grid; align-content: space-between; gap: calc(var(--space-0) / 2); min-width: 0; }
   /* a tag and a tile's label start with a capital, whatever the row or the page wrote */
   .b-cap { display: inline-block; min-width: 0; }
-  .b-stat-l { display: block; }
   .b-cap::first-letter, .b-stat-l::first-letter { text-transform: uppercase; }
-  .b-stat-l { font-size: var(--text-label); line-height: var(--lh-label); color: var(--ink-faint); }
+  .b-stat-l { display: block; font-size: var(--text-label); line-height: var(--lh-label); color: var(--ink-faint); }
   /* one figure alone is a fact beside the page's buttons, not a card: its number, then its word */
   .b-stats > li:only-child > .b-stat { min-width: 0; padding: 0 var(--space-1); border-color: transparent; background: none; box-shadow: none; align-items: center; }
   .b-stats > li:only-child .b-stat-t { display: inline-flex; flex-direction: row-reverse; align-items: baseline; gap: var(--space-1); }
@@ -592,7 +590,6 @@
   /* LevelPicker (CP-88): the one bar that gives the picked children their level. On a desktop it sits under the grid and holds to the foot of
      the screen while the class is longer than the screen. On a phone it is fixed above the tab bar (56 px, the frame's own, z-index 30): a
      sticky bar cannot rise above the top of its section, so a child tapped low on the screen would have left it half under the tab bar. */
-  .b-selbar { position: sticky; bottom: var(--space-2); z-index: 20; gap: var(--space-2); box-shadow: var(--shadow-pop); }
   .b-selbar-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
   .b-selbar-head p { margin: 0; font-weight: 600; }
   .b-selbar-levels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
@@ -741,7 +738,6 @@
   .b-sec-h h2 { margin: 0; font-size: var(--text-title-section); line-height: var(--lh-title-section); font-weight: 600; color: var(--ink); }
   .b-sec-n { color: var(--ink-muted); font-size: var(--text-secondary); font-weight: 600; font-variant-numeric: tabular-nums; }
   .b-sec-why { color: var(--ink-muted); font-size: var(--text-secondary); }
-  .b-sec-aside { margin-left: auto; font-size: var(--text-secondary); }
   .b-sec-b { min-width: 0; overflow-x: auto; }
 
   /* Back and forward beside the breadcrumb (ADR 0213, P7) */
@@ -751,7 +747,7 @@
   .b-hist button:hover { color: var(--ink); border-color: var(--ink-faint); }
 
   /* Section aside: a link there is a full tap target (ADR 0213, P13) */
-  .b-sec-aside { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+  .b-sec-aside { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-left: auto; font-size: var(--text-secondary); }
   .b-sec-aside > a { display: inline-flex; align-items: center; min-height: var(--tap); }
 
   /* An activity read in a panel (lesson-panel.tsx Part; Nimish 18 Dec: the lesson's side panel was "bland, just some bunch of txt"): each
@@ -774,7 +770,7 @@
   .b-achips[data-kind="skill"] > li { border-color: transparent; background: var(--kind-activity-bg); }
   .b-awatch { display: grid; gap: var(--space-2); padding: var(--space-2) var(--space-3); border-radius: var(--radius-control); background: var(--surface); }
   .b-awatch p { margin: 0; }
-  .b-awatch mark { background: var(--state-wait-bg); color: var(--state-wait); font-weight: 600; padding: 0 var(--space-0); border-radius: var(--radius-small); }
+  :is(.b-awatch, .pp-slip) mark { background: var(--state-wait-bg); color: var(--state-wait); font-weight: 600; padding: 0 var(--space-0); border-radius: var(--radius-small); }
   .b-awatch .pp-slip { margin-top: 0; }
   .b-awatch .pp-steps { margin: 0; }
   .b-aties { display: grid; gap: var(--space-3); }
@@ -1017,9 +1013,9 @@
 /* A form and its list side by side (18 Dec): on a wide screen the form keeps its readable width on the left and what it made sits on
    the right, instead of a form down the left of an empty page; on a phone the form comes first. */
 @layer components {
-  .b-pair { display: grid; gap: var(--space-3) var(--space-6); align-items: start; }
-  @media (min-width: 1024px) { .b-pair { grid-template-columns: minmax(0, 30rem) minmax(0, 1fr); } }
-  .b-pair > .b-sec { margin-block: 0; min-width: 0; }
+  .b-formside { display: grid; gap: var(--space-3) var(--space-6); align-items: start; }
+  @media (min-width: 1024px) { .b-formside { grid-template-columns: minmax(0, 30rem) minmax(0, 1fr); } }
+  .b-formside > .b-sec { margin-block: 0; min-width: 0; }
 }
 
 /* The cues of school work (components/cue.tsx; DESIGN.md §0 rule 13). A tile's colour is the part of school life, its drawing the thing itself;
@@ -1099,8 +1095,7 @@
   [data-titled] .b-dpanel-head { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
   /* the register's choice: what is chosen wears its colour and its mark */
-  .b-regmark { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1); min-height: var(--tap); min-width: var(--tap); padding: 0 var(--space-2); border-radius: var(--radius-control); font-size: var(--text-secondary); color: var(--ink-muted); cursor: pointer; }
-  .b-regmark { flex-wrap: nowrap !important; white-space: nowrap; }
+  .b-regmark { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1); min-height: var(--tap); min-width: var(--tap); padding: 0 var(--space-2); border-radius: var(--radius-control); font-size: var(--text-secondary); color: var(--ink-muted); cursor: pointer; flex-wrap: nowrap !important; white-space: nowrap; }
   .b-regmark svg { display: none; }
   input:checked + .b-regmark { font-weight: 600; background: var(--state-wait-bg); color: var(--state-wait); }
   input:checked + .b-regmark[data-mark="here"] { background: var(--state-ok-bg); color: var(--state-ok); }

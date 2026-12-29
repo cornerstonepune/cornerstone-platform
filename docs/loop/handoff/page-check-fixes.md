@@ -42,3 +42,13 @@
 - A page's own column width is the least a column takes, never the most (`lib/column-width.ts`, `fit`): longer words ask for their longest line, and the table grows to it, up to the page, before anything wraps. `tests/u328-room-before-wrap.spec.ts`, and on the drawn pages rule 4b of `docs/ux/polish-check.js`, which fails the staging walk.
 - On a phone card the state takes the room of its tag and the title the rest, not half each.
 - A missing class name is no words, never a page that fails (`lib/grade-said.ts`, `components/grade-chip.tsx`, `tests/u329-no-class-yet.spec.ts`): it had taken Reports down.
+
+## Fourth pull request (30 Dec)
+- A list of up to 50 rows is never split into pages (`components/data-table.tsx`, `WHOLE`), and a column that says one thing on every row is said once, in words, above the table.
+- One rule a class: `.b-pair` was written twice in `components/blocks.css`, and the second one squeezed the fee window's table until its tags and buttons were cut. The second is now `.b-formside`; `tests/u330-one-rule-a-class.spec.ts` fails a class written twice.
+- `lib/signer.ts`: who signed is a person's name, never an e-mail address.
+- A page has no button at its foot that only goes back: the arrow at the top does that.
+- One file box on forms (`FileDrop`, now also for a picture kept by the page), in place of the browser's bare "Choose File".
+- Adding a person opens in a window, like every other Add.
+
+Held for a small pull request of its own (money pages): what is due sorted by date, the width of "What" on Profit and loss, the last use of an upload page's `stage`.

@@ -181,19 +181,15 @@ test.describe("Curriculum: what the old pages did", () => {
     await gate(sql, "reviewer");
   });
 
-  test("every offer is reachable: ten a page, then the rest on the next, and an answer keeps the page", async ({ page }) => {
+  test("every offer is on the page, never split into pages, and an answer leaves the others", async ({ page }) => {
     await offers(sql, skills);
     await moreOffers(sql, skills); // twelve in all
     await page.goto("/setup/curriculum?view=offers");
     const rows = page.locator("[data-offer]");
-    await expect(rows).toHaveCount(10);
-    const pager = page.locator("nav[aria-label='Offers pages']");
-    await pager.getByRole("link", { name: /later/i }).click();
-    await expect(page).toHaveURL(/opage=2/);
-    await expect(rows).toHaveCount(2);
-    // answering one of the second page lands on the page still holding the other (the address keeps opage; it clamps when the page is gone)
+    await expect(rows).toHaveCount(12);
+    await expect(page.locator("nav[aria-label='Offers pages']")).toHaveCount(0);
     await rows.first().locator("[data-offer-no]").click();
-    await expect(rows).toHaveCount(1);
+    await expect(rows).toHaveCount(11);
     await clearOffers(sql);
   });
 });

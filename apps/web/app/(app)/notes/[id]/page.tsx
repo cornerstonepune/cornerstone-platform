@@ -28,7 +28,7 @@ export default async function ConfirmWhatTheReaderHeard({ params, searchParams }
             All notes
           </Link>
         }
-        next={{ href: "/notes", label: "Notes" }}
+        next={null}
         rail={<Rail edges={noteEdges(n)} />}
       >
         <DetailPanel inline open={noteOpened(n, { tab })} summary={{ title: "", stats: [] }} />

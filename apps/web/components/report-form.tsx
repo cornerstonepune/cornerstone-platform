@@ -2,6 +2,7 @@
 
 import { useActionState, useState, useSyncExternalStore, type ClipboardEvent } from "react";
 import { Card } from "@/components/cards";
+import { FileDrop } from "@/components/drop-zone";
 import { ActionButton } from "@/components/ui/action";
 import { submitNote, type Said } from "@/lib/feedback-actions";
 import { ASKS, isAsk, WARNING, type AskKind } from "@/lib/feedback-words";
@@ -116,17 +117,15 @@ export function ReportForm({ from, maxChars }: { from: string; maxChars?: number
         {WARNING}
       </p>
       <div className="b-field">
-        <label htmlFor="f-shot">Screenshot (optional)</label>
-        <div className="flex flex-wrap items-center gap-[var(--space-2)]">
-          <input id="f-shot" name="pick" type="file" accept="image/*" onChange={(e) => e.target.files?.[0] && void fromFile(e.target.files[0]).then(take)} />
+        <FileDrop id="f-shot" name="pick" label="Screenshot (optional)" accept="image/*" hint="You can also paste a picture" chosen={shot ? "One picture added" : null} onFile={(file) => void fromFile(file).then(take)}>
           {canCapture ? (
             <button type="button" className="btn secondary" onClick={() => void captureTab().then(take, () => setShotSaid("The browser did not share the page. You can choose or paste a screenshot instead."))}>
               <Icon name="photo" size={20} />
               Capture this page
             </button>
           ) : null}
-        </div>
-        <p className="b-muted">Choose one, paste one here, or capture this page. Only the school&rsquo;s owners see it; it never leaves the console.</p>
+        </FileDrop>
+        <p className="b-muted">Only the school&rsquo;s owners see it; it never leaves the console.</p>
         {shotSaid ? <p className="b-muted" role="alert">{shotSaid}</p> : null}
         {shot ? (
           <figure data-shot className="grid justify-items-start gap-[var(--space-1)]">

@@ -88,7 +88,7 @@ export default async function ClassHomePapers({ params, searchParams }: Props) {
           </Link>
         )
       }
-      next={{ href: "/children/assessments", label: "Back to Assessments" }}
+      next={null}
       details={proposed.length ? { href: `${here}/week`, label: "What the class did this week" } : undefined}
     >
       {one(q.approved) ? <Notice tone="neem">Approved {one(q.approved)}, in your name. They print as each child&rsquo;s home assessment.</Notice> : null}

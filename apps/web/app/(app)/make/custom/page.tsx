@@ -1,3 +1,4 @@
+import { classSaid } from "@/lib/grade-said";
 import { notFound, redirect } from "next/navigation";
 import Link from "@/components/link";
 import { Body, Notice, PageHeader, Panel } from "@/components/parts";
@@ -72,7 +73,7 @@ export default async function CustomPaper({ searchParams }: Props) {
       <Body>
         <div className="mb-5 flex flex-wrap gap-3">
           <Link href={`/make/${encodeURIComponent(child.section)}`} className="chip">
-            ← {child.section} · home assessments
+            ← {classSaid(child.section)} · home assessments
           </Link>
           <Link href={`/growth/${id}`} className="chip">
             {child.first_name}&rsquo;s map

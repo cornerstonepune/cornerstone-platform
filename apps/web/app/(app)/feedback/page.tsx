@@ -45,7 +45,7 @@ export default async function ReportPage({ searchParams }: Props) {
     >
       {setup ? <ReportTabs /> : null}
       {/* the note and what you sent side by side (18 Dec: a form down the left of an empty page) */}
-      <div className="b-pair">
+      <div className="b-formside">
       <Section title="Write a report" why="One thing at a time, in your own words." label="Write a report">
         <ReportForm from={routeOnly(q.from ?? "/")} maxChars={maxChars} />
       </Section>

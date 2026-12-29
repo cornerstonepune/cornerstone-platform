@@ -1,3 +1,4 @@
+import { signer } from "@/lib/signer";
 import { Card } from "@/components/cards";
 import Link from "@/components/link";
 import { Answers, Question } from "@/components/question";
@@ -145,7 +146,7 @@ function Sample({ s, editing, removable }: { s: SampleRow; editing: Editing; rem
       {s.made_from ? <span className="note" data-made-from={s.made_from}>Made from your sample {s.made_from}</span> : null}
       {s.edited_by && s.edited_at ? (
         <span className="note">
-          {s.made_from ? "Made for" : "Changed by"} {s.edited_by.split(" (")[0]} · {dateWords(s.edited_at)}
+          {s.made_from ? "Made for" : "Changed by"} {signer(s.edited_by)} · {dateWords(s.edited_at)}
           {s.earlier ? ` · ${s.earlier} earlier ${s.earlier === 1 ? "version" : "versions"} kept` : ""}
         </span>
       ) : null}

@@ -100,7 +100,7 @@ export function DataTable<T>({
   const shown = visibleColumns(columns, rows);
   const { cols: differ, once } = more && "of" in more ? { cols: shown, once: [] } : saidOnce(shown, every);
   const cols = sized(differ, every);
-  const alike = once.length ? <p className="b-muted mb-2 text-[length:var(--text-label)]" data-same>The same on every row: {once.map((o) => `${o.label}: ${o.words}`).join(" · ")}</p> : null;
+  const alike = once.length ? <p className="b-muted mb-2 text-[length:var(--text-label)]" data-same>On every row: {once.map((o) => (o.words.toLowerCase().includes(o.label.toLowerCase()) ? o.words : `${o.label}: ${o.words}`)).join(" · ")}</p> : null;
   // without a `tone`, a row takes the tone of its state column's StatusChip (every table with a status column, on every screen); grey is no edge
   tone ??= autoTone(cols);
   if (more && "by" in more) {
@@ -141,7 +141,7 @@ export function DataTable<T>({
   const p =
     "of" in more
       ? { rows: rows.slice(0, limit), page: Math.max(1, more.page), pages: Math.max(1, Math.ceil(more.of / limit)) }
-      : pageOf(rows, more.page, limit);
+      : pageOf(rows, more.page, Math.max(limit, WHOLE));
   return (
     <div data-block="DataTable">
       {alike}
@@ -158,6 +158,8 @@ export function DataTable<T>({
   );
 }
 
+/** A list of up to this many rows is never split into pages (ADR 0213 rule 12: no pagination); past it, it is read this many at a time. */
+const WHOLE = 50;
 /** The least width of a column with no fixed width, in rem: a question or a name, a few words a line. */
 const FREE_COLUMN_REM = 10;
 /** The icon-button cell: two 32 px buttons and the room round them. */

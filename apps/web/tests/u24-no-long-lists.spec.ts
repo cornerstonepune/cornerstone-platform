@@ -106,10 +106,10 @@ test("the parent reports waiting are narrowed by class", async ({ page }) => {
   await filter.selectOption(chosen);
   await expect(page).toHaveURL(/[?&]class=/);
   await expect(table).toBeVisible();
-  // the Class column, found by its heading (the table leads with a tick and the name)
+  // one class chosen: a column that says it on every row is said once above the table, else every row says that class
   const heads = (await table.locator("thead th").allInnerTexts()).map((h) => h.trim());
   const at = heads.indexOf("Class") + 1;
-  expect(at, "a Class column").toBeGreaterThan(0);
+  if (!at) return expect(page.locator("[data-same]")).toContainText(chosen);
   const cells = await table.locator(`tbody tr:not(.under) td:nth-child(${at})`).allInnerTexts();
   expect(cells.length).toBeGreaterThan(0);
   expect(new Set(cells).size).toBe(1);

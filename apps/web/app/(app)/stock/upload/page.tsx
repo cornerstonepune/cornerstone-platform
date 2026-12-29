@@ -16,7 +16,7 @@ export default async function UploadCount() {
   const k = await keeper(me, spec.title, spec.purpose, undefined);
   if ("refused" in k) return k.refused;
   return (
-    <Screen stage={spec.stage} title={spec.title} purpose={spec.purpose} trail={<Crumbs parts={[{ label: "Stock", href: "/stock" }, spec.back]} here={spec.title} />}>
+    <Screen stage="" title={spec.title} purpose={spec.purpose} trail={<Crumbs parts={[{ label: "Stock", href: "/stock" }, spec.back]} here={spec.title} />}>
       <BulkSteps spec={spec} here="/stock/upload" check={checkStock} save={saveStock} />
     </Screen>
   );

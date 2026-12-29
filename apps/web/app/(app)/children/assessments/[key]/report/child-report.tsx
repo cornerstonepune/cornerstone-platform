@@ -264,7 +264,6 @@ function Questions({ copy }: { copy: ReportCopy }) {
   return (
     <DataTable<Row>
       label="Question by question"
-      wide
       rows={rows}
       rowKey={(r) => r.id}
       extras={{ attrs: (r) => ({ "data-answer": "", "data-q": r.label }) }}
