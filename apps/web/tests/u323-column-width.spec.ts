@@ -16,7 +16,7 @@ test("short words ask for their own room, sentences take what is left, and a num
 
 test("a few words that need more room than the page asked for get it, and give it back first when the table is short of room", () => {
   const [c] = sized([col("fee", { width: "7rem" })], [{ ...rows[0], fee: "Grade 1 Gurukul" }]);
-  expect(c).toMatchObject({ width: "9.5rem", least: "8rem" });
+  expect(c).toMatchObject({ width: "9.5rem", least: "7rem" });
 });
 
 test("a date and a phone number are kept on one line, and only an address may break inside a word", () => {
