@@ -66,6 +66,7 @@ def test_every_table_that_holds_a_childs_data_is_in_the_register(conn):
 # companies and businesses, whose GST address, code and rate are kept (ADR 0287).
 STAFF_TABLES = {
     "pii.staff", "pii.legal_entity", "pii.finance_business", "pii.salary", "pii.payslip", "pii.finance_bill",
+    "pii.finance_vendor",
 }  # fmt: skip
 # columns that say nothing of a person: which of the school's accounts a bank line is of, and which of two same lines (ADR 0310)
 NO_ONES_COLUMNS = {"pii.fee_bank_line.account_id", "pii.fee_bank_line.nth"}
