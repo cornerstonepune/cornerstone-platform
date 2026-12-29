@@ -21,7 +21,9 @@ export function Person({ name, children }: { name: string; children: ReactNode }
         onClick={() => setOpen(!open)}
         className="flex min-h-[var(--tap)] min-w-[var(--tap)] cursor-pointer items-center justify-center gap-[var(--space-1)] rounded-[var(--radius-control)] px-[var(--space-1)] text-[var(--bar-ink)] hover:bg-[var(--bar-hover)] focus-visible:outline-[var(--bar-ink)]"
       >
-        <Icon name="educator" size={22} />
+        <span aria-hidden="true" className="b-me">
+          {name.trim().charAt(0).toUpperCase()}
+        </span>
         <Icon name="chevron-down" size={16} />
       </button>
       <div
@@ -62,7 +64,7 @@ export function MineLinks({ lines }: { lines: readonly { key: string; label: str
  *  phone, whose tab bar has no foot, this is the way to it. */
 export function SetupLink() {
   return (
-    <Link href="/setup" className={ITEM}>
+    <Link href="/setup" data-menu-section="setup" className={ITEM}>
       <Icon name="setup" size={20} />
       Setup
     </Link>

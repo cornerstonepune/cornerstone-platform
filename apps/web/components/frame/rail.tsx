@@ -1,20 +1,20 @@
 "use client";
 
 import NextLink from "next/link";
-import { Suspense, useEffect, useId, useRef, useState } from "react";
+import { Suspense, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Icon } from "@/lib/icons";
 import { guideFor } from "@/lib/guide-path";
-import { RAIL_COOKIE, RAIL_GROUPS, barOrder, locate } from "@/lib/menu";
+import { RAIL_COOKIE, RAIL_GROUPS, barOrder, inSetup, locate } from "@/lib/menu";
 import { BrandMark } from "../brand-mark";
 import { Count, TicketCount, Words, WorkCount, holdsTickets, holdsWork } from "./rail-counts";
 import { useWalk, type FrameSection } from "./walk";
 
-// The menu (ADR 0171, Nimish 8 Dec 2026; amended 10 Dec): a left rail grouped by the person's job. From 901 px it is a strip by default, each icon
-// with its name small under it, so the page keeps its width; the toggle at its foot (or the "[" key) widens it to the labelled menu, moving
-// the page over, never drawing over it, and the choice is kept in a cookie (globals.css `[data-rail-box]`, `data-expanded`); under 901 px it is a tab bar at the foot: four lines and More,
-// whose sheet holds the rest, grouped. The logo is the rail's head; School setup (the coordinator's), Documents and Help are its foot. The page you are on is
-// `aria-current="page"`, raised in white off the grey rail. Only My day carries a count (docs/ux-rules.md rule 5), drawn quiet: small, after the word.
+// The menu (ADR 0171; ADR 0321, Nimish 29 Dec 2026): a left rail, each line a drawing and its name under the heading a person looks for it by. Where the
+// window has room it is open; a narrow one (a tablet, half a screen) starts as a strip, each drawing with its name small under it. The toggle at its foot (or
+// the "[" key) folds or opens it, moving the page over, never drawing over it, and the choice is kept in a cookie (globals.css `[data-rail-box]`,
+// `data-expanded`). Under 901 px it is a tab bar at the foot: four lines and More, whose sheet holds the rest, grouped. The logo is the rail's head; School
+// setup, Documents and Help are its foot. The page you are on is `aria-current="page"`, raised in white off the grey rail.
 
 /** The page of the menu an address is: its path and, on the timetable, its view. */
 function useHere(): string | undefined {
@@ -30,59 +30,81 @@ function useLines(): { sections: readonly FrameSection[]; lit?: string; here?: s
 
 const isOn = (s: FrameSection, lit?: string, here?: string) => s.key === lit || s.pages.some((p) => p.href === here);
 
-/** The lines under each of the rail's headings (lib/menu.ts RAIL_GROUPS, ADR 0266: by place, Today to Office), the empty headings left out. */
-function grouped(sections: readonly FrameSection[]): { key: string; label: string; lines: FrameSection[] }[] {
-  return RAIL_GROUPS.map((g) => ({ key: g.key, label: g.label, lines: sections.filter((s) => s.place === g.key) })).filter((g) => g.lines.length);
+/** The lines under each of the rail's headings (lib/menu.ts RAIL_GROUPS), the empty headings left out. A heading its one line would only repeat (Money) is
+ *  not written: `said`. */
+function grouped(sections: readonly FrameSection[]): { key: string; label: string; said: boolean; lines: FrameSection[] }[] {
+  return RAIL_GROUPS.map((g) => ({ key: g.key, label: g.label, lines: sections.filter((s) => s.place === g.key) }))
+    .filter((g) => g.lines.length)
+    .map((g) => ({ ...g, said: g.lines.length > 1 || g.lines[0].label !== g.label }));
 }
 
 const LINE = "flex min-h-[var(--tap)] items-center gap-[var(--space-2)] whitespace-nowrap rounded-[var(--radius-control)] px-[var(--space-2)] text-[length:var(--text-body)] no-underline focus-visible:outline-2";
 const OFF = "text-[var(--menu-ink-muted)] hover:bg-[var(--menu-hover)] hover:text-[var(--menu-ink)]";
 const ON = "bg-[var(--panel)] font-semibold text-[var(--menu-ink)] shadow-[var(--shadow-tile)] hover:text-[var(--menu-ink)]";
 
-/** Widen or fold the rail, keeping the choice for the next page and visit (read by components/app-frame.tsx, so the first paint is right). */
-const flip = (was: boolean) => {
-  document.cookie = `${RAIL_COOKIE}=${was ? "folded" : "open"}; path=/; max-age=31536000; samesite=lax`;
-  return !was;
+/** Keep the choice for the next page and visit (read by components/app-frame.tsx, so the first paint is right). */
+const keep = (open: boolean) => {
+  document.cookie = `${RAIL_COOKIE}=${open ? "open" : "folded"}; path=/; max-age=31536000; samesite=lax`;
 };
+/** Whether the window has room for the open rail beside a page: what a person who has never chosen gets (globals.css says the same width). */
+const ROOM = "(min-width: 1400px)";
+const onRoom = (said: () => void) => {
+  const q = window.matchMedia(ROOM);
+  q.addEventListener("change", said);
+  return () => q.removeEventListener("change", said);
+};
+const hasRoom = () => window.matchMedia(ROOM).matches;
 
 const DOCUMENTS = "/setup/documents";
 
-/** The left rail, from 901 px wide. `setup`: the coordinator's School setup line in the foot. `expanded`: the person last left it widened. */
-export function MenuRail({ setup, expanded: kept = false }: { setup: boolean; expanded?: boolean }) {
+/** The left rail, from 901 px wide. `setup`: the School setup line in the foot. `chosen`: whether the person last left it open or folded, if they ever chose. */
+export function MenuRail({ setup, chosen }: { setup: boolean; chosen?: "open" | "folded" }) {
   const { sections, lit, here } = useLines();
   const path = usePathname();
   const uid = useId();
   // the school's documents, every member of staff's: a line of the foot of its own, so nobody looks for a policy inside School setup (ADR 0293)
   const inDocuments = path.startsWith(DOCUMENTS);
-  const inSetup = !inDocuments && (lit === "setup" || here === "/setup");
-  const [expanded, setExpanded] = useState(kept);
-  const toggle = () => setExpanded(flip);
+  // School setup lights for its own pages, Staff's among them, when the walk did not begin on a line of the rail
+  const onSetup = !lit && inSetup(path);
+  const [kept, setKept] = useState(chosen);
+  const room = useSyncExternalStore(onRoom, hasRoom, () => true);
+  const expanded = kept ? kept === "open" : room;
+  const toggle = () => {
+    keep(!expanded);
+    setKept(expanded ? "folded" : "open");
+  };
   // "[" folds and widens the menu, as in most tools with a side menu; never while typing
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.key !== "[" || e.metaKey || e.ctrlKey || e.altKey) return;
       const t = e.target as HTMLElement | null;
       if (t?.closest("input, textarea, select, [contenteditable=''], [contenteditable='true']")) return;
-      setExpanded(flip);
+      keep(!expanded);
+      setKept(expanded ? "folded" : "open");
     };
     document.addEventListener("keydown", key);
     return () => document.removeEventListener("keydown", key);
-  }, []);
+  }, [expanded]);
   return (
-    <div data-rail-box data-expanded={expanded ? "" : undefined} className="print:hidden">
+    <div data-rail-box data-expanded={kept === "folded" ? undefined : (kept ?? "auto")} className="print:hidden">
       <nav aria-label="Menu" data-menu data-rail>
         <div data-rail-head className="rail-head">
           <NextLink href="/my-day" prefetch={false} className="flex shrink-0 items-center rounded-[var(--radius-control)] no-underline focus-visible:outline-2">
             <BrandMark size="rail" />
+            <span aria-hidden="true" className="rail-word">
+              Cornerstone
+            </span>
           </NextLink>
         </div>
         {/* each group is a plain div, not a labelled region: its heading names it, and a page's own "Classes" region stays the only one */}
         <div className="rail-body">
           {grouped(sections).map((g, gi) => (
             <div key={g.key} data-rail-group={g.key} className="rail-group">
-              <h2 id={`${uid}-${g.key}`} data-rail-heading className="rail-heading">
-                {g.label}
-              </h2>
+              {g.said ? (
+                <h2 id={`${uid}-${g.key}`} data-rail-heading className="rail-heading">
+                  {g.label}
+                </h2>
+              ) : null}
               <ul className="grid gap-[var(--space-0)]">
                 {g.lines.map((s, i) => {
                   const p = s.pages[0];
@@ -99,8 +121,8 @@ export function MenuRail({ setup, expanded: kept = false }: { setup: boolean; ex
                         aria-describedby={[p.counted ? id : "", holdsTickets(s) ? `${uid}-tickets` : "", holdsWork(s) ? `${uid}-work` : ""].filter(Boolean).join(" ") || undefined}
                         className={`${LINE} ${on ? ON : OFF}`}
                       >
-                        {/* the tickets badge sits on the drawing, so the folded strip shows it too (ADR 0236) */}
-                        <span className="relative flex">
+                        {/* the count sits on the drawing in the strip (ADR 0236) and at the line's end when the rail is open (globals.css `.rail-mark`) */}
+                        <span className="rail-mark">
                           <Icon name={s.icon} size={20} />
                           {holdsTickets(s) ? <TicketCount id={`${uid}-tickets`} dot /> : null}
                           {holdsWork(s) ? <WorkCount id={`${uid}-work`} dot /> : null}
@@ -123,7 +145,7 @@ export function MenuRail({ setup, expanded: kept = false }: { setup: boolean; ex
         </div>
         <div data-rail-foot className="rail-foot">
           {setup ? (
-            <NextLink href="/setup" prefetch={false} data-menu-section="setup" aria-label="School setup" aria-current={inSetup ? "page" : undefined} className={`${LINE} ${inSetup ? ON : OFF}`}>
+            <NextLink href="/setup" prefetch={false} data-menu-section="setup" aria-label="School setup" aria-current={onSetup ? "page" : undefined} className={`${LINE} ${onSetup ? ON : OFF}`}>
               <Icon name="setup" size={20} />
               <span className="rail-name" aria-hidden="true">Setup</span>
               <span className="rail-label">School setup</span>
@@ -209,9 +231,11 @@ export function TabBar() {
         <div id={`${uid}-sheet`} data-tabbar-sheet className="tabbar-sheet absolute inset-x-0 bottom-full overflow-y-auto border-t border-[var(--line)] bg-[var(--panel)] p-[var(--space-2)] shadow-[var(--shadow-pop)]">
           {grouped(rest).map((g) => (
             <div key={g.key} data-rail-group={g.key} className="pb-[var(--space-1)]">
-              <h2 id={`${uid}-${g.key}`} data-rail-heading className="px-[var(--space-2)] py-[var(--space-1)] text-[length:var(--text-eyebrow)] font-semibold tracking-wide text-[var(--ink-muted)] uppercase">
-                {g.label}
-              </h2>
+              {g.said ? (
+                <h2 id={`${uid}-${g.key}`} data-rail-heading className="px-[var(--space-2)] py-[var(--space-1)] text-[length:var(--text-eyebrow)] text-[var(--ink-faint)]">
+                  {g.label}
+                </h2>
+              ) : null}
               <ul className="grid">
                 {g.lines.map((s) => {
                   const on = isOn(s, lit, here);

@@ -50,7 +50,7 @@ const say = (n: number) => n.toLocaleString("en-IN");
 /** A column header: centred words with an ⓘ that says what the column counts (Nimish, 19 Dec 2026: "eye icons ... centre aligned"). */
 function Head({ words, tip }: { words: string; tip: string }) {
   return (
-    <th scope="col" className="c">
+    <th scope="col" className="c px-[var(--space-1)]!">
       {words}
       <Tip term={words}>{tip}</Tip>
     </th>

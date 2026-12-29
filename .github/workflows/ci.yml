@@ -10,7 +10,8 @@
 # request ever again runs about 3,900 tests. Every pull request, draft or ready, and every push to main runs the CORE: the
 # engine's tests marked `core` (packages/engine/tests/core.txt) and the browser tests tagged `@core`, each on one runner, in
 # under 10 minutes. A screen-only change skips the engine core, an engine-only change skips the browser core, and seed or
-# notes alone keep their fast lane. The whole suite (twelve engine shards, five browser shards) runs once a night on main:
+# notes alone keep their fast lane. A merge to main is tested by the same lanes, counted from main's last green commit, and not
+# at all where its pull request passed on the very same files (bin/ci-since, ADR 0322). The whole suite (twelve engine shards, five browser shards) runs once a night on main:
 # .github/workflows/nightly.yml calls this workflow with suite=full, then runs bin/specs, and opens an issue when it fails.
 # The jobs a gate waits on keep their names (`engine`, `web`, `browser`, `engine-checks`): a job left out reports "skipped", which
 # a required check counts as passing, and `engine` and `browser` say so themselves.
@@ -54,6 +55,7 @@ jobs:
   # output says true.
   plan:
     runs-on: ubuntu-24.04
+    permissions: { contents: read, actions: read, pull-requests: read }
     outputs:
       engine: ${{ steps.plan.outputs.engine }}
       web: ${{ steps.plan.outputs.web }}
@@ -71,10 +73,19 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
           SUITE: ${{ inputs.suite || 'core' }}
+          GH_TOKEN: ${{ github.token }}
         # --no-renames: a file moved out of bin/ shows as a change to bin/ as well as one to its new place
         run: |
-          files=$(git diff --name-only --no-renames "$BASE...$HEAD" 2>/dev/null) || files=""
-          printf '%s\n' "$files" | bin/ci-plan decide --event "$EVENT" --draft "$DRAFT" --suite "$SUITE" >"$RUNNER_TEMP/plan.txt" \
+          proven=false
+          if [ "$EVENT" = push ]; then
+            HEAD="$GITHUB_SHA"
+            since=$(bin/ci-since "$GITHUB_REPOSITORY" "$GITHUB_SHA") || since=""
+            echo "$since"
+            BASE=$(sed -n 's/^base=//p' <<<"$since")
+            grep -qx 'proven=true' <<<"$since" && proven=true
+          fi
+          files=$([ -n "$BASE" ] && git diff --name-only --no-renames "$BASE...$HEAD" 2>/dev/null) || files=""
+          printf '%s\n' "$files" | bin/ci-plan decide --event "$EVENT" --draft "$DRAFT" --suite "$SUITE" --proven "$proven" >"$RUNNER_TEMP/plan.txt" \
             || printf 'engine=true\nweb=true\nbrowser=true\nseed=false\nfull=%s\nreason=bin/ci-plan failed: both cores\n' "$([ "$SUITE" = full ] && echo true || echo false)" >"$RUNNER_TEMP/plan.txt"
           cat "$RUNNER_TEMP/plan.txt" >>"$GITHUB_OUTPUT"
           { echo '### ci plan'; echo; echo "event \`$EVENT\`, draft \`$DRAFT\`, $(printf '%s\n' "$files" | grep -c .) changed files"; echo; sed 's/^/- /' "$RUNNER_TEMP/plan.txt"; } | tee -a "$GITHUB_STEP_SUMMARY"
@@ -121,6 +132,8 @@ jobs:
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
+      # GitHub runs 20 jobs at once for the whole organisation: with all 17 shards started together, every pull request waited behind them
+      max-parallel: 6
       # SHARDS below, here and in the engine job, must be this list's length; 12 runners finish their tests together at
       # the slowest single test (149 s), and more would only wait on it (docs/notes/ci-engine-shards.md)
       matrix: { shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] }
@@ -201,7 +214,8 @@ jobs:
   engine-core:
     name: engine core
     needs: [plan]
-    if: needs.plan.outputs.engine == 'true' && needs.plan.outputs.full != 'true'
+    # a pull request's engine core is loop-tests' (loop.yml), the check branch protection requires: it ran in both, on two runners
+    if: needs.plan.outputs.engine == 'true' && needs.plan.outputs.full != 'true' && github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     defaults: { run: { working-directory: packages/engine } }
@@ -276,7 +290,9 @@ jobs:
   # this says so and passes on the checks alone; it still fails if the plan itself failed.
   engine:
     needs: [plan, engine-checks, engine-shard, engine-core, engine-seed]
-    if: always()
+    # only when there is something to say: the whole suite to add up, or a job that did not pass. It used to wait 4 to 7 minutes
+    # for a runner to spend 4 seconds saying yes; "skipped" passes a required check
+    if: always() && (needs.plan.outputs.full == 'true' || contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled'))
     runs-on: ubuntu-24.04
     defaults: { run: { working-directory: packages/engine } }
     env:
@@ -316,7 +332,7 @@ jobs:
           core='${{ needs.engine-core.result }}'; [ "$core" != failure ] || core=failed
           echo "engine core: $core"
           [ "${{ needs.plan.outputs.full }}" != true ] || [ "${{ needs.engine-shard.result }}" = success ]
-          [ "${{ needs.plan.outputs.full }}" = true ] || [ "${{ needs.plan.outputs.engine }}" != true ] || [ "${{ needs.engine-core.result }}" = success ]
+          [ "${{ needs.plan.outputs.full }}" = true ] || [ "${{ needs.plan.outputs.engine }}" != true ] || [ "${{ github.event_name }}" = pull_request ] || [ "${{ needs.engine-core.result }}" = success ]
 
   web:
     needs: [plan]
@@ -367,6 +383,7 @@ jobs:
     timeout-minutes: 30
     strategy:
       fail-fast: false
+      max-parallel: 3
       # SHARDS below and in the browser job must be this list's length
       matrix: { shard: [1, 2, 3, 4, 5] }
     env:
@@ -548,19 +565,20 @@ jobs:
   # 390 px, failing on a page that errors or leads nowhere and on any break a person would see (docs/ux/layout-sweep.mjs).
   # One shared staging server cannot do this: ten open pull requests carry ten sets of migrations. The server itself is walked
   # after each merge (layout.yml). The password is made per run (bin/ci-walk), so no secret is held and nobody types one.
-  walk-role:
-    name: walk as ${{ matrix.role }}
+  # The three walk side by side on one runner, one build and one school between them (ADR 0322): a walk is mostly waiting for a page
+  # to settle, and three runners each built the same site to do it. This job is the check itself, so its name is the one branch
+  # protection asks for; left out (documents alone, a push to main, the nightly) it is skipped, which passes.
+  walk:
+    name: staging walk
     needs: [plan]
-    if: github.event_name == 'pull_request' && (needs.plan.outputs.browser == 'true' || needs.plan.outputs.engine == 'true')
+    if: "!cancelled() && github.event_name == 'pull_request' && (needs.plan.result != 'success' || needs.plan.outputs.browser == 'true' || needs.plan.outputs.engine == 'true')"
     runs-on: ubuntu-24.04
     timeout-minutes: 35
-    strategy:
-      fail-fast: false
-      matrix: { role: [founder, coordinator, educator, everyone] } # everyone: each role's everyday jobs (ADR 0294)
-    continue-on-error: ${{ matrix.role == 'everyone' }} # it warns until it has been green on ten pull requests in a row
     env:
       DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
     steps:
+      - if: needs.plan.result != 'success'
+        run: exit 1
       - uses: actions/checkout@v4
       - run: bin/ci-postgres
       - uses: astral-sh/setup-uv@v5
@@ -580,7 +598,6 @@ jobs:
       # The masked copy of live (mask-live.yml, ADR 0276), kept on the staging server; with none there, or no way in, the walk
       # takes the made-up school. Only the masked copy ever leaves live, and it holds no name, phone, email, note or scan.
       - name: the masked copy of live, from the staging server
-        if: matrix.role != 'everyone'
         env: { KEY: "${{ secrets.LIGHTSAIL_SSH_KEY }}", HOST: "${{ secrets.STAGING_HOST }}" }
         run: |
           [ -n "$KEY" ] && [ -n "$HOST" ] || { echo "no staging server: the made-up school"; exit 0; }
@@ -591,33 +608,60 @@ jobs:
             | tar -x -C "$RUNNER_TEMP/masked" 2>/dev/null && [ -s "$RUNNER_TEMP/masked/db.dump" ] && echo "WALK_DUMP=$RUNNER_TEMP/masked" >> "$GITHUB_ENV" || echo "no masked copy on the server yet: the made-up school"
           # the key goes before this change's own code runs: the walk never holds a way onto the server
           rm -f ~/.ssh/server
-      - name: the school, this change's site, walked as ${{ matrix.role }}
+      - name: the school, this change's site, walked as founder, coordinator and educator
         env: { TESTDB_CACHE: "${{ runner.temp }}/testdb-cache" }
-        run: bin/ci-walk ${{ matrix.role }} "$RUNNER_TEMP/walk"
+        run: bin/ci-walk founder,coordinator,educator "$RUNNER_TEMP/walk"
       # each break outlined in red, and the servers' logs
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: "walk-${{ matrix.role }}", path: "${{ runner.temp }}/walk", retention-days: 7 }
+        with: { name: walk, path: "${{ runner.temp }}/walk", retention-days: 7 }
 
-  # The one pass or fail for the walk, the name branch protection requires. Left out (a change to documents alone, a push to
-  # main, the nightly) it says so and passes.
-  walk:
-    name: staging walk
-    needs: [plan, walk-role]
-    if: always()
+  # Each role's everyday jobs, done the way docs/ux/nav/ways.json writes them (ADR 0294), on the made-up school. It warns, and nothing
+  # waits for it, until it has been green on ten pull requests in a row.
+  jobs-walk:
+    name: everyday jobs
+    needs: [plan]
+    if: "!cancelled() && github.event_name == 'pull_request' && (needs.plan.result != 'success' || needs.plan.outputs.browser == 'true' || needs.plan.outputs.engine == 'true')"
     runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    continue-on-error: true
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
     steps:
-      - run: |
-          echo "plan: ${{ needs.plan.result }}, walks: ${{ needs.walk-role.result }}"
-          [ "${{ needs.plan.result }}" = success ] || exit 1
-          [ "${{ needs.walk-role.result }}" = success ] || [ "${{ needs.walk-role.result }}" = skipped ]
+      - if: needs.plan.result != 'success'
+        run: exit 1
+      - uses: actions/checkout@v4
+      - run: bin/ci-postgres
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync --frozen
+        working-directory: packages/engine
+      # the browser core's cached test database (same key): a hit restores it instead of six minutes of building
+      - uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/testdb-cache
+          key: testdb-${{ hashFiles('supabase/migrations/**', 'supabase/seed/**', 'bin/testdb', 'packages/engine/uv.lock', 'packages/engine/engine/core/**', 'packages/engine/engine/assess/**', 'packages/engine/engine/adapters/**', 'packages/engine/engine/skills/**', 'packages/engine/engine/w1_bank/**', 'packages/engine/engine/w2_print/**') }}
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: apps/web/package-lock.json }
+      - run: npm ci
+        working-directory: apps/web
+      - run: npx playwright install --with-deps chromium
+        working-directory: apps/web
+      - name: the school, this change's site, each role's everyday jobs
+        env: { TESTDB_CACHE: "${{ runner.temp }}/testdb-cache" }
+        run: bin/ci-walk everyone "$RUNNER_TEMP/walk"
+      # each break outlined in red, and the servers' logs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: walk-jobs, path: "${{ runner.temp }}/walk", retention-days: 7 }
 
   # The one pass or fail for the browser tests, under the name the single job had: every shard green, and every listed
   # test ran in exactly one shard, none skipped (bin/ci-browser-check).
   # As `engine` above: with the shards left out it says so and passes; it fails if the plan did.
   browser:
     needs: [plan, browser-shard, browser-core]
-    if: always()
+    # only when there is something to say: the whole suite to add up, or a job that did not pass. It used to wait 4 to 7 minutes
+    # for a runner to spend 4 seconds saying yes; "skipped" passes a required check
+    if: always() && (needs.plan.outputs.full == 'true' || contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled'))
     runs-on: ubuntu-24.04
     env:
       SHARDS: 5

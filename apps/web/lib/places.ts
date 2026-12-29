@@ -1,8 +1,27 @@
 // The places the bar's search can open by a word (thread "Remap the console by role", B1b, 19 Dec 2026): a person types "fees",
 // "absent" or "notice" and is offered the page, among their own menu's pages only. No model and no server: the words are matched
 // here, in the browser, against the pages the person's menu already holds (components/frame/walk.tsx), so nothing more is sent.
+// School setup is one line of the menu for many pages (ADR 0321), so its pages are offered by name too (`setupPlaces`): "staff" opens Staff from anywhere.
+import { tabsOf } from "./menu";
+import { rightOf } from "./page-rights";
 
 export type Place = { href: string; label: string };
+
+const IN_SETUP: readonly Place[] = [
+  { href: "/setup/classes", label: "Classes" },
+  { href: "/timetable/rules", label: "Timetable rules" },
+  { href: "/setup/catalogue", label: "Catalogue" },
+  { href: "/setup/documents", label: "Documents" },
+];
+/** The pages behind School setup and Documents, as far as the person's rights open them. */
+export function setupPlaces(rights: readonly string[]): Place[] {
+  const staff = tabsOf("staff", rights).map(({ href, label }) => ({ href, label: href === "/setup/staff" ? "Staff" : label }));
+  const opens = ({ href }: Place) => {
+    const right = rightOf(href);
+    return right === null || (right !== undefined && rights.includes(right));
+  };
+  return [...staff, ...IN_SETUP.filter(opens)];
+}
 
 /** The words a person may type for a page, beside its own name. A page not listed is found by its name alone. */
 const WORDS: Record<string, readonly string[]> = {
@@ -21,6 +40,12 @@ const WORDS: Record<string, readonly string[]> = {
   "/work/chat": ["chat", "staff chat", "message a colleague", "group"],
   "/setup/families": ["family", "families", "phone", "contact", "address", "sibling"],
   "/fees": ["fee", "fees", "due", "paid", "payment", "payments", "receipt", "receipts", "balance", "remind"],
+  "/fees/care": ["daycare", "club", "clubs", "booking", "bookings", "after school"],
+  "/fees/transport": ["bus", "transport", "route"],
+  "/staff/leave": ["leave", "cover", "who is away"],
+  "/setup/staff": ["staff", "educators", "teacher", "teachers", "colleague"],
+  "/setup/roles": ["role", "roles", "access", "permission"],
+  "/setup/documents": ["document", "documents", "policy", "handbook"],
 };
 
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9' ]+/g, " ").replace(/\s+/g, " ").trim();

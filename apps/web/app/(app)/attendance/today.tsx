@@ -188,7 +188,8 @@ async function officeView(days: ClassDay[], gate: Map<string, { in: number; abse
             actions={(d) => (d.id === day?.id ? <Link href={at({ class: undefined })} className="btn secondary">Close</Link> : <ActionLink kind="take" small href={`${at({ class: d.id })}#register`}>{taken(d) ? "Change" : "Take"}</ActionLink>)}
             actionsWidth="8rem"
             tableClass="words"
-            wide
+            // three short columns: wide only while a register is open inside it
+            wide={!!day}
             // the register opens in place, under its class's row (ADR 0213: no page jump)
             extras={{ expand: (d) => (d.id === day?.id ? <div id="register" aria-label={`${d.name} register`} className="scroll-mt-[var(--space-4)] grid gap-[var(--space-2)] py-[var(--space-2)]"><h3>{d.name} register</h3>{taking(d)}{marks(d, d.id, on)}</div> : null) }}
           />

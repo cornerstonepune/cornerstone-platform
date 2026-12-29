@@ -1,10 +1,10 @@
-// Attendance, /attendance (ADR 0190; design/wireframes/SO-attendance.html): one page under Teaching with three tabs. Today is the morning
+// Attendance, /attendance (ADR 0190; design/wireframes/SO-attendance.html): one page of the school day with its tabs (components/attendance-tabs.tsx). Today is the morning
 // register (`today.tsx`, ADR 0166, unchanged); Overview and Children read the engine's numbers over a term picker and a class filter. A
 // coordinator also loads the school's attendance report here ("Load attendance report": a dry run first). `/children/register` leads here.
 import type { ReactNode } from "react";
 import { Screen } from "@/components/app-frame";
+import { AttendanceTabs } from "@/components/attendance-tabs";
 import { EmptyState } from "@/components/empty-state";
-import Link from "@/components/link";
 import { NotYours } from "@/components/not-yours";
 import { Notice } from "@/components/parts";
 import { Button } from "@/components/ui/button";
@@ -24,19 +24,15 @@ import { Today } from "./today";
 
 type Q = Record<string, string | undefined>;
 const HERE = "/attendance";
-const TABS = [
-  ["today", "Today's register"],
-  ["overview", "Overview"],
-  ["children", "Children"],
-] as const;
-type Tab = (typeof TABS)[number][0];
+const TABS = ["today", "overview", "children"] as const;
+type Tab = (typeof TABS)[number];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DAY = 86_400_000;
 
 export default async function Attendance({ searchParams }: { searchParams: Promise<Q> }) {
   const [me, q] = await Promise.all([requireStaff(), searchParams]);
   const right = await requireRight("register");
-  const tab: Tab = TABS.some(([t]) => t === q.tab) ? (q.tab as Tab) : "today";
+  const tab: Tab = TABS.some((t) => t === q.tab) ? (q.tab as Tab) : "today";
   const [office, today] = await Promise.all([namesMayShow(), schoolToday()]);
   const purpose = tab === "today" ? (office ? "Who is away today, and whether a parent has told us." : "Take the morning register: Here, Away or Late for each child.") : "How each class and child has been coming this term.";
   const frame = (body: ReactNode) => (
@@ -46,15 +42,7 @@ export default async function Attendance({ searchParams }: { searchParams: Promi
   );
   if (!right) return <NotYours what="Attendance" right />;
 
-  const tabs = (
-    <nav aria-label="Attendance tabs" className="b-tabs">
-      {TABS.map(([t, label]) => (
-        <Link key={t} href={t === "today" ? HERE : `${HERE}?tab=${t}`} className="b-tab" aria-current={t === tab ? "page" : undefined} data-tab={t}>
-          {label}
-        </Link>
-      ))}
-    </nav>
-  );
+  const tabs = <AttendanceTabs on={tab} />;
   if (tab === "today")
     return frame(
       <>

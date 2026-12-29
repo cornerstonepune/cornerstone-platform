@@ -7,17 +7,17 @@ import { Icon, type IconName } from "@/lib/icons";
 // The tabs of a part of the site (ADR 0213, P6/P7): Fees, Money and Stock each show one row of them on every page under it, so a
 // person moves between the part's pages without the page drawing its own links. The current tab is the longest one the path starts
 // with; `also` names more paths that light a tab (My claims holds /money/new). `keep` names search params that go with the person from
-// tab to tab (the campus chosen on Stock). `count` is what waits on the person, shown only when something does. `hide` is a path the
+// tab to tab (the campus chosen on Stock). `count` is what waits on the person, shown only when something does. `hide` is a path (or paths) the
 // row stays off (a print page). `part` names the row for the specs: data-<part>-tabs. A tab's href (or an `also`) may carry a query, such as
 // Curriculum's To review (`/setup/curriculum?view=review`): it lights only on that very path with those very params, and wins over the bare path.
 export type SectionTab = { href: string; label: string; count?: number; icon?: IconName; also?: readonly string[] };
 
 /** `current`: the lit tab's href, when the page knows better than its address (My day opens its work tab for a filter in the address). */
 /** `extra`: one control at the row's end that is not a tab (Curriculum's Upload, a typed action). */
-export function SectionTabs({ part, label, tabs, keep = [], hide, current, extra }: { part: string; label: string; tabs: readonly SectionTab[]; keep?: readonly string[]; hide?: string; current?: string; extra?: React.ReactNode }) {
+export function SectionTabs({ part, label, tabs, keep = [], hide, current, extra }: { part: string; label: string; tabs: readonly SectionTab[]; keep?: readonly string[]; hide?: string | readonly string[]; current?: string; extra?: React.ReactNode }) {
   const here = usePathname();
   const q = useSearchParams();
-  if (hide && here.startsWith(hide)) return null;
+  if (hide && [hide].flat().some((p) => here.startsWith(p))) return null;
   const fits = (p: string) => {
     const [path, query] = p.split("?");
     if (!query) return here === path || here.startsWith(`${path}/`);

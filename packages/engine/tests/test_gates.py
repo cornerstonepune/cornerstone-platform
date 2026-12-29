@@ -133,6 +133,15 @@ def test_the_core_jobs_restore_a_cached_database_keyed_on_all_the_build_reads_an
         runs = " ".join(s.get("run", "") for s in steps)
         assert "bin/testdb cached" in runs and "bin/testdb fresh" not in runs, job
         keys.add(restore["with"]["key"])
+    warm = yaml.safe_load((db.REPO_ROOT / ".github" / "workflows" / "testdb-cache.yml").read_text())
+    (asked,) = [
+        s for s in warm["jobs"]["build"]["steps"] if s.get("uses", "").startswith("actions/cache/restore@")
+    ]
+    keys.add(asked["with"]["key"])
+    # and it runs for a change to anything the key reads
+    assert set(re.findall(r"'([^']+)'", asked["with"]["key"])) == set(
+        (warm.get("on") or warm[True])["push"]["paths"]
+    )
     assert len(keys) == 1, "every job asks for the same database"
     for job in ("engine-shard", "browser-shard"):
         assert not any(

@@ -28,7 +28,7 @@ const mapCounts = (): Promise<Record<string, Measure> | null> =>
     .then((b) => b?.counts ?? null)
     .catch(() => null);
 
-// in the top bar, drawn as Help is: a drawing and a short word (the drawing alone on a phone); its name says the whole of it
+// in the top bar, a drawing alone (ADR 0321: the bar holds the page's title); its name and its title say the whole of it
 const BAR = "flex min-h-[var(--tap)] items-center gap-[var(--space-2)] whitespace-nowrap rounded-[var(--radius-control)] px-[var(--space-2)] text-[length:var(--text-secondary)] text-[var(--ink-muted)] no-underline hover:bg-[var(--surface)] hover:text-[var(--ink)]";
 
 /** "Report a problem or suggest something", in the top bar of every signed-in page (ADR 0242; it was at the foot) (goals/feed_report_from_the_tool.yaml). It opens the form in a dialog
@@ -57,7 +57,7 @@ export function ReportLink() {
         }}
       >
         <Icon name="fix-this" size={20} />
-        <span className="max-md:sr-only">Report a problem</span>
+        <span className="sr-only">Report a problem</span>
       </Link>
       <Dialog open={open} onClose={() => setOpen(false)} title="Report a problem or suggest something">
         <p className="b-muted">Choose what it is, say it in your own words and add a screenshot if it helps. It becomes a numbered ticket.</p>

@@ -9,10 +9,10 @@ export function Crumbs({ parts, here }: { parts: Crumb[]; here: ReactNode }) {
   const parent = parts.length - 1;
   return (
     <nav aria-label="Where you are" data-trail data-crumbs className="mb-[var(--space-1)] min-w-0 print:hidden">
-      <ol className="flex flex-wrap items-center gap-x-[var(--space-1)] text-[length:var(--text-label)] text-[var(--ink-muted)]">
+      <ol className="flex flex-wrap items-center gap-x-[var(--space-1)]">
         {parts.map((c, i) => (
           <li key={`${c.label}-${i}`} className={`inline-flex min-w-0 items-center gap-[var(--space-1)] ${i > 0 && i < parent ? "max-sm:hidden" : ""}`}>
-            <Link href={c.href ?? "#"} data-trail-door={i === 0 ? "" : undefined} data-crumb className="inline-flex min-h-[var(--tap)] items-center text-[var(--link)] underline">
+            <Link href={c.href ?? "#"} data-trail-door={i === 0 ? "" : undefined} data-crumb>
               {classSaid(c.label)}
             </Link>
             <span aria-hidden="true">›</span>

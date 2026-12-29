@@ -8,14 +8,17 @@
 //
 // ADR 0293 (23 Dec 2026, Nimish: nobody should need training to find their way): everything about money is one line, Money, everything about the people
 // who work here is one line, Staff, and the everyday things a person starts are one button at the top of every page, New (`NEW`).
+//
+// ADR 0321 (29 Dec 2026, Nimish): the menu follows how a school is thought of: Today, People, School day, Learning, Money. The daycare, clubs and bus of a
+// day are a line of the school day; what is set a few times a year (staff, classes, rules) is School setup's (`SETUP`), staff included.
 import type { IconName } from "./icons";
 
 /** `guide: false`: the page has no page of the Guide yet (packages/engine/tests/test_guide.py reads the entries written
- *  `{ href, label, ...`). `coordinator`: only the coordinator's menu lists it. `needs`: the right this page of the line needs, where the line's pages do
+ *  `{ href, label, ...`). `coordinator`: only the coordinator's menu lists it. `needs`: the right (or every right of a list) this page of the line needs, where the line's pages do
  *  not share one (Money, Staff): the line lists, and opens, only the pages the person holds. `also`: more paths that light its tab. `tab: false`: a page of
  *  the line that is not one of its tabs. */
-export type MenuPage = { href: string; label: string; match: readonly string[]; guide?: false; coordinator?: boolean; needs?: string; also?: readonly string[]; tab?: false };
-export type SectionKey = "today" | "work" | "chat" | "register" | "tickets" | "timetable" | "children" | "assessments" | "curriculum" | "fees" | "families" | "staff" | "notices" | "leave" | "money" | "stock" | "setup";
+export type MenuPage = { href: string; label: string; match: readonly string[]; guide?: false; coordinator?: boolean; needs?: string | readonly string[]; also?: readonly string[]; tab?: false };
+export type SectionKey = "today" | "work" | "chat" | "register" | "tickets" | "timetable" | "children" | "assessments" | "curriculum" | "fees" | "care" | "families" | "staff" | "notices" | "leave" | "money" | "stock" | "setup";
 export type GroupKey = "today" | "teaching" | "office" | "staff";
 /** The rail's groups, in order. The last reads "Me" for anyone but the coordinator (`groupLabel`). */
 export const GROUPS: readonly { key: GroupKey; label: string }[] = [
@@ -25,19 +28,19 @@ export const GROUPS: readonly { key: GroupKey; label: string }[] = [
   { key: "staff", label: "Staff" },
 ];
 export const groupLabel = (key: GroupKey, coordinator: boolean) => (key === "staff" && !coordinator ? "Me" : (GROUPS.find((g) => g.key === key)?.label ?? key));
-/** The rail's headings (ADR 0266, Nimish 19 Dec 2026, the console by role): each line sits under the place a person looks for it, whatever right
- *  opens it: Today (My day, Messages, Events), Classes (Children, Attendance), Lessons (Assessments, Curriculum, Timetable) and Office (Families,
- *  Money, Staff: ADR 0293). Messages is one line holding Parent questions, Notices and Staff chat as its tabs. The group (`GroupKey`) still says who sees a line; the place only says where it sits.
+/** The rail's headings (ADR 0321, Nimish 29 Dec 2026): each line sits under the place a person looks for it, whatever right opens it. Messages is one line
+ *  holding Parent questions, Notices and Staff chat as its tabs. The group (`GroupKey`) still says who sees a line; the place only says where it sits.
  *  The Staff group's lines (Leave, Claims, Stock) are not on the rail: they are the person's own, in the person's menu (`mineFor`). */
-export type PlaceKey = "today" | "classes" | "lessons" | "office";
+export type PlaceKey = "today" | "people" | "day" | "learning" | "money";
 export const RAIL_GROUPS: readonly { key: PlaceKey; label: string }[] = [
   { key: "today", label: "Today" },
-  { key: "classes", label: "Classes" },
-  { key: "lessons", label: "Lessons" },
-  { key: "office", label: "Office" },
+  { key: "people", label: "People" },
+  { key: "day", label: "School day" },
+  { key: "learning", label: "Learning" },
+  { key: "money", label: "Money" },
 ];
 /** One menu line is one section holding its one page, in one group (ADR 0171). The other pages of a section are reached from inside it (Setup lists
- *  its own; the Timetable's views are its own buttons). Setup is not a line of a group: it is School setup in the rail's foot. */
+ *  its own; the Timetable's views are its own buttons). Setup is not a line of a group: it is School setup in the rail's foot, and Staff is a part of it. */
 /** `line`: the name of a line that holds more than its first section's page. `tabOf`: the section is a tab of another line (ADR 0216): it keeps its own key, right and pages, but the rail shows it inside that line. */
 export type Section = { key: SectionKey; label: string; icon: IconName; group?: GroupKey; place?: PlaceKey; line?: { label: string; icon: IconName }; coordinator?: boolean; opens?: readonly string[]; tabOf?: SectionKey; pages: readonly MenuPage[] };
 
@@ -49,65 +52,6 @@ export const SECTIONS: readonly Section[] = [
     icon: "today",
     group: "today",
     pages: [{ href: "/my-day", label: "My day", match: ["/my-day", "/period", "/notes", "/staff"] }],
-  },
-  {
-    // Work (ADR 0260): events and playbooks, named Events on the menu (ADR 0266); its chat is Staff chat under Messages; On me is My day's first tab. Its right `work` counts only while the pilot switch is open.
-    key: "work",
-    place: "today",
-    label: "Events",
-    icon: "checklist",
-    group: "today",
-    pages: [
-      { label: "Events", href: "/work", match: ["/work"], guide: false },
-      { label: "Playbooks", href: "/work/playbooks", match: ["/work/playbooks"], guide: false },
-      { label: "Duties", href: "/work/duties", match: ["/work/duties"], guide: false },
-    ],
-  },
-  {
-    key: "children",
-    place: "classes",
-    label: "Children",
-    icon: "child",
-    group: "teaching",
-    pages: [{ label: "Children", href: "/children", match: ["/children", "/growth", "/across", "/new/note"], guide: false }],
-  },
-  {
-    key: "register", // the right's code (config access.rights), kept so no one loses the line
-    place: "classes",
-    label: "Attendance",
-    icon: "register",
-    group: "teaching",
-    pages: [{ label: "Attendance", href: "/attendance", match: ["/attendance", "/children/register"], guide: false }],
-  },
-  {
-    key: "assessments",
-    place: "lessons",
-    label: "Assessments",
-    icon: "assessment",
-    group: "teaching",
-    pages: [
-      { href: "/children/assessments", label: "Assessments", match: ["/children/assessments", "/make", "/worksheets/CS", "/worksheets/taxonomy"] },
-      // Upload papers (ADR 0184) is a page of Assessments, not a line of its own: the rail's lines are fixed by tests/u171-rail.spec.ts
-      { label: "Upload papers", href: "/children/assessments/upload", match: ["/children/assessments/upload"], guide: false },
-    ],
-  },
-  {
-    key: "curriculum",
-    place: "lessons",
-    label: "Curriculum",
-    icon: "activity",
-    group: "teaching",
-    pages: [
-      { href: "/setup/curriculum", label: "Curriculum", match: ["/setup/curriculum", "/setup/skills", "/setup/skill-sets", "/setup/activities", "/setup/objectives", "/skill-sets", "/worksheets", "/library", "/setup/question-bank"] },
-    ],
-  },
-  {
-    key: "timetable",
-    place: "lessons",
-    label: "Timetable",
-    icon: "week",
-    group: "teaching",
-    pages: [{ label: "Timetable", href: "/timetable", match: ["/timetable"], guide: false }],
   },
   {
     key: "tickets",
@@ -145,27 +89,101 @@ export const SECTIONS: readonly Section[] = [
     pages: [{ label: "Staff chat", href: "/work/chat", match: ["/work/chat"], guide: false }],
   },
   {
+    key: "children",
+    place: "people",
+    label: "Children",
+    icon: "child",
+    group: "teaching",
+    pages: [{ label: "Children", href: "/children", match: ["/children", "/growth", "/across", "/new/note"], guide: false }],
+  },
+  {
     key: "families",
-    place: "office",
+    place: "people",
     label: "Families",
     icon: "parent",
     group: "office",
     pages: [{ label: "Families", href: "/setup/families", match: ["/setup/families"], guide: false }],
   },
   {
+    key: "register", // the right's code (config access.rights), kept so no one loses the line
+    place: "day",
+    label: "Attendance",
+    icon: "register",
+    group: "teaching",
+    pages: [
+      { label: "Attendance", href: "/attendance", match: ["/attendance", "/children/register"], guide: false },
+      // who of the staff is away and who covers (ADR 0321): for whoever keeps the staff records; everyone else's own leave is in their menu
+      { label: "Staff leave and cover", href: "/staff/leave", match: [], guide: false, needs: ["leave", "families"] },
+    ],
+  },
+  {
+    key: "timetable",
+    place: "day",
+    label: "Timetable",
+    icon: "week",
+    group: "teaching",
+    pages: [{ label: "Timetable", href: "/timetable", match: ["/timetable"], guide: false }],
+  },
+  {
+    // who stays after school, who is in which club, who rides which bus (ADR 0321): a part of the school day, run every day; what is owed for them is Money's
+    key: "care",
+    place: "day",
+    label: "Daycare, clubs, bus",
+    icon: "transport",
+    group: "office",
+    opens: ["fees"],
+    pages: [
+      { label: "Daycare and clubs", href: "/fees/care", match: ["/fees/care"], guide: false, needs: "care" },
+      { label: "Transport", href: "/fees/transport", match: ["/fees/transport"], guide: false, needs: "fees" },
+    ],
+  },
+  {
+    // Work (ADR 0260): events and playbooks, named Events on the menu (ADR 0266); its chat is Staff chat under Messages; On me is My day's first tab. Its right `work` counts only while the pilot switch is open.
+    key: "work",
+    place: "day",
+    label: "Events",
+    icon: "checklist",
+    group: "today",
+    pages: [
+      { label: "Events", href: "/work", match: ["/work"], guide: false },
+      { label: "Playbooks", href: "/work/playbooks", match: ["/work/playbooks"], guide: false },
+      { label: "Duties", href: "/work/duties", match: ["/work/duties"], guide: false },
+    ],
+  },
+  {
+    key: "curriculum",
+    place: "learning",
+    label: "Curriculum",
+    icon: "activity",
+    group: "teaching",
+    pages: [
+      { href: "/setup/curriculum", label: "Curriculum", match: ["/setup/curriculum", "/setup/skills", "/setup/skill-sets", "/setup/activities", "/setup/objectives", "/skill-sets", "/worksheets", "/library", "/setup/question-bank"] },
+    ],
+  },
+  {
+    key: "assessments",
+    place: "learning",
+    label: "Assessments",
+    icon: "assessment",
+    group: "teaching",
+    pages: [
+      { href: "/children/assessments", label: "Assessments", match: ["/children/assessments", "/make", "/worksheets/CS", "/worksheets/taxonomy"] },
+      // Upload papers (ADR 0184) is a page of Assessments, not a line of its own: the rail's lines are fixed by tests/u171-rail.spec.ts
+      { label: "Upload papers", href: "/children/assessments/upload", match: ["/children/assessments/upload"], guide: false },
+    ],
+  },
+  {
     // Money (ADR 0293): one line for everything about money, its pages one row of tabs (components/line-tabs.tsx), each shown to whoever holds its right
     key: "fees",
-    place: "office",
+    place: "money",
     label: "Fees",
     line: { label: "Money", icon: "money" },
     icon: "money",
     group: "office",
-    // a person who holds only `care`, `receipts` or `finance` still gets this line, opening on the first page they hold
-    opens: ["care", "receipts", "finance"],
+    // a person who holds only `receipts` or `finance` still gets this line, opening on the first page they hold
+    opens: ["receipts", "finance"],
     pages: [
       { label: "Fees", href: "/fees", match: ["/fees"], guide: false, needs: "fees" },
-      { label: "Daycare and clubs", href: "/fees/care", match: ["/fees/care"], guide: false, needs: "care" },
-      { label: "Transport", href: "/fees/transport", match: ["/fees/transport"], guide: false, needs: "fees" },
       { label: "Bank statement", href: "/fees/bank", match: ["/fees/bank"], guide: false, needs: "fees" },
       // the claims waiting for a founder's yes, and paying them; a person's own claims stay in their menu (`money`)
       { label: "Claims", href: "/money/approve", match: ["/money/approve", "/money/pay"], guide: false, needs: "finance", also: ["/money"] },
@@ -175,16 +193,15 @@ export const SECTIONS: readonly Section[] = [
     ],
   },
   {
-    // Staff (ADR 0293): the people who work here and what is done with them. Leave and 1:1s are also each person's own, in their menu.
+    // Staff: the people who work here, a part of School setup (ADR 0321), never a line of the rail. A person's own 1:1s are in their menu.
     key: "staff",
-    place: "office",
+    tabOf: "setup",
     label: "Staff",
     icon: "educator",
     group: "office",
     opens: ["families"], // whoever keeps the school's records of people (ADR 0194)
     pages: [
       { label: "People", href: "/setup/staff", match: ["/setup/staff"], guide: false, needs: "families" },
-      { label: "Leave and cover", href: "/staff/leave", match: [], guide: false, needs: "leave" },
       { label: "1:1s", href: "/staff/one-to-one", match: ["/staff/one-to-one"], guide: false, needs: "leave" },
       { label: "Roles and access", href: "/setup/roles", match: ["/setup/roles"], guide: false, needs: "roles" },
     ],
@@ -259,9 +276,9 @@ export function sectionsFor({ rights = [], keepsStore = false, teaches = false, 
 /** One line of the rail: a section, with the sections that are its tabs folded in (`also`: their keys, which light this line). */
 export type RailLine = Section & { group: GroupKey; place: PlaceKey; also: readonly SectionKey[] };
 
-const heldPages = (pages: readonly MenuPage[], rights: readonly string[]) => pages.filter((p) => !p.needs || rights.includes(p.needs));
+const heldPages = (pages: readonly MenuPage[], rights: readonly string[]) => pages.filter((p) => [p.needs ?? []].flat().every((r) => rights.includes(r)));
 
-/** The tabs of a line whose pages have rights of their own (Money, Staff), as the person holds them (components/line-tabs.tsx). */
+/** The tabs of a line whose pages have rights of their own (Money; Daycare, clubs, bus; School setup's Staff), as the person holds them (components/line-tabs.tsx). */
 export const tabsOf = (key: SectionKey, rights: readonly string[]): MenuPage[] =>
   heldPages(SECTIONS.find((s) => s.key === key)?.pages ?? [], rights).filter((p) => p.tab !== false);
 
@@ -306,7 +323,7 @@ export function railFor(job: Job = {}): RailLine[] {
       ...(one ? { label: pages[0].label } : s.line),
       group: parts[0].group,
       place: s.place ?? "today",
-      // the sections whose pages light this line: its folded ones, and a person's own page that is also one of its tabs (Leave, of Staff)
+      // the sections whose pages light this line: its folded ones, and a person's own page that is also one of its tabs (Leave, of Attendance)
       also: [...new Set([...parts.map((p) => p.key), ...pages.flatMap((p) => locate(p.href)?.section.key ?? [])])].filter((k) => k !== s.key),
       pages,
     });
@@ -325,5 +342,11 @@ export const barOrder = <T extends { key: SectionKey }>(lines: readonly T[]): T[
 /** The person's own pages (ADR 0216): Leave, Claims and, for a keeper of a store, Stock. In the person's menu, never on the rail. */
 export const mineFor = (job: Job = {}) => sectionsFor(job).filter((s) => s.group === "staff");
 
-/** The cookie that keeps the left rail widened (components/frame/rail.tsx writes it, components/app-frame.tsx reads it). */
-export const RAIL_COOKIE = "cs_rail";
+/** School setup (ADR 0321): what is set a few times a year, in the rail's foot, for whoever holds the school's records, its roles or its set-up. The pages of its
+ *  parts are the ones its own page lists (app/(app)/setup/page.tsx); an address under it lights it when no line of the rail does. */
+export const holdsSetup = (rights: readonly string[]) => ["setup", "families", "roles"].some((r) => rights.includes(r));
+export const inSetup = (address: string) => ["setup", "staff"].includes(sectionOf(address)?.key ?? "") && !address.startsWith("/setup/documents");
+
+/** The cookie that keeps the left rail folded or widened (components/frame/rail.tsx writes it, components/app-frame.tsx reads it). Its name is new with
+ *  ADR 0321: a choice made on the strip of icons does not fold the open menu that replaced it. */
+export const RAIL_COOKIE = "cs_menu";
