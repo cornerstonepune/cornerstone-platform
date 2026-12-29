@@ -10,7 +10,8 @@ const UNCHANGED: Record<string, string> = {
   agreenotcharged: "This child's year is not charged yet",
   agreeyear: "An agreed fee is set only on a year the school works out (2027-28 on)",
   agree: "The agreed fee was not saved",
-  note: "Say why", done: "That was already done", newamount: "The new amount must be a number above 0", gone: "That line was not found", payment: "The fixed payment needs an amount above 0, a date, a mode, and a number for a cheque or cash" };
+  note: "Say why", done: "That was already done", newamount: "The new amount must be a number above 0", gone: "That line was not found", payment: "The fixed payment needs an amount above 0, a date, a mode, and a reference or number",
+  fixtwin: "That reference is already on another family's payment. If one transfer paid both families, reverse this payment and record it again, saying so" };
 const SAID: Record<string, string> = { agreed: "Agreed fee saved.", corrected: "Corrected.", checked: "Checked.", reversed: "Reversed." };
 
 /** Why nothing was saved. */

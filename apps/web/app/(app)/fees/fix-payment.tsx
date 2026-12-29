@@ -42,7 +42,7 @@ export function FixPayment({ p, family, from, families, years, reverse, correct 
     if (mode === "correct") {
       if (!/^\d{1,8}(\.\d{1,2})?$/.test(clean) || Number(clean) <= 0) return setSaid("The amount must be a number above 0, with at most 2 decimals.");
       if (!/^\d{4}-\d{2}-\d{2}$/.test(on)) return setSaid("Paid on must be a date.");
-      if (route !== "transfer" && !reference.trim()) return setSaid(route === "cheque" ? "A cheque is recorded with its number." : "Cash is recorded with its receipt number.");
+      if (!reference.trim()) return setSaid(route === "cheque" ? "A cheque is recorded with its number." : route === "cash" ? "Cash is recorded with its receipt number." : "A bank transfer is recorded with its reference (UTR).");
     }
     if (!why.trim()) return setSaid("Say why: it is shown in the history.");
     setSaid("");

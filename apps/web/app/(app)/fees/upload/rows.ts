@@ -97,6 +97,7 @@ function modeOf(mode: string, reference: string): { route: string } | { why: str
   if (!["transfer", "cheque", "cash"].includes(route)) return { why: "The mode is not transfer, cheque or cash" };
   if (route === "cheque" && !reference.trim()) return { why: "A cheque needs its number" };
   if (route === "cash" && !reference.trim()) return { why: "Cash needs its receipt number" };
+  if (route === "transfer" && !reference.trim()) return { why: "A transfer needs its reference (UTR)" };
   return { route };
 }
 
@@ -122,6 +123,22 @@ export function judge(r: Raw, fams: Fam[], today: string): Checked {
 }
 
 export const keyOf = (family: string, c: { amount: string; paidOn: string; reference: string }) => [family, c.amount, c.paidOn, c.reference].join("|");
+
+/** A family and a bank reference, trimmed and in any case. */
+export const refKey = (family: string, reference: string) => `${family}|${reference.trim().toUpperCase()}`;
+
+/** The rows, by number, whose transfer reference is already another family's: on a saved payment (`taken`, as `refKey`) or an earlier row (ADR 0304). `to` is each row's family. */
+export function twins(rows: { row: number; to: string; route?: string; reference: string }[], taken: Set<string>): Set<number> {
+  const at = new Map<string, Set<string>>();
+  const out = new Set<number>();
+  for (const r of rows) {
+    if (!r.to || r.route !== "transfer" || !r.reference.trim()) continue;
+    const families = at.get(refKey("", r.reference)) ?? new Set<string>();
+    if (taken.has(refKey(r.to, r.reference)) || [...families].some((f) => f !== r.to)) out.add(r.row);
+    at.set(refKey("", r.reference), families.add(r.to));
+  }
+  return out;
+}
 
 /** A cell that a spreadsheet would run as a formula gets a single quote in front; then it is quoted for CSV. */
 export const csvCell = (s: string) => `"${(/^[=+\-@\t\r]/.test(s) ? `'${s}` : s).replace(/"/g, '""')}"`;

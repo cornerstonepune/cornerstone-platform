@@ -6,9 +6,10 @@ import { requireStaff } from "@/lib/auth";
 import { heldByAnother, sql, together } from "@/lib/db";
 import { rupees } from "@/lib/money-format";
 import { namesMayShow, school, today } from "@/lib/queries-coordinator";
-import { COLUMNS, judge, keyOf, markRepeats, readFile, type Cells, type Checked, type Fam, type Raw } from "./rows";
+import { takenElsewhere } from "../reference";
+import { COLUMNS, judge, keyOf, markRepeats, readFile, twins, type Cells, type Checked, type Fam, type Raw } from "./rows";
 
-export type CheckState = { id: string; notice?: string; rows?: Checked[]; recorded?: string[] } | null;
+export type CheckState = { id: string; notice?: string; rows?: Checked[]; recorded?: string[]; taken?: string[] } | null;
 export type SaveState = { notice?: string; saved?: { k: number; total: string } } | null;
 type Chosen = { row: number; to: string; again: boolean } & Cells;
 
@@ -54,8 +55,11 @@ export async function checkFile(_prev: CheckState, form: FormData): Promise<Chec
   if ("refused" in read) return { id, notice: read.refused };
   const { fams, today: day } = await load(me.email);
   const judged = read.rows.map((r) => judge(r, fams, day));
-  const recorded = await recordedFor(sql, judged.flatMap((j) => j.options.map((o) => o.id)));
-  return { id, rows: markRepeats(judged, recorded), recorded: [...recorded] };
+  const [recorded, taken] = await Promise.all([
+    recordedFor(sql, judged.flatMap((j) => j.options.map((o) => o.id))),
+    takenElsewhere(judged.flatMap((j) => j.options.map((o) => ({ family: o.id, reference: j.cells.reference })))),
+  ]);
+  return { id, rows: markRepeats(judged, recorded), recorded: [...recorded], taken };
 }
 
 /** Checks every chosen row again, exactly as checkFile does; one that no longer passes means nothing is written. Then one insert saves them all together. */
@@ -90,6 +94,10 @@ export async function savePayments(_prev: SaveState, form: FormData): Promise<Sa
       const recorded = await recordedFor(tx, rows.map((r) => r.family));
       const again = chosen.findIndex((c, i) => !rows[i].again && recorded.has(keyOf(c.to, { amount: rows[i].amount, paidOn: rows[i].paid_on, reference: c.reference })));
       if (again >= 0) throw new Refused(`row ${chosen[again].row} is already recorded`);
+      const taken = new Set(await takenElsewhere(rows.map((r) => ({ family: r.family, reference: r.reference ?? "" })), tx));
+      const twin = twins(rows.map((r, i) => ({ row: i, to: r.family, route: r.route, reference: r.reference ?? "" })), taken);
+      const asked = rows.findIndex((r, i) => !r.again && twin.has(i));
+      if (asked >= 0) throw new Refused(`row ${chosen[asked].row} has a bank reference that is already another family's`);
       const done = await tx`
         select fee_payment_add(${school()}, x.family::uuid, x.amount, x.paid_on, x.route, x.reference, x.bank, null, ${me.email})::text as id
         from jsonb_to_recordset(${JSON.stringify(rows)}::text::jsonb) as x(family text, amount numeric, paid_on date, route text, reference text, bank text)`;

@@ -15,6 +15,7 @@ import { namesMayShow } from "@/lib/queries-coordinator";
 import type { Column } from "@/lib/ux-rules";
 import { dateWords } from "@/lib/week";
 import { correctCharge, correctPayment, markCheque, reverseCharge, reversePayment, settleCheck } from "./actions";
+import { refusedWords } from "../answers";
 import { ROUTE, feeFamilies, newestPlan, planYears } from "../data";
 import { ChangeLine } from "../change-line";
 import { FixPayment } from "../fix-payment";
@@ -54,6 +55,7 @@ export default async function FamilyFeesPage({ params, searchParams }: Props) {
     : q.refused === "done" ? <Notice tone="terracotta" alert>That was already done: nothing was changed.</Notice>
     : q.refused === "newamount" ? <Notice tone="terracotta" alert>The new amount must be a number above 0: nothing was changed.</Notice>
     : q.refused === "payment" ? <Notice tone="terracotta" alert>That payment is not complete: nothing was changed.</Notice>
+    : q.refused === "fixtwin" ? <Notice tone="terracotta" alert>{refusedWords("fixtwin")}</Notice>
     : q.refused === "gone" ? <Notice tone="terracotta" alert>That line was not found: nothing was changed.</Notice>
     : q.done === "bounced" ? <Notice tone="neem">Cheque bounced{Number.isFinite(Number(q.amount)) && q.amount ? `: ${money(Number(q.amount))} back on the balance.` : "."}</Notice>
     : q.done === "reversed" ? <Notice tone="neem">Reversed.</Notice>

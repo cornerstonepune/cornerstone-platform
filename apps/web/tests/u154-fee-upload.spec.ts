@@ -29,6 +29,8 @@ const file = () =>
     `Nobody${TAG},5000,${today},,,,`,
     `Riya${TAG}A Testfamily,2500O,${today},,,,`,
     `Priya${TAG}A Testfamily,3000,${today},,cash,,`,
+    `Priya${TAG}A Testfamily,3100,${today},,transfer,,`,
+    `Priya${TAG}A Testfamily,3200,${today},,transfer,utr${TAG}r,`,
   ].join("\n");
 
 test.beforeAll(async () => {
@@ -78,6 +80,10 @@ test("2. every row is checked and shown with its kind; nothing is saved yet", as
   await expect(line(page, 6)).toContainText("Can't be saved");
   await expect(line(page, 7)).toContainText("Can't be saved");
   await expect(line(page, 7)).toContainText(/receipt/i);
+  // a transfer has its reference, and one that is another family's asks first (ADR 0304)
+  await expect(line(page, 8)).toContainText("A transfer needs its reference");
+  await expect(line(page, 9)).toContainText("already another family's");
+  await expect(line(page, 9).getByLabel("Save anyway")).not.toBeChecked();
   expect(await payments(a)).toHaveLength(0);
   expect(await payments(d1)).toHaveLength(0);
   expect(await payments(r)).toHaveLength(1);

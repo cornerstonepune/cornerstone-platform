@@ -7,6 +7,7 @@ import { requireStaff } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { forChoice } from "@/lib/fee-services";
 import { namesMayShow, school } from "@/lib/queries-coordinator";
+import { takenElsewhere } from "./reference";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const HERE = "/fees";
@@ -33,6 +34,9 @@ export async function recordPayment(form: FormData): Promise<void> {
   if (!["transfer", "cheque", "cash"].includes(route)) back("refused=route");
   if (route === "cheque" && !reference) back("refused=cheque");
   if (route === "cash" && !reference) back("refused=cash");
+  if (route === "transfer" && !reference) back("refused=transfer");
+  // one bank reference is one transfer: on a second family only when the office says it paid both (ADR 0304)
+  if (route === "transfer" && !form.get("shared") && (await takenElsewhere([{ family, reference }])).length) back("refused=twin");
   let planId: string | null = null;
   const { covers, year } = forChoice(forYear); // what the money is for (ADR 0296)
   if (year) {

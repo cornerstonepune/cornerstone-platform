@@ -63,6 +63,7 @@ export type BookingWindow = { opens_on_day: number; closes_on_day: number; opens
 export const REFUSED: Record<string, string> = {
   note: "Say why: nothing was changed.",
   done: "That was already done: nothing was changed.",
+  twin: "This reference is already on another family's payment. Nothing was recorded. Check it; if one transfer paid both families, tick the box and accept.",
   gone: "That claim was not found: nothing was changed.",
   amount: "The amount must be a number above 0: nothing was changed.",
   month: "A month is YYYY-MM. Nothing was changed.",
