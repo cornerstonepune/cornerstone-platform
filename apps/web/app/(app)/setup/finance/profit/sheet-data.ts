@@ -6,7 +6,8 @@ type Side = "own" | "owe" | "owners";
 export type SheetLine = { entity: string; code: string; side: Side; name: string; amount: number };
 export type Company = {
   id: string; name: string; from: string | null; opening: Record<string, number> | null; waits: ("bank" | "unsaid" | "pay")[];
-  bank: { books: number; says: number | null; on: string | null; unsaid: number; open: number | null };
+  bank: { books: number; says: number | null; on: string | null; unsaid: number; short: number; open: number | null };
+  fees_then: number;
 };
 export type Spec = { code: string; side: Side; name: string };
 export type AdjEntry = { id: string; entity: string; what: string; dated: string; amount: number; note: string | null; who: string | null };

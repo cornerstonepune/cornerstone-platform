@@ -187,3 +187,52 @@ def test_the_accountants_entries_and_only_an_owner(c, s):
         with pytest.raises(psycopg.errors.InsufficientPrivilege):
             c.execute("select * from pii.finance_journal")
         c.execute("rollback to savepoint r")
+
+
+def test_a_bill_paid_from_the_other_companys_account_is_owed_between_the_two(c, s):
+    m = s["month"][2]
+    opened(c, s, "bank", bank=1000, owners=1000)
+    opened(c, s, "buses")
+    was = sheet(c, m)[1]
+    bill = c.execute(
+        "select public.finance_bill_add('Made-up Motors', 'Transport & fuel', 'M1', %s, %s, %s, 400, 0, 'transport', null, %s, null) as id",
+        (m, m, m, s["buses"]),
+    ).fetchone()["id"]
+    line = in_bank(c, s, "out", 400, m)
+    assert next(x for x in sheet(c, m)[0]["entities"] if x["id"] == str(s["bank"]))["bank"]["open"] == 1
+    c.execute("select public.finance_bank_settle(%s, %s, '{}', null)", (line, [bill]))
+    g, by = sheet(c, m)
+    bank, buses = by[str(s["bank"])], by[str(s["buses"])]
+    assert bank["bank"] - was[str(s["bank"])]["bank"] == -400 and "bank" not in buses
+    assert buses["between"] == -400 and "between" not in by["all"] and "vendors" not in buses
+    # the statement stops before the month does, so its balance is not set against the month's
+    said = next(x for x in g["entities"] if x["id"] == str(s["bank"]))["bank"]
+    assert said["short"] == 1 and said["open"] == 0
+    f = tally.file(c, s, "bank", m)["by"][f"bill-paid:{bill}"]
+    assert f == {f"Current account: {tally.name(c, s, 'buses')}": 400, "School bank account": -400}
+
+
+def test_advances_have_their_own_line_and_a_later_opening_takes_in_the_entries_before_it(c, s):
+    m = s["month"][2]
+    opened(c, s, "bank", advances=70, assets=100, fees=5, owners=175)
+    c.execute(ENTRY, (s["bank"], "depreciation", m, 25))
+    g, by = sheet(c, m)
+    assert by[str(s["bank"])]["advances"] == 70 and "between" not in by[str(s["bank"])]
+    assert by[str(s["bank"])]["assets"] == 75
+    assert "fees_then" in next(x for x in g["entities"] if x["id"] == str(s["bank"]))
+    # restated a month on, the balances hold that depreciation already
+    c.execute(OPEN, (s["bank"], s["month"][1] - timedelta(days=1), Jsonb({"assets": 75, "owners": 75}), "x"))
+    assert sheet(c, m)[1][str(s["bank"])]["assets"] == 75
+    tally.refused(c, ENTRY, (s["bank"], "tax", s["month"][1], Decimal("NaN")), "type the amount")
+
+
+def test_money_in_set_aside_and_not_explained_is_still_to_explain(c, s):
+    m = s["month"][2]
+    opened(c, s, "bank", bank=1, owners=1)
+    line = in_bank(c, s, "in", 500, m)
+    left = lambda: next(x for x in sheet(c, m)[0]["entities"] if x["id"] == str(s["bank"]))["bank"]["open"]  # noqa: E731
+    assert left() == 1
+    c.execute(KIND, ("in", line, "loan_in", None))
+    assert left() == 0
+    c.execute("select public.finance_bank_undo('in', %s, 'a test')", (line,))
+    assert left() == 1

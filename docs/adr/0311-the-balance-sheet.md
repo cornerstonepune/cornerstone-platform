@@ -19,8 +19,10 @@ Goal: none, proved by packages/engine/tests/test_finance_sheet.py and apps/web/t
    A claim paid back and money returned to a family post nothing: the claim and the fee desk have them already.
 7. **The accountant's own entries** (depreciation, income tax) are typed as they are given, count in the profit and loss, and can be taken back with a
    reason. They stay out of the Tally file, since they come from Tally.
-8. **The page says what is still missing**: a company with no opening balances, fees with no company, pay not closed, bank lines not explained, and any
-   difference between the books' bank balance and the bank's.
+   A bill or a salary the bank shows was paid from the other company's account is owed between the two, in both companies' books and files.
+8. **The page says what is still missing**: a company with no opening balances, fees with no company, pay not closed, bank lines not explained, any
+   difference between the books' bank balance and the bank's (once every account's statement reaches the month's end), and any difference between the fees
+   owed in the opening balances and what the fee desk says was owed that day.
 9. It is a second reading on the Profit and loss page, not a new page. Both download as one Excel file.
 
 ## Month lock
@@ -28,6 +30,7 @@ Closing a month's Tally file (ADR 0288) is the lock: that file never changes, an
 No second lock is added. The screens show the figures as they are known today.
 
 ## Known limits
+- Fees are taken to have reached the account of the one company that takes them (ADR 0288), whichever account's statement shows them.
 - A fee cancelled later is read as cancelled in earlier months' "fees families owe" too.
 - Money moved between two accounts is one line until both ends are explained; it is nil once they are.
 - Money an owner put in is under owners' money. If the accountant treats it as a loan to the company, it is to be said as a loan.

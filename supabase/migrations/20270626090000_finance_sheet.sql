@@ -218,7 +218,8 @@ AS $$
     where p.route <> 'brought_forward' and s.on_date between p_from and me.upto group by 1, 2, 3, 4, 5, 6 having sum(s.amount) <> 0
   ), claim as (
     select e.id, e.category, e.spent_on, e.paid_on, e.payment_mode, e.payment_ref, e.amount, t.business, t.entity_id,
-           (select q.entity_id from pii.payslip q where e.id = any (q.claim_ids)) as payer
+           (select coalesce((select a.entity_id from pii.bank_use u join pii.bank_out o on o.id = u.out_id join pii.bank_account a on a.id = o.account_id where u.payslip_id = q.id and u.undone_at is null), q.entity_id)
+            from pii.payslip q where e.id = any (q.claim_ids)) as payer
     from expense e join tag t on t.expense_id = e.id where internal.finance_claim_stands(e)
   ), slip as (
     select q.*, (q.month + interval '1 month' - interval '1 day')::date as last from pii.payslip q where q.entity_id = p_entity and q.closed_at is not null
@@ -254,9 +255,17 @@ AS $$
     where b.entity_id = p_entity and b.cancelled_at is null
     union all
     select 'bill-paid:' || b.id, b.paid_on, k.ledger, k.grp, null, k.amount, 'Bill' || coalesce(' ' || b.bill_no, '') || ' paid' || internal.finance_ref(b.paid_ref)
-    from pii.finance_bill b cross join me
-    cross join lateral (values (btrim(b.vendor), 'Sundry Creditors', b.amount), (case when b.paid_ref ilike '%cash%' then 'Cash' else 'School bank account' end, case when b.paid_ref ilike '%cash%' then 'Cash-in-Hand' else 'Bank Accounts' end, b.tds_amount - b.amount), ('TDS to pay', 'Duties & Taxes', -b.tds_amount)) k(ledger, grp, amount)
-    where b.entity_id = p_entity and b.cancelled_at is null and b.paid_on between p_from and me.upto
+    from pii.finance_bill b join me on b.tenant_id = me.tenant_id join pii.legal_entity bears on bears.id = b.entity_id
+    join pii.legal_entity pays on pays.id = coalesce((select a.entity_id from pii.bank_use u join pii.bank_out o on o.id = u.out_id join pii.bank_account a on a.id = o.account_id where u.bill_id = b.id and u.undone_at is null), b.entity_id)
+    cross join lateral (
+      select case when bears.id = me.id then btrim(b.vendor) else 'Current account: ' || bears.name end, case when bears.id = me.id then 'Sundry Creditors' else 'Loans & Advances (Asset)' end, case when bears.id = me.id then b.amount else b.amount - b.tds_amount end
+      union all
+      select case when pays.id <> me.id then 'Current account: ' || pays.name when b.paid_ref ilike '%cash%' then 'Cash' else 'School bank account' end,
+             case when pays.id <> me.id then 'Loans & Advances (Asset)' when b.paid_ref ilike '%cash%' then 'Cash-in-Hand' else 'Bank Accounts' end, b.tds_amount - b.amount
+      union all
+      select 'TDS to pay', 'Duties & Taxes', -b.tds_amount where bears.id = me.id
+    ) k(ledger, grp, amount)
+    where me.id in (bears.id, pays.id) and b.cancelled_at is null and b.paid_on between p_from and me.upto
     union all
     -- staff claims, on the day the money was spent; then paid, by the entity that paid them
     select 'claim:' || c.id, c.spent_on, k.ledger, k.grp, case k.n when 1 then c.business end, k.amount, 'Staff claim'
@@ -283,8 +292,14 @@ AS $$
     group by q.month, q.last, k.ledger, k.grp, case when k.cost then q.business end
     union all
     select 'pay-paid:' || q.paid_on || ':' || md5(q.paid_ref), q.paid_on, k.ledger, k.grp, null, sum(k.amount), 'Salaries paid' || internal.finance_ref(q.paid_ref)
-    from slip q cross join me cross join lateral (values ('Salaries to pay', 'Current Liabilities', q.pay - q.kept), ('School bank account', 'Bank Accounts', q.kept - q.pay)) k(ledger, grp, amount)
-    where q.paid_on between p_from and me.upto group by q.paid_on, q.paid_ref, k.ledger, k.grp
+    from pii.payslip q join me on q.tenant_id = me.tenant_id join pii.legal_entity bears on bears.id = q.entity_id
+    join pii.legal_entity pays on pays.id = coalesce((select a.entity_id from pii.bank_use u join pii.bank_out o on o.id = u.out_id join pii.bank_account a on a.id = o.account_id where u.payslip_id = q.id and u.undone_at is null), q.entity_id)
+    cross join lateral (
+      select case when bears.id = me.id then 'Salaries to pay' else 'Current account: ' || bears.name end, case when bears.id = me.id then 'Current Liabilities' else 'Loans & Advances (Asset)' end, q.pay - q.kept
+      union all
+      select case when pays.id = me.id then 'School bank account' else 'Current account: ' || pays.name end, case when pays.id = me.id then 'Bank Accounts' else 'Loans & Advances (Asset)' end, q.kept - q.pay
+    ) k(ledger, grp, amount)
+    where me.id in (bears.id, pays.id) and q.closed_at is not null and q.paid_on between p_from and me.upto group by q.paid_on, q.paid_ref, k.ledger, k.grp
     union all
     -- a bank line that is neither a fee, a bill nor pay, under the ledger its kind names; a kind with no ledger is in the books already (ADR 0311)
     select 'bank:' || b.id, b.line_on, k.ledger, k.grp, k.business, k.amount, b.name || internal.finance_ref(b.reference)
@@ -318,25 +333,25 @@ begin
       -- money the school owns or spent is above zero; money it owes, was given or earned is below
       select o.id as entity_id, b.ledger, b.grp, b.amount from own o cross join lateral internal.finance_book(o.id, (o.dated + 1), v_month) b where o.dated < v_day
       union all
-      select o.id, l.ledger, l.grp, l.amount from own o join live j on j.entity_id = o.id and j.dated >= o.dated and j.dated <= v_day
+      select o.id, l.ledger, l.grp, l.amount from own o join live j on j.entity_id = o.id and (j.id = o.opening_id or j.kind <> 'opening' and j.dated > o.dated) and j.dated <= v_day
       cross join lateral jsonb_to_recordset(j.lines) l(ledger text, grp text, amount numeric)
     ), sorted as (
       select n.entity_id, case when n.grp in ('Direct Incomes', 'Indirect Incomes', 'Indirect Expenses') then 'profit' else coalesce(s.code, 'other') end as code, n.amount
       from entry n left join lateral (
-        select x.code from spec x where x.grp = n.grp or exists (select from jsonb_array_elements_text(x.ledgers) w where starts_with(n.ledger, w))
+        select x.code from spec x where case when x.ledgers is null then x.grp = n.grp else exists (select from jsonb_array_elements_text(x.ledgers) w where starts_with(n.ledger, w)) end
         order by x.ledgers is null, x.ord limit 1) s on true
     ), due as (
-      -- what families were asked for by that day and had not paid
-      select o.id as entity_id, coalesce(sum(greatest(w.owed - coalesce(p.paid, 0), 0)), 0) as amount
-      from own o join lateral (select distinct on (t.charge_id) t.charge_id, t.entity_id from pii.finance_tag t where t.tenant_id = v_tenant and t.charge_id is not null order by t.charge_id, t.seq desc) g on g.entity_id = o.id
+      -- what families were asked for and had not paid, on that day and on the day the books start from
+      select o.id as entity_id, d.day, coalesce(sum(greatest(w.owed - coalesce(p.paid, 0), 0)), 0) as amount
+      from own o cross join lateral (select v_day as day union select o.dated) d join lateral (select distinct on (t.charge_id) t.charge_id, t.entity_id from pii.finance_tag t where t.tenant_id = v_tenant and t.charge_id is not null order by t.charge_id, t.seq desc) g on g.entity_id = o.id
       join fee_charge c on c.id = g.charge_id join lateral (select w.owed from internal.finance_owed(c.family_id) w where w.charge_id = c.id) w on true
-      left join lateral (select sum(s.amount) as paid from pii.finance_split s where s.charge_id = c.id and s.on_date <= v_day) p on true
-      where o.dated <= v_day and c.due_on <= v_day and c.reverses is null group by o.id
+      left join lateral (select sum(s.amount) as paid from pii.finance_split s where s.charge_id = c.id and s.on_date <= d.day) p on true
+      where o.dated <= v_day and c.due_on <= d.day and c.reverses is null group by o.id, d.day
     ), whole as (
       -- fees due and fees in advance are two lines, never one difference
       select entity_id, code, amount from sorted where code <> 'fees'
       union all select entity_id, 'early', amount from sorted where code = 'fees'
-      union all select entity_id, k.code, k.sign * amount from due cross join (values ('fees', 1), ('early', -1)) k(code, sign)
+      union all select entity_id, k.code, k.sign * amount from due cross join (values ('fees', 1), ('early', -1)) k(code, sign) where due.day = v_day
     ), line as (
       select w.entity_id::text as entity, w.code, sum(w.amount) as amount from whole w group by 1, 2 having sum(w.amount) <> 0
       union all
@@ -347,17 +362,19 @@ begin
       'entities', (select coalesce(jsonb_agg(jsonb_build_object('id', o.id, 'name', o.name, 'from', o.dated + 1, 'opening', (
           select jsonb_object_agg(x.code, x.amount) from (
             select l.v ->> 'code' as code, sum((l.v ->> 'amount')::numeric) as amount from live j cross join lateral jsonb_array_elements(j.lines) l(v) where j.id = o.opening_id group by 1) x),
+          'fees_then', coalesce((select d.amount from due d where d.entity_id = o.id and d.day = o.dated), 0),
           -- what stands between the figures and the truth
           'waits', to_jsonb(array(select w from unnest(internal.finance_file_waits(o.id, v_month)) w where w in ('bank', 'unsaid', 'pay'))),
           'bank', (
             select jsonb_build_object('books', coalesce((select sum(s.amount) from sorted s where s.entity_id = o.id and s.code = 'bank'), 0), 'says', sum(b.says), 'on', min(b.upto),
-                                      'unsaid', count(*) filter (where b.upto is null), 'open', sum(b.open))
+                                      'unsaid', count(*) filter (where b.upto is null), 'short', count(*) filter (where b.upto is distinct from v_day), 'open', sum(b.open))
             from (
               select least(st.to_on, v_day) as upto,
                      st.closes + coalesce((select sum(x.amount) from pii.bank_out x where x.account_id = a.id and x.line_on > v_day and x.line_on <= st.to_on), 0)
                                - coalesce((select sum(x.amount) from pii.fee_bank_line x where x.account_id = a.id and x.line_on > v_day and x.line_on <= st.to_on), 0) as says,
                      (select count(*) from pii.bank_out x where x.account_id = a.id and x.line_on <= v_day and not exists (select from pii.bank_use u where u.out_id = x.id and u.undone_at is null))
-                     + (select count(*) from pii.fee_bank_line x where x.account_id = a.id and x.line_on <= v_day and not exists (select from fee_bank_match m where m.line_id = x.id)) as open
+                     + (select count(*) from pii.fee_bank_line x where x.account_id = a.id and x.line_on <= v_day and not exists (select from fee_bank_match m where m.line_id = x.id and m.payment_id is not null)
+                        and not exists (select from pii.bank_use u where u.in_id = x.id and u.undone_at is null)) as open
               from pii.bank_account a left join lateral (
                 select f.to_on, f.closes from fee_bank_statement f where f.account_id = a.id and f.from_on <= v_day order by f.to_on desc, f.created_at desc limit 1) st on true
               where a.entity_id = o.id) b)
@@ -418,7 +435,7 @@ begin
   if v_start is null then raise exception 'type this company''s opening balances first'; end if;
   if v_day is null or v_day <= v_start then raise exception 'choose a month after the books start'; end if;
   if v_day > internal.school_day(v_tenant, now()) + 31 then raise exception 'that month has not come yet'; end if;
-  if p_amount is null or p_amount <= 0 or p_amount <> round(p_amount, 2) then raise exception 'type the amount'; end if;
+  if p_amount is null or p_amount <= 0 or p_amount >= 10000000000 or p_amount <> round(p_amount, 2) then raise exception 'type the amount'; end if;
   if coalesce(p_business, '') not in ('school', 'daycare', 'clubs', 'transport', 'shared') then raise exception 'choose the business'; end if;
   insert into pii.finance_journal (tenant_id, entity_id, kind, dated, business, lines, note, said_by) values (v_tenant, p_entity, p_kind, v_day, p_business,
     jsonb_build_array(jsonb_build_object('ledger', k ->> 'name', 'grp', 'Indirect Expenses', 'amount', p_amount), jsonb_build_object('ledger', k ->> 'ledger', 'grp', k ->> 'grp', 'amount', -p_amount)),

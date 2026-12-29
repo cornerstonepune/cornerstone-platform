@@ -41,8 +41,10 @@ export function Sheet({ g, month, now }: { g: BalanceSheet; month: string; now: 
     {
       key: "todo", label: "Still to do", width: "18rem", keep: true, line: true, value: (e) => e.waits.join(", "),
       cell: (e) => {
-        const off = e.from && e.bank.says !== null && !e.bank.unsaid ? Math.round((e.bank.says - e.bank.books) * 100) / 100 : 0;
-        const list = [...(e.from ? [] : [<>Type its opening balances</>]), ...e.waits.map((w) => WAITS(w, month)), ...(e.bank.open ? [<Link key="open" href="/fees/bank">{e.bank.open} bank {e.bank.open === 1 ? "line" : "lines"} to explain</Link>] : []), ...(off ? [<>The bank says {rs(Math.abs(off))} {off > 0 ? "more" : "less"} than these books</>] : [])];
+        // compared only when every account's statement reaches the month's last day
+        const off = e.from && e.bank.says !== null && !e.bank.short ? Math.round((e.bank.says - e.bank.books) * 100) / 100 : 0;
+        const fees = e.from && e.opening ? (e.opening.fees ?? 0) : e.fees_then;
+        const list = [...(e.from ? [] : [<>Type its opening balances</>]), ...e.waits.map((w) => WAITS(w, month)), ...(e.bank.open ? [<Link key="open" href="/fees/bank">{e.bank.open} bank {e.bank.open === 1 ? "line" : "lines"} to explain</Link>] : []), ...(off ? [<>The bank says {rs(Math.abs(off))} {off > 0 ? "more" : "less"} than these books</>] : []), ...(fees !== e.fees_then ? [<>Families owed {rs(e.fees_then)} on the day before the books start, by the fee desk; its opening balances say {rs(fees)}</>] : [])];
         return list.length ? <ul className="m-0 pl-[var(--space-4)]">{list.map((x, i) => <li key={i}>{x}</li>)}</ul> : <StatusChip state="done" words="nothing" compact />;
       },
     },
