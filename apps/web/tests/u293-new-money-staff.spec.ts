@@ -3,7 +3,7 @@
  *   1 New, at the top of every page, opens the form that does each everyday thing, open; closing it leaves New ready to open it again
  *   2 New, Note about a child: any child the person may write about, from any page; the note is kept on that child
  *   3 an educator is offered only what their roles open, and finds Documents in the foot of the menu
- *   4 Money and Staff are one line each, their pages one row of tabs; a person's own leave shows no office tabs
+ *   4 Money, and Daycare, clubs, bus, are one line each, their pages one row of tabs; Staff is a part of School setup; staff leave and cover a tab of Attendance (ADR 0321)
  *   5 a person who holds one page of Money reads that page's name on the menu, and it opens there (lib/menu.ts, pure)
  * Its own class, educator, owner; what it wrote is taken out after.
  */
@@ -109,18 +109,18 @@ test("3. an educator is offered what their roles open, and finds Documents in th
   await page.waitForURL((u) => u.pathname === "/setup/documents");
   await page.goto("/staff/leave");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "Staff", exact: true }), "their own leave: no office tabs").toHaveCount(0);
+  for (const name of ["Staff", "Attendance tabs"]) await expect(page.getByRole("navigation", { name, exact: true }), "their own leave: no office tabs").toHaveCount(0);
   await page.context().close();
 });
 
-test("4. Money and Staff are one line each, with one row of tabs", async ({ page, browser }) => {
+test("4. Money, and Daycare, clubs, bus, are one line each; Staff is in School setup, staff leave in Attendance", async ({ page, browser }) => {
   const owner = await as(browser, OWNER.email);
   await owner.goto("/my-day");
   await owner.locator("nav[data-rail]").getByRole("link", { name: "Money", exact: true }).click();
   const money = owner.getByRole("navigation", { name: "Money", exact: true });
-  await expect(money.getByRole("link")).toHaveText(["Fees", "Daycare and clubs", "Transport", "Bank statement", "Claims", "Salaries, bills and profit"]);
-  for (const [tab, at] of [["Claims", "/money/approve"], ["Salaries, bills and profit", "/setup/finance/pay"], ["Daycare and clubs", "/fees/care"]] as const) {
-    await money.getByRole("link", { name: tab }).click();
+  await expect(money.getByRole("link")).toHaveText(["Fees", "Bank statement", "Claims", "Salaries, bills and profit"]);
+  for (const [tab, at] of [["Claims", "/money/approve"], ["Salaries, bills and profit", "/setup/finance/pay"], ["Fees", "/fees"]] as const) {
+    await money.getByRole("link", { name: tab, exact: true }).click();
     await owner.waitForURL((u) => u.pathname === at);
     await expect(money.locator("[aria-current=page]"), at).toHaveText(tab);
     await expect(owner.locator("nav[data-rail] a[aria-current=page]"), at).toHaveAccessibleName(/^Money/);
@@ -128,7 +128,13 @@ test("4. Money and Staff are one line each, with one row of tabs", async ({ page
   await owner.context().close();
   // the coordinator keeps fees and holds no finance: no claims to approve, no salaries; their own claims carry no Money tabs
   await page.goto("/fees");
-  await expect(page.getByRole("navigation", { name: "Money", exact: true }).getByRole("link")).toHaveText(["Fees", "Daycare and clubs", "Transport", "Bank statement"]);
+  await expect(page.getByRole("navigation", { name: "Money", exact: true }).getByRole("link")).toHaveText(["Fees", "Bank statement"]);
+  // who stays after school and who rides the bus is a line of the school day, with no tab of Money over it
+  await page.locator("nav[data-rail]").getByRole("link", { name: "Daycare, clubs, bus", exact: true }).click();
+  await page.waitForURL((u) => u.pathname === "/fees/care");
+  await expect(page.getByRole("navigation", { name: "Money", exact: true })).toHaveCount(0);
+  await page.getByRole("navigation", { name: "Daycare, clubs, bus", exact: true }).getByRole("link", { name: "Transport", exact: true }).click();
+  await page.waitForURL((u) => u.pathname === "/fees/transport");
   await page.goto("/money");
   await expect(page.getByRole("navigation", { name: "Money", exact: true })).toHaveCount(0);
   // where a newcomer looks for what is running out: School setup has a door to Stock, and the Catalogue a link; Stock stays the one page
@@ -137,19 +143,25 @@ test("4. Money and Staff are one line each, with one row of tabs", async ({ page
     await page.getByRole("link", { name }).click();
     await page.waitForURL((u) => u.pathname === "/stock");
   }
-  await page.locator("nav[data-rail]").getByRole("link", { name: "Staff", exact: true }).click();
+  await page.locator("nav[data-rail]").getByRole("link", { name: "School setup", exact: true }).click();
+  await page.getByRole("main").getByRole("link", { name: "Open Staff", exact: true }).click();
+  await page.waitForURL((u) => u.pathname === "/setup/staff");
   const staff = page.getByRole("navigation", { name: "Staff", exact: true });
-  for (const [tab, at] of [["Leave and cover", "/staff/leave"], ["1:1s", "/staff/one-to-one"], ["People", "/setup/staff"]] as const) {
+  for (const [tab, at] of [["1:1s", "/staff/one-to-one"], ["People", "/setup/staff"]] as const) {
     await staff.getByRole("link", { name: tab }).click();
     await page.waitForURL((u) => u.pathname === at);
     await expect(staff.locator("[aria-current=page]"), at).toHaveText(tab);
   }
+  await page.locator("nav[data-rail]").getByRole("link", { name: "Attendance", exact: true }).click();
+  await page.getByRole("navigation", { name: "Attendance tabs" }).getByRole("link", { name: "Staff leave and cover" }).click();
+  await page.waitForURL((u) => u.pathname === "/staff/leave");
+  await expect(page.getByRole("navigation", { name: "Attendance tabs" }).locator("[aria-current=page]")).toHaveText("Staff leave and cover");
 });
 
 test("5. a person who holds one page of Money reads its own name, and it opens there", () => {
   const line = (rights: string[]) => railFor({ rights, office: true }).map((l) => [l.label, l.pages[0].href]);
   expect(line(["care", "money", "leave"])).toEqual([["Daycare and clubs", "/fees/care"]]);
-  expect(line(["fees", "care"])).toEqual([["Money", "/fees"]]);
+  expect(line(["fees", "care"])).toEqual([["Daycare, clubs, bus", "/fees/care"], ["Money", "/fees"]]);
   expect(line(["receipts"])).toEqual([["Receipts", "/fees/receipts"]]);
   expect(newFor({ rights: ["fees"], office: false }).map((n) => n.key), "a payment is the office's").toEqual([]);
   expect(newFor({ rights: ["fees", "money"], office: true }).map((n) => n.key)).toEqual(["payment", "claim"]);

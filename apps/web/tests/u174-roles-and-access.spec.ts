@@ -111,9 +111,9 @@ test("5. the office sees the Office lines and no teaching, and a teaching page r
   const { context, page } = await as(browser, OFFICE.email);
   await page.goto("/fees");
   const nav = rail(page);
-  // Daycare and clubs and Receipts are Money's own pages (ADR 0216, ADR 0293); Notices is a tab of Messages (ADR 0266); Families is a line of Office
-  for (const name of ["Money", "Staff", "Families", "Messages"]) await expect(nav.getByRole("link", { name })).toBeVisible();
-  for (const name of ["Daycare and clubs", "Receipts", "Notices"]) await expect(nav.getByRole("link", { name })).toHaveCount(0);
+  // Receipts are Money's own page (ADR 0216, ADR 0293); Notices is a tab of Messages (ADR 0266); the staff list is School setup's (ADR 0321)
+  for (const name of ["Money", "Daycare, clubs, bus", "Families", "Messages", "School setup"]) await expect(nav.getByRole("link", { name })).toBeVisible();
+  for (const name of ["Staff", "Receipts", "Notices"]) await expect(nav.getByRole("link", { name })).toHaveCount(0);
   for (const name of ["Assessments", "Curriculum", "Timetable"]) await expect(nav.getByRole("link", { name })).toHaveCount(0);
   await page.goto("/children/assessments");
   await expect(page.getByText(/not yours|can't open|cannot open/i).first()).toBeVisible();

@@ -19,11 +19,12 @@ export type FrameSection = { key: SectionKey; label: string; icon: IconName; gro
  *  the school's counts (p6 measured 1.3 s before the first byte on a slow runner, 12 Nov 2026); the badge reads it with `use`. */
 /** `tickets`: what waits on the person in Parents' tickets (ADR 0236), on its way the same way: the Parents line, the Tickets tab and the
  *  bell read it. */
-type Walk = { sections: readonly FrameSection[]; lit: SectionKey | undefined; waiting: Promise<number>; tickets: Promise<Waiting>; work: Promise<Badge> };
+/** `places`: the pages of School setup the bar's search offers by name (lib/places.ts), which are no line of the menu. */
+type Walk = { sections: readonly FrameSection[]; places: readonly FramePage[]; lit: SectionKey | undefined; waiting: Promise<number>; tickets: Promise<Waiting>; work: Promise<Badge> };
 const NONE = Promise.resolve(0);
 const NO_TICKETS = Promise.resolve(NO_WAITING);
 const NO_WORK = Promise.resolve(NO_BADGE);
-const Ctx = createContext<Walk>({ sections: [], lit: undefined, waiting: NONE, tickets: NO_TICKETS, work: NO_WORK });
+const Ctx = createContext<Walk>({ sections: [], places: [], lit: undefined, waiting: NONE, tickets: NO_TICKETS, work: NO_WORK });
 export const useWalk = () => useContext(Ctx);
 
 const STORE = "cs.walk";
@@ -37,7 +38,7 @@ function remembered(path: string): SectionKey | undefined {
   }
 }
 
-export function WalkProvider({ sections, waiting = NONE, tickets = NO_TICKETS, work = NO_WORK, children }: { sections: readonly FrameSection[]; waiting?: Promise<number>; tickets?: Promise<Waiting>; work?: Promise<Badge>; children: ReactNode }) {
+export function WalkProvider({ sections, places = [], waiting = NONE, tickets = NO_TICKETS, work = NO_WORK, children }: { sections: readonly FrameSection[]; places?: readonly FramePage[]; waiting?: Promise<number>; tickets?: Promise<Waiting>; work?: Promise<Badge>; children: ReactNode }) {
   const path = usePathname();
   // a section folded into a line (Parent tickets in Parents) lights that line; a section not on the rail (Leave) lights none
   const shown = (k: SectionKey | undefined) => (k ? sections.find((d) => d.key === k || d.also?.includes(k))?.key : undefined);
@@ -72,5 +73,5 @@ export function WalkProvider({ sections, waiting = NONE, tickets = NO_TICKETS, w
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [path]);
 
-  return <Ctx.Provider value={{ sections, lit, waiting, tickets, work }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ sections, places, lit, waiting, tickets, work }}>{children}</Ctx.Provider>;
 }

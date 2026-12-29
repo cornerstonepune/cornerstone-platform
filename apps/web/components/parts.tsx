@@ -16,18 +16,26 @@ export const eyebrowSays = (stage: string, title: string) => {
 /** The head of a page: the trail (the door, then the thing), the tile of its part of school life, the one h1 with what the page is for
  *  behind its ⓘ (ADR 0279: no explaining line under a title), and the facts line when it says more than the title. `inColumn`: drawn inside a Screen's main column (beside the rail, as the wireframes' `.page` grid), so the
  *  column's own padding holds it and no rule or divider follows it. */
+/** The longest title that sits in the top bar beside the search (ADR 0321): 40 letters fit a 1200 px window; a longer one stays at the head of the page. */
+const TITLE_IN_BAR = 40;
+
 export function PageHeader({ stage, stageName, title, heading, sub, lead, inColumn, chip, trail }: { stage: string; title: string; /** a name after the eyebrow, drawn as EntityLink */ stageName?: ReactNode; /** the title as drawn, when it is a name that links (EntityLink) */ heading?: ReactNode; sub: string; /** what this one thing is, in its own words (a lesson's objective, a paper's code): the school's fact, always seen */ lead?: ReactNode; inColumn?: boolean; /** a state chip beside the eyebrow (the Timetable: Live or Planning) */ chip?: ReactNode; /** the page's own path, in place of the door and the thing */ trail?: ReactNode }) {
   return (
     <header className={inColumn ? undefined : "border-b border-[var(--line)] px-[var(--space-3)] pt-3 pb-3 md:px-[var(--space-4)]"}>
-      {trail ?? <Trail thing={heading ?? title} title={title} />}
-      <div data-pagehead="">
-        <div className="min-w-0">
+      {/* where you are and the title: in the top bar where the window has room for them (blocks.css `.b-titlebar`), else at the head of the page */}
+      <div className="b-titlebar" data-in-bar={inColumn && title.length <= TITLE_IN_BAR ? "" : undefined}>
+        {trail ?? <Trail thing={heading ?? title} title={title} />}
+        <div data-pagehead="">
           <h1 className="text-title-page leading-tight md:text-title-page">{heading ?? title}</h1>
           {sub ? (
             <span data-purpose="">
               <Tip term={title}>{sub}</Tip>
             </span>
           ) : null}
+        </div>
+      </div>
+      {eyebrowSays(stage, title) || chip || lead ? (
+        <div className="min-w-0">
           {eyebrowSays(stage, title) || chip ? (
             <div className="flex flex-wrap items-center gap-[var(--space-1)] text-[length:var(--text-eyebrow)] text-[var(--ink-muted)]" data-testid="stage">
               {eyebrowSays(stage, title) ? (
@@ -41,7 +49,7 @@ export function PageHeader({ stage, stageName, title, heading, sub, lead, inColu
           ) : null}
           {lead ? <p className="m-0 max-w-prose text-[var(--ink)]" data-lead="">{lead}</p> : null}
         </div>
-      </div>
+      ) : null}
     </header>
   );
 }

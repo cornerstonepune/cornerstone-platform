@@ -1012,13 +1012,14 @@
   .b-part > i > b { display: block; height: 100%; background: var(--state-ok); }
 
   /* the ways into a part of the school: a tile, its name, and where it stands now */
-  .b-doors { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: var(--space-2); }
-  .b-door { display: flex; align-items: center; gap: var(--space-3); min-width: 0; min-height: var(--space-7); padding: var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--card); color: var(--ink); text-decoration: none; }
-  .b-door:hover { background: var(--surface); }
-  .b-door:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-  .b-door-t { display: grid; gap: calc(var(--space-0) / 2); min-width: 0; }
-  .b-door-t b { font-weight: 600; }
-  .b-door-t span { font-size: var(--text-label); line-height: var(--lh-label); color: var(--ink-muted); }
+  .b-setup { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); align-items: start; gap: var(--space-3); }
+  .b-setup h2 { display: flex; align-items: center; gap: var(--space-1); margin: 0; font-size: var(--text-title-section); line-height: var(--lh-title-section); font-weight: 600; }
+  .b-setup ul { display: grid; margin: 0; padding: 0; list-style: none; }
+  .b-setup li + li { border-top: 1px solid var(--line); }
+  .b-setup a { display: grid; align-content: center; min-height: var(--tap); padding-block: var(--space-1); border-radius: var(--radius-control); color: var(--ink); text-decoration: none; }
+  .b-setup a:hover b { color: var(--action); text-decoration: underline; }
+  .b-setup b { font-weight: 500; }
+  .b-setup span { color: var(--ink-muted); font-size: var(--text-secondary); line-height: var(--lh-secondary); }
 
   /* a paper's way: four marks, one a stage */
   .b-way { display: grid; gap: var(--space-0); min-width: 0; }
@@ -1051,6 +1052,29 @@
   @media (min-width: 48rem) { .b-regmark { min-height: 32px; } }
 
   [data-pagehead] h1 { display: inline; }
+
+  /* where you are: the place, quiet, before the thing */
+  [data-trail] ol { font-size: var(--text-label); line-height: var(--lh-label); color: var(--ink-muted); }
+  [data-trail] a { display: inline-flex; align-items: center; min-width: var(--tap); min-height: var(--tap); color: var(--ink-muted); text-decoration: none; }
+  [data-trail] a:hover { color: var(--ink); text-decoration: underline; }
+
+  /* The page's title in the top bar (ADR 0321, the approved drawing): from 1200 px the path and the title sit at the bar's left and stay there as the page
+     scrolls, so the page starts with its work. One line where they fit, the path over the title where they do not. A long title, a narrower window and paper
+     keep it at the head of the page. */
+  @media screen and (min-width: 1200px) {
+    .b-titlebar[data-in-bar] { position: fixed; z-index: 31; top: 0; left: calc(var(--rail-w) + var(--space-4)); display: flex; flex-wrap: wrap; align-items: baseline; align-content: center; column-gap: var(--space-1); max-width: calc(100vw - var(--rail-w) - 33rem); height: var(--bar-h); transition: left var(--motion-fast) var(--motion-ease); }
+    .b-titlebar[data-in-bar] > * { margin: 0; }
+    .b-titlebar[data-in-bar] .b-hist button { width: var(--space-4); height: var(--space-4); border-color: transparent; background: none; }
+    .b-titlebar[data-in-bar] [data-trail] ol { font-size: var(--text-body); line-height: var(--lh-body); }
+    .b-titlebar[data-in-bar] [data-trail] a { min-height: 0; min-width: 0; }
+    /* nothing of the title's is left at the head of the page: no gap for it */
+    header:has(> .b-titlebar[data-in-bar]:only-child) { display: contents; }
+    /* the title itself is the last step of the path */
+    .b-titlebar[data-in-bar] [data-trail] li:has([aria-current]) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  }
+
+  /* the person, by their first letter */
+  .b-me { display: inline-grid; place-items: center; width: calc(var(--space-4) + var(--space-1)); height: calc(var(--space-4) + var(--space-1)); border-radius: var(--radius-pill); background: var(--surface); color: var(--ink); font-size: var(--text-secondary); font-weight: 600; }
   /* a figure of nothing asks for nothing: it is left out while another says something */
   .b-stats > li:has(> .b-stat[data-zero]) { display: none; }
 

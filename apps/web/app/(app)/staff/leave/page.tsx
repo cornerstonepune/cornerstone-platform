@@ -7,6 +7,7 @@ import { NotYours } from "@/components/not-yours";
 import { requireRight } from "@/lib/rights";
 import { Fragment, type ReactNode } from "react";
 import { Screen } from "@/components/app-frame";
+import { AttendanceTabs } from "@/components/attendance-tabs";
 import { DataTable } from "@/components/data-table";
 import { DetailPanel } from "@/components/detail-panel";
 import { EmptyState } from "@/components/empty-state";
@@ -77,6 +78,7 @@ export default async function Leave({ searchParams }: { searchParams: Promise<Q>
   );
   return (
     <Screen stage="" title="Leave" purpose={decides ? "Decide leave, then name who covers the gaps." : "Ask for leave and see the answer."} next={null} panel={panel}>
+      <AttendanceTabs on="staff" />
       {takeaway ? <p className="m-0 mb-[var(--space-3)] text-body">{takeaway}</p> : null}
       {outcomeNotice}
       {decide ? decide.node : null}

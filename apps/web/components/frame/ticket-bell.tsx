@@ -22,7 +22,7 @@ export function TicketBell() {
         onClick={() => setOpen(!open)}
         className="relative flex min-h-[var(--tap)] min-w-[var(--tap)] cursor-pointer items-center justify-center rounded-[var(--radius-control)] px-[var(--space-1)] text-[var(--bar-ink)] hover:bg-[var(--bar-hover)] focus-visible:outline-[var(--bar-ink)]"
       >
-        <Icon name="tickets" size={22} />
+        <Icon name="alerts" size={20} />
         <Suspense fallback={<span className="sr-only">Parents waiting</span>}>
           <BellCount />
         </Suspense>
@@ -50,7 +50,7 @@ function BellCount() {
           aria-hidden="true"
           data-bell-count={w.n}
           data-late={w.late ? "" : undefined}
-          className={`absolute top-[var(--space-0)] right-[var(--space-0)] rounded-[var(--radius-pill)] px-[var(--space-1)] text-[length:var(--text-label)] font-semibold tabular-nums ${w.late ? "bg-[var(--state-late)] text-[var(--ground)]" : "bg-[var(--action-soft)] text-[var(--action-soft-ink)]"}`}
+          className={`absolute top-0 left-1/2 rounded-[var(--radius-pill)] px-[var(--space-1)] text-[length:var(--text-label)] font-semibold tabular-nums ${w.late ? "bg-[var(--state-late)] text-[var(--ground)]" : "bg-[var(--action-soft)] text-[var(--action-soft-ink)]"}`}
         >
           {w.n.toLocaleString("en-IN")}
         </span>
