@@ -5,6 +5,7 @@
  *     as a transport line of the route's fee, and the child shows on Fees › Transport for that month; Stop reverses it
  *   3 Add a charge adds one line of the fee document (a late fee, with why) to a child's year
  *   4 an educator is refused Fees › Transport
+ *   5 a child with a year's transport fee and no route is said on the page, with a link to them in Fees
  * Rows: tests/family-rows.ts (Riya and Arjun). Money is never deleted: the made-up children leave the school.
  */
 import { expect, test } from "@playwright/test";
@@ -113,4 +114,17 @@ test("4. an educator is refused Fees › Transport", async ({ browser }) => {
   await expect(page.getByRole("heading", { name: "Not one of your classes" })).toBeVisible();
   await expect(page.getByText(ROUTE)).toHaveCount(0);
   await context.close();
+});
+
+test("5. a child with a year's transport fee and no route is said on Transport, with the way to it in Fees (ADR 0330)", async ({ page }) => {
+  await sql`
+    insert into fee_charge (tenant_id, plan_id, family_id, child_id, kind, service, label, amount, due_on, recorded_by)
+    select p.tenant_id, p.id, ${f.family}, ${f.riya}, 'service', 'transport', ${`Transport ${YEAR}`}, 20000, p.starts_on, 'a browser test'
+    from fee_plan p where p.year_label = ${YEAR} and p.tenant_id = (select tenant_id from family where id = ${f.family})`;
+  await page.goto(`/fees/transport?month=${MONTH}`);
+  const said = page.getByRole("region", { name: "Children on transport" });
+  await expect(said).toContainText(new RegExp(`(1 child has|\\d+ children have) a transport fee for ${YEAR} with no month`));
+  await said.getByRole("link", { name: "See them in Fees" }).click();
+  await expect(page).toHaveURL(/service=transport/);
+  await expect(page.getByRole("region", { name: "All families" }).getByRole("row").filter({ hasText: `Riya${TAG}` })).toHaveCount(1);
 });
