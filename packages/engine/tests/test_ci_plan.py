@@ -48,6 +48,7 @@ WEB = [
     "apps/web/tests/today.spec.ts",
     "apps/web/tests/money-access.ts",
     "docs/ux/nav/ways.json",
+    "docs/screens/m1-14a/rules-390.png",  # a page's picture, taken again by its browser test
     "design/wireframes/SO-x.html",
 ]
 # the website where a fault costs money, privacy or a sign-in, or changes what is stored: both cores (ADR 0325)
@@ -97,9 +98,8 @@ def jobs(event="pull_request", draft=False, files=(), suite="core", proven=False
 @pytest.mark.parametrize("files", [DOCS, WEB, ENGINE, BOTH, ["goals/x.yaml"]])
 def test_1_a_draft_runs_the_same_core_as_a_ready_pull_request(files):
     assert jobs(draft=True, files=files) == jobs(draft=False, files=files)
-    # marking a draft ready still starts a run (`ready_for_review` is not in GitHub's default list)
-    assert "ready_for_review" in TRIGGERS["pull_request"]["types"]
-    assert {"opened", "synchronize", "reopened"} <= set(TRIGGERS["pull_request"]["types"])
+    # so marking a draft ready starts nothing: its files were tested when they were pushed (ADR 0325)
+    assert set(TRIGGERS["pull_request"]["types"]) == {"opened", "synchronize", "reopened"}
 
 
 # --- the lanes ---------------------------------------------------------------------------------------------------------
@@ -112,7 +112,7 @@ def test_1_a_draft_runs_the_same_core_as_a_ready_pull_request(files):
         DOCS,
         ["STATE.md", "docs/athena/learnings.md"],
         ["docs/frontend/wireframes/staff.html", "docs/notes/x.md"],
-        ["specs/UI-6b/spec.md", "docs/notes/UI-6b.md"],
+        ["specs/UI-6b/spec.md", "docs/notes/UI-6b.md", "GLOSSARY.md"],
     ],
 )
 def test_2_a_pull_request_of_docs_alone_runs_no_core(files):

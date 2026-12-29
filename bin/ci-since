@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# For a merge to main: what CI has already proved, so it is not proved twice (ADR 0322). Prints two lines for ci.yml's plan job:
+# For a merge to main: what CI has already proved, so it is not proved twice (ADR 0325). Prints two lines for ci.yml's plan job:
 #   base=<commit>   main's newest commit before this one whose own CI passed: everything changed since it is this run's to test.
 #                   A merge whose CI is still running, or failed, is not a base, so its files are tested here too and never slip through.
 #                   Empty when none is found: the plan then runs both cores.
