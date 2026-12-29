@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# For a merge to main: what CI has already proved, so it is not proved twice (ADR 0322). Prints two lines for ci.yml's plan job:
+#   base=<commit>   main's newest commit before this one whose own CI passed: everything changed since it is this run's to test.
+#                   A merge whose CI is still running, or failed, is not a base, so its files are tested here too and never slip through.
+#                   Empty when none is found: the plan then runs both cores.
+#   proven=true     this commit holds, byte for byte, the tree its pull request's checks passed on, on top of that green base.
+#   bin/ci-since <owner/repo> <commit>      (GH_TOKEN in the environment; the whole history checked out)
+# Every doubt answers empty or false: the tests then run.
+set -uo pipefail
+repo="$1" sha="$2"
+runs() { gh api "repos/$repo/actions/$1" --jq "$2" 2>/dev/null; }
+
+base=""
+for c in $(runs "workflows/ci.yml/runs?branch=main&event=push&status=success&per_page=30" '.workflow_runs[].head_sha'); do
+  [ "$c" != "$sha" ] && git merge-base --is-ancestor "$c" "$sha" 2>/dev/null || continue
+  # the newest in main's own order, not in the order the runs ended
+  if [ -z "$base" ] || git merge-base --is-ancestor "$base" "$c"; then base="$c"; fi
+done
+echo "base=$base"
+
+proven() {
+  local before head ok
+  before=$(git rev-parse -q --verify "$sha^1") || return 1
+  [ -n "$base" ] && [ "$before" = "$base" ] || return 1
+  # the pull request this merge came from, a branch of this repository itself
+  head=$(gh api "repos/$repo/commits/$sha/pulls" \
+    --jq "[.[] | select(.merge_commit_sha == \"$sha\" and .base.ref == \"main\" and .head.repo.full_name == \"$repo\")][0].head.sha // empty" 2>/dev/null)
+  [ -n "$head" ] || return 1
+  git cat-file -e "$head^{commit}" 2>/dev/null || git fetch -q origin "$head" 2>/dev/null || return 1
+  # its checks ran on main as it was, plus the change: the branch already held main's tip, and merging added nothing
+  git merge-base --is-ancestor "$before" "$head" && git diff --quiet "$head" "$sha" || return 1
+  for name in ci loop; do
+    ok=$(runs "workflows/$name.yml/runs?head_sha=$head&event=pull_request&per_page=20" '.workflow_runs[0].conclusion') || return 1
+    [ "$ok" = success ] || return 1
+  done
+}
+if proven; then echo "proven=true"; else echo "proven=false"; fi

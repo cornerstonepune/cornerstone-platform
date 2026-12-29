@@ -2,7 +2,8 @@
 # The pull request walk (ADR 0275): this change's own copy of staging, walked as one member of staff before it can merge.
 # On a CI runner with an empty Postgres (bin/ci-postgres): the school (below), the engine and a production build of the website as staging runs them, then every page at 1440 and 390 px as
 # <role> (docs/ux/layout-sweep.mjs: overlaps, spills, wrapped numbers, and a page that failed or is not there).
-#   bin/ci-walk founder|coordinator|educator|everyone <out-dir>
+#   bin/ci-walk founder,coordinator,educator <out-dir>     (one, or several side by side on the one school and site: <out-dir>/<role>)
+#   bin/ci-walk everyone <out-dir>
 # founder also walks every parent page (Families › a family › See as parent).
 # everyone does each role's everyday jobs the way docs/ux/nav/ways.json writes them (ADR 0294), on the made-up school: there a paper, a late fee
 # and a question always wait, and on the masked copy of live a job with nothing waiting would read as a lost door.
@@ -12,13 +13,12 @@ role="$1" out="$2"
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 : "${DATABASE_URL:?the runner database (owner), empty}"
 case "$role" in
-  founder) extra=() ;;
-  coordinator) extra=(--staff-only) ;;
-  educator) extra=(--staff-only) ;;
   everyone) WALK_DUMP="" ;;
-  *) echo "ci-walk: role must be founder, coordinator, educator or everyone, not '$role'" >&2; exit 2 ;;
+  *) for r in ${role//,/ }; do case "$r" in
+      founder | coordinator | educator) ;;
+      *) echo "ci-walk: a role must be founder, coordinator, educator or everyone, not '$r'" >&2; exit 2 ;;
+    esac; done ;;
 esac
-email="walk.$role@example.test" # deploy/staging/walk_logins.py
 mkdir -p "$out"
 [ -d /usr/lib/postgresql/17/bin ] && PATH="/usr/lib/postgresql/17/bin:$PATH" # the server's own pg_restore
 export WALK_PASSWORD="$(openssl rand -hex 16)" STAGING_PASSWORD="$(openssl rand -hex 16)"
@@ -78,5 +78,24 @@ if [ "$role" = everyone ]; then # it warns, and names the press that no longer w
   exit
 fi
 
-LAYOUT_PASSWORD="$WALK_PASSWORD" node "$REPO/docs/ux/layout-sweep.mjs" --base http://localhost:3100 --email "$email" \
-  --out "$out" "${extra[@]}" | tee "$out/log.txt"
+# the emails are deploy/staging/walk_logins.py's; the parent pages are walked once, by the founder
+walk() {
+  local extra=(--staff-only)
+  [ "$1" != founder ] || extra=()
+  mkdir -p "$out/$1"
+  LAYOUT_PASSWORD="$WALK_PASSWORD" node "$REPO/docs/ux/layout-sweep.mjs" --base http://localhost:3100 --email "walk.$1@example.test" \
+    --tabs "${WALK_TABS:-3}" --out "$out/$1" "${extra[@]}" >"$out/$1/log.txt" 2>&1
+}
+declare -A going
+for r in ${role//,/ }; do walk "$r" & going[$r]=$!; done
+bad=0
+for r in ${role//,/ }; do
+  said=ok
+  wait "${going[$r]}" || { bad=1; said=BROKEN; }
+  echo "::group::walked as $r: $said ($(tail -n 1 "$out/$r/log.txt"))"; cat "$out/$r/log.txt"; echo "::endgroup::"
+done
+[ "$bad" = 0 ] || for r in ${role//,/ }; do # what broke, last, where a reader looks first
+  grep -E -A8 '^ *[0-9]+ +[1-9][0-9]* /' "$out/$r/log.txt" | grep -vE '^ *[0-9]+ +0 ' | sed "s/^/$r: /" || true
+done
+grep -A2 "duration:" "$RUNNER_TEMP/postgres/log" 2>/dev/null | tail -n 40 || true # a page too slow for its database names the statement
+exit "$bad"

@@ -2,7 +2,7 @@
 Nimish, 2026-11-17: no 25-minute full run for a data change. The rest of the plan's rules are in test_ci_plan.py; main runs both cores."""
 
 import pytest
-from test_ci_plan import CI, CORE, DOCS, FAST, REPO, SENSITIVE, WEB, _if, _runs, jobs, plan, started
+from test_ci_plan import CI, DOCS, FAST, REPO, SENSITIVE, WEB, _if, _runs, jobs, plan, started
 
 SEED_ONLY = FAST | {"seed": True}
 SEED = [
@@ -29,7 +29,9 @@ def test_6_anything_else_beside_seed_data_leaves_the_lane_and_a_draft_and_main_k
         got = jobs(files=files)
         assert got["seed"] is False and got["engine"] is True, (other, got)
     assert jobs(draft=True, files=SEED) == SEED_ONLY  # a draft takes the same lane as a ready pull request
-    assert jobs(event="push", files=SEED) == CORE  # the merge runs both cores; the whole suite runs nightly
+    assert (
+        jobs(event="push", files=SEED) == SEED_ONLY
+    )  # so does its merge (ADR 0325); the whole suite runs nightly
 
 
 def test_6_the_data_lane_runs_tests_that_exist_and_one_job_holds_the_roll_up_to_them():
