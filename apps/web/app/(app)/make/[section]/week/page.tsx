@@ -1,6 +1,6 @@
 import { classSaid } from "@/lib/grade-said";
-import Link from "@/components/link";
 import { Body, Notice, PageHeader, Panel } from "@/components/parts";
+import { Crumbs } from "@/components/crumbs";
 import { requireStaff } from "@/lib/auth";
 import { NotYours } from "@/components/not-yours";
 import { isMine } from "@/lib/scope";
@@ -51,19 +51,15 @@ export default async function WeekDeclaration({ params, searchParams }: Props) {
     <>
       <PageHeader
         stage=""
+        trail={<Crumbs parts={[{ label: `${classSaid(section)} · home assessments`, href: `/make/${encodeURIComponent(section)}` }]} here="What the class did this week" />}
         title={`${section} · what the class did this week`}
-        sub={`${weekWords(week)}. Say what the class did; the engine proposes the skills it covered, and you confirm.`}
+        sub={`${weekWords(week)}. Say what the class did; you get the skills it covered to tick and confirm.`}
       />
       <Body>
         {q.confirmed ? <Notice tone="neem">Saved in your name. This week&rsquo;s papers are made from it.</Notice> : null}
         {q.error ? <Notice tone="terracotta">{q.error}</Notice> : null}
-        <div className="mb-5">
-          <Link href={`/make/${encodeURIComponent(section)}`} className="chip">
-            ← {classSaid(section)} · home assessments
-          </Link>
-        </div>
         {now ? (
-          <Panel title="What the class did this week" aside={`said by ${now.by}`}>
+          <Panel title="Said for this week" aside={`said by ${now.by}`}>
             <p className="text-[length:var(--text-label)]">{now.note || "No note."}</p>
             <p className="mt-2 text-[length:var(--text-label)]">Skills: {now.skill_sets.join(", ")}</p>
           </Panel>
@@ -74,7 +70,7 @@ export default async function WeekDeclaration({ params, searchParams }: Props) {
             <textarea name="note" defaultValue={note} rows={3} maxLength={2000} className="input" placeholder="e.g. exchanging in 2-digit subtraction, and a few story sums" />
             <div>
               <button className="btn" type="submit">
-                Propose the skills
+                Find the skills it covered
               </button>
             </div>
           </form>

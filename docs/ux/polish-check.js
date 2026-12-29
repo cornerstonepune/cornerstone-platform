@@ -4,7 +4,7 @@
 (function () {
   // The rules a pull request may not break: each was found on many pages on 29 Dec 2026, was fixed in the part they share, and is certain when it is
   // seen. The other rules are counted in the walk's log for a person to read: a wide column or a tall row can be right.
-  const STOPS = new Set(["3", "4b", "5", "6", "21", "23", "33", "36", "53", "58"]);
+  const STOPS = new Set(["3", "2b", "4b", "5", "6", "21", "23", "33", "36", "53", "58"]);
   function check(win) {
     const doc = win.document;
     const main = doc.querySelector("main") || doc.body;
@@ -82,6 +82,20 @@
       const tight = cols.filter((c) => c.lines > 1 && c.cells.some((x) => linesOf(x) > 1 && !x.querySelector("br, ul, ol, form, .b-under")));
       const loose = cols.filter((c) => c.spare > 90);
       for (const c of loose) if (tight.length) add("2 spare room beside a wrap", c.h, `${c.name} has ${Math.round(c.spare)}px spare while ${tight.map((x) => `${x.name} runs to ${x.lines} lines`).join(", ")}`);
+      // (page check 197: Skill on four lines in 200 px while Topic held two words in 235)
+      const room = cols.filter((c) => c.spare > 60);
+      if (room.length) for (const c of cols) {
+        const give = room.filter((o) => o !== c).reduce((t, o) => t + o.spare - 24, 0);
+        const long = give > 0 && c.cells.find((x) => [...x.querySelectorAll("*"), x].some((e) => shown(e) && [...e.childNodes].some((n) => {
+          if (n.nodeType !== 3 || !n.textContent.trim()) return false;
+          range.selectNodeContents(n);
+          const at = [...range.getClientRects()].filter((q) => q.width > 1);
+          const lines = new Set(at.map((q) => Math.round(q.top / 6))).size;
+          const wide = at.reduce((t, q) => t + q.width, 0);
+          return lines > 2 && Math.ceil(wide / (Math.max(...at.map((q) => q.width)) + give)) + 1 < lines;
+        })));
+        if (long) add("2b three lines beside spare room", c.h, `${c.name}: "${words(long).slice(0, 40)}", ${room.filter((o) => o !== c).map((o) => `${Math.round(o.spare)}px spare in ${o.name}`).join(", ")}`);
+      }
       for (const c of loose) if (!tight.length && c.spare > 260) add("1 empty column width", c.h, `${c.name}: ${Math.round(c.spare)}px of ${Math.round(c.width)}px empty`);
       for (const c of cols) {
         if (c.lines > 3) add("16 tall cell", c.h, `${c.name}: ${c.lines} lines`);

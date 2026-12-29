@@ -2,6 +2,7 @@
 
 // Setup › Documents' windows (ADR 0235): Add a document (its file, title, category, year, description and who opens it), and a row's
 // Details (every version to open or save; for whoever keeps the documents: a new file, the words, who opens it, take it off the list).
+import { FileDrop } from "@/components/drop-zone";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Dialog } from "@/components/dialog";
@@ -104,10 +105,7 @@ export function AddDocument({ roles, categories }: { roles: RoleChoice[]; catego
             });
           }}
         >
-          <label className={LABEL}>
-            File (PDF, picture, Word, Excel or PowerPoint; up to 4 MB)
-            <input name="file" type="file" required accept={ACCEPT} className={FIELD} />
-          </label>
+          <FileDrop name="file" label="File" hint="PDF, picture, Word, Excel or PowerPoint; up to 4 MB" required accept={ACCEPT} />
           <Fields roles={roles} categories={categories} restrict={restrict} setRestrict={setRestrict} />
           <Said said={said} />
           <div className="flex flex-wrap gap-[var(--space-2)]">
@@ -186,8 +184,8 @@ export function DocumentDetails({ doc, versions, roles, categories, keeper }: { 
               >
                 <h3 className="m-0 text-[length:var(--text-title-section)] font-semibold">Put in a new file</h3>
                 <p className="m-0 text-[length:var(--text-label)] text-[var(--ink-muted)]">The file now in use stays above as an earlier version.</p>
-                <div className="flex flex-wrap items-end gap-[var(--space-2)]">
-                  <input name="file" type="file" required accept={ACCEPT} className={FIELD} aria-label="New file" />
+                <div className="grid justify-items-start gap-[var(--space-2)]">
+                  <FileDrop name="file" label="New file" required accept={ACCEPT} />
                   <ActionButton kind="upload" disabled={busy}>
                     Put it in
                   </ActionButton>

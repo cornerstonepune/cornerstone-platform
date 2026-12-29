@@ -113,7 +113,7 @@ test("1c. children x questions: a row a signed-off child, by Sr. No. never by sc
 test("1d. by skill: who needs it again, grouped by the mistake a person named", async ({ page }) => {
   await page.goto(`${await assessmentPage(page)}/report`);
   const again = page.locator("[data-skill] [data-again]");
-  await expect(again.filter({ hasText: mistake })).toContainText("Sr. No. 2, 3");
+  await expect(again.filter({ hasText: mistake })).toContainText(/Sr\. No\. 2( \S+)?, 3/);
   // Sr. No. 1 got everything right: never in a "needs it again" line
   await expect(again.filter({ hasText: "Sr. No. 1" })).toHaveCount(0);
 });

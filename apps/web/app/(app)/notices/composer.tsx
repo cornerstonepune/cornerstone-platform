@@ -6,6 +6,7 @@
 // parent sees, and the one action:
 // - Home page only, no file: Publish, behind a confirm that says how many families will see it (the notice door, ADR 0193);
 // - anything else: kept as a draft, tested on the writer's own phone and email, then a founder approves (ADR 0243).
+import { FileDrop } from "@/components/drop-zone";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { Card } from "@/components/cards";
@@ -156,7 +157,7 @@ export function Composer({ choices, number, forClass }: { choices: Choices; numb
               {body.length} of {most.toLocaleString("en-IN")} characters
             </span>
           </div>
-          <div className="grid gap-[var(--space-3)] sm:grid-cols-2 [&>*]:min-w-0">
+          <div className="grid items-start gap-[var(--space-3)] sm:grid-cols-2 [&>*]:min-w-0">
             <div className="b-field">
               <label htmlFor="notice-on">Day of the event (optional)</label>
               <input id="notice-on" name="on" type="date" value={on} onChange={(e) => setOn(e.target.value)} />
@@ -165,10 +166,7 @@ export function Composer({ choices, number, forClass }: { choices: Choices; numb
               <label htmlFor="notice-until">On the Home page until (optional)</label>
               <input id="notice-until" name="until" type="date" value={until} min={on || undefined} onChange={(e) => setUntil(e.target.value)} />
             </div>
-            <div className="b-field">
-              <label htmlFor="notice-file">Attach a PDF or photo (up to 4 MB)</label>
-              <input id="notice-file" name="file" type="file" accept=".pdf,.jpg,.jpeg,.png" className="py-[var(--space-1)]" onChange={(e) => setFile(e.target.files?.[0]?.name ?? null)} />
-            </div>
+            <FileDrop id="notice-file" name="file" label="Attach a PDF or photo (optional)" hint="Up to 4 MB" accept=".pdf,.jpg,.jpeg,.png" onFile={(f) => setFile(f.name)} />
             <div className="b-field">
               <label htmlFor="notice-link">“Read more” link (optional)</label>
               <input id="notice-link" name="link" type="url" pattern="https://.*" placeholder="https://" value={link} onChange={(e) => setLink(e.target.value)} />

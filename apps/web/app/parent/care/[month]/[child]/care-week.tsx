@@ -83,7 +83,7 @@ export function CareWeek(p: Props) {
           </button>
         ) : null}
         <button type="button" className="b-btn" onClick={() => setWeek(weekOf([]))}>
-          Clear
+          Clear the hours
         </button>
       </div>
       {week.map((day, d) => (

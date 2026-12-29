@@ -1,5 +1,6 @@
 "use client";
 
+import { FileDrop } from "@/components/drop-zone";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 import { Notice } from "@/components/parts";
@@ -141,9 +142,7 @@ export function ClaimForm({ due, parts, today, token, waiting }: { due: number; 
           </fieldset>
         ) : null}
         <div className="b-field min-w-0">
-          <label htmlFor="pay-shot">Screenshot</label>
-          <input key={round} id="pay-shot" className="w-full min-w-0" name="screenshot" type="file" accept="image/*,application/pdf" onChange={(e) => void pick(e.target.files?.[0] ?? null)} />
-          <p className="b-muted b-label">a screenshot or photo; a PDF under 2.5 MB</p>
+          <FileDrop key={round} id="pay-shot" name="screenshot" label="Screenshot" hint="A photo, or a PDF under 2.5 MB" accept="image/*,application/pdf" onFile={(f) => void pick(f)} />
           {reading ? (
             <p className="b-muted b-label" role="status">
               Reading your screenshot…

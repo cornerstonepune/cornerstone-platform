@@ -3,6 +3,7 @@
 // "Load attendance report" (ADR 0190 item 3): opens a form that takes the school's .xlsx export. "Check the file" is a dry run: what a load would
 // do, the rows it would not load by number and reason (never a name), and nothing written. "Load N rows" then loads exactly that, from the file
 // that was checked, kept by the page (React resets the form after a check, so the box is empty by then).
+import { FileDrop } from "@/components/drop-zone";
 import { startTransition, useActionState, useState } from "react";
 import { DataTable } from "@/components/data-table";
 import { Notice } from "@/components/parts";
@@ -42,14 +43,15 @@ export function LoadReport() {
   return (
     <form action={check} className="grid w-full gap-[var(--space-2)]" aria-label="Load attendance report">
       <div className="flex flex-wrap items-end gap-[var(--space-2)]">
-        <label className="grid gap-[var(--space-0)]">
-          The school&apos;s attendance export (.xlsx)
-          <input type="file" name="file" accept=".xlsx" className="input" onChange={(e) => {
-              setChangedAt(checked);
-              setKept(e.currentTarget.files?.[0] ?? null);
-            }}
-          />
-        </label>
+        <FileDrop
+          name="file"
+          label="The school's attendance export (.xlsx)"
+          accept=".xlsx"
+          onFile={(f) => {
+            setChangedAt(checked);
+            setKept(f);
+          }}
+        />
         {kept ? <span>Checked: {kept.name}</span> : null}
         <Button type="submit" variant="outline" disabled={checking || loading}>
           {checking ? "Checking…" : "Check the file"}

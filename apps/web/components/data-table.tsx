@@ -52,7 +52,7 @@ export function DataTable<T>({
   counted,
   folds,
   tableClass,
-  actions,
+  actions: act,
   actionsWidth,
   selected,
   tone,
@@ -92,6 +92,8 @@ export function DataTable<T>({
   /** Select-many: a tick per row and a bar of actions for the ticked ones (ADR 0213, P4). */
   select?: Select<T>;
 }) {
+  // a column of buttons no row has is not drawn (page check, 30 Dec 2026)
+  const actions = act && rows.some((r) => act(r)) ? act : undefined;
   const bar = select ? <SelectBar form={select.form} noun={select.noun} action={select.action}>{select.actions}</SelectBar> : null;
   // a column is as wide as what it holds (lib/column-width.ts), read from every row, so the groups of one table line up
   // and one that says the same on every row is said once, above them (lib/same-on-every.ts)

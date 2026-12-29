@@ -13,7 +13,7 @@ export default async function UploadClaims() {
   await requireStaff();
   const spec = SPECS.expenses;
   return (
-    <Screen stage={spec.stage} title={spec.title} purpose={spec.purpose} trail={<Crumbs parts={[spec.back]} here={spec.title} />}>
+    <Screen stage="" title={spec.title} purpose={spec.purpose} trail={<Crumbs parts={[spec.back]} here={spec.title} />}>
       <p className="m-0 text-[length:var(--text-secondary)] text-[var(--ink-muted)]">Each claim is filed without its bill: open the claim afterwards to add the bill.</p>
       <BulkSteps spec={spec} here="/money/upload" check={checkClaims} save={saveClaims} />
     </Screen>

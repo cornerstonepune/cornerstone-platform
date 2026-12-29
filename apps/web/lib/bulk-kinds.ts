@@ -11,7 +11,6 @@ export type BulkSpec = {
   title: string;
   purpose: string;
   back: { href: string; label: string };
-  stage: string;
   file: string;
   /** what one saved row is, one and many: "item counted", "items counted" */
   done: [string, string];
@@ -30,7 +29,6 @@ const CURRICULUM_SPECS: Record<"objectives" | "activities", BulkSpec> = {
     title: "Upload objectives",
     purpose: "Add many objectives to the curriculum at once, or fill in what an objective lacks: every row is checked before anything is saved.",
     back: CURRICULUM,
-    stage: "Curriculum",
     file: "Objectives file (.csv)",
     done: ["objective saved", "objectives saved"],
     help: [
@@ -51,7 +49,6 @@ const CURRICULUM_SPECS: Record<"objectives" | "activities", BulkSpec> = {
     title: "Upload activities",
     purpose: "Add many activities at once, tied to their objectives, or fill in what an activity lacks: every row is checked before anything is saved.",
     back: CURRICULUM,
-    stage: "Curriculum",
     file: "Activities file (.csv)",
     done: ["activity saved", "activities saved"],
     help: [
@@ -82,7 +79,6 @@ export const SPECS: Record<BulkKind, BulkSpec> = {
     title: "Upload a stock count",
     purpose: "Count many items at once from a spreadsheet: every row is checked before anything is saved.",
     back: { href: "/stock/count", label: "Count" },
-    stage: "Stock",
     file: "Stock count file (.csv)",
     done: ["item counted", "items counted"],
     help: [
@@ -102,7 +98,6 @@ export const SPECS: Record<BulkKind, BulkSpec> = {
     title: "Upload catalogue items",
     purpose: "Add many items to the catalogue, or fill in where they are kept and what they cost: every row is checked before anything is saved.",
     back: { href: "/setup/catalogue", label: "Catalogue" },
-    stage: "Setup",
     file: "Catalogue file (.csv)",
     done: ["item saved", "items saved"],
     help: [
@@ -123,7 +118,6 @@ export const SPECS: Record<BulkKind, BulkSpec> = {
     title: "Upload claims",
     purpose: "File many claims at once from a spreadsheet: the category is suggested from your note, and every row is checked before anything is filed.",
     back: { href: "/money", label: "Claims" },
-    stage: "Money",
     file: "Claims file (.csv)",
     done: ["claim filed", "claims filed"],
     help: [

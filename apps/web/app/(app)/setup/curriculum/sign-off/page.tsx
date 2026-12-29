@@ -21,7 +21,7 @@ import { QueueNav } from "../queue-nav";
 // of question to an objective. The signer looks only at what needs a look, and signs the rest together at the bottom. Reads are
 // lib/curriculum-signoff.ts; every write is the engine's (`/curriculum/sign-off`), which refuses anyone but the named signer.
 const TABS = [["needs", "Needs you"], ["fine", "Looks fine"], ["nocode", "Objectives with no code"]] as const;
-const short = (s: string, n = 80) => (s.length > n ? `${s.slice(0, n).trimEnd()}…` : s || "Words not loaded");
+const said = (s: string) => s || "Words not loaded";
 const day = (d: Date) => d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }).replace(DAY_MONTH, dashed);
 
 function Seg({ label, items }: { label: string; items: { href: string; label: string; on: boolean; count?: number }[] }) {
@@ -81,7 +81,7 @@ export default async function SignOffPage({ searchParams }: { searchParams: Prom
   const base: Column<L>[] = [
     { key: "code", label: "Code", width: "6rem", value: (l) => l.printed },
     { key: "level", label: "Stage", width: "6rem", value: (l) => l.level },
-    { key: "words", label: "Cambridge says", value: (l) => short(l.words) },
+    { key: "words", label: "Cambridge says", value: (l) => said(l.words) },
     { key: "lo", label: "Objective", width: "9rem", value: (l) => l.lo },
     { key: "title", label: "Our words", value: (l) => l.title, cell: (l) => <TaughtAs title={l.title} taught={l.taught_as} /> },
     { key: "relation", label: "How it covers", width: "8rem", value: (l) => l.relation.replace("_", " "), tone: (l) => (l.relation === "extends" ? "wait" : l.relation === "meets" ? "ok" : null) },
@@ -164,7 +164,7 @@ export default async function SignOffPage({ searchParams }: { searchParams: Prom
         table("Codes with no objective", [
           { key: "code", label: "Code", width: "6rem", value: (u: Signoff["unheld"][number]) => u.printed },
           { key: "level", label: "Stage", width: "6rem", value: (u) => u.level },
-          { key: "words", label: "Cambridge says", value: (u) => short(u.words) },
+          { key: "words", label: "Cambridge says", value: (u) => said(u.words) },
           { key: "peek", label: "Words", width: "8rem", value: () => "Details", cell: words },
         ], s.unheld, (u) => u.statement, undefined, (u) => u.printed), s.unheld.length) : null}
       {s.sentBack.length ? section("Question kinds sent back", "The checker did not agree with the machine's pick. Choose the objective, or leave the kind as it is.",

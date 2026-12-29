@@ -29,9 +29,15 @@ export function DropZone({ accept = ["application/pdf", "image/"], kinds = "a PD
 /** One file for a form (a CSV of payments, a bank statement, a stock count): a wide dashed zone to drop it on or click, the chosen
  *  file's name in it, and the form's own button inside the same zone, so the action sits where the file is (Nimish 18 Dec: "Check the
  *  file" floated half a page away from the file it checks). `label` names the input (tests and screen readers find it by it). */
-export function FileDrop({ name, label, accept = ".csv,text/csv", hint, id, chosen, onFile, children }: { name: string; label: string; accept?: string; hint?: string; id?: string; chosen?: string | null; onFile?: (file: File) => void; children?: React.ReactNode }) {
+export function FileDrop({ name, label, accept = ".csv,text/csv", hint, id, chosen, onFile, required, onFiles, children }: { name: string; label: string; accept?: string; hint?: string; id?: string; chosen?: string | null; onFile?: (file: File) => void; required?: boolean; /** Several files at once. */ onFiles?: (files: File[]) => void; children?: React.ReactNode }) {
   const [file, setFile] = useState<string | null>(null);
   const [over, setOver] = useState(false);
+  const take = (list: FileList | null) => {
+    const files = Array.from(list ?? []).slice(0, onFiles ? undefined : 1);
+    setFile(files.map((f) => f.name).join(", ") || null);
+    if (files[0]) onFile?.(files[0]);
+    onFiles?.(files);
+  };
   return (
     <div
       className="b-filedrop"
@@ -48,8 +54,7 @@ export function FileDrop({ name, label, accept = ".csv,text/csv", hint, id, chos
         const input = e.currentTarget.querySelector<HTMLInputElement>("input[type=file]");
         if (input && e.dataTransfer.files.length) {
           input.files = e.dataTransfer.files;
-          setFile(e.dataTransfer.files[0].name);
-          onFile?.(e.dataTransfer.files[0]);
+          take(e.dataTransfer.files);
         }
       }}
     >
@@ -65,10 +70,10 @@ export function FileDrop({ name, label, accept = ".csv,text/csv", hint, id, chos
           type="file"
           name={name}
           accept={accept}
+          required={required}
+          multiple={!!onFiles}
           onChange={(e) => {
-            const picked = e.target.files?.[0];
-            setFile(picked?.name ?? null);
-            if (picked) onFile?.(picked);
+            take(e.target.files);
           }}
         />
       </label>

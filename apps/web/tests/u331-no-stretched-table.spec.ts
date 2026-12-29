@@ -27,3 +27,19 @@ test("a column that draws more than can be read is a guess, and its table keeps 
   const [half] = sized([{ key: "q", label: "Question", value: (r: Row) => r.words, cell: () => createElement("div", null, createElement(Drawn), "Numbers") }] as Column<Row>[], rows);
   expect(half.guessed).toBe(true);
 });
+
+test("beside a sentence, a short column keeps no more than its own words use", () => {
+  const long = "Reads an unfamiliar long word by splitting it into syllables or known parts, and uses the sentence to check it makes sense.";
+  const two = [{ words: long }, { words: long }] as unknown as Row[];
+  const cols = [
+    { key: "subject", label: "Subject", width: "12rem", value: () => "English" },
+    { key: "topic", label: "Topic", value: () => "Phonics and reading words" },
+    { key: "skill", label: "Skill", value: () => long },
+    { key: "day", label: "Day", width: "12rem", value: () => "29-Dec-2026" },
+  ] as Column<Row>[];
+  const [subject, topic, skill, day] = sized(cols, two);
+  expect(parseFloat(subject.width!)).toBeLessThan(6);
+  expect(parseFloat(topic.width!)).toBeLessThanOrEqual(11); // two lines, so the sentence is not on five
+  expect(skill.width).toBeUndefined();
+  expect(parseFloat(day.width!)).toBeLessThan(8);
+});
