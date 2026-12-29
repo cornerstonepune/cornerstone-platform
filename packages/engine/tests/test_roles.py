@@ -280,6 +280,7 @@ WEB_CALLS = {
     # the books (ADR 0282): a month by business, its lines, moving one
     "finance_books_get",
     "finance_lines_get",
+    "finance_register_get",
     "finance_tag_set",
     # bills and rent, and the profit and loss (ADR 0285)
     "finance_bills_get",

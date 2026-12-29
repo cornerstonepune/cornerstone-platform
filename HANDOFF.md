@@ -1,6 +1,11 @@
 # HANDOFF
-**Updated:** 2026-12-22 · **By:** staff tickets thread, finance setup thread, demo story thread, 1:1 log thread, staging walk thread, feedback loops thread, tell-the-school thread, re-upload papers thread, transport and charges thread, paper variety thread, counts and parent Home thread, and earlier: menu-by-role thread, parent notes thread, assessment cleanup thread, layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
+**Updated:** 2026-12-29 · **By:** staff tickets thread, finance setup thread, demo story thread, 1:1 log thread, staging walk thread, feedback loops thread, tell-the-school thread, re-upload papers thread, transport and charges thread, paper variety thread, counts and parent Home thread, and earlier: menu-by-role thread, parent notes thread, assessment cleanup thread, layout sweep thread, staging thread, assessments four-stages thread, daycare go-live thread, screen audit thread, child report thread, child observations thread, documents thread, curriculum finish-line thread, maths engine thread, curriculum map thread, bulk upload thread, admissions handover thread and others
 _Overwritten at the end of every session. Keep under 30 lines. Facts only._
+
+## 29 Dec: the fee register (ADR 0303, thread "Build the school's finance and payroll")
+- Setup › Finance › Money by business shows every payment and where families stand, with an Excel download; an empty Tally file says why. Migration
+  20270620090000 (reads only). Next, in order: strict bank references and family and student numbers; one list of ledgers with Excel upload; the bank both ways
+  with a "Money to explain" list; opening balances, journals, balance sheet and month lock. Waiting on Nimish: own ledger or ERPNext, and each business's entity.
 
 ## 22 Dec: reports from staff are numbered tickets (thread "Let staff report bugs and request changes", ADR 0290)
 - Report a problem asks Bug, Change or Feature request first. Each report is a ticket with a number; /setup/reports lists them all in order

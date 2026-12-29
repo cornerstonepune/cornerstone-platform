@@ -4,13 +4,13 @@
  *   1 an owner says whose bank takes the fees, gives a ledger the accountant's name, closes the month, and downloads an Excel file that says both
  *   2 the coordinator is told the page is not theirs, and the file is refused
  */
-import { inflateRawSync } from "node:zlib";
 import { readFileSync } from "node:fs";
 import { expect, test, type Browser } from "@playwright/test";
 import postgres from "postgres";
 import { FAKE_STAFF } from "./fake-names";
 import { sessionFor } from "./inventory-fixtures";
 import { aPerson, forgetPerson } from "./rows";
+import { parts } from "./zip-parts";
 import { TEST_STAFF } from "./global-setup";
 
 test.describe.configure({ mode: "serial" });
@@ -28,17 +28,6 @@ const as = async (browser: Browser, email: string) => {
   await context.addCookies([{ name: "cs_staff", value: sessionFor(email), domain: "localhost", path: "/", httpOnly: true, secure: false, sameSite: "Lax" }]);
   return context.newPage();
 };
-/** The text of a workbook's parts, read from the zip itself. */
-function parts(zip: Buffer): Record<string, string> {
-  const out: Record<string, string> = {};
-  for (let at = 0; zip.readUInt32LE(at) === 0x04034b50; ) {
-    const [size, name] = [zip.readUInt32LE(at + 18), zip.readUInt16LE(at + 26)];
-    const from = at + 30 + name;
-    out[zip.toString("utf8", at + 30, from)] = inflateRawSync(zip.subarray(from, from + size)).toString("utf8");
-    at = from + size;
-  }
-  return out;
-}
 
 test.beforeAll(async () => {
   await aPerson(sql, OWNER);

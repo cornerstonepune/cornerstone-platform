@@ -13,8 +13,9 @@ import type { Column } from "@/lib/ux-rules";
 import { rs } from "@/lib/money-format";
 import { financeSetup, mayFinance } from "../data";
 import { MonthNav } from "../month-nav";
-import { BUSINESSES, DAY, MONTH, aMonth, type Business } from "../words";
-import { books, campuses, linesOf, type BookRow, type Line } from "./data";
+import { ROUTE } from "../../../fees/data";
+import { BUSINESSES, DAY, MONTH, aMonth, yearOf, type Business } from "../words";
+import { books, campuses, linesOf, register, type BookRow, type Line, type Receipt, type Standing } from "./data";
 import { MoveLine } from "./move";
 
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
@@ -22,15 +23,20 @@ const HERE = "/setup/finance/books";
 const PAGE = 50;
 
 // School setup › Finance › Money by business (SO-finance-books, ADR 0282): a month's fees due, money received and staff claims by business, campus and
-// legal entity; a business opens its lines, and a founder moves a line that sits in the wrong one. Every figure is the database's own.
+// legal entity; a business opens its lines, and a founder moves a line that sits in the wrong one. Then every payment of the month with its receipt,
+// where each family stands, and all of it as an Excel file (ADR 0303). Every figure is the database's own.
 export default async function BooksPage({ searchParams }: Props) {
   await requireStaff();
   if (!(await requireRight("finance")) || !(await mayFinance())) return <NotYours what="Money by business" right />;
   const q = await searchParams;
   const { month, rows } = await books(aMonth(q.month));
   const one = q.business && Object.hasOwn(BUSINESSES, q.business) ? (q.business as Business) : null;
-  const [lines, places, setup] = await Promise.all([linesOf(month, one), campuses(), financeSetup()]);
+  const [lines, places, setup, reg] = await Promise.all([linesOf(month, one), campuses(), financeSetup(), register(month, month)]);
   const href = (m: string, b: Business | null, page?: number) => `${HERE}?month=${m}${b ? `&business=${b}` : ""}${page && page > 1 ? `&page=${page}` : ""}`;
+  const turn = (key: string) => ({ page: Number(q[key]) || 1, href: (p: number) => `${href(month, one)}&${key}=${p}` });
+  const file = (from: string) => `${HERE}/file?from=${from}&month=${month}`;
+  const total = (k: "unpaid" | "ahead") => rs(reg.families.reduce((t, f) => t + f[k], 0));
+  const standing = reg.families.filter((f) => f.unpaid > 0 || f.ahead > 0);
   const sum = (k: "due" | "received" | "claimed") => rs(rows.reduce((t, r) => t + r[k], 0));
   const waiting = rows.filter((r) => r.business === null).reduce((t, r) => t + r.received, 0);
   const unsaid = <StatusChip state="waiting" words="choose one" compact />;
@@ -53,6 +59,23 @@ export default async function BooksPage({ searchParams }: Props) {
     { key: "paid", label: "Paid", width: "8rem", keep: true, num: true, value: (l) => rs(l.paid) },
     { key: "move", label: "", width: "7rem", keep: true, value: () => "", cell: (l) => <MoveLine line={l} campuses={places} entities={setup.entities} businesses={setup.businesses} /> },
   ];
+  const moneyCols: Column<Receipt>[] = [
+    { key: "day", label: "Date", width: "8rem", keep: true, value: (p) => p.day, cell: (p) => (p.route === "brought_forward" ? "Not known" : <span className="whitespace-nowrap">{DAY(p.day)}</span>) },
+    { key: "receipt", label: "Receipt", width: "9rem", keep: true, value: (p) => p.receipt ?? "", cell: (p) => p.receipt ?? (p.state === "stands" ? "None" : <StatusChip state="waiting" words={p.state === "reversal" ? "Reversal" : "Reversed"} compact />) },
+    { key: "family", label: "Family", width: "10rem", keep: true, value: (p) => p.family ?? "", cell: (p) => <Link href={`/fees/${p.family_id}`}>{p.family ?? "Unnamed"}</Link> },
+    { key: "for", label: "For", keep: true, line: true, value: (p) => p.for ?? "", cell: (p) => p.for ?? "Not matched to a fee yet" },
+    { key: "route", label: "How", width: "8rem", value: (p) => ROUTE[p.route] ?? p.route },
+    { key: "reference", label: "Reference", width: "12rem", line: true, value: (p) => p.reference ?? "" },
+    { key: "amount", label: "Amount", width: "8rem", keep: true, num: true, value: (p) => rs(p.amount) },
+  ];
+  const familyCols: Column<Standing>[] = [
+    { key: "family", label: "Family", keep: true, line: true, value: (f) => f.family ?? "", cell: (f) => <Link href={`/fees/${f.id}`}>{f.family ?? "Unnamed"}</Link> },
+    { key: "due", label: "Fell due", width: "9rem", num: true, value: (f) => rs(f.due) },
+    { key: "received", label: "Received", width: "9rem", num: true, value: (f) => rs(f.received) },
+    { key: "unpaid", label: "Due and unpaid", width: "10rem", keep: true, num: true, value: (f) => (f.unpaid ? rs(f.unpaid) : "") },
+    { key: "ahead", label: "Paid in advance", width: "10rem", keep: true, num: true, value: (f) => (f.ahead ? rs(f.ahead) : "") },
+  ];
+  const get = "inline-flex min-h-[var(--tap)] items-center text-[var(--action-soft-ink)]";
 
   return (
     <Screen
@@ -68,13 +91,30 @@ export default async function BooksPage({ searchParams }: Props) {
           { id: "received", line: "Received", value: sum("received"), icon: "money", tone: "quiet" },
           { id: "claimed", line: "Staff claims", value: sum("claimed"), icon: "claims", tone: "quiet" },
           { id: "waiting", line: "Not matched to a fee yet", value: rs(waiting), icon: "to-confirm", tone: waiting > 0 ? "wait" : "quiet" },
+          { id: "unpaid", line: `Due and unpaid, ${DAY(reg.at)}`, value: total("unpaid"), icon: "receipts", tone: "quiet" },
+          { id: "ahead", line: `Paid in advance, ${DAY(reg.at)}`, value: total("ahead"), icon: "money", tone: "quiet" },
         ]}
       />
-      <Section title="By business" label="By business">
+      <Section
+        title="By business"
+        label="By business"
+        aside={
+          <span className="inline-flex flex-wrap items-center gap-[var(--space-3)]">
+            <a href={file(month)} download className={get}>Download the month</a>
+            {yearOf(month) === month ? null : <a href={file(yearOf(month))} download className={get}>Download {MONTH(yearOf(month))} to {MONTH(month)}</a>}
+          </span>
+        }
+      >
         {rows.length ? <DataTable label="Money by business" columns={cols} rows={rows} rowKey={(r) => `${r.business}:${r.campus}:${r.entity}`} limit={rows.length} wide /> : <EmptyState>Nothing fell due, came in or was claimed in {MONTH(month)}.</EmptyState>}
       </Section>
       <Section title={one ? BUSINESSES[one].name : "Every line"} count={lines.length === 500 ? "500, the newest" : lines.length} label="Lines" aside={one ? <Link href={href(month, null)}>Every business</Link> : undefined}>
         {lines.length ? <DataTable label="Fees and claims of the month" columns={lineCols} rows={lines} rowKey={(l) => l.id} limit={PAGE} more={{ page: Number(q.page) || 1, href: (p: number) => href(month, one, p) }} wide /> : <EmptyState>No fee or claim in {MONTH(month)}.</EmptyState>}
+      </Section>
+      <Section title="Money received" count={reg.payments.length} label="Money received">
+        {reg.payments.length ? <DataTable label="Money received" columns={moneyCols} rows={reg.payments.toReversed()} rowKey={(p) => p.id} limit={PAGE} more={turn("got")} wide /> : <EmptyState>No money came in from parents in {MONTH(month)}.</EmptyState>}
+      </Section>
+      <Section title="Where families stand" count={standing.length} label="Where families stand" why={`As on ${DAY(reg.at)}. A fee that is late and another paid in advance are both shown, never set off against each other.`}>
+        {standing.length ? <DataTable label="Where families stand" columns={familyCols} rows={standing} rowKey={(f) => f.id} limit={PAGE} more={turn("families")} wide /> : <EmptyState>No family owes a fee or has paid ahead.</EmptyState>}
       </Section>
     </Screen>
   );
