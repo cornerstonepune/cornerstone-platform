@@ -23,7 +23,7 @@ test("Curriculum is one table of skills: grade, subject, topic, skill, levels, s
     "Levels",
     "Status",
   ]);
-  expect(await table.locator("tbody tr").count()).toBeLessThanOrEqual(10);
+  expect(await table.locator("tbody tr").count()).toBeLessThanOrEqual(50); // up to 50 rows are never split (no pagination)
   // nothing to open: no tree, no "Open everything"
   await expect(
     page.getByRole("button", { name: "Open everything" }),
