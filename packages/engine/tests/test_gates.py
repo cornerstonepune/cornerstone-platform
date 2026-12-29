@@ -116,15 +116,24 @@ def test_the_core_jobs_restore_a_cached_database_keyed_on_all_the_build_reads_an
     from every migration in order with no cache: that is what proves the migrations apply cleanly on an empty database."""
     reads = ["supabase/migrations/**", "supabase/seed/**", "bin/testdb", "packages/engine/engine/w1_bank/**",
              "packages/engine/engine/w2_print/**", "packages/engine/engine/core/**", "packages/engine/engine/assess/**"]  # fmt: skip
-    for job in ("engine-core", "browser-core"):
-        steps = _steps(job)
+    keys = set()
+    loop = yaml.safe_load((db.REPO_ROOT / ".github" / "workflows" / "loop.yml").read_text())
+    jobs = {j: _steps(j) for j in ("engine-core", "browser-core")} | {
+        "loop-tests": loop["jobs"]["tests"]["steps"]
+    }
+    for job, steps in jobs.items():
         (restore,) = [s for s in steps if s.get("uses", "").startswith("actions/cache/restore@")]
         (save,) = [s for s in steps if s.get("uses", "").startswith("actions/cache/save@")]
-        assert restore["with"]["key"] == save["with"]["key"], job
+        # the key the restore asked for, never worked out again: by then the engine has run, hashFiles reads its __pycache__ too,
+        # and the build was saved under a key no restore ever asks for (until 29 Dec 2026 no run ever hit)
+        assert restore["id"] == "testdb-cache", job
+        assert save["with"]["key"] == "${{ steps.testdb-cache.outputs.cache-primary-key }}", job
         assert all(f"'{r}'" in restore["with"]["key"] for r in reads), (job, restore["with"]["key"])
         assert "cache-hit != 'true'" in save["if"], job
         runs = " ".join(s.get("run", "") for s in steps)
         assert "bin/testdb cached" in runs and "bin/testdb fresh" not in runs, job
+        keys.add(restore["with"]["key"])
+    assert len(keys) == 1, "every job asks for the same database"
     for job in ("engine-shard", "browser-shard"):
         assert not any(
             "cache/restore" in s.get("uses", "") or "testdb-cache" in str(s) for s in _steps(job)
