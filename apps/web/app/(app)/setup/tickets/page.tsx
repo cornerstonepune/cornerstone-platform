@@ -66,7 +66,7 @@ export default async function TicketSetup() {
         {ty.length ? <DataTable label="Ticket types" columns={typeCols} rows={ty} rowKey={(t) => t.code} limit={ty.length} wide /> : <EmptyState>No ticket types yet. Add the first one.</EmptyState>}
       </Section>
       <Section title="Changed lately" count={changed.length} why="Every change to a level or a type, with who made it and why." label="Changes">
-        {changed.length ? <DataTable label="Changes to ticket levels and types" columns={changeCols} rows={changed} rowKey={(c) => c.id} limit={changed.length} wide /> : <EmptyState>Nothing has been changed yet.</EmptyState>}
+        {changed.length ? <DataTable label="Changes to ticket levels and types" columns={changeCols} rows={changed} rowKey={(c) => c.id} limit={changed.length} /> : <EmptyState>Nothing has been changed yet.</EmptyState>}
       </Section>
     </Screen>
   );

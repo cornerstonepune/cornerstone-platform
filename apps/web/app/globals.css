@@ -841,6 +841,10 @@ table.grid tbody tr[data-tone="wait"] td.lead {
     grid-column: 1 / -1;
     font-weight: 600;
   }
+  /* the state takes the room of its tag, and the title all the rest: half the card each broke a name inside a word */
+  table.grid.list tbody tr:not(.under):has(> td.state) {
+    grid-template-columns: minmax(0, 1fr) fit-content(55%);
+  }
   table.grid.list tbody tr:not(.under):has(> td.state) > td:first-child {
     grid-column: 1;
   }
@@ -895,7 +899,7 @@ table.grid tbody tr[data-tone="wait"] td.lead {
     display: none; /* as specific as the compact-card value rule below, plus one, so it wins (live 10 Dec: Levels still drawn) */
   }
   /* a value nobody has is not drawn on a card: a laptop's column keeps its dash, a phone's card has no column to keep */
-  table.grid.list tbody tr:not(.under) > td:is([data-empty], :empty):not(:first-child):not(.pick + td):not(.state):not(.act) {
+  table.grid.list tbody tr:not(.under) > td:is([data-empty], :empty, :has(> span:only-child:empty)):not(:first-child):not(.pick + td):not(.state):not(.act) {
     display: none !important;
   }
   /* a value with no label line (Column `bare`), as specific as the label rule below, plus one */

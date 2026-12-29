@@ -57,7 +57,7 @@
 
     "app/(app)/loading.tsx": 8,
 
-    "app/(app)/make/[section]/home-table.tsx": 4,
+    "app/(app)/make/[section]/home-table.tsx": 3,
 
     "app/(app)/make/[section]/page.tsx": 1,
 

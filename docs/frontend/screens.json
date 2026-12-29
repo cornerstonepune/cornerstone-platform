@@ -1405,6 +1405,9 @@
       "exists": "yes",
       "eyebrow": "16-Nov to 27-Nov",
       "title": "Fortnight 9",
+      "guide": {
+        "title": "A fortnight"
+      },
       "purpose": "Its lessons as blocks, weeks A and B. Choose one to move it; its state, conflicts, moves, draft and rules are on the right.",
       "blocks": [
         [
@@ -2102,6 +2105,9 @@
       "exists": "yes (/k2/[class])",
       "eyebrow": "K2 Red · 24 children",
       "title": "Class picture",
+      "guide": {
+        "title": "A class"
+      },
       "purpose": "Where every child in the class stands on a skill, or on every skill at once. Choose the skill, then a child.",
       "blocks": [
         [

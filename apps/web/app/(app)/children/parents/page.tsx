@@ -257,13 +257,9 @@ async function desk(q: Q): Promise<{ body: ReactNode; panel?: ReactNode }> {
           {deskDown} Parents&rsquo; forms are still listed below.
         </Notice>
       ) : null}
-      <div className="flex flex-wrap items-center justify-between gap-[var(--space-2)]">
-        <StatTiles label="Parents' tickets" stats={stats} />
-        <span data-quiet-hours>
-          <Fact icon="week">Reply times count school hours: {hours}</Fact>
-        </span>
-      </div>
-      <Section title={SHOW_WORDS[show]} count={shown.length} label="Tickets">
+      <StatTiles label="Parents' tickets" stats={stats} />
+      {/* the hours stand with the list whose "Reply due" they explain */}
+      <Section title={SHOW_WORDS[show]} count={shown.length} label="Tickets" aside={<span data-quiet-hours><Fact icon="week">Reply times count school hours: {hours}</Fact></span>}>
         <FilterBar action={HERE} filters={filter} segments={[tags, whoTags]} search={{ name: "q", value: words || undefined, placeholder: "Search a parent, child or words", label: "Search parent questions", wide: true }} keep={{ t: formOpen ? formOpen.id : lostOpen ? lostOpen.id : (t ?? undefined) }} />
         {shown.length ? (
           <QueueTable rows={shown} names={names} now={now} reply={reply} open={(r) => at({ t: r.id ? String(r.id) : r.ticket?.id })} selected={selectedKey} mixed={show === "all"} quiet={!!t} />

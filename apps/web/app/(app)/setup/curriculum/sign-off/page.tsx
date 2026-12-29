@@ -213,7 +213,7 @@ export default async function SignOffPage({ searchParams }: { searchParams: Prom
       />
       <Seg label="Part of the list" items={TABS.map(([t, label]) => ({ href: here(t), label, on: t === tab, count: t === "needs" ? need : t === "fine" ? s.fine.length + s.checked.length : s.noCode.length }))} />
       {tab === "needs" ? needs : tab === "fine" ? fine : nocode}
-      <div data-sign-bar className="sticky bottom-0 z-10 mt-[var(--space-5)] flex flex-wrap items-center justify-between gap-[var(--space-3)] border-t border-[var(--line)] bg-[var(--panel)] p-[var(--space-3)]">
+      <div data-sign-bar className="b-stickbar sticky z-10 mt-[var(--space-5)] flex flex-wrap items-center justify-between gap-[var(--space-3)] border-t border-[var(--line)] bg-[var(--panel)] p-[var(--space-3)]">
         <p data-signed={signed ? "" : undefined} className="inline-flex flex-wrap items-center gap-[var(--space-1)]">
           <Tip term="Sign">Signing a grade records, in your name and with the date, that its Cambridge links and question tags are right. Questions use the tags only after that.</Tip>
           {signed

@@ -68,14 +68,12 @@ export function CurriculumSkills({
     {
       key: "subject",
       label: "Subject",
-      width: "7rem",
       keep: true,
       value: (l) => l.subject,
     },
     {
       key: "topic",
       label: "Topic",
-      width: "12rem",
       keep: true,
       line: true,
       value: (l) => l.topic,
@@ -102,7 +100,6 @@ export function CurriculumSkills({
     {
       key: "levels",
       label: "Levels",
-      width: "13rem",
       keep: true,
       phone: false,
       value: (l) => l.levels.join(" · "),

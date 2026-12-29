@@ -28,9 +28,12 @@ export function CategoryForm({ code, name, current, categories }: { code: string
             </option>
           ))}
         </select>
-        <button type="button" className="btn secondary" aria-label={`Save the category of ${name}`} onClick={save} disabled={pending || !value || value === (current ?? "")} aria-busy={pending}>
-          {pending ? "Saving…" : "Save"}
-        </button>
+        {/* Save comes with a change: a greyed Save on every item of the list said nothing (page check 57) */}
+        {value && value !== (current ?? "") ? (
+          <button type="button" className="btn secondary" aria-label={`Save the category of ${name}`} onClick={save} disabled={pending} aria-busy={pending}>
+            {pending ? "Saving…" : "Save"}
+          </button>
+        ) : null}
       </div>
       {error ? (
         <p role="alert" data-error className="text-[var(--state-late)] [overflow-wrap:anywhere]">

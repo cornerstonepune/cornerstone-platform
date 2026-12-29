@@ -60,6 +60,7 @@ export function span(minutes: number): string {
   const d = Math.floor(m / 1440);
   const h = Math.floor((m % 1440) / 60);
   const r = m % 60;
+  if (d > 2) return `${d} days`; // hours say nothing once it is days (page check 120: "15 d 5 h late")
   if (d) return h ? `${d} d ${h} h` : `${d} d`;
   if (h) return r ? `${h} h ${r} min` : `${h} h`;
   return `${r} min`;

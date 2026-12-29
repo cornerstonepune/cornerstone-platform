@@ -85,12 +85,12 @@ export default async function MaterialsPage({ searchParams }: { searchParams: Pr
     return `${HERE}?${p}`;
   };
   const tabs = coordinator ? (
-    <nav aria-label="View" className="mb-[var(--space-3)] flex gap-[var(--space-2)]">
+    <nav aria-label="View" data-segments className="b-seg mb-[var(--space-3)] w-fit">
       {[
         ["", "My class"],
         ["school", W.schoolList],
       ].map(([t, label]) => (
-        <Link key={t} href={at({ tab: t || undefined, show: undefined })} aria-current={(t === "school") === school ? "page" : undefined} className="chip">
+        <Link key={t} href={at({ tab: t || undefined, show: undefined })} aria-current={(t === "school") === school ? "page" : undefined}>
           {label}
         </Link>
       ))}
@@ -176,7 +176,7 @@ export default async function MaterialsPage({ searchParams }: { searchParams: Pr
   }
   return (
     <Screen
-      stage={E.area}
+      stage=""
       title="Materials, this fortnight"
       purpose="What the plan's activities need, day by day. Choose a line to see or change it."
       action={action}

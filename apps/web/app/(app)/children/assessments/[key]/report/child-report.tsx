@@ -114,7 +114,7 @@ export function ChildReport({ copy, title, note }: { copy: ReportCopy; title?: s
           <h2 className="ar-h"><span>3</span> Question by question</h2>
           <Questions copy={copy} />
         </section>
-        {note?.signBar ? <div className="ar-signbar print:hidden">{note.signBar}</div> : null}
+        {note?.signBar ? <div className="ar-signbar b-stickbar print:hidden">{note.signBar}</div> : null}
         <footer className="ar-foot">
           <span>{copy.signedOn ? `Answers signed off ${dateWords(copy.signedOn)}` : "Answers signed off"}</span>
           <span>Green: got it on this paper (8 or more in 10). Amber: still working on it.</span>

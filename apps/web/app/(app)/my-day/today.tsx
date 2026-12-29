@@ -338,7 +338,8 @@ export function MyJobs({ mine, today }: { mine: readonly OnMeRow[] | null; today
       count={more || undefined}
       aside={more > shown.length ? <Link href="/my-day?show=onme">All my jobs</Link> : null}
     >
-      <Card className="b-daystep" data-today-jobs="">
+      {/* no task here: one line, not a box as tall as the list beside it (page check 10, 179) */}
+      <Card className="b-daystep self-start" data-today-jobs="">
         {mine === null ? <p className="b-muted">Your jobs could not be read just now.</p> : null}
         {mine && !more ? (
           <p className="b-flow-done">

@@ -4,7 +4,6 @@ import { ActionButton } from "@/components/ui/action";
 import { DataTable } from "@/components/data-table";
 import { EmptyState } from "@/components/empty-state";
 import { FilterBar } from "@/components/filter-bar";
-import { MachineMark } from "@/components/origin";
 import { SubjectTag } from "@/components/subject-tag";
 import { subjectLook, subjectLooks } from "@/lib/subject-looks";
 import { requireStaff } from "@/lib/auth";
@@ -49,7 +48,7 @@ export default async function CheckPage({ searchParams }: { searchParams: Promis
               <form action={confirmBatch} aria-label={`Confirm ${r.grade} ${r.subject}`}>
                 <input type="hidden" name="grade" value={r.grade} />
                 <input type="hidden" name="subject" value={r.subjectCode} />
-                <ActionButton kind="check" small className="whitespace-nowrap" data-confirm={`${r.grade}~${r.subjectCode}`}>Confirm {r.total}</ActionButton>
+                <ActionButton kind="check" small className="whitespace-nowrap" data-confirm={`${r.grade}~${r.subjectCode}`}>Confirm {r.total.toLocaleString("en-IN")}</ActionButton>
               </form>
             ),
           },
@@ -62,7 +61,6 @@ export default async function CheckPage({ searchParams }: { searchParams: Promis
       tip: "An objective is one thing a child learns to do, written so an educator can see it in class. The machine drafts them; a person confirms them.",
       cell: (r) => (
         <span className="inline-flex items-center gap-2 whitespace-nowrap">
-          <MachineMark />
           <Link href={`/setup/curriculum?${new URLSearchParams({ view: "appendix", part: "objectives", grade: r.grade, ...(r.subjectCode ? { subject: r.subjectCode } : {}), origin: "machine" })}`} data-check-open={`${r.grade}~${r.subjectCode}`}>
             Objectives
           </Link>
@@ -74,7 +72,7 @@ export default async function CheckPage({ searchParams }: { searchParams: Promis
     <Screen
       stage=""
       title="Check this week"
-      purpose="What the machine made and nobody has looked at yet, by grade and subject."
+      purpose="AI drafts nobody has looked at yet, by grade and subject."
       action={<Link className="btn" href="/setup/curriculum?view=appendix&part=objectives&origin=machine">See every machine-made objective</Link>}
     >
       {q.error ? <p role="alert" className="tt-error">{q.error}</p> : null}

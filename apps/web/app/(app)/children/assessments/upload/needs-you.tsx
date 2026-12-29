@@ -38,10 +38,10 @@ export function NeedsYou({ waiting, offers, from, place, why, page = 1, at }: {
           </p>
           <ul aria-label="Pages to name" className="grid gap-[var(--space-3)]">
             {shown.map((w) => (
-              <li key={keyOf(w)} data-waiting={keyOf(w)} className="grid gap-[var(--space-2)] border-b border-line pb-[var(--space-3)] sm:grid-cols-[minmax(0,20rem)_minmax(0,1fr)] sm:gap-[var(--space-3)]">
+              <li key={keyOf(w)} data-waiting={keyOf(w)} className="grid gap-[var(--space-2)] border-b border-line pb-[var(--space-3)] sm:grid-cols-[auto_minmax(0,1fr)] sm:gap-[var(--space-3)]">
                 <a href={`/api/scan-run/${w.run}/${w.page}`} target="_blank" rel="noreferrer" aria-label={`Open page ${w.page} bigger`}>
                   {/* eslint-disable-next-line @next/next/no-img-element -- a scan the engine draws, never a static asset */}
-                  <img src={`/api/scan-run/${w.run}/${w.page}`} alt={`Page ${w.page} of ${w.file}`} loading="lazy" className="w-full border border-line" />
+                  <img src={`/api/scan-run/${w.run}/${w.page}`} alt={`Page ${w.page} of ${w.file}`} loading="lazy" className="max-h-80 w-auto max-w-full" />
                 </a>
                 <div className="grid min-w-0 content-start gap-[var(--space-2)]">
                   <h3>
@@ -61,7 +61,7 @@ export function NeedsYou({ waiting, offers, from, place, why, page = 1, at }: {
                         <input type="hidden" name="page" value={w.page} />
                         <input type="hidden" name="from" value={from} />
                         <input type="hidden" name="how" value="copy" />
-                        <label className="grid min-w-0 flex-1 gap-[var(--space-0)] text-[length:var(--text-label)]">
+                        <label className="grid min-w-0 max-w-md flex-1 gap-[var(--space-0)] text-[length:var(--text-label)]">
                           Child
                           <select name="copy" required defaultValue="" className="select w-full">
                             <option value="" disabled>
