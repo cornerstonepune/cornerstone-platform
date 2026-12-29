@@ -45,6 +45,7 @@ test("2. months add up to the period, and what nobody entered is not known", () 
   expect(readFrom(p)).toBe("2026-01");
   const june = overTime([month("2026-05", 300, 200), month("2026-06", null, 250)], periodOf("2026-06", "month", "2026-09"));
   expect(june.rows.find((r) => r.head === "Teachers")!.unknown).toEqual({ now: true, was: false });
+  expect([june.paid, g.paid], "a month without its salaries is not set beside another").toEqual([{ now: false, was: true }, { now: false, was: false }]);
   expect(overTime([month("2026-06", null, 0)], periodOf("2026-06", "month", "2026-09")).known, "fees and no cost: no profit to say").toEqual({ now: false, was: false });
 });
 
