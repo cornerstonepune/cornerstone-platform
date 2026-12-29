@@ -55,7 +55,10 @@ export function linesOf(node: ReactNode): string[] {
     const inside = isValidElement<{ children?: ReactNode }>(n) ? n.props.children : null;
     // a part of the kit given a title (CueRow) writes it on a line of its own, over what it holds
     if (titled(n)) lines.push(...linesOf(n.props.title), "");
-    if (inside != null && typeof inside !== "function") walk(inside);
+    // what a grid holds stands one under the other
+    const stacked = isValidElement<{ className?: unknown }>(n) && /(^|\s)grid(\s|$)/.test(String(n.props.className ?? "")) && !/grid-cols/.test(String(n.props.className));
+    if (stacked && Array.isArray(inside)) inside.forEach((x) => (lines.push(""), walk(x)));
+    else if (inside != null && typeof inside !== "function") walk(inside);
     else lines[lines.length - 1] += `${lines[lines.length - 1] ? " " : ""}${wordsOf(n)}`;
     if (own) lines.push("");
   };

@@ -14,7 +14,7 @@ export default async function UploadActivities() {
   if (may === false) return notForYou("activities");
   const spec = SPECS.activities;
   return (
-    <Screen stage={spec.stage} title={spec.title} purpose={spec.purpose} trail={trail("activities")}>
+    <Screen stage="" title={spec.title} purpose={spec.purpose} trail={trail("activities")}>
       <UploadBody kind="activities" may={may} here="/setup/curriculum/upload/activities" check={checkActivities} save={saveActivities} />
     </Screen>
   );

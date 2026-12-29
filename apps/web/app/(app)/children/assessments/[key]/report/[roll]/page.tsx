@@ -65,7 +65,7 @@ export default async function ChildReportPage({ params, searchParams }: { params
       stage={`Report · ${report.title}`}
       title={`Sr. No. ${roll}${copy.name ? ` · ${copy.name}` : ""}`}
       purpose="One child's paper: the summary, what the answers tell us, then every question with the likely mistake."
-      next={{ href: `${assessmentHref(key)}/report`, label: "Class report" }}
+      next={null}
       action={copy.settled ? <PrintButton /> : undefined}
     >
       <style>{"@page { size: A4 portrait; margin: 12mm; }"}</style>

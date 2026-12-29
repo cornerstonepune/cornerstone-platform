@@ -14,8 +14,8 @@ const EACH: Record<BulkSpec["kind"], string> = { stock: "item counted", catalogu
 // one line a column: its name and whether it must be filled are short and fixed, the words take the rest of the width
 const HELP: Column<Help>[] = [
   { key: "column", width: "8rem", label: "Column", keep: true, value: (h) => h.column, cell: (h) => <ColumnName code={h.column} /> },
-  { key: "needed", width: "5.5rem", label: "Must fill", keep: true, status: true, value: (h) => (h.needed ? "Yes" : "No") },
-  { key: "words", label: "What goes in it", keep: true, value: (h) => h.words },
+  { key: "needed", width: "5.5rem", label: "Must fill", keep: true, status: true, value: (h) => (h.needed ? "Yes" : "No"), cell: (h) => <>{h.needed ? "Yes" : "No"}<span className="md:hidden">{h.needed ? ", must fill" : ", may be blank"}</span></> },
+  { key: "words", label: "What goes in it", keep: true, line: true, bare: true, value: (h) => h.words },
 ];
 
 export function BulkSteps({ spec, here, check, save }: { spec: BulkSpec; here: string; check: Act<CheckState>; save: Act<SaveState> }) {

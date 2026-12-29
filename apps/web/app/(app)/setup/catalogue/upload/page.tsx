@@ -19,7 +19,7 @@ export default async function UploadCatalogue() {
   if (got.ok && !got.value.can.categorise)
     return <NotForYou title={spec.title} who="coordinators and the founders" back={{ href: "/setup/catalogue", label: "Back to Catalogue" }} />;
   return (
-    <Screen stage={spec.stage} title={spec.title} purpose={spec.purpose} trail={<Crumbs parts={[spec.back]} here={spec.title} />}>
+    <Screen stage="" title={spec.title} purpose={spec.purpose} trail={<Crumbs parts={[spec.back]} here={spec.title} />}>
       {got.ok ? <BulkSteps spec={spec} here="/setup/catalogue/upload" check={checkCatalogue} save={saveCatalogue} /> : <EmptyState>{got.words}</EmptyState>}
     </Screen>
   );

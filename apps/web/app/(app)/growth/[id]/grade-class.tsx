@@ -2,6 +2,7 @@
 // do about it (change their grade; move them to another class), what was done, and the history. The coordinator reviews
 // the change in a sentence, then confirms it; a teacher reads the same section and has no buttons. The check is on the
 // server (`moveChild`), not in this page.
+import { classSaid } from "@/lib/grade-said";
 import { myRights } from "@/lib/rights";
 import { Card } from "@/components/cards";
 import { EntityLink, EntityText } from "@/components/entity-link";
@@ -133,7 +134,7 @@ export async function GradeClassPanel({ me, child, q, staff }: { me: Session; ch
             <input type="hidden" name="tab" value="class" />
             <input type="hidden" name="act" value="grade" />
             <b className="text-label">Change grade</b>
-            <p className="note">{who} stays in {child.section} and works at the grade you pick.</p>
+            <p className="note">{who} stays in {classSaid(child.section)} and works at the grade you pick.</p>
             <label className="label" htmlFor="grade-band">Grade</label>
             <select id="grade-band" className="input" name="band" defaultValue={child.band}>
               {g.list.map((x) => (
@@ -150,7 +151,7 @@ export async function GradeClassPanel({ me, child, q, staff }: { me: Session; ch
             <label className="label" htmlFor="move-section">Class</label>
             <select id="move-section" className="input" name="section" defaultValue={q.section && other.some((c) => c.section === q.section) ? q.section : other[0]?.section}>
               {other.map((c) => (
-                <option key={c.section} value={c.section}>{c.section}{c.band ? ` · ${g.name(c.band)}` : ""}</option>
+                <option key={c.section} value={c.section}>{classSaid(c.section)}{c.band ? ` · ${g.name(c.band)}` : ""}</option>
               ))}
             </select>
             <label className="label" htmlFor="move-roll">Roll number in that class</label>

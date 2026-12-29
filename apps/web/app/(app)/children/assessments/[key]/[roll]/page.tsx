@@ -323,7 +323,7 @@ export default async function PaperPage({ params, searchParams }: Props) {
       stage={`${sheet.band ? g.name(sheet.band) : "Assessment"}${section ? ` · ${section}` : ""} · ${whoWords}${level ? ` · ${level}` : ""}`}
       title="Check the answers"
       purpose="Type over any reading that is not what the child wrote, then sign the paper off."
-      next={nextAt ? { href: nextAt.href, label: "The next paper to check" } : { href: assessmentHref(key), label: "Back to the assessment" }}
+      next={nextAt ? { href: nextAt.href, label: "The next paper to check" } : null}
     >
       {q.said ? <p role="status" className="mb-3 p-3">{q.said}</p> : null}
       <div data-titled="">

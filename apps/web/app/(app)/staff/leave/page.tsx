@@ -82,7 +82,7 @@ export default async function Leave({ searchParams }: { searchParams: Promise<Q>
       {outcomeNotice}
       {decide ? decide.node : null}
       {/* asking and your answers side by side while you have none to list (18 Dec); a list of requests takes the full width under the form */}
-      {mine.length ? [ask, yours] : <div className="b-pair">{ask}{yours}</div>}
+      {mine.length ? [ask, yours] : <div className="b-formside">{ask}{yours}</div>}
     </Screen>
   );
 }

@@ -116,7 +116,7 @@ export default async function WorksheetsByTaxonomy({ searchParams }: Props) {
           Worksheets by skill and level
         </Link>
       }
-      next={{ href: "/setup/question-bank", label: "Back to the question bank" }}
+      next={null}
       panel={
         <DetailPanel
           summary={{ title: "The cases", stats: [

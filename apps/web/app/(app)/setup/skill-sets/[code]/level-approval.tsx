@@ -1,3 +1,4 @@
+import { signer } from "@/lib/signer";
 import { Pill } from "@/components/parts";
 import { ActionButton } from "@/components/ui/action";
 import type { Difficulty, SkillSet } from "@/lib/queries";
@@ -12,7 +13,7 @@ export function LevelApproval({ s, d, mayApprove, opened }: { s: SkillSet; d: Di
   if (done) {
     return (
       <Pill tone="neem">
-        Approved · {done.by.split(" (")[0]} · <span className="whitespace-nowrap">{dateWords(done.at)}</span>
+        Approved · {signer(done.by)} · <span className="whitespace-nowrap">{dateWords(done.at)}</span>
       </Pill>
     );
   }

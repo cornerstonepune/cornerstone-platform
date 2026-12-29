@@ -1618,8 +1618,8 @@ table.grid td[data-zero] {
 }
 /* in a list of cues a button is always there, never faint until pointed at */
 table.b-cuelist td.act .act-row { opacity: 1; }
-/* the rows explain themselves: the list needs no head of its own unless its rows can be chosen or it has more than two kinds of cell */
-table.b-cuelist:not(:has(td.pick)):not(:has(th:nth-child(4))) thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+/* the rows explain themselves: the list needs no head of its own unless its rows can be chosen or it has more than two cells */
+table.b-cuelist:not(:has(td.pick)):not(:has(th:nth-child(3))) thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 @media (max-width: 767px) {
   /* choosing many rows at once is desk work: on a phone a row is opened, not ticked */
   table.grid.list.b-cuelist tbody tr:not(.under):has(> td.pick) { padding-left: var(--space-2); }

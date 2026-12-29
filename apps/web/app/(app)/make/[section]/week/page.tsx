@@ -1,3 +1,4 @@
+import { classSaid } from "@/lib/grade-said";
 import Link from "@/components/link";
 import { Body, Notice, PageHeader, Panel } from "@/components/parts";
 import { requireStaff } from "@/lib/auth";
@@ -58,7 +59,7 @@ export default async function WeekDeclaration({ params, searchParams }: Props) {
         {q.error ? <Notice tone="terracotta">{q.error}</Notice> : null}
         <div className="mb-5">
           <Link href={`/make/${encodeURIComponent(section)}`} className="chip">
-            ← {section} · home assessments
+            ← {classSaid(section)} · home assessments
           </Link>
         </div>
         {now ? (

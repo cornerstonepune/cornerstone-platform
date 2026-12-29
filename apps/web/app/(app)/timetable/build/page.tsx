@@ -88,7 +88,7 @@ export default async function BuildPage({ searchParams }: Props) {
       stage=""
       title={`Build ${name}`}
       purpose="The two-week pattern: each fortnight is made from it."
-      next={{ href: "/timetable/build", label: "All classes" }}
+      next={null}
     >
       {views}
       {error}

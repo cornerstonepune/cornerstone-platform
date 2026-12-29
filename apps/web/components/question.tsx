@@ -58,7 +58,7 @@ export function Question({ it }: { it: ItemRow }) {
       // into view (a list holds up to 200); the sentence stays as words, which the bank's search finds
       return said(
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={`/api/question/${encodeURIComponent(it.item_key)}`} alt="The question's picture, as the paper prints it" loading="lazy" className="mt-[var(--space-1)] block w-full max-w-xs" data-figure />,
+        <img src={`/api/question/${encodeURIComponent(it.item_key)}`} alt="The question's picture, as the paper prints it" loading="lazy" className={`mt-[var(--space-1)] block w-full max-w-xs${it.stem ? " max-md:hidden" : ""}`} data-figure />,
       );
     case "column_grid":
       return said(

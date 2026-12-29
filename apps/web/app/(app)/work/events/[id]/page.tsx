@@ -195,7 +195,6 @@ export default async function EventPage({ params, searchParams }: { params: Prom
                 tableClass="b-cuelist"
                 limit={sorted.length}
                 tone={() => undefined}
-                wide
                 folds={groups.map((g) => {
                   const rows = sorted.filter((t) => weeksOf(before(t)) === g);
                   const done = rows.filter((t) => t.state === "done").length;

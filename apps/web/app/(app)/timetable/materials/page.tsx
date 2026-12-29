@@ -112,7 +112,7 @@ export default async function MaterialsPage({ searchParams }: { searchParams: Pr
     stats = [tile(notes?.length ?? 0, "note waiting", "notes waiting", "wait")];
     body = notes === null || notes.length === 0 ? <EmptyState>{W.reviewNone}</EmptyState> : <DataTable label={W.reviewTitle} columns={NOTES} rows={notes} rowKey={(n) => n.id} more={{ page: Number(q.page) || 1, href: (n: number) => at({ page: String(n) }) }} />;
   } else if (!classId) {
-    body = <EmptyState next={{ href: "/timetable", label: "The timetable" }}>{why}</EmptyState>;
+    body = <EmptyState>{why}</EmptyState>;
   } else {
     const list = await materialsOf(me, classId, day, span);
     const lines: DayLine[] = list?.groups.flatMap((g) => g.lines.map((l) => ({ ...l, day: g.label }))) ?? [];

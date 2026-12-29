@@ -136,7 +136,7 @@ export default async function ClassReportPage({ params, searchParams }: { params
       stage=""
       title={`Class report: ${report.title}`}
       purpose="Signed-off papers only: which questions the class missed, the mistake behind it, and who needs a skill again."
-      next={{ href: base, label: "The assessment" }}
+      next={null}
       action={<PrintButton label="Print class report" />}
     >
       <style>{"@page { size: A4 landscape; margin: 10mm; }"}</style>

@@ -1,3 +1,4 @@
+import { classSaid } from "@/lib/grade-said";
 import type { ReactNode } from "react";
 import Link from "@/components/link";
 import { notFound, redirect } from "next/navigation";
@@ -60,7 +61,7 @@ export default async function PaperPage({ params }: Props) {
       />
       <Body>
         <Link href={back} className="mb-4 inline-block text-[length:var(--text-label)]">
-          ← {p.section && p.week ? `${p.section}'s papers, ${weekWords(p.week)}` : "Every paper"}
+          ← {p.section && p.week ? `${classSaid(p.section)}'s papers, ${weekWords(p.week)}` : "Every paper"}
         </Link>
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_400px]">
           <Panel title="The page as printed" aside={`${p.pages} ${p.pages === 1 ? "page" : "pages"}`}>
