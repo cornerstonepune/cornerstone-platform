@@ -50,7 +50,7 @@ def stand(got: dict, family) -> dict:
     return {
         k: Decimal(str(v))
         for k, v in next(f for f in got["families"] if f["id"] == str(family)).items()
-        if k not in ("id", "family")
+        if k not in ("id", "family", "family_no")
     }
 
 

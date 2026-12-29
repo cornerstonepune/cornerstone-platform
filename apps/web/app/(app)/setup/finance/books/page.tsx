@@ -7,6 +7,7 @@ import { NotYours } from "@/components/not-yours";
 import { Section } from "@/components/section";
 import { StatTiles } from "@/components/stat-tile";
 import { StatusChip } from "@/components/status-chip";
+import { familyNo } from "@/lib/numbers";
 import { requireStaff } from "@/lib/auth";
 import { requireRight } from "@/lib/rights";
 import type { Column } from "@/lib/ux-rules";
@@ -70,6 +71,7 @@ export default async function BooksPage({ searchParams }: Props) {
   ];
   const familyCols: Column<Standing>[] = [
     { key: "family", label: "Family", keep: true, line: true, value: (f) => f.family ?? "", cell: (f) => <Link href={`/fees/${f.id}`}>{f.family ?? "Unnamed"}</Link> },
+    { key: "no", label: "No.", width: "6rem", value: (f) => familyNo(f.family_no) },
     { key: "due", label: "Fell due", width: "9rem", num: true, value: (f) => rs(f.due) },
     { key: "received", label: "Received", width: "9rem", num: true, value: (f) => rs(f.received) },
     { key: "unpaid", label: "Due and unpaid", width: "10rem", keep: true, num: true, value: (f) => (f.unpaid ? rs(f.unpaid) : "") },

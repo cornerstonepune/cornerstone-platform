@@ -23,7 +23,7 @@ export type Ticket = { family: string; kind: string; n: number };
 export type Stats = { families: number; children: number; siblings: number; daycare: number; tickets: number; plans: (Plan & { owed: number; paid: number; balance: number })[] };
 
 export type Child = {
-  id: string; first: string; last: string; ng: string | null; nc: string | null; nd: boolean; joinedOn: string | null; intake: string | null;
+  no: number; id: string; first: string; last: string; ng: string | null; nc: string | null; nd: boolean; joinedOn: string | null; intake: string | null;
   xg: string | null; xgCode: string | null; xcId: string | null; xc: string | null; xd: boolean; xs: string | null; xnote: string | null;
   /** a birthday is on record (pii.child_birthday_known): without one the child has no daycare rate (ADR 0248) */
   born: boolean;
@@ -40,8 +40,8 @@ export async function nextYear(): Promise<Next | null> {
 }
 
 /** One family: its children (names only through `pii.read_child`, for these children), this year's and next year's programme, and its parents. */
-export async function oneFamily(id: string, next: Next | null, actor: string): Promise<{ heading: string; children: Child[]; parents: Parent[] } | null> {
-  const [f] = await sql<{ id: string }[]>`select id::text from family where id = ${id} and tenant_id = ${school()}`;
+export async function oneFamily(id: string, next: Next | null, actor: string): Promise<{ heading: string; no: number; children: Child[]; parents: Parent[] } | null> {
+  const [f] = await sql<{ no: number }[]>`select no from family where id = ${id} and tenant_id = ${school()}`;
   if (!f) return null;
   const children = await sql<Child[]>`
     with kids as (
@@ -50,10 +50,10 @@ export async function oneFamily(id: string, next: Next | null, actor: string): P
     ), this_year as (
       select id from academic_year where tenant_id = ${school()} and starts_on <= ${today()} order by starts_on desc limit 1
     )
-    select k.child_id::text as id, k.first_name as first, k.last_name as last, ag.name as ng, ac.name as nc, coalesce(a.daycare, false) as nd,
+    select k.child_id::text as id, me.no, k.first_name as first, k.last_name as last, ag.name as ng, ac.name as nc, coalesce(a.daycare, false) as nd,
            a.joined_on::text as "joinedOn", a.intake, bg.name as xg, b.grade_code as "xgCode", b.campus_id::text as "xcId", bc.name as xc, coalesce(b.daycare, false) as xd,
            b.set_by as xs, b.note as xnote, pii.child_birthday_known(${school()}, k.child_id) as born
-    from kids k
+    from kids k join child me on me.id = k.child_id
     left join year_programme a on a.child_id = k.child_id and a.academic_year_id = (select id from this_year)
     left join grade ag on ag.tenant_id = a.tenant_id and ag.code = a.grade_code
     left join campus ac on ac.id = a.campus_id
@@ -69,7 +69,7 @@ export async function oneFamily(id: string, next: Next | null, actor: string): P
     order by p.created_at, p.id`;
   // the one rule for a family's name (ADR 0271): the children's surname, else the first parent's
   const [{ name }] = await sql<{ name: string | null }[]>`select nullif(pii.family_name(${id}::uuid), '') as name`;
-  return { heading: `${name || parents[0]?.last || children[0]?.last || ""} family`, children, parents };
+  return { heading: `${name || parents[0]?.last || children[0]?.last || ""} family`, no: f.no, children, parents };
 }
 
 /** What the correction form offers: the grades some programme word of the school gives (in grade order) and the campuses. */

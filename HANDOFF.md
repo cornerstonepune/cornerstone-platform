@@ -6,7 +6,8 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 - Setup › Finance › Money by business shows every payment and where families stand, with an Excel download; an empty Tally file says why. Migration
   20270620090000 (reads only), live 29 Dec. The console keeps its own books and gives the accountant a month-end file; Tally stays his (Nimish, 29 Dec).
 - ADR 0304: a transfer needs its bank reference; one on another family's payment is refused unless the office says one transfer paid both (`fees/reference.ts`).
-- Next, in order: family and student numbers; one list of expense heads with Excel upload; the bank both ways with "Money to explain"; opening balances,
+- ADR 0305: `family.no` and `child.no`, given by the database, shown as F12 and S145; the payments file takes F12. Migration 20270621090000 (additive).
+- Next, in order: one list of expense heads with Excel upload; the bank both ways with "Money to explain"; opening balances,
   journals, balance sheet, month lock. Waiting on Nimish: each business's company, and both companies' balances at 31 Dec 2026.
 
 ## 22 Dec: reports from staff are numbered tickets (thread "Let staff report bugs and request changes", ADR 0290)
