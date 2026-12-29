@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { createElement } from "react";
 import { sized } from "../lib/column-width";
 import type { Column } from "../lib/ux-rules";
 
@@ -19,4 +20,10 @@ test("every column of words says how wide it is, so no table of them is stretche
 test("a column nobody can measure says nothing, and may take the page", () => {
   const [picture] = sized([{ key: "p", label: "Picture", value: () => null }] as Column<Row>[], rows);
   expect(picture.width ?? picture.fit).toBeUndefined();
+});
+
+test("a column that draws more than can be read is a guess, and its table keeps the page", () => {
+  const Drawn = () => null;
+  const [half] = sized([{ key: "q", label: "Question", value: (r: Row) => r.words, cell: () => createElement("div", null, createElement(Drawn), "Numbers") }] as Column<Row>[], rows);
+  expect(half.guessed).toBe(true);
 });

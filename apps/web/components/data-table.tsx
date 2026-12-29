@@ -213,7 +213,7 @@ function Grid<T>({ label, cols, rows, folds, rowKey, extras, sort, dense, tableC
   // asked. Attendance's seven narrow columns were stretched over the page, with 360 px of nothing beside a small line (30 Dec 2026)
   // not wide: the card is as wide as its columns read (a free one its longest line), so a short table never runs across
   // the page, and no table stops short of it while its words wrap
-  const measured = cols.every((c) => c.width || c.fit);
+  const measured = cols.every((c) => !c.guessed && (c.width || c.fit));
   const sum = [...(select ? [PICK_WIDTH] : []), ...cols.map((c) => c.width ?? c.fit ?? `${FIT_COLUMN_REM}rem`), ...(actions ? [actionsWidth] : []), gaps, "4px"].join(" + ");
   // (one that asked for the page keeps a sixth more than its words, for what a cell draws beside them: a face, a tag, a button)
   const fit = wide && !measured ? undefined : wide ? `calc((${sum}) * 1.17)` : `calc(${sum})`;
