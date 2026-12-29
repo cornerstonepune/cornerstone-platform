@@ -170,7 +170,7 @@ export default async function FamiliesPage({ searchParams }: Props) {
         return (
           <span className="fam-in">
             {asked ? <PlaceLink href={`${HERE}/${f.id}?tab=tickets`}><StatusChip state="waitingOnUs" words={asked === 1 ? "Ticket open" : `${asked} tickets open`} compact /></PlaceLink> : null}
-            {f.claims ? <Link href="/fees/care?show=claims"><StatusChip state="toConfirm" words="Payment to check" compact /></Link> : null}
+            {f.claims ? <Link href="/fees/care?show=claims"><StatusChip state="toConfirm" words="Parent says paid" compact /></Link> : null}
             {show === "joining" ? f.kids.map((k) => { const j = JOINING.get(k.id); return j && !j.signed_at ? <PlaceLink key={k.id} href={`${HERE}/${f.id}?tab=details`}><StatusChip state="waiting" words={`Form: ${j.parts_done} of ${j.parts_needed} filled`} compact /></PlaceLink> : null; }) : null}
             {f.missing.length ? <PlaceLink href={`${HERE}/${f.id}?tab=details`} title={f.missing.join("; ")}><StatusChip state={MISSING} words={f.missing.length === 1 ? f.missing[0] : `${f.missing.length} details missing`} compact /></PlaceLink> : null}
           </span>
@@ -215,7 +215,7 @@ export default async function FamiliesPage({ searchParams }: Props) {
           options: [
             { value: "late", label: "Owe now", count: count("late"), state: count("late") ? "act" : undefined },
             { value: "tickets", label: "Ticket open", count: count("tickets"), state: count("tickets") ? "wait" : undefined },
-            ...(claims || show === "claims" ? [{ value: "claims", label: "Payment to check", count: claims, state: "wait" as const }] : []),
+            ...(claims || show === "claims" ? [{ value: "claims", label: "Parent says paid", count: claims, state: "wait" as const }] : []),
             ...(missing || show === "missing" ? [{ value: "missing", label: "Detail missing", count: missing }] : []),
             ...(care || show === "care" ? [{ value: "care", label: "Daycare or clubs", count: care }] : []),
             ...(joining || show === "joining" ? [{ value: "joining", label: "Onboarding form to fill", count: joining }] : []),

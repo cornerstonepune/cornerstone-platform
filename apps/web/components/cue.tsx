@@ -5,6 +5,7 @@
 //   red, amber, green   how urgent it is, always on a chip with its word (StatusChip), never on a tile
 //   the button's colour what a press does (ActionLink / ActionButton)
 // A page passes a cue's name and draws nothing itself.
+import type { FigureMarks } from "@/lib/figures";
 import type { ReactNode } from "react";
 import { Avatar } from "@/components/avatar";
 import { EntityLink } from "@/components/entity-link";
@@ -103,9 +104,9 @@ export function CueRow({ cue, lead, title, children }: { cue?: CueName; lead?: R
 }
 
 /** A small fact beside a row: its drawing and a word or two, in quiet ink. */
-export function Fact({ icon, children }: { icon: IconName; children: ReactNode }) {
+export function Fact({ icon, children, marks }: { icon: IconName; children: ReactNode; /** the figure it shows (lib/figures.ts) */ marks?: FigureMarks }) {
   return (
-    <span className="b-fact" data-block="Fact">
+    <span className="b-fact" data-block="Fact" {...marks}>
       <Icon name={icon} size={14} />
       <span>{children}</span>
     </span>

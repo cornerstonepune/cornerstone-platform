@@ -1,5 +1,6 @@
 "use client";
 
+import { figure, type FigureId } from "@/lib/figures";
 import { usePathname, useSearchParams } from "next/navigation";
 import Link from "@/components/link";
 import { Icon, type IconName } from "@/lib/icons";
@@ -10,7 +11,7 @@ import { Icon, type IconName } from "@/lib/icons";
 // tab to tab (the campus chosen on Stock). `count` is what waits on the person, shown only when something does. `hide` is a path (or paths) the
 // row stays off (a print page). `part` names the row for the specs: data-<part>-tabs. A tab's href (or an `also`) may carry a query, such as
 // Curriculum's To review (`/setup/curriculum?view=review`): it lights only on that very path with those very params, and wins over the bare path.
-export type SectionTab = { href: string; label: string; count?: number; icon?: IconName; also?: readonly string[] };
+export type SectionTab = { href: string; label: string; count?: number; icon?: IconName; also?: readonly string[]; /** the figure its count is (lib/figures.ts) */ figure?: FigureId };
 
 /** `current`: the lit tab's href, when the page knows better than its address (My day opens its work tab for a filter in the address). */
 /** `extra`: one control at the row's end that is not a tab (Curriculum's Upload, a typed action). */
@@ -34,7 +35,7 @@ export function SectionTabs({ part, label, tabs, keep = [], hide, current, extra
         <Link key={t.href} href={kept.size ? `${t.href}${t.href.includes("?") ? "&" : "?"}${kept}` : t.href} className="b-tab" aria-current={t.href === on ? "page" : undefined} data-tab={t.href.replace(/\?.*$/, "").split("/").slice(2).join("-") + (t.href.includes("?") ? `-${t.href.split("=").pop()}` : "") || "home"}>
           {t.icon ? <Icon name={t.icon} size={18} /> : null}
           {t.label}
-          {t.count ? <span className="b-num" data-count={t.count}>({t.count.toLocaleString("en-IN")})</span> : null}
+          {t.count ? <span className="b-num" data-count={t.count} {...(t.figure ? figure(t.figure, t.count) : {})}>({t.count.toLocaleString("en-IN")})</span> : null}
         </Link>
       ))}
       {extra ? <span className="b-tabs-extra">{extra}</span> : null}

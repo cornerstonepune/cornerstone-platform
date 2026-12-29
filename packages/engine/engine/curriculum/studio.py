@@ -14,10 +14,7 @@ from engine.core import db, prompt_sheet, settings
 
 # Each output table's rows for one build: (key, machine-made, status, pre-educator, maker: the version that made it, None
 # where the table keeps none, made_at: when it was written). Parameters: tenant, subject, grade, source, levels (None = every level).
-_LOS: LiteralString = (
-    "select code from learning_objective where tenant_id = %(t)s and subject_code = %(subject)s and band = %(grade)s"
-    " and not retired"
-)
+_LOS: LiteralString = "select code from taught_objective where tenant_id = %(t)s and subject_code = %(subject)s and band = %(grade)s"
 _UNITS: LiteralString = "select code from curriculum_unit where tenant_id = %(t)s and subject_code = %(subject)s and grade = %(grade)s"
 _OUTPUT: dict[str, LiteralString] = {
     "framework_statement": "select code as key, false as machine, null as status, false as pre_educator, null as maker,"
@@ -25,8 +22,7 @@ _OUTPUT: dict[str, LiteralString] = {
     " and (%(levels)s::text[] is null or level_code = any (%(levels)s::text[]))",
     "learning_objective": "select code as key, source = 'machine' as machine, null as status, false as pre_educator,"
     " null as maker, created_at as made_at"
-    " from learning_objective where tenant_id = %(t)s and subject_code = %(subject)s and band = %(grade)s"
-    " and not retired",
+    " from taught_objective where tenant_id = %(t)s and subject_code = %(subject)s and band = %(grade)s",
     # a link a Studio run made names the run (`proposal_id`), which keeps the prompt version it asked with
     "objective_statement": "select os.lo_code || '/' || os.framework_code || '/' || os.statement_code as key,"
     " os.source = 'machine' as machine, null as status, false as pre_educator, f.request ->> 'prompt' as maker,"
@@ -178,10 +174,8 @@ _ANSWERS: dict[str, LiteralString] = {
     " and subject_code = %(subject)s and grade = %(grade)s order by ord",
     # an objective beside the names educators taught it by (`OLD_NAMES`), read, never copied
     "objectives": "select lo.code, lo.title as wording, coalesce(old.names, '{}') as old_names"
-    " from learning_objective lo"
-    + OLD_NAMES
-    + " where lo.tenant_id = %(t)s and lo.subject_code = %(subject)s"
-    " and lo.band = %(grade)s and not lo.retired order by lo.ord nulls last, lo.code",
+    " from taught_objective lo" + OLD_NAMES + " where lo.tenant_id = %(t)s and lo.subject_code = %(subject)s"
+    " and lo.band = %(grade)s order by lo.ord nulls last, lo.code",
     # the lessons of the build's units, in unit then lesson order: a list only (editing a lesson is ticket 07)
     "lessons": "select l.code, l.lo_code as lo, l.title, l.engage_kind as opens_with, l.minutes, l.status,"
     " l.pre_educator from lesson l join curriculum_unit u on u.tenant_id = l.tenant_id and u.code = l.unit_code"
@@ -195,16 +189,16 @@ _MAPPINGS: dict[str, LiteralString] = {
     " lo.title as wording, coalesce(old.names, '{}') as old_names, os.statement_code as statement,"
     " fs.text as statement_text, os.relation as fit, os.source"
     " from objective_statement os"
-    " join learning_objective lo on lo.tenant_id = os.tenant_id and lo.code = os.lo_code"
+    " join taught_objective lo on lo.tenant_id = os.tenant_id and lo.code = os.lo_code"
     " join framework_statement fs on fs.tenant_id = os.tenant_id and fs.framework_code = os.framework_code"
     "  and fs.code = os.statement_code"
     + OLD_NAMES
     + " where os.tenant_id = %(t)s and os.framework_code = %(source)s and lo.subject_code = %(subject)s"
-    " and lo.band = %(grade)s and not lo.retired order by lo.ord nulls last, os.lo_code, os.statement_code",
+    " and lo.band = %(grade)s order by lo.ord nulls last, os.lo_code, os.statement_code",
     # each objective's place: its unit (none while unplaced) and its order in it
     "units": "select lo.code as lo, lo.title as wording, lo.unit_code as unit, u.title as unit_title, lo.unit_ord as at"
-    " from learning_objective lo left join curriculum_unit u on u.tenant_id = lo.tenant_id and u.code = lo.unit_code"
-    " where lo.tenant_id = %(t)s and lo.subject_code = %(subject)s and lo.band = %(grade)s and not lo.retired"
+    " from taught_objective lo left join curriculum_unit u on u.tenant_id = lo.tenant_id and u.code = lo.unit_code"
+    " where lo.tenant_id = %(t)s and lo.subject_code = %(subject)s and lo.band = %(grade)s"
     " order by lo.ord nulls last, lo.code",
 }
 

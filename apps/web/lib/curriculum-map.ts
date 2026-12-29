@@ -61,14 +61,13 @@ export const gradesWithObjectives = keptRead(
   kept,
 );
 
-/** Every taught objective of a subject (academic, not retired, not a school event: config `curriculum.units` not_units), placed in
+/** Every taught objective of a subject (`taught_objective`, ADR 0330: academic, not retired, not a school event), placed in
  * a unit or not, with each step of its chain as true or false: the one read the grade and unit counts come from. "Questions" means
  * full: at least `curriculum.questions_per_level` active questions at every level; `anyQuestions` is one or more. */
 const objectivesOf = keptRead(
   async (subject: string) =>
     sql<(ObjectiveLine & { grade: string; unit: string | null })[]>`
       with per_level as (select tenant_id, (value #>> '{}')::int as n from config where key = 'curriculum.questions_per_level'),
-      not_units as (select tenant_id, jsonb_array_elements_text(value -> 'not_units') as u from config where key = 'curriculum.units'),
       at_level as (
         select io.lo_code, io.difficulty, count(*)::int as n from item_objective io
         join learning_objective o on o.tenant_id = io.tenant_id and o.code = io.lo_code
@@ -84,11 +83,10 @@ const objectivesOf = keptRead(
                 < coalesce((select p.n from per_level p where p.tenant_id = lo.tenant_id), 1)) as questions,
         exists (select 1 from at_level a where a.lo_code = lo.code) as "anyQuestions",
         exists (select 1 from evidence_objective e where e.tenant_id = lo.tenant_id and e.lo_code = lo.code) as assessed
-      from learning_objective lo
+      from taught_objective lo
       left join curriculum_unit u on u.tenant_id = lo.tenant_id and u.code = lo.unit_code and u.status <> 'retired'
       left join grade g on g.tenant_id = lo.tenant_id and g.code = lo.band
-      where not lo.retired and lo.subject_code = ${subject} and lo.kind = 'academic'
-        and not exists (select 1 from not_units n where n.tenant_id = lo.tenant_id and n.u = lo.unit)
+      where lo.subject_code = ${subject}
       order by g.ord nulls last, u.ord nulls last, lo.unit_ord`,
   ["curriculum-map-objectives-v2"],
   kept,

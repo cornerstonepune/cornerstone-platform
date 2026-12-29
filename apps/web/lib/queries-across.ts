@@ -7,7 +7,7 @@ import { seesClass, seesSheet, type Who } from "./reach";
 // coordinator's page across classes: each class and subject's stage, overdue checks, papers missing over 3 days,
 // children struggling in two or more subjects". Every number is counted here from the rows the other pages read: a
 // paper's stage is the Assessments list's own (`papersCte`); a child's standing is the Children page's
-// (child_skill_state, coloured by child_state); a skill's subject is its topic's. How long is "overdue" and "missing"
+// (`child_set_state`); a skill's subject is its topic's. How long is "overdue" and "missing"
 // is a row each (the settings `across.*`), never a number here.
 
 /** A class's newest assessment in one subject, and how many of its copies stand at each stage. */
@@ -77,11 +77,9 @@ export async function across(actor: string, me: Who): Promise<Across> {
     // pii.read_child, which logs who asked
     sql<Struggling[]>`
       with red as (
-        select s.child_id, t.subject_code
-        from child_skill_state s join child_state cs on cs.tenant_id = s.tenant_id and cs.code = s.state
-        join skill ss on ss.tenant_id = s.tenant_id and ss.rung_code = s.rung_code
-        join topic t on t.tenant_id = ss.tenant_id and t.code = ss.topic_code
-        where s.kind = 'written' and cs.enough and cs.colour = 'red'
+        select w.child_id, t.subject_code
+        from child_set_state w join topic t on t.tenant_id = w.tenant_id and t.code = w.topic_code
+        where w.colour = 'red' and w.taught
         group by 1, 2
       ),
       many as (select child_id, array_agg(subject_code order by subject_code) as codes from red group by 1 having count(*) >= 2)
@@ -90,9 +88,8 @@ export async function across(actor: string, me: Who): Promise<Across> {
       from many m join child_now c on c.id = m.child_id and c.active and ${seesClass(me, sql`c.section`)}, lateral pii.read_child(c.id, ${actor}) n
       order by grade_ord(c.tenant_id, class_band(c.tenant_id, c.section)), c.section, roll_order(c.roll_no), c.roll_no`,
     sql<{ subjects: number }[]>`
-      select count(distinct t.subject_code)::int as subjects from child_skill_state s
-      join skill ss on ss.tenant_id = s.tenant_id and ss.rung_code = s.rung_code
-      join topic t on t.tenant_id = ss.tenant_id and t.code = ss.topic_code where s.kind = 'written'`,
+      select count(distinct t.subject_code)::int as subjects from child_set_state w
+      join topic t on t.tenant_id = w.tenant_id and t.code = w.topic_code`,
   ]);
   return { stages, overdue, missing, struggling, days: limits.days, hours: limits.hours, subjects };
 }

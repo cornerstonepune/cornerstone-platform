@@ -58,6 +58,13 @@ function shotName(url, width) {
 
 const results = {};
 let breaks = 0;
+// a figure shown on several pages is one figure (ADR 0330, docs/figures.md): every [data-figure] of the sweep, key → value → the pages that said it
+const figures = new Map();
+const figuresOn = (page) => page.$$eval("[data-figure]", (els) => els.map((e) => [e.dataset.figure, e.dataset.figureValue]));
+const said = (map, key, value, url) => {
+  const by = map.get(key) ?? map.set(key, new Map()).get(key);
+  by.set(value, (by.get(value) ?? new Set()).add(url));
+};
 const b = await chromium.launch();
 const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } });
 const first = await ctx.newPage();
@@ -129,6 +136,7 @@ async function measure(route, url, page, at) {
       // "could not be found" counts only where a page links to it (decided after the sweep: `seen`); a route opened from the
       // file list that is not this person's (an educator with no voice notes on /notes) is a refusal, not a break
       if ((status ?? 0) >= 500 || FAILED.test(r.h1)) r.breaks.push({ kind: /could not be found/.test(r.h1) ? "not-found" : "page-failed", where: url, text: `${status} ${r.h1}`.trim() });
+      if (r.status < 400) (await figuresOn(page)).forEach(([key, value]) => said(figures, key, value, url));
       for (const [i, h] of (await page.$$eval('a[href^="/"]', (as) => as.map((a) => a.getAttribute("href").split(/[?#]/)[0]))).entries()) meet(h, url, at + Math.min(i, 9999) / 1e4);
       if (r.breaks.length) {
         await page.addStyleTag({ content: "[data-layout-break]{outline:3px solid #d00 !important;outline-offset:-1px}" });
@@ -172,6 +180,24 @@ async function sweep(routes) {
 }
 
 await sweep(staffRoutes);
+
+// one figure said with two values: the pages do not read it from its one home. A figure can also have changed while the sweep ran, so the
+// pages that differ are opened again, one after the other, before it is called a break. On live the log says which pages, never the value.
+for (const [key, by] of [...figures].filter(([, v]) => v.size > 1)) {
+  const again = new Map();
+  await first.setViewportSize({ width: widths[0], height: 900 });
+  for (const url of [...by.values()].map((urls) => [...urls][0])) {
+    await settle(url);
+    for (const [k, value] of await figuresOn(first)) if (k === key) said(again, key, value, url);
+  }
+  if ((again.get(key)?.size ?? 0) < 2) continue;
+  const where = [...again.get(key)].map(([value, urls]) => `${live ? "one value" : value} on ${[...urls].join(", ")}`).join("; ");
+  breaks++;
+  const at = (results.figures ??= { url: "figures" });
+  (at[widths[0]] ??= { breaks: [] }).breaks.push({ kind: "figure-differs", where: key, text: where });
+  if (tabs === 1) console.log(`broken: ${widths[0]} figures figure-differs: ${key} — ${where}`); // with tabs the loop at the end prints it
+}
+console.log(`${figures.size} figures read, each on ${[...figures.values()].map((by) => new Set([...by.values()].flatMap((u) => [...u])).size).reduce((a, n) => Math.max(a, n), 0)} pages at most`);
 
 // the parent pages, as one family sees them (Families › family › See as parent: read-only, ends with Stop viewing)
 if (parentRoutes.length && !live && !process.argv.includes("--staff-only")) {

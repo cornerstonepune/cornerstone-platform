@@ -256,7 +256,8 @@ export function CheckInRow({ check, zone, mayNameWifi, firstName }: { check: Che
   return check.at ? <CheckInDone check={check} zone={zone} /> : <CheckInButton atSchool={check.atSchool} mayNameWifi={mayNameWifi} firstName={firstName} />;
 }
 
-export function MyClass({ registers, support }: { registers: ClassRegister[] | null; support: Map<string, Support> | null }) {
+// `open`: the school is open today (`school_open_on`, ADR 0330); on a closed day no register is waited for
+export function MyClass({ registers, support, open }: { registers: ClassRegister[] | null; support: Map<string, Support> | null; open: boolean }) {
   if (registers !== null && !registers.length) return null; // no class of her own: nothing to show here
   const rows: Row[] = [];
   for (const r of registers ?? []) {
@@ -268,7 +269,7 @@ export function MyClass({ registers, support }: { registers: ClassRegister[] | n
       cue: "classChat",
       title: r.name,
       facts: !taken ? (
-        <StatusChip state="waiting" words="Attendance not taken" compact />
+        <StatusChip state={open ? "waiting" : "holiday"} words={open ? "Attendance not taken" : "School is closed today"} compact />
       ) : (
         <>
           <StatusChip state="done" words={`${r.here + r.late} of ${r.total} in`} compact />

@@ -55,10 +55,10 @@ def record_fix(
 
 
 def _objective(conn: db.Conn, tenant: db.Id, build: dict, lo: str) -> dict:
-    """Objective `lo`, when it is one of the build's (its subject and grade, not retired); refused otherwise."""
+    """Objective `lo`, when it is one of the build's (its subject and grade, taught); refused otherwise."""
     found = conn.execute(
-        "select code, title from learning_objective where tenant_id = %s and code = %s and subject_code = %s"
-        " and band = %s and not retired",
+        "select code, title from taught_objective where tenant_id = %s and code = %s and subject_code = %s"
+        " and band = %s",
         (tenant, lo, build["subject_code"], build["grade"]),
     ).fetchone()
     if found is None:

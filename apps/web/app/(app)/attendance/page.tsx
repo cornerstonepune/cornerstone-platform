@@ -14,6 +14,7 @@ import { myDesk } from "@/lib/desk";
 import { EngineDown } from "@/lib/engine";
 import { namesMayShow, school } from "@/lib/queries-coordinator";
 import { requireRight } from "@/lib/rights";
+import { schoolDayToday } from "@/lib/checkin";
 import { schoolToday, schoolZone } from "@/lib/school-clock";
 import { ChildrenTab, sortKey } from "./children-tab";
 import { realDate, registerCounts } from "./data";
@@ -92,7 +93,7 @@ export default async function Attendance({ searchParams }: { searchParams: Promi
     }
     body =
       tab === "overview" ? (
-        <OverviewTab ov={ov} email={me.email} names={names} at={at} load={office ? <LoadReport /> : undefined} reg={reg} prev={prev} why={typeof q.why === "string" ? q.why : undefined} />
+        <OverviewTab open={await schoolDayToday()} ov={ov} email={me.email} names={names} at={at} load={office ? <LoadReport /> : undefined} reg={reg} prev={prev} why={typeof q.why === "string" ? q.why : undefined} />
       ) : (
         <ChildrenTab ov={ov} email={me.email} names={names} at={at} sort={sortKey(q.sort)} desc={q.dir === "desc"} load={office ? <LoadReport /> : undefined} only={([] as string[]).concat((q as Record<string, string | string[] | undefined>).only ?? []).filter((x) => UUID.test(x))} />
       );

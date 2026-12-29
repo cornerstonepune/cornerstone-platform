@@ -90,7 +90,7 @@ export default async function StaffPage({ searchParams }: Props) {
       ),
     },
     { key: "role", label: "Role", width: "15rem", keep: true, value: (p) => p.roleLabel },
-    { key: "class", label: "Class", keep: true, value: (p) => (p.classes ? p.classes.join(", ") : "Every class"), cell: (p) => (p.classes ? <span className="flex flex-wrap gap-[var(--space-1)]">{p.classes.map((c) => <EntityLink key={c} kind="class" id={null}>{c}</EntityLink>)}</span> : "Every class") },
+    { key: "class", label: "Class", keep: true, value: (p) => (p.classes ? p.classes.join(", ") : "Every class"), cell: (p) => (p.classes ? !p.classes.length ? null : <span className="flex flex-wrap gap-[var(--space-1)]">{p.classes.map((c) => <EntityLink key={c} kind="class" id={null}>{c}</EntityLink>)}</span> : "Every class") },
     {
       key: "reach",
       label: "Reach",
