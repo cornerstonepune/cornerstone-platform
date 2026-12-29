@@ -11,7 +11,8 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
   salary says the work it is for. Migration 20270622090000 (live had no bill, claim or salary).
 - ADR 0307: a head on the profit and loss opens its entries (`internal.finance_lines` is the one reading of both); shared costs split by percents said on
   Finance setup (`finance.split`). Migration 20270623090000 (additive). Waiting on Nimish: the percents.
-- Next, in order: Excel upload of expenses and salaries; the bank both ways with "Money to explain"; opening balances,
+- ADR 0309: Bills and rent, and Salaries and pay, take an Excel file (`setup/finance/upload.tsx`, `attempt.ts`): the check is the save undone. No migration.
+- Next, in order: the bank both ways with "Money to explain"; opening balances,
   journals, balance sheet, month lock. Waiting on Nimish: each business's company, and both companies' balances at 31 Dec 2026.
 
 ## 22 Dec: reports from staff are numbered tickets (thread "Let staff report bugs and request changes", ADR 0290)
