@@ -1,3 +1,4 @@
+import { dateWords } from "@/lib/week";
 import { EntityLink } from "@/components/entity-link";
 import Link from "@/components/link";
 import { Screen } from "@/components/app-frame";
@@ -9,7 +10,6 @@ import { EmptyState } from "@/components/empty-state";
 import { GradeChip } from "@/components/grade-chip";
 import { gradesByLabel } from "@/lib/class-grades";
 import { FilterBar } from "@/components/filter-bar";
-import { StackBar } from "@/components/stack-bar";
 import type { Stat } from "@/components/stat-tile";
 import { StatusChip, type State } from "@/components/status-chip";
 import { requireStaff } from "@/lib/auth";
@@ -75,14 +75,13 @@ export default async function ReportsScreen({ searchParams }: Props) {
   // what waits, as whole counts of lines and reports for the class chosen
   const waiting = inClass.reduce((n, r) => n + r.lines.drafted + (coordinator ? r.lines.educator : 0), 0);
   const noConsent = inClass.filter((r) => r.consent && r.consent !== "given").length;
-  const onFile = inClass.filter((r) => r.consent === "given").length;
   const sent = inClass.filter((r) => r.sent_at).length;
   const waitingRow = inClass.find((r) => r.note_id && (r.lines.drafted > 0 || (coordinator && r.lines.educator > 0)));
   const stats: Stat[] = [
-    { id: "waiting", n: waiting, line: coordinator ? "lines waiting for an approval of yours" : "your lines, not yet approved by you", tone: waiting ? "wait" : undefined, href: waitingRow ? openHref(waitingRow.child_id) : undefined },
+    { id: "waiting", n: waiting, line: coordinator ? "lines waiting for you" : "lines to approve", tone: waiting ? "wait" : undefined, href: waitingRow ? openHref(waitingRow.child_id) : undefined },
     // consent is the coordinator's alone to see (the school's access rule), so an educator's summary has no consent tile
-    ...(coordinator ? [{ id: "consent", n: noConsent, line: "consent missing: a report cannot be sent until a parent's consent is recorded", tone: noConsent ? ("act" as const) : undefined }] : []),
-    { id: "sent", n: sent, line: "reports sent this term, with both approvals and consent", href: sent ? href({ state: "sent", open: undefined }) : undefined },
+    ...(coordinator ? [{ id: "consent", n: noConsent, line: "consent missing", tone: noConsent ? ("act" as const) : undefined }] : []),
+    { id: "sent", n: sent, line: "reports sent this term", href: sent ? href({ state: "sent", open: undefined }) : undefined },
   ];
 
   // several classes and nothing narrowed: one row a class, its counts in columns (live sweep, 10 Dec: every child of every class ran to
@@ -109,7 +108,7 @@ export default async function ReportsScreen({ searchParams }: Props) {
     { key: "children", label: "Children", num: true, width: "7rem", value: (c) => c.children },
     { key: "waiting", label: coordinator ? "Lines waiting for you" : "Lines to approve", num: true, width: "11rem", value: (c) => c.waiting, tone: (c) => (c.waiting ? "wait" : null) },
     { key: "approved", label: "Reports approved", num: true, width: "10rem", value: (c) => c.approved },
-    ...(coordinator ? [{ key: "consent", label: "Consent missing", num: true, width: "10rem", value: (c: ClassRow) => c.noConsent, tone: (c: ClassRow) => (c.noConsent ? ("act" as const) : null) }] : []),
+    ...(coordinator ? [{ key: "consent", label: "Consent missing", num: true, width: "10rem", value: (c: ClassRow) => c.noConsent }] : []),
     { key: "sent", label: "Sent", num: true, width: "6rem", value: (c) => c.sent },
   ];
 
@@ -160,36 +159,20 @@ export default async function ReportsScreen({ searchParams }: Props) {
       value: (r) => (r.consent ? CONSENT_WORDS[r.consent] : null),
       cell: (r) => (r.consent ? <StatusChip state={r.consent === "given" ? "done" : "notYet"} words={CONSENT_WORDS[r.consent]} /> : null),
     },
-    { key: "sent", label: "Sent", width: "7rem", value: (r) => (r.sent_at ? r.sent_at.slice(0, 10) : null) },
+    { key: "sent", label: "Sent", width: "7rem", value: (r) => (r.sent_at ? dateWords(r.sent_at.slice(0, 10)) : null) },
   ];
 
   const panel = open ? reportPanel(open, { className: classWords(g, open.band, open.section), staged, facts, me: me.id, coordinator, closeHref: href({ open: undefined }), tab: q.tab }) : null;
   const summary = {
     title: "What waits",
     stats,
-    after: (
-      <>
-        {coordinator ? (
-          <section aria-label="Consent on file" className="grid gap-[var(--space-1)]">
-            <h3 className="b-label b-muted">Consent on file</h3>
-            <StackBar
-              parts={[
-                { state: "done", n: onFile, words: "on file" },
-                { state: "notYet", n: noConsent, words: "missing" },
-              ]}
-              empty="No children counted yet"
-            />
-          </section>
-        ) : null}
-      </>
-    ),
   };
 
   return (
     <Screen
       stage={`${f.class ? classWords(g, inClass[0]?.band ?? "", f.class) : "Every class"} · this term · ${inClass.length} ${inClass.length === 1 ? "child" : "children"}`}
       title="Reports"
-      purpose="Each child's report, line by line. Nothing goes to a parent until two educators approve it."
+      purpose="Each child's report, line by line. Nothing goes to a parent until two educators approve it and a parent's consent is on file."
       action={
         // the one main action only when there is a line to approve: with none it led to My day (ADR 0270)
         toApprove ? (
@@ -219,7 +202,7 @@ export default async function ReportsScreen({ searchParams }: Props) {
         </p>
       ) : null}
       {byClass ? (
-        <DataTable label="Classes" columns={classColumns} rows={classRows} rowKey={(c) => c.section} more={{ page: 1, href: () => HERE }} limit={classRows.length} wide tableClass="words" />
+        <DataTable label="Classes" columns={classColumns} rows={classRows} rowKey={(c) => c.section} more={{ page: 1, href: () => HERE }} limit={classRows.length} tableClass="words" />
       ) : rows.length === 0 ? (
         <EmptyState>No report lines drafted yet</EmptyState>
       ) : (

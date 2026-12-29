@@ -95,7 +95,7 @@ test("an operations lead approves, sends back and the next claim opens by itself
     expect.stringContaining(VENDOR.b),
     expect.stringContaining(VENDOR.c),
   ]);
-  await expect(rows(page).nth(0)).toContainText(`${FIRST} · 10 Nov 2026`);
+  await expect(rows(page).nth(0)).toContainText(`${FIRST} · 10-Nov-2026`);
   await expect(rows(page).nth(0)).toContainText("₹450.50");
   await expect(rows(page).nth(1)).toContainText("₹4,50,000.00");
   await expect(rows(page).nth(0).locator('[data-bill]:not([data-bill="none"])')).toHaveCount(1);

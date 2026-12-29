@@ -197,7 +197,6 @@ export function RouteDialog({ route, from, action }: { route?: { id: string; nam
   return (
     <Confirmed
       open={route ? "Change" : "Add a route"}
-      primary={!route}
       title={route ? `Change ${route.name}` : "Add a route"}
       hidden={{ id: route?.id ?? "", from }}
       fields={[

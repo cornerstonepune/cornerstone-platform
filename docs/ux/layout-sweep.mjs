@@ -33,6 +33,9 @@ const tabs = live || patient ? 1 : Math.max(1, Number(arg("--tabs", "1")));
 // that could not load is opened once more, 15 s later: if it then loads the run says so as a warning, and if it still fails it is a break.
 const second = patient ? { tries: 3, wait: 45000 } : { tries: tabs > 1 ? 1 : 0, wait: 15000 };
 const check = readFileSync(path.join(here, "layout-check.js"), "utf8");
+// what looks careless though nothing is broken (docs/ux/polish-check.js): its certain rules are breaks, the rest are counted at the end
+const polish = readFileSync(path.join(here, "polish-check.js"), "utf8");
+const careless = new Map();
 mkdirSync(out, { recursive: true });
 
 // every page.tsx under apps/web/app, as its route; a [param] route is opened at the first matching link found on another page
@@ -128,6 +131,13 @@ async function measure(route, url, page, at) {
       }
       await page.addScriptTag({ content: check });
       r = await page.evaluate(() => window.__layoutCheck(window));
+      if (width >= 1024 && !url.startsWith("/parent")) {
+        await page.addScriptTag({ content: polish });
+        const p = await page.evaluate(() => window.__polishCheck(window));
+        r.polish = p.faults;
+        for (const f of p.faults) careless.set(f.rule, (careless.get(f.rule) ?? new Set()).add(url));
+        r.breaks.push(...p.breaks.map((f) => ({ kind: `polish ${f.rule}`, where: f.where, text: f.text })));
+      }
       r.status = status;
       r.at = new URL(page.url()).pathname; // where it landed (a refusal or a sign-in sends it elsewhere)
       r.h1 = await page.locator("h1").first().innerText().catch(() => "");
@@ -229,6 +239,8 @@ for (const r of Object.values(results)) for (const w of widths) {
 }
 
 writeFileSync(path.join(out, "layout.json"), JSON.stringify({ base, at: new Date().toISOString(), breaks, results }, null, 1));
+console.log("\nlooks careless (docs/ux/polish-check.js; counted, not a break):");
+for (const [rule, urls] of [...careless].sort((x, y) => y[1].size - x[1].size)) console.log(`  ${rule}: ${urls.size} pages, such as ${[...urls].slice(0, 3).join(" ")}`);
 const pages = Object.values(results).filter((r) => widths.some((w) => r[w]?.breaks?.length)).length;
 console.log(`\n${breaks} breaks on ${pages} pages (${Object.keys(results).length} routes, widths ${widths.join(", ")})`);
 process.exit(breaks ? 1 : 0);

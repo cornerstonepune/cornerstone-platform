@@ -69,10 +69,10 @@ function waited(since: number, now: number): string {
   const h = Math.floor((min % 1440) / 60);
   return d ? `${d} d ${h} h` : h ? `${h} h` : `${min} min`;
 }
-/** "6 Dec 15:20" on the school's clock. */
+/** "6-Dec 15:20" on the school's clock. */
 function said(at: number, zone: string): string {
   const p = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: zone, day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date(at * 1000)).map((x) => [x.type, x.value]));
-  return `${p.day} ${p.month} ${p.hour}:${p.minute}`;
+  return `${p.day}-${p.month.replace("Sept", "Sep")} ${p.hour}:${p.minute}`;
 }
 /** Who replies, in words (ADR 0265 item 3): an owner role as the school says it (founders and the office as people call them), and whether
  *  it is the signed-in person: their own role, or a class they teach today when no role owns it. */

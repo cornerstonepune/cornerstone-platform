@@ -42,7 +42,7 @@ export function TemplateEditor({ t, owner }: { t: Template; owner: boolean }) {
           <span className="text-[var(--ink-muted)]">Fills in:</span>
           {Object.entries(t.fills).map(([k, what]) => (
             <button key={k} type="button" className="b-svc" title={t.needs.includes(k) ? `${what} (needed)` : what} onClick={() => put(k)} disabled={!owner}>
-              {`{${k}}`}
+              {k.replaceAll("_", " ")}
               {t.needs.includes(k) ? " *" : ""}
             </button>
           ))}

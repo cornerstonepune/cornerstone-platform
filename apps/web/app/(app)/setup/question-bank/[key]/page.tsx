@@ -24,7 +24,6 @@ export default async function QuestionScreen({ params, searchParams }: Props) {
       stage={`${it.skill_set_name ?? "Question"} · ${it.difficulty ?? ""}`}
       title={opened.title}
       purpose="The question, its answer, the wrong answers it catches, and where it came from. Correct the wording or remove it."
-      next={{ href: BANK, label: "Question bank" }}
       action={
         <Link href={`${BANK}?${new URLSearchParams({ grade: "all", open: `question:${it.item_key}` })}`} className="btn secondary" data-back-to-bank>
           Back to the question bank

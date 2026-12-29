@@ -76,15 +76,14 @@ export default async function TicketDashboard({ searchParams }: Props) {
     { key: "tickets", label: "Tickets", keep: true, num: true, width: "5.5rem", value: (r) => r.tickets },
     { key: "open", label: "Open now", keep: true, num: true, width: "6.5rem", value: (r) => r.open_now },
     { key: "late", label: "Late now", keep: true, num: true, width: "6.5rem", value: (r) => r.late_now, cell: (r) => (r.late_now > 0 ? <span data-late-now={r.late_now}><StatusChip state="overdue" words={String(r.late_now)} compact /></span> : "0") },
-    { key: "first", label: "First reply", keep: true, num: true, width: "8rem", value: (r) => duration(r.median_first_reply_minutes), cell: (r) => nowrap(duration(r.median_first_reply_minutes)) },
-    { key: "resolve", label: "Time to close", keep: true, phone: false, num: true, width: "9rem", value: (r) => duration(r.median_resolve_minutes), cell: (r) => nowrap(duration(r.median_resolve_minutes)) },
+    { key: "first", label: "First reply", num: true, width: "8rem", value: (r) => (r.median_first_reply_minutes == null ? null : duration(r.median_first_reply_minutes)), cell: (r) => nowrap(duration(r.median_first_reply_minutes)) },
+    { key: "resolve", label: "Time to close", phone: false, num: true, width: "9rem", value: (r) => (r.median_resolve_minutes == null ? null : duration(r.median_resolve_minutes)), cell: (r) => nowrap(duration(r.median_resolve_minutes)) },
     {
       key: "missed",
       label: "Missed",
-      keep: true,
       num: true,
       width: "7rem",
-      value: (r) => (r.missed_pct == null ? "—" : `${Math.round(r.missed_pct)}%`),
+      value: (r) => (r.missed_pct == null ? null : `${Math.round(r.missed_pct)}%`),
       cell: (r) => (r.missed_pct == null ? "—" : <span className={`whitespace-nowrap ${r.missed_pct >= MISSED_RED ? "font-semibold text-[var(--state-late)]" : ""}`} data-missed={r.missed_pct >= MISSED_RED ? "high" : "ok"}>{Math.round(r.missed_pct)}%</span>),
     },
     { key: "reopened", label: "Reopened", keep: true, phone: false, num: true, width: "6.5rem", value: (r) => r.reopened },
@@ -99,7 +98,7 @@ export default async function TicketDashboard({ searchParams }: Props) {
         <FilterBar action={HERE} filters={[]} segments={segments} inline />
         {desk.every ? null : <Fact icon="class">You see only the classes you teach.</Fact>}
         {shown.length ? (
-          <DataTable label={`Parent tickets by ${GROUP_WORDS[by].toLowerCase()}`} columns={cols} rows={shown} rowKey={(r) => r.group_key} limit={shown.length} wide />
+          <DataTable label={`Parent tickets by ${GROUP_WORDS[by].toLowerCase()}`} columns={cols} rows={shown} rowKey={(r) => r.group_key} limit={shown.length} />
         ) : (
           <EmptyState>{lateOnly ? "Nothing is late." : "No tickets in these days."}</EmptyState>
         )}

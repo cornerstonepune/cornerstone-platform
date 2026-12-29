@@ -1,3 +1,4 @@
+import { DAY_MONTH, dashed } from "@/lib/week";
 import Link from "@/components/link";
 import { ActionLink } from "@/components/ui/action";
 import type { ObjectiveDetail, ObjectiveLine } from "@/lib/curriculum-map";
@@ -14,7 +15,7 @@ import { objectiveOf } from "@/lib/teaching";
 // line stores after a colon), its lesson, the answers that reached it and its questions kind by kind and level by level.
 
 const say = (n: number) => n.toLocaleString("en-IN");
-const day = (d: string | null) => (d ? new Date(`${d}T00:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "short" }).replace("Sept", "Sep") : "");
+const day = (d: string | null) => (d ? new Date(`${d}T00:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "short" }).replace(DAY_MONTH, dashed) : "");
 const RELATION: Record<string, string> = { meets: "Meets", partly_meets: "Partly meets", extends: "Goes beyond" };
 const KIND: Record<string, string> = { game: "Game", activity: "Activity", story: "Story", real_task: "Real task" };
 

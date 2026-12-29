@@ -1,3 +1,4 @@
+import { DAY_MONTH, dashed } from "@/lib/week";
 import { Screen } from "@/components/app-frame";
 import { DataTable } from "@/components/data-table";
 import { EmptyState } from "@/components/empty-state";
@@ -17,7 +18,7 @@ import type { Column } from "@/lib/ux-rules";
 // or didn't work, and the newest words. A plan "needs a look" when two or more said it didn't work, or a third of what was said is "didn't
 // work": those come first and the filter shows only them. Each plan opens its own page, where every word said about it is listed.
 const HERE = "/setup/curriculum/feedback";
-const DAY = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" }).replace("Sept", "Sep");
+const DAY = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" }).replace(DAY_MONTH, dashed);
 
 export default async function HowLessonsWent({ searchParams }: { searchParams: Promise<{ show?: string }> }) {
   await needRight("curriculum");

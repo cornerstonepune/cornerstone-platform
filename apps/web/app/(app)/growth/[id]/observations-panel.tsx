@@ -1,6 +1,7 @@
 // The child page's Observations tab (ADR 0240). First what the school is noticing, in sentences with their evidence and next step
 // (findings.tsx; v2 after Nimish 16 Dec), then every note that stands about the child, one table, newest first, as the evidence. Colour
 // tags with counts filter the table (Strength, To support, Needs an adult); one more shows the old timeline of marks and lesson notes.
+import { DAY_MONTH, dashed } from "@/lib/week";
 import Link from "@/components/link";
 import { DataTable } from "@/components/data-table";
 import { EmptyState } from "@/components/empty-state";
@@ -42,7 +43,7 @@ export async function ObservationsPanel({ id, name, show: asked }: { id: string;
       day: "numeric",
       month: "short",
       timeZone: zone,
-    }).replace("Sept", "Sep");
+    }).replace(DAY_MONTH, dashed);
   const count = (s: Signal) => notes.filter((n) => n.signal === s).length;
   const rows = show === "" || show === "seen" ? notes : notes.filter((n) => n.signal === show);
   const found = findingsOf(notes);

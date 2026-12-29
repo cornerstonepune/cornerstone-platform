@@ -20,6 +20,8 @@ const BUILT: Record<Step["built"], { state: State; words: string }> = {
   partly: { state: "waiting", words: "partly built" },
   "not built": { state: "notYet", words: "not built yet" },
 };
+/** The map file says "code" and "a model"; a person reading the page is told the system and AI. */
+const whoSaid = (who: string) => who.replace(/ \(in the database\)/, "").replace(/\ba model\b/g, "AI").replace(/\bcode\b/g, "the system").replace(/^./, (c) => c.toUpperCase());
 const byNumber = (a: Step, b: Step) => Number(a.code.slice(1)) - Number(b.code.slice(1));
 
 export function EngineMap({ counts, idPrefix = "", builders = false, workflow, buildersLink = true }: { counts: Counts; idPrefix?: string; builders?: boolean; /** The page carries the link as its action; the dialog keeps it under the map. */ buildersLink?: boolean; /** One workflow's steps (the page's filter); none: every step. */ workflow?: string }) {
@@ -50,7 +52,7 @@ export function EngineMap({ counts, idPrefix = "", builders = false, workflow, b
         </div>
       ),
     },
-    { key: "who", label: "Who", width: "9rem", value: (s) => s.who },
+    { key: "who", label: "Who", width: "9rem", value: (s) => whoSaid(s.who) },
     {
       key: "made", label: "Made so far", width: "10rem", value: (s) => s.code,
       cell: (s) => (

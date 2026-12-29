@@ -6,7 +6,7 @@
  *   2 a coordinator reads the same words but cannot change them
  * The template row is put back as it was after the test. Nothing is sent.
  */
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import postgres from "postgres";
 import { COORDINATOR, deskRows, signedIn } from "./desk-rows";
 import { OWNER_NAME, anOwner } from "./owner";
@@ -26,6 +26,9 @@ test.afterAll(async () => {
   await sql.end();
 });
 
+/** The page is a list of messages; one opens to its words. */
+const openTemplate = (page: Page, name: string) => page.locator(`details[aria-label="${name}"] > summary`).click();
+
 test("1. a founder edits the receipt email beside what a parent sees, and an edit naming what it cannot fill is refused", async ({ browser }) => {
   const { context, page } = await anOwner(sql, browser, TAG);
   await page.goto("/notices/templates");
@@ -33,6 +36,7 @@ test("1. a founder edits the receipt email beside what a parent sees, and an edi
   await expect(page.locator("[data-notice-tabs]").getByRole("link", { name: "Message templates" })).toHaveAttribute("aria-current", "page");
   const t = page.locator('[data-template="fee_receipt.email"]');
   const seen = t.getByRole("figure", { name: "What a parent sees: Fee receipt" });
+  await openTemplate(page, "Fee receipt by Email");
   await expect(seen).toContainText("Fee receipt CS/26-27/0012 · Cornerstone School");
   await expect(seen).toContainText("Dear Asha,");
   await expect(page.locator('[data-template="fee_reminder.whatsapp"]')).toContainText("gentle reminder");
@@ -55,6 +59,7 @@ test("2. a coordinator reads the words but cannot change them", async ({ browser
   await page.goto("/notices/templates");
   const t = page.locator('[data-template="fee_receipt.whatsapp"]');
   await expect(t).toContainText("Only a founder (Owner) changes these words.");
+  await openTemplate(page, "Fee receipt by WhatsApp");
   await expect(t.getByLabel("Words")).toHaveAttribute("readonly", "");
   await expect(t.getByRole("button", { name: "Save the words" })).toHaveCount(0);
   await ctx.close();

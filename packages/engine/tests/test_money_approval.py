@@ -110,6 +110,16 @@ def test_a_founder_pays_an_approved_claim_with_a_reference_and_it_shows_paid(con
         mc.pay(conn, founder, claim, DAY, "UPI", "UTR-2")
 
 
+def test_an_owner_approves_and_pays_as_a_founder_does_but_never_approves_their_own(conn):
+    educator, owner = _person(conn, "educator"), _person(conn, "coordinator", grant_role="owner")
+    claim = _claim(conn, educator)
+    mc.approve(conn, owner, claim)
+    mc.pay(conn, owner, claim, DAY, "UPI", "UTR-9")
+    assert _status(conn, educator, claim)["paid_on"] == DAY
+    with pytest.raises(ValueError, match="your own claim"):
+        mc.approve(conn, owner, _claim(conn, owner))
+
+
 def test_a_claim_is_judged_by_the_rules_it_was_filed_under(conn):
     educator, lead, founder = (
         _person(conn),

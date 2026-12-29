@@ -1,5 +1,6 @@
 "use client";
 
+import { classSaid } from "@/lib/grade-said";
 import type { ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import Link from "@/components/link";
@@ -43,7 +44,7 @@ export function Trail({ thing, title }: { thing: ReactNode; /** the plain words 
         <li className="min-w-0">
           {/* a long title wraps rather than being cut (probe P13: no words hidden at a box edge); on a phone it takes two lines */}
           <span aria-current="page" className="block font-semibold text-[var(--ink)]">
-            {thing}
+            {typeof thing === "string" ? classSaid(thing) : thing}
           </span>
         </li>
       </ol>

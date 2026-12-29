@@ -3,6 +3,7 @@
 // Work › Events' New event window (SO-work-new-event, ADR 0260): name, date, owner, then where to start (a playbook, last year's event, or
 // blank). The tasks that would be made are shown first, each with who gets it (changeable) and a tick to leave it out; nothing is made
 // until "Make the event". The preview is asked of the database again whenever the start or the date changes.
+import { DAY_MONTH, dashed } from "@/lib/week";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { DataTable } from "@/components/data-table";
@@ -21,7 +22,7 @@ type Start = "playbook" | "last" | "blank";
 type Mine = { owner: string; skip: boolean; title: string };
 
 const weeks = (d: number) => (d > 7 ? `${Math.ceil(d / 7)} weeks before` : d > 0 ? "1 week before" : d === 0 ? "On the day" : "After");
-const shortDay = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "short" }).replace("Sept", "Sep");
+const shortDay = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "short" }).replace(DAY_MONTH, dashed);
 const key = (l: PreviewLine, i: number) => `${l.step_id ?? ""}|${l.task_id ?? ""}|${i}`;
 
 export function NewEvent({ playbooks, events, staff }: { playbooks: { id: string; name: string; steps: number; used: number }[]; events: { id: string; name: string; on_date: string; tasks: number }[]; staff: { id: string; name: string }[] }) {

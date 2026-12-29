@@ -1,3 +1,4 @@
+import { DAY_MONTH, dashed } from "@/lib/week";
 import { sql } from "@/lib/db";
 
 // The 1:1 log's reads (ADR 0277). Every one goes through a database door that decides who sees what: the person it is about, who held it,
@@ -34,4 +35,4 @@ export async function stillOpen(withStaff: string): Promise<Open[]> {
     select task_id::text, title, owner_id::text, owner, due_on::text, held_on::text from public.one_to_one_open_actions(${withStaff}::uuid)`;
 }
 
-export const DAY = (d: string) => new Date(`${d.slice(0, 10)}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" }).replace("Sept", "Sep");
+export const DAY = (d: string) => new Date(`${d.slice(0, 10)}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" }).replace(DAY_MONTH, dashed);

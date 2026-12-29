@@ -154,7 +154,7 @@ test("in Build, a place of a published fortnight opens the picker for its dated 
   await page.goto(build(klass));
   await page.locator("[data-cell]").first().click();
   const picker = page.locator("[data-place-lesson] [data-lesson-picker]");
-  await expect(picker.locator("[data-picker-when]")).toContainText(`Monday, 6 Jul · Fortnight ${fortnight}`);
+  await expect(picker.locator("[data-picker-when]")).toContainText(`Monday, 6-Jul · Fortnight ${fortnight}`);
   await expect(picker.locator("[data-picker-now]")).toContainText(los[1].title); // the machine's suggestion, said so
   await expect(picker.locator("[data-picker-now]")).toContainText("suggested");
   await expect(page.locator("[data-cell][data-opened]")).toHaveCount(1); // the place open is marked in the grid

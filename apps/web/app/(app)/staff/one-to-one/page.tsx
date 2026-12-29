@@ -60,7 +60,7 @@ export default async function OneToOnes({ searchParams }: { searchParams: Promis
         <>
           {p.late ? <StatusChip state="overdue" words={`${p.late} late`} compact /> : null}
           {p.open - p.late > 0 ? <StatusChip state="waiting" words={`${p.open - p.late} open`} compact /> : null}
-          {p.talks ? null : <StatusChip state="blank" words="Not yet" compact />}
+          {p.talks ? null : <StatusChip state="blank" words="No 1:1 yet" compact />}
           {p.talks && !p.open ? <StatusChip state="done" words="All done" compact /> : null}
         </>
       ),
@@ -109,7 +109,6 @@ export default async function OneToOnes({ searchParams }: { searchParams: Promis
               Start
             </ActionLink>
           )}
-          wide
         />
       ) : (
         <Section

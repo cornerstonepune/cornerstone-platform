@@ -14,7 +14,7 @@ import { shortDate } from "@/lib/queries-coordinator";
 import type { Column } from "@/lib/ux-rules";
 import { ChildLink } from "./entity";
 import { GradeChip } from "@/components/grade-chip";
-import { classGrades } from "@/lib/class-grades";
+import { classGrades, inSchoolOrder } from "@/lib/class-grades";
 import { lookOf, Pct, Trend } from "./pct";
 import type { Register } from "./data";
 import { childNames, say, type ChildRow, type ClassRow, type Overview, type Reason } from "./read";
@@ -64,7 +64,7 @@ export async function OverviewTab({ ov, email, names, at, load, reg, prev, why, 
 
   // on a closed day no register is waited for; one that was taken all the same is still shown
   const withToday = ov.start <= ov.today && ov.today <= ov.end && (open || [...reg.values()].some((r) => r.taken));
-  const shown = ov.classes.filter((c) => c.pct !== null || reg.get(c.class_id)?.taken);
+  const shown = await inSchoolOrder(ov.classes.filter((c) => c.pct !== null || reg.get(c.class_id)?.taken), (c) => c.class_id, named);
   const onRoll = ov.classes.filter((c) => reg.has(c.class_id));
   const sum = (k: "here" | "away" | "late" | "notTold") => onRoll.reduce((n, c) => n + (reg.get(c.class_id)?.[k] ?? 0), 0);
   const notTaken = onRoll.filter((c) => !reg.get(c.class_id)?.taken).length;
@@ -77,8 +77,13 @@ export async function OverviewTab({ ov, email, names, at, load, reg, prev, why, 
     { id: "school", line: "School, this term", value: say(ov.school_pct), icon: "class" as const, ...(move === null ? {} : { change: `${move > 0 ? "+" : move < 0 ? "-" : ""}${Math.abs(move)} pts` }) },
     ...(withToday
       ? [
-          { id: "today", line: "Today: here · away · late", value: `${sum("here")} · ${sum("away")} · ${sum("late")}`, icon: "done" as const },
-          { id: "not-told", n: sum("notTold"), line: "Away, and not told", icon: "absent" as const, tone: sum("notTold") ? ("act" as const) : undefined },
+          // before the first register there is nobody to count: three zeros said nothing (page check 119)
+          ...(notTaken < onRoll.length
+            ? [
+                { id: "today", line: "Today: here · away · late", value: `${sum("here")} · ${sum("away")} · ${sum("late")}`, icon: "done" as const },
+                { id: "not-told", n: sum("notTold"), line: "Away, and not told", icon: "absent" as const, tone: sum("notTold") ? ("act" as const) : undefined },
+              ]
+            : []),
           { id: "not-taken", n: notTaken, value: ` of ${onRoll.length}`, line: "Registers not taken", icon: "register" as const, tone: notTaken ? ("wait" as const) : undefined },
         ]
       : []),

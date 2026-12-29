@@ -310,7 +310,7 @@ export function Answers({ it, rubric = false }: { it: ItemRow; rubric?: boolean 
             </span>
           ) : (
             <span className="note" title={looksFor(it, r) ?? undefined}>
-              in words · a teacher reads it
+              in words · an educator reads it
               {rubric && looksFor(it, r) ? <span className="block text-basalt/70">Looks for: {looksFor(it, r)}</span> : null}
             </span>
           )}

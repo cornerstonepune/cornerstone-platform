@@ -8,7 +8,7 @@ goal: >
 # #312). Nimish: he wants to see and use the whole flow on the dashboard, not review page by page. Desktop first (1440 px).
 says:
   - words: "I don't want to see all before-after; just go ahead and build the whole flow and get it live properly"
-    proved_by: "apps/web/tests/u60-ui-wave-1-flow.spec.ts::the flow is one chain: each page's next step opens the following page"
+    proved_by: "apps/web/tests/u60-ui-wave-1-flow.spec.ts::a page the menu lights is left by the menu, not by a second button at its foot, and is never a dead end"
   - words: "only when I see it and interact with it on the dashboard can I suggest changes"
     proved_by: "apps/web/tests/u60-ui-wave-1-flow.spec.ts::Assessments: Make an assessment on top, one row per assessment, filters"
 manual:

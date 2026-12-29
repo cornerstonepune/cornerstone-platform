@@ -407,9 +407,6 @@ table.grid td.a-right {
   font-variant-numeric: tabular-nums;
   font-weight: 500;
 }
-table.grid.steady {
-  table-layout: fixed;
-}
 table.grid.steady td:not(.num):not(.a-right) {
   overflow-wrap: anywhere;
 }
@@ -421,6 +418,11 @@ table.grid td.a-right,
 table.grid td.date,
 table.grid td[data-date] {
   white-space: nowrap;
+}
+/* figures of one width push a date's hyphens apart ("01 - Jun - 2026") */
+table.grid td:is(.date, [data-date]),
+table.grid td:is(.date, [data-date]) .num {
+  font-variant-numeric: normal;
 }
 /* a table of many narrow columns (an assessment's steps): less room beside each cell */
 table.grid.dense th,
@@ -637,6 +639,30 @@ table.grid.steady tr.under td {
   outline-offset: 1px;
 }
 
+/* The browser's own file box, wherever one is still used: its button is a quiet button of ours, its words sit level with it */
+input[type="file"]:not([hidden]):not(.sr-only):not(.hidden):not(.b-filedrop input) {
+  min-height: var(--tap);
+  max-width: 100%;
+  padding: var(--space-0) 0;
+  border: 0;
+  background: none;
+  color: var(--ink-muted);
+  font-size: var(--text-label);
+}
+input[type="file"]::file-selector-button {
+  min-height: calc(var(--tap) - var(--space-1));
+  margin-right: var(--space-2);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line-button);
+  border-radius: var(--radius-control);
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: var(--text-secondary);
+  font-weight: 500;
+  cursor: pointer;
+}
+
 /* The chalk line: one hand-made stroke per surface. */
 .chalkline {
   width: 64px;
@@ -745,6 +771,15 @@ table.grid.steady tr.under td {
 @media (min-width: 768px) {
   table.grid.steady {
     min-width: var(--table-least, 0);
+  }
+  /* A column gives way to its words (Nimish, 29 Dec 2026: a child's name stood in four lines beside a fee column mostly empty). Its width is what
+     lib/column-width.ts reads from the rows; the browser widens it to its longest word, and room left over is shared by all of them, or goes to the
+     one column of long sentences. Only an address or a code of 25 letters and more is broken inside. */
+  table.grid.steady td:not(.num):not(.a-right):not(.unbroken) {
+    overflow-wrap: break-word;
+  }
+  table.grid.steady th.free {
+    min-width: 14rem;
   }
 }
 
@@ -965,6 +1000,42 @@ table.grid tbody tr[data-tone="wait"] td.lead {
   }
   table.grid.list tbody tr:not(.under) > td.pick + td::before {
     display: none;
+  }
+  /* one pair a line, its label on the left and its value on the right, on every card (page check 127, 29 Dec 2026: two to a line, some values sat
+     beside their label and some under it, so no two lines agreed) */
+  table.grid.list tbody tr:not(.under) > td:not(:first-child):not(.pick + td):not(.state):not(.act) {
+    grid-column: 1 / -1;
+    justify-content: flex-end;
+    text-align: right;
+  }
+  table.grid.list tbody tr:not(.under) > td:not(:first-child):not(.pick + td):not(.state):not(.act)::before {
+    margin-right: auto;
+    max-width: 50%;
+    text-align: left;
+  }
+  table.grid.list tbody tr:not(.under) > td:not(:first-child):not(.pick + td):not(.state):not(.act):not(.line):not(:has(> * + *)):not(:has(img, form, select, input, table, details)) {
+    flex-wrap: nowrap;
+  }
+  table.grid.list tbody tr:not(.under) > td:not(:first-child):not(.pick + td):not(.state):not(.act) > * {
+    justify-content: flex-end;
+    justify-items: end;
+  }
+  /* a sentence reads from the left, under its label */
+  table.grid.list tbody tr:not(.under) > td:not(:first-child):not(.pick + td):not(.state):not(.act).line,
+  table.grid.list tbody tr:not(.under) > td:not(:first-child):not(.pick + td):not(.state):not(.act).line > * {
+    justify-content: flex-start;
+    justify-items: start;
+    text-align: left;
+  }
+  /* a cell that is only a button says what it does on the button (129) */
+  table.grid.list tbody tr:not(.under) > td:not(:first-child):not(.pick + td):not(.state):not(.act):has(> :is(.btn, button):only-child)::before {
+    display: none;
+  }
+  /* a class's tag that is the card's title keeps its dot beside its name (128) */
+  table.grid.list tbody tr:not(.under) > :is(td:first-child, td.pick + td) a:is(.b-gchip, [data-entity="class"][data-stage]) {
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
   }
 }
 

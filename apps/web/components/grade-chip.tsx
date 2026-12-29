@@ -3,6 +3,7 @@
 // name, passed in by the caller and shown as is (no grade name lives in code). A code the map does not know is a neutral chip showing the label,
 // claiming no stage. No stage icon exists in lib/icons.tsx, so the chip carries none.
 import Link from "next/link";
+import { classSaid } from "@/lib/grade-said";
 import tokens from "../design-system/tokens.json";
 
 const GRADES: Record<string, string> = tokens.meanings.stage.grades;
@@ -15,12 +16,12 @@ export function GradeChip({ grade, label, href }: { grade: string; label: string
   if (href)
     return (
       <Link href={href} data-block="GradeChip" data-stage={stageOf(grade)} className="b-gchip">
-        {label}
+        {classSaid(label)}
       </Link>
     );
   return (
     <span data-block="GradeChip" data-stage={stageOf(grade)} className="b-gchip">
-      {label}
+      {classSaid(label)}
     </span>
   );
 }

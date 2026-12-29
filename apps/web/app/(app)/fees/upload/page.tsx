@@ -1,3 +1,4 @@
+import { ColumnName } from "@/components/column-name";
 import { Screen } from "@/components/app-frame";
 import { DataTable } from "@/components/data-table";
 import Link from "@/components/link";
@@ -18,8 +19,8 @@ const COLUMN_HELP: [string, string, string][] = [
   ["bank", "No", "The bank, for a transfer or cheque"],
 ];
 // the help is one line a row: the column's name and whether it is needed are short and fixed, the words take the rest of the width
-const WIDTH = ["7rem", "5rem", undefined];
-const columns: Column<string[]>[] = ["Column", "Needed", "What goes in it"].map((label, i) => ({ key: String(i), width: WIDTH[i], label, keep: true, status: i === 1, value: (r: string[]) => r[i] }));
+const WIDTH = [undefined, "5.5rem", undefined];
+const columns: Column<string[]>[] = ["Column", "Must fill", "What goes in it"].map((label, i) => ({ key: String(i), width: WIDTH[i], label, keep: true, status: i === 1, value: (r: string[]) => r[i], ...(i === 0 ? { cell: (r: string[]) => <ColumnName code={r[0]} /> } : {}) }));
 
 // Bulk payments (SO-fee-upload): a CSV of payments, every row checked, then the chosen rows saved. Office only.
 export default async function UploadPage() {

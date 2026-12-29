@@ -62,7 +62,6 @@ export default async function MoneyRulesPage({ searchParams }: Props) {
       stage=""
       title="Money rules"
       purpose="The limits, approvals and categories the school's money follows."
-      next={{ href: "/money", label: "My claims" }}
     >
       <div className="mr-page">
         <p className="m-0 text-[length:var(--text-secondary)] text-[var(--ink-muted)]">

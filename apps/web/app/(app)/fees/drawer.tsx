@@ -59,7 +59,7 @@ export async function FeeDrawer({ id, early, plan, families, years, actor, keep,
         const left = days(a.today, on);
         const step = a.steps.find((s) => s.service === service && s.on === on);
         const state: [State, string] = !step || step.amount <= step.paid ? ["feePaid", "Paid"] : left <= 0 ? ["feeOverdue", "Overdue"] : left <= plan.soon ? ["feeSoon", `Due in ${left} day${left === 1 ? "" : "s"}`] : ["notYet", "Not yet due"];
-        return { service, on, label: [...new Set(g.map((c) => c.label))].join(", "), amount: sum(g), state };
+        return { service, on, label: [...new Set((g.some((c) => !c.reverses) ? g.filter((c) => !c.reverses) : g).map((c) => c.label))].join(", "), amount: sum(g), state };
       })
     : [];
   const [hereBase, hereQuery] = here.split("?");

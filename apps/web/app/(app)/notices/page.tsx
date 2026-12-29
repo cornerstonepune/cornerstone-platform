@@ -160,7 +160,7 @@ export default async function Notices({ searchParams }: { searchParams: Promise<
       <Section title="All notices" id="all" count={rows.length} label="Notices">
         <FilterBar action={HERE} filters={[]} segments={segments} inline />
         {shown.length ? (
-          <DataTable label="Notices" columns={columns} rows={shown} rowKey={(r) => r.key} limit={shown.length} tableClass="b-cuelist" actions={act} actionsWidth="13rem" tone={() => undefined} wide />
+          <DataTable label="Notices" columns={columns} rows={shown} rowKey={(r) => r.key} limit={shown.length} tableClass="b-cuelist" actions={act} actionsWidth="13rem" tone={() => undefined} />
         ) : (
           <EmptyState>{rows.length ? "Nothing here. Pick All to see every notice." : "No notice yet. Write one above."}</EmptyState>
         )}
