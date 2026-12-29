@@ -3,7 +3,9 @@ import { requireStaff } from "@/lib/auth";
 import { requireRight } from "@/lib/rights";
 import type { Cell } from "@/lib/xlsx";
 import { excelFor } from "../../excel";
-import { BUSINESSES, MONTH, aMonth, monthsOf, type Business } from "../../words";
+import { financeSetup } from "../../data";
+import { periodOf, sayMonths, spanOf } from "../../period";
+import { BUSINESSES, aMonth, type Business } from "../../words";
 import { levels, linesOf, type Row } from "../levels";
 import { sheetOf, sheetRows } from "../sheet-data";
 
@@ -15,10 +17,10 @@ export async function GET(req: Request): Promise<Response> {
   const q = new URL(req.url).searchParams;
   const month = aMonth(q.get("month") ?? undefined);
   if (!month) return new Response("Not found", { status: 404 });
-  const [from, to] = monthsOf(month, q.get("span") ?? undefined);
-  const when = from === to ? MONTH(from) : `${MONTH(from)} to ${MONTH(to)}`;
-  return excelFor(`Accounts-${from === to ? from : `${from}-to-${to}`}`, async () => {
-    const [lines, g] = [await linesOf(month, q.get("span") ?? undefined, null), await sheetOf(to)];
+  return excelFor(`Accounts-${month}${spanOf(q.get("span") ?? undefined) === "month" ? "" : `-${q.get("span")}`}`, async () => {
+    const { from, to } = periodOf(month, spanOf(q.get("span") ?? undefined), (await financeSetup()).month);
+    const when = sayMonths(from, to);
+    const [lines, g] = [await linesOf(from, to, null), await sheetOf(to)];
     const { rows, kept } = levels(lines);
     const cols = [...(Object.keys(BUSINESSES) as Business[]).filter((b) => lines.some((l) => l.business === b)).map((b) => ({ id: b as string, name: BUSINESSES[b].name as string })), { id: "all", name: "Total" }];
     const companies = [...g.entities.filter((e) => g.lines.some((l) => l.entity === e.id)), { id: "all", name: "Together" }];

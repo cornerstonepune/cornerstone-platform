@@ -314,6 +314,10 @@ table.grid tfoot :is(th, td) {
   background: var(--surface);
   font-weight: 600;
 }
+/* a statement's steps (income, gross profit, what we own) stand under a firmer line, as on paper (ADR 0322) */
+table.grid tr[data-total] > td {
+  border-top: 1px solid var(--line-button);
+}
 /* a table on its own draws its card; inside DataTable's scroll box the Card around it does */
 table.grid:not(.data-table *) {
   border: 1px solid var(--line);

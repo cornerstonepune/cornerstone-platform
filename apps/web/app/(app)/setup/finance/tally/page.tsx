@@ -53,7 +53,7 @@ export default async function TallyPage({ searchParams }: Props) {
   ];
 
   return (
-    <Screen stage="Money" title={`Tally files · ${MONTH(month)}`} purpose="Founders only. One Excel file a month for each legal entity, ready for your accountant to import into Tally.">
+    <Screen stage="" title={`Tally files · ${MONTH(month)}`} purpose="Founders only. One Excel file a month for each legal entity, ready for your accountant to import into Tally.">
       <MonthNav month={month} last={now} href={(m) => `/setup/finance/tally?month=${m}`} />
       <StatTiles
         label="The month's files"
@@ -78,7 +78,7 @@ export default async function TallyPage({ searchParams }: Props) {
           }
         >
           {e.waits.length ? (
-            <ul aria-label={`Before ${MONTH(month)} can be closed`} className="m-0 grid gap-[var(--space-1)] pl-[var(--space-5)]">
+            <ul aria-label={`Before ${MONTH(month)} can be closed`} className="m-0 mb-[var(--space-2)] grid list-none gap-[var(--space-1)] p-0">
               {e.waits.map((w) => <li key={w}>{waitsFor(w, e, month)}</li>)}
             </ul>
           ) : null}

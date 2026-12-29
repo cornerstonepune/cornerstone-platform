@@ -9,11 +9,10 @@ import { SwitchedOff } from "@/components/children/switched-off";
 import { AnswersWaiting, ClassAbout, classViews } from "@/components/children/class-about";
 import { ClassList } from "@/components/children/class-list";
 import { ClassViews } from "@/components/children/class-views";
-import { Crumbs } from "@/components/crumbs";
 import { childOpened } from "@/components/children/child-panel";
 import { ViewToggle } from "@/components/kanban-board";
 import { requireStaff } from "@/lib/auth";
-import { answersWaiting, screensOn } from "@/lib/children-reads";
+import { answersWaiting, classCards, screensOn } from "@/lib/children-reads";
 import { classOf, pictureOf } from "@/lib/children-picture";
 import { byRoll } from "@/lib/children-view";
 import { cardsOf, tilesOf } from "@/lib/class-picture";
@@ -36,13 +35,16 @@ export default async function Picture({ params, searchParams }: { params: Promis
   const sp = await searchParams;
   const cls = await classOf({ ...me, email: me.email }, classId);
   if (!cls) return <NotYours what="This class" />;
+  // said as its card on Children says it ("Grade 1"), so the card and the page it opens read as one
+  const card = (await classCards({ ...me, email: me.email })).find((c) => c.id === classId);
+  const name = card?.name ?? cls.section;
   // an address that names a skill or an open child is the picture's own, from before the class opened on its children
   const view = sp.view === "topic" || sp.view === "matrix" || sp.view === "picture" ? sp.view : sp.skill || sp.open ? "picture" : "list";
-  if (view === "list") return <ClassList me={me} classId={classId} section={cls.section} show={sp.show} />;
+  if (view === "list") return <ClassList me={me} classId={classId} section={cls.section} name={name} campus={card?.campus ?? null} show={sp.show} />;
   const p = await pictureOf({ ...me, email: me.email }, classId);
   if (!p) return <NotYours what="This class" />;
   const toggle = <ViewToggle current={view} views={classViews(classId)} />;
-  if (view !== "picture") return <ClassViews me={me} classId={classId} section={p.section} count={p.kids.length} view={view} q={sp as Record<string, string | undefined>} toggle={toggle} />;
+  if (view !== "picture") return <ClassViews me={me} classId={classId} section={p.section} name={name} count={p.kids.length} view={view} q={sp as Record<string, string | undefined>} toggle={toggle} />;
   // the skill chosen, or every skill when none is (or the address names one nobody in the class was seen on)
   const skill = p.skills.find((s) => s.code === sp.skill) ?? null;
   const kids = [...p.kids].sort(byRoll);
@@ -62,9 +64,8 @@ export default async function Picture({ params, searchParams }: { params: Promis
   return (
     <Screen
       stage={`${kids.length} ${kids.length === 1 ? "child" : "children"}`}
-      title={p.section}
+      title={name}
       purpose="Where each child in the class stands on a skill. Tick children to make one paper for them."
-      trail={<Crumbs parts={[{ label: "Children", href: "/children" }]} here={p.section} />}
       action={
         <>
           <ClassAbout classId={classId} section={p.section} toggle={toggle} />

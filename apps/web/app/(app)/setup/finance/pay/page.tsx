@@ -34,7 +34,7 @@ export default async function PayPage({ searchParams }: Props) {
   const [{ month, today, on, staff, slips }, places, setup] = await Promise.all([payOf(aMonth(q.month)), campuses(), financeSetup()]);
   if (q.upload)
     return (
-      <Screen stage="Money" title="Upload salaries" purpose="Founders only. Everyone's salary at once from an Excel file. It pays nobody and tells nobody.">
+      <Screen stage="" title="Upload salaries" purpose="Founders only. Everyone's salary at once from an Excel file. It pays nobody and tells nobody.">
         <p className="m-0"><a href="/setup/finance/pay/template" download className="inline-flex min-h-[var(--tap)] items-center text-[var(--action-soft-ink)]">Download everyone&rsquo;s names to fill (.xlsx)</a> or use your own sheet: it needs a Name and a Salary column, and their work.</p>
         <SheetUpload
           action={uploadSalaries}
@@ -69,20 +69,21 @@ export default async function PayPage({ searchParams }: Props) {
     { key: "name", label: "Name", keep: true, line: true, value: (p) => p.name, cell: (p) => <span className="inline-flex items-center gap-[var(--space-2)]"><Face name={p.name} />{p.name}{p.active ? null : LEFT}</span> },
     { key: "role", label: "Role", width: "9rem", value: (p) => p.role ?? "" },
     { key: "monthly", label: "Salary a month", width: "11rem", keep: true, num: true, lead: true, value: (p) => rs(p.monthly ?? 0), cell: (p) => (p.monthly === null ? <StatusChip state="waiting" words="no salary yet" compact /> : p.monthly === 0 ? "Stopped" : rs(p.monthly)) },
-    { key: "since", label: "Since", width: "10rem", keep: true, value: (p) => p.since ?? "", cell: (p) => <>{p.since ? MONTH(p.since) : ""}{p.next_from && p.next_monthly !== null ? <span className="block">{rs(p.next_monthly)} from {MONTH(p.next_from)}</span> : null}</> },
+    { key: "since", label: "Since", width: "10rem", value: (p) => p.since ?? "", cell: (p) => <>{p.since ? MONTH(p.since) : ""}{p.next_from && p.next_monthly !== null ? <span className="block">{rs(p.next_monthly)} from {MONTH(p.next_from)}</span> : null}</> },
     { key: "business", label: "Business", width: "8rem", value: (p) => (p.business ? BUSINESSES[p.business].name : "") },
     { key: "work", label: "Work", width: "9rem", value: (p) => (p.monthly && p.level ? WORK[p.level].replace(/ \(.*/, "") : ""), cell: (p) => (!p.monthly ? "" : p.level ? WORK[p.level].replace(/ \(.*/, "") : <StatusChip state="waiting" words="not said" compact />) },
-    { key: "entity", label: "Employed by", width: "15rem", keep: true, line: true, value: (p) => p.entity ?? "" },
+    { key: "entity", label: "Employed by", width: "15rem", line: true, value: (p) => p.entity ?? "" },
     { key: "act", label: "", width: "9rem", keep: true, value: () => "", cell: (p) => <SalaryEditor person={p} month={month} campuses={places} entities={setup.entities} businesses={setup.businesses} /> },
   ];
   return (
     <Screen
-      stage="Money"
+      stage=""
       title={`Salaries and pay · ${MONTH(month)}`}
       purpose="Founders only. A month's pay is the salary plus approved claims. This page moves no money and sends nothing to staff."
-      action={<>{unopened ? <StartPay month={month} people={unopened} /> : null} <ActionLink kind="upload" href={`/setup/finance/pay?month=${month}&upload=1`}>Upload an Excel</ActionLink></>}
     >
-      <MonthNav month={month} href={(m) => `/setup/finance/pay?month=${m}`} />
+      <MonthNav month={month} href={(m) => `/setup/finance/pay?month=${m}`}>
+        {unopened ? <StartPay month={month} people={unopened} /> : null} <ActionLink kind="upload" href={`/setup/finance/pay?month=${month}&upload=1`}>Upload an Excel</ActionLink>
+      </MonthNav>
       <StatTiles
         label="The month"
         stats={[
