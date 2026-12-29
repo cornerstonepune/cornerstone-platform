@@ -307,6 +307,7 @@ export default async function AssessmentsPage({ searchParams }: Props) {
                 ? [{
                     name: "topic",
                     label: "Topic",
+                    pick: true, // more than four topics are a list to open, never a strip cut at the page's edge (page check 15)
                     value: topic,
                     all: { value: "", label: "Every topic", count: [...v.topicCounts.values()].reduce((x, y) => x + y, 0) },
                     options: v.topics.filter((t) => t === topic || (v.topicCounts.get(t) ?? 0) > 0).map((t) => ({ value: t, label: topicOf(t), count: v.topicCounts.get(t) })),

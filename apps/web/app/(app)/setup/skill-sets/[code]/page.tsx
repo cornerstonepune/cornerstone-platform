@@ -156,12 +156,13 @@ export default async function SkillPage({ params, searchParams }: Props) {
         </div>
 
         {/* the skill in five parts, each one click from here (goals/ui3-curriculum.yaml) */}
-        <nav aria-label="Parts of this skill" className="mb-5 flex flex-wrap gap-2">
+        {/* places on this page: words to follow, never the bordered buttons that do something (page check 98) */}
+        <nav aria-label="Parts of this skill" className="mb-5 flex flex-wrap items-center gap-x-[var(--space-4)]">
           {(bankless
             ? [["What it means", "#means"], ["Levels", "#levels"], ["How it is asked", "#ways"], ["Mistakes", "#mistakes"]]
             : [["What it means", "#means"], ["Levels", "#levels"], ["Mistakes", "#mistakes"], ["Questions", `/library?set=${s.code}#questions`], ["Worksheets", "#worksheets"]]
           ).map(([words, href]) => (
-            <Link key={words} href={href} className="chip">{words}</Link>
+            <Link key={words} href={href} className="inline-flex min-h-[var(--tap)] items-center">{words}</Link>
           ))}
         </nav>
 

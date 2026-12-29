@@ -28,7 +28,10 @@ type Props = {
 };
 
 const who = (r: QRow) => [r.who, r.child].filter(Boolean).join(" · ");
-const last = (r: QRow) => `${r.last_from === "school" ? "You: " : r.last_from === "note" ? "Note: " : ""}${r.last}`;
+/** The desk keeps the first 80 letters of a chat's last message (engine desk/inbox.py LAST_CHARS): a cut one ends at a whole word and says it goes on. */
+const CUT = 80;
+const whole = (s: string) => (s.length < CUT ? s : `${s.slice(0, CUT).replace(/\s+\S*$/, "")} …`);
+const last = (r: QRow) => `${r.last_from === "school" ? "You: " : r.last_from === "note" ? "Note: " : ""}${r.id ? whole(r.last) : r.last}`;
 
 /** When the school must answer by: red once it has passed, quiet while there is time; a chat that is no ticket has no deadline. */
 function Due({ r, now }: { r: QRow; now: number }) {

@@ -58,6 +58,7 @@ const storyIcon = (words: string): IconName => STORY_ICON.find(([re]) => re.test
 export function ticketBlock(tk: Ticket, story: Awaited<ReturnType<typeof ticketStory>>, types: TType[], back: string, zone: string): ReactNode {
   const typeNames = new Map(types.map((x) => [x.code, x.label]));
   const lines = storyWords(story, typeNames, tk.source);
+  const quiet = lines.filter((l) => l.off);
   const groups = [...new Set(types.map((x) => x.group_label))];
   const open = tk.state === "open";
   const field = "min-h-[var(--tap)] rounded-[var(--radius-control)] border border-[var(--line-control)] bg-[var(--panel)] px-[var(--space-2)] text-[var(--ink)]";
@@ -122,7 +123,7 @@ export function ticketBlock(tk: Ticket, story: Awaited<ReturnType<typeof ticketS
       ) : null}
       <h3 className="m-0 text-[length:var(--text-title-small)] font-semibold">Story</h3>
       <ol className="b-story" data-story>
-        {lines.map((l, i) => (
+        {lines.filter((l) => !l.off).map((l, i) => (
           <li key={i}>
             <Icon name={storyIcon(l.words)} size={16} />
             <span>{l.words}</span>
@@ -130,6 +131,21 @@ export function ticketBlock(tk: Ticket, story: Awaited<ReturnType<typeof ticketS
           </li>
         ))}
       </ol>
+      {/* the alerts the system did not send are one line, never mixed with what people did (page check 170) */}
+      {quiet.length ? (
+        <details className="b-fold" data-story-quiet={quiet.length}>
+          <summary>{quiet.length === 1 ? "1 email alert was not sent" : `${quiet.length} email alerts were not sent`}</summary>
+          <ol className="b-story">
+            {quiet.map((l, i) => (
+              <li key={i}>
+                <Icon name="email" size={16} />
+                <span>{l.words}</span>
+                <time className="num">{when(l.at, zone)}</time>
+              </li>
+            ))}
+          </ol>
+        </details>
+      ) : null}
     </section>
   );
 }

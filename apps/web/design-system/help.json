@@ -365,7 +365,7 @@
     },
     {
       "id": "fortnight",
-      "title": "Fortnight 9",
+      "title": "A fortnight",
       "eyebrow": "16-Nov to 27-Nov",
       "group": "Timetable",
       "route": "/timetable/fortnight/[n]",
@@ -614,7 +614,7 @@
     },
     {
       "id": "picture",
-      "title": "Class picture",
+      "title": "A class",
       "eyebrow": "K2 Red · 24 children",
       "group": "Children",
       "route": "/children/[class]",

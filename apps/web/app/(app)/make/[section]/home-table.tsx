@@ -2,6 +2,7 @@ import { EntityLink } from "@/components/entity-link";
 import Link from "@/components/link";
 import { DataTable } from "@/components/data-table";
 import { StatusChip, type State } from "@/components/status-chip";
+import { ActionButton } from "@/components/ui/action";
 import { Questions } from "@/components/questions";
 import { seeHref } from "@/lib/next-paper";
 import type { ClassChild } from "@/lib/queries-make";
@@ -68,7 +69,7 @@ export function HomeTable({ rows, week, section, draws, differentFor, page, page
     {
       key: "next",
       label: "Next step",
-      width: "9rem",
+      width: "16rem",
       keep: true,
       value: (r) => r.state,
       cell: (r) => {
@@ -79,24 +80,24 @@ export function HomeTable({ rows, week, section, draws, differentFor, page, page
         }
         if (!a) return <Link href={custom(r.child.id)}>Choose one</Link>;
         return (
-          <>
+          <div className="flex items-center gap-[var(--space-3)] max-md:justify-end">
             <form action={approveHome}>
               <input type="hidden" name="week" value={week} />
               <input type="hidden" name="section" value={section} />
               <input type="hidden" name="child_id" value={r.child.id} />
               <input type="hidden" name="draw" value={draws[r.child.id] ?? 0} />
               <input type="hidden" name="seen" value={r.child.proposal.seen} />
-              <button className="cursor-pointer font-semibold text-terracotta underline-offset-2 hover:underline" type="submit">
-                Approve
-              </button>
+              <ActionButton kind="sign" small>Approve</ActionButton>
             </form>
-            <Link href={differentFor(r.child.id)} className="mt-1 block text-label">
+            <span className="grid justify-items-start text-[length:var(--text-label)] max-md:gap-[var(--space-1)]">
+            <Link href={differentFor(r.child.id)} className="whitespace-nowrap">
               Different questions
             </Link>
-            <Link href={custom(r.child.id)} className="mt-1 block text-label">
+            <Link href={custom(r.child.id)} className="whitespace-nowrap">
               or choose another
             </Link>
-          </>
+            </span>
+          </div>
         );
       },
     },

@@ -15,7 +15,7 @@ export default async function AskPage() {
   if (!(await askOpen())) return <Screen stage="" title="Ask" purpose="Ask about your day, a lesson, a child, your tasks or an event."><EmptyState>The assistant is not open to you yet. It is being tried with a few people first.</EmptyState></Screen>;
   const [past, leader] = await Promise.all([history(me.email), requireRight("events")]);
   return (
-    <Screen stage="" title="Ask" purpose="" action={leader ? <Link href="/work/ask/log" className="b-btn" data-ask-log-link>{"Everyone's questions"}</Link> : undefined}>
+    <Screen stage="" title="Ask" purpose="Ask in your own words about your day, a lesson, a child, your tasks or an event. It answers from the school's records." action={leader ? <Link href="/work/ask/log" className="b-btn" data-ask-log-link>{"Everyone's questions"}</Link> : undefined}>
       <AskBox />
       <Section title="Your questions" count={past.length} label="Your questions">
         {past.length ? (

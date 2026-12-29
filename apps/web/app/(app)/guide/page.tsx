@@ -5,7 +5,6 @@ import { Screen } from "@/components/app-frame";
 import { KeyValue } from "@/components/key-value";
 import { OpenSection } from "@/components/open-section";
 import { Section } from "@/components/section";
-import { Stepper } from "@/components/stepper";
 import { Tip } from "@/components/tip";
 import { Icon, type IconName } from "@/lib/icons";
 import type { Area } from "@/components/cue";
@@ -25,7 +24,7 @@ const LOOK: Record<string, readonly [Area, IconName]> = {
   staff: ["run", "educator"], classes: ["care", "class"], map: ["run", "help"], login: ["run", "sign-out"], help: ["run", "help"], feedback: ["run", "alerts"],
 };
 const lookOf = (id: string, group: string) => LOOK[id] ?? GROUP[group] ?? (["run", "help"] as const);
-const STAGES = ["1 · The bank: skills and questions made and checked", "2 · Assemble and print the papers", "3 · Read, mark and update each child's picture", "4 · The daily round: periods, notes, the fortnight"];
+const STAGES = ["The bank: skills and questions made and checked", "Assemble and print the papers", "Read, mark and update each child's picture", "The daily round: periods, notes, the fortnight"];
 
 // The school's words a first-time educator meets in the guide, explained where they stand (ADR 0213, P10), in GLOSSARY.md's meaning.
 const WORDS: Record<string, string> = {
@@ -72,24 +71,19 @@ export default async function Guide({ searchParams }: Props) {
       stage="Start here"
       title="Start here"
       purpose="What each page is for and the usual jobs. The ? on every page opens its own section here."
-      action={
-        <>
-          <Link href={`/guide#${came?.id ?? "help"}`} className="btn" data-press data-main>
-            {came ? `About ${came.title}` : "About this guide"}
-          </Link>
-        </>
-      }
+      action={came ? <Link href={`/guide#${came.id}`} className="btn" data-press data-main>{`About ${came.title}`}</Link> : undefined}
       next={{ href: from, label: came ? `Back to ${came.title}` : "Back to the page you came from" }}
     >
       <OpenSection />
       <Section title="The school's steps, in four stages" label="The school's four stages">
-        <Stepper label="The school's four stages" steps={STAGES.map((words) => ({ state: "notYet" as const, words }))} />
+        {/* read, not pressed and not a state: a numbered list, never tags (page check 55) */}
+        <ol aria-label="The school's four stages" className="m-0 grid list-decimal gap-[var(--space-1)] pl-[var(--space-4)]">{STAGES.map((words) => <li key={words}>{words}</li>)}</ol>
       </Section>
-      <Section title="Each page" count={SECTIONS.length} why="Open goes to the page. The name shows what it is for and what is on it." label="Each page">
+      <Section title="Each page" count={SECTIONS.length} why="Open goes to the page. The name shows what it is for and what is on it. A page with no Open is one lesson, one child or one paper: reach it from its list." label="Each page">
         <div className="grid items-start gap-[var(--space-4)] grid-cols-[repeat(auto-fill,minmax(min(100%,24rem),1fr))]">
           {groups.map((g) => (
             <div key={g} className="grid gap-[var(--space-1)]">
-              <h3 className="m-0 text-[length:var(--text-body)]">{g}</h3>
+              <h3 className="m-0 text-[length:var(--text-body)]">{g === "Outside the bar" ? "Other pages" : g}</h3>
               <div className="grid gap-[var(--space-1)]">
                 {SECTIONS.filter((s) => s.group === g).map((s) => (
                   <Card as="details" flush key={s.id} id={s.id} data-block="Details" className="b-details">

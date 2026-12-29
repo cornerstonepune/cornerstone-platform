@@ -28,9 +28,9 @@ export function TeachWord({ words, categories }: { words: readonly CommonWord[];
   };
   return (
     <details data-teach className="min-w-0">
-      <summary className="btn secondary w-fit cursor-pointer">Teach a word</summary>
+      <summary className="btn secondary w-fit cursor-pointer">File items by a word in their name</summary>
       <form onSubmit={send} noValidate className="b-form mt-[var(--space-2)]">
-        <p className="b-muted">Items with no category that end in this word will take it.</p>
+        <p className="b-muted">Choose a word and a category: every item with no category whose name ends in that word is filed there, now and from now on.</p>
         {error ? (
           <p role="alert" data-error className="text-[var(--state-late)] [overflow-wrap:anywhere]">
             {error}

@@ -32,3 +32,10 @@
 - Small headings are no longer in capitals; `tests/u325-said-once.spec.ts` fails one that is.
 - Figures beside a button stand as tall as the button, number then word.
 - Held for a pull request of its own, because they sit in the money and rights folders: parent fee lines in date order, "End this role".
+
+## Third pull request (30 Dec)
+- A phone card draws no line for a value nobody has, also where the cell draws its own empty box (`app/globals.css`).
+- `b-stickbar` (`components/blocks.css`): a bar at the foot of the window stands above the phone's menu; `tests/u326-foot-bars.spec.ts` fails one pinned by itself.
+- A strip of choices is as wide as its words, and a shut fold standing alone too: neither draws a full-width empty band.
+- A span of three days or more says days only (`lib/tickets.ts`), a cut message ends at a whole word, and unsent alert emails are one fold under a ticket's story.
+- The guide's names for a fortnight and a class are in `docs/frontend/screens.json` (`guide.title`), not the drawing's example names.

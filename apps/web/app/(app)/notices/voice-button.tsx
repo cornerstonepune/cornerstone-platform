@@ -44,7 +44,7 @@ export function VoiceButton({ onRecorded, busy }: { onRecorded: (f: File) => voi
   };
   return (
     <>
-      <Button type="button" disabled={busy} onClick={on ? stop : start} aria-pressed={on} data-record="">
+      <Button type="button" variant={on ? undefined : "outline"} disabled={busy} onClick={on ? stop : start} aria-pressed={on} data-record="">
         {on ? "■ Stop and draft" : "● Record"}
       </Button>
       {why ? <span className="w-full text-[length:var(--text-label)] text-[var(--state-late)]">{why}</span> : null}

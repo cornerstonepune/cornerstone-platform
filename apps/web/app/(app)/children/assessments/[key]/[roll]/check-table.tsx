@@ -218,8 +218,8 @@ export function CheckTable({ items, rows, at, focus, off, leave, shapes, onShape
                 <span className="b-caption block" data-note="">{row.note || fixed}</span>
               ) : open ? (
                 <>
-                  <span className="whitespace-nowrap" title={q.says} data-why=""><Tag of={needs ? "late" : q.waits!.tone}>{needs ? "Needs a reading" : why}</Tag></span>
-                  {needs ? <span className="b-caption block">{NEEDS}</span> : q.waits!.doubt && q.system && !row.byHand ? <span className="b-caption block">{UNSURE}</span> : null}
+                  <span className="whitespace-nowrap" title={q.waits!.doubt ? UNSURE : q.says} data-why=""><Tag of={needs ? "late" : q.waits!.tone}>{needs ? "Needs a reading" : why}</Tag></span>
+                  {needs ? <span className="b-caption block">{NEEDS}</span> : q.waits!.doubt && q.system && !row.byHand ? <span className="b-vh">{UNSURE}</span> : null}
                 </>
               ) : null}
               {q.waits && !q.waits.doubt ? <span className="b-vh" data-says="">Question {q.label}: {q.says}</span> : null}
