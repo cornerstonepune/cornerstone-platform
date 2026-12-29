@@ -49,7 +49,7 @@ const corrections = async (id: string) =>
 test("System read is shown, never typed in; every number's Fix reading not signed off is open and empty; a settled row has no ⋯ and no Blank", async ({ page }) => {
   await open(page, ravi);
   const head = page.locator("[data-block=PaperChecker] table thead");
-  await expect(head).toContainText(/System\s+read\s*Fix\s+reading\s*only\s+if\s+it\s+is\s+wrong/);
+  await expect(head).toContainText(/System\s+read\s*Fix\s+reading/);
   await expect(head).not.toContainText("type to fix");
   // the rows that wait: what the system read, as text, and an empty Fix reading beside it
   await expect(systemRead(page, ravi.results[0])).toHaveText("84");

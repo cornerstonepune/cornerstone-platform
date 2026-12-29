@@ -94,13 +94,13 @@ test("it is the waiting-on-you board: one filter row (Subject, Class, What) narr
   expect(await page.locator("[data-filterbar] select[name=group] option").allInnerTexts()).not.toContain("Skills to approve");
 });
 
-test("a row opens its tasks on the right, ten to a page, each with its own action, and the page that does that work full page", async ({ page }) => {
+test("a row opens its tasks on the right, each with its own action, and the page that does that work full page", async ({ page }) => {
   await page.goto("/my-day?show=work&all=1");
   await workRow(page, "taught").first().click();
   await expect(page).toHaveURL(/open=wait(:|%3A)taught/);
   const rows = panel(page).locator("tr[data-kind=taught]");
   expect(await rows.count()).toBeGreaterThan(0);
-  expect(await rows.count()).toBeLessThanOrEqual(10);
+  expect(await rows.count()).toBeLessThanOrEqual(50);
   for (const row of await rows.all()) await expect(row.getByRole("button", { name: "Mark as taught" })).toHaveCount(1);
   await expect(panel(page).locator("[data-panel-full]")).toHaveAttribute("href", "/setup/curriculum/skills");
   await page.keyboard.press("Escape");

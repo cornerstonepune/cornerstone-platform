@@ -43,3 +43,33 @@ test("beside a sentence, a short column keeps no more than its own words use", (
   expect(skill.width).toBeUndefined();
   expect(parseFloat(day.width!)).toBeLessThan(8);
 });
+
+test("of two sentences on a full page the longer has the room, and the other keeps its page's width", () => {
+  const cols = [
+    { key: "topic", label: "Topic", width: "12rem", value: () => "Multiples and factors, shapes and space, measures, money and time, fractions of a whole" },
+    { key: "progress", label: "Progress", width: "12rem", value: () => "19 of 21 back, 17 checked, 17 signed off" },
+    { key: "next", label: "Next", width: "20rem", value: () => null },
+  ] as Column<Row>[];
+  const [topic, progress] = sized(cols, rows);
+  expect(topic.width).toBeUndefined();
+  expect(progress.width).toBe("12rem");
+});
+
+test("a reason under some rows' tags is a sentence, though other rows hold a tag alone", () => {
+  const Tag = () => null;
+  const why = "Charged twice by mistake when the instalments were split again in June";
+  const both = [{ words: "" }, { words: why }] as unknown as Row[];
+  const [state] = sized([{ key: "state", label: "State", status: true, width: "11rem", value: () => "chip", cell: (r: Row) => createElement("div", null, createElement(Tag), r.words ? createElement("span", { className: "block" }, r.words) : null) }] as Column<Row>[], both);
+  expect(state.width).toBeUndefined();
+  expect(parseFloat(state.fit!)).toBeGreaterThan(30);
+});
+
+test("a table with a box to type in keeps its widths while a row says something new", () => {
+  const Tag = () => null;
+  const cols = [
+    { key: "fix", label: "Fix reading", num: true, width: "7rem", value: () => "", cell: () => createElement("input", { type: "text" }) },
+    { key: "result", label: "Result", status: true, width: "9.5rem", value: () => "chip", cell: (r: Row) => createElement("div", null, createElement(Tag), r.words ? createElement("span", { className: "block" }, r.words) : null) },
+  ] as Column<Row>[];
+  const at = (words: string) => sized(cols, [{ words }] as unknown as Row[]).map((c) => c.width);
+  expect(at("Code cannot mark these words: say Right or Wrong, or leave it for later")).toEqual(at(""));
+});
