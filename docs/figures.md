@@ -13,7 +13,7 @@ again. When two pages differ, look the figure up here: the page that does not re
 | `roll.joining` | no class now, placed in a later year | `apps/web/lib/roll.ts` | Children, Families, Fees |
 | `roll.daycare-only` | no class; this year's programme is daycare alone | `apps/web/lib/roll.ts` | Children, Families, Fees |
 | `fees.children` | children with a standing fee line in a fee year; a line taken back does not count | `apps/web/lib/roll.ts` | Families, Fees |
-| `fees.families` | families of those children | `apps/web/lib/roll.ts` | Families, Fees |
+| `fees.families` | families of those children; a family whose every fee was taken back, with nothing paid, is not in the year | `apps/web/lib/roll.ts`; the list and tiles of Fees by the same rule in `apps/web/app/(app)/fees/data.ts` | Families, Fees |
 | `fees.past-due` | rupees past their date and unpaid in one fee year | `fee_due_step`, through `feeSummary` in `apps/web/app/(app)/fees/data.ts` | Fees of that year, and the tile on every other year's Fees |
 | `day.waiting` | cards that wait on the person, with no filter on | `apps/web/lib/day-counts.ts` | My day, Notes |
 | `day.notes` | notes that wait for the person's yes | `apps/web/lib/day-counts.ts` | My day, Notes, the menu |
