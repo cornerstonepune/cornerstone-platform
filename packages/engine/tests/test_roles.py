@@ -309,6 +309,22 @@ WEB_CALLS = {
     "finance_file_close",
     "finance_file_bank_set",
     "finance_file_name_set",
+    # the bank both ways (ADR 0310): the accounts to upload for, the founders' page, an account, what a line was
+    "fee_bank_accounts",
+    "finance_bank_get",
+    "finance_bank_account_save",
+    "finance_bank_settle",
+    "finance_bank_spend",
+    "finance_bank_kind",
+    "finance_bank_undo",
+    # the balance sheet (ADR 0311): the sheet, a company's opening balances, the accountant's entries
+    "finance_sheet_get",
+    "finance_opening_save",
+    "finance_entry_add",
+    "finance_entry_undo",
+    # the vendor list (ADR 0313)
+    "finance_vendors_get",
+    "finance_vendor_save",
     "tasks_list",
     "task_get",
     "task_add",

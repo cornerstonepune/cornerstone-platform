@@ -12,8 +12,17 @@ _Overwritten at the end of every session. Keep under 30 lines. Facts only._
 - ADR 0307: a head on the profit and loss opens its entries (`internal.finance_lines` is the one reading of both); shared costs split by percents said on
   Finance setup (`finance.split`). Migration 20270623090000 (additive). Waiting on Nimish: the percents.
 - ADR 0309: Bills and rent, and Salaries and pay, take an Excel file (`setup/finance/upload.tsx`, `attempt.ts`): the check is the save undone. No migration.
-- Next, in order: the bank both ways with "Money to explain"; opening balances,
-  journals, balance sheet, month lock. Waiting on Nimish: each business's company, and both companies' balances at 31 Dec 2026.
+- ADR 0310: the bank both ways. An account is listed on Finance setup; its statement is read whole or refused (`tally.read_account`), and the page says whether
+  every line is here. Payments out (`pii.bank_out`, founders only) wait until a founder says what each was (`pii.bank_use`). Migration 20270625090000 (additive;
+  live had no statement).
+- ADR 0311: the balance sheet is a second reading on Profit and loss (`?view=sheet`), added up from `internal.finance_book`; opening balances and the accountant's
+  entries are `pii.finance_journal`. Migration 20270626090000 (additive; every kind of bank line now has a ledger).
+- ADR 0312: one bank line can be several fees (`fee_bank_match`, many to a line, adding up to it), and a line set aside can become a fee. "Find its payments" on
+  Bank statement (`fees/bank/several.tsx`). Migration 20270627090000 (no row changed).
+- ADR 0313: every bill names a vendor of one list (`pii.finance_vendor`, V7), made by its first bill; PAN, GSTIN and usual head at the foot of Bills and rent.
+  Migration 20270627100000 (additive; live had no bill).
+- Open: the parents' data register does not name the bank statement lines (`pii.fee_bank_line`, payers' names, since ADR 0144). Its words are Nimish's to approve.
+- Waiting on Nimish: each business's company, both companies' balances at 31 Dec 2026.
 
 ## 22 Dec: reports from staff are numbered tickets (thread "Let staff report bugs and request changes", ADR 0290)
 - Report a problem asks Bug, Change or Feature request first. Each report is a ticket with a number; /setup/reports lists them all in order

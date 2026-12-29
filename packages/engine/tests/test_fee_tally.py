@@ -8,6 +8,7 @@ import os
 from datetime import date, timedelta
 from decimal import Decimal
 
+import psycopg
 import pytest
 
 from engine.core import db
@@ -121,3 +122,92 @@ def test_the_check_counts_matched_set_aside_and_open_lines_and_transfers_with_no
         "PASS bank-tally: 3 lines: 1 matched, 1 set aside, 1 open for a person; 1 recorded transfers with no bank"
         " line, listed"
     )
+
+
+def _match(c, s, line, *payments, note=None):
+    return c.execute(
+        "insert into fee_bank_match (tenant_id, line_id, payment_id, note, matched_by)"
+        " select %s, %s, p, %s, 'a test' from unnest(%s::uuid[]) p",
+        (s["tenant"], line, note, list(payments)),
+    )
+
+
+def _refused(c, words, error, *args):
+    with pytest.raises(error, match=words), c.transaction():
+        _match(c, *args)
+
+
+def test_one_deposit_is_several_fees_only_when_they_add_up_to_it(school):
+    """ADR 0312: all of it in one go, to the paisa; a payment and a line are each spent once."""
+    c, s = school
+    f = s["family"]
+    one = fee_rows.a_payment(c, s, f, 12500, PAID, "transfer", "UTRTWO1")
+    two = fee_rows.a_payment(c, s, f, 7500.50, PAID, "transfer", "UTRTWO1")
+    other = fee_rows.a_payment(c, s, f, 500, PAID, "transfer", "UTRTWO2")
+    cash = fee_rows.a_payment(c, s, f, 7500.50, PAID, "cash", "R-1")
+    text = fee_bank.statement(
+        (_day(PAID), "20,000.50", "NEFT made up payer UTRTWO1", ""),
+        (_day(PAID), "500.00", "NEFT made up payer again", ""),
+    )
+    tally.load(c, "june.csv", text, by="a test")
+    lines = {r["amount"]: r["id"] for r in c.execute("select id, amount from pii.fee_bank_line").fetchall()}
+    big, small = lines[Decimal("20000.50")], lines[Decimal("500")]
+    said, done = psycopg.errors.RaiseException, psycopg.errors.UniqueViolation
+    _refused(c, "add up to it", said, s, big, one)
+    _refused(c, "add up to it", said, s, big, one, two, other)
+    _refused(c, "add up to it", said, s, big, one, cash)
+    _match(c, s, big, one, two)
+    _refused(c, "already matched", done, s, big, other)
+    _refused(c, "", psycopg.errors.Error, s, small, two)
+    with pytest.raises(done), c.transaction():
+        c.execute(
+            "insert into fee_bank_match (tenant_id, line_id, note, matched_by) values (%s, %s, 'no', 'a test')",
+            (s["tenant"], big),
+        )
+    ok, line = tally.check_bank(c, s["tenant"])
+    assert ok
+    assert "2 lines: 1 matched, 0 set aside, 1 open" in line
+
+
+def test_a_line_set_aside_can_still_become_a_fee(school):
+    c, s = school
+    paid = fee_rows.a_payment(c, s, s["family"], 12500, PAID, "transfer", "UTRLATE")
+    tally.load(
+        c,
+        "june.csv",
+        fee_bank.statement((_day(PAID + timedelta(days=200)), "12,500.00", "Who is this", "")),
+        by="a test",
+    )
+    line = c.execute("select id from pii.fee_bank_line").fetchone()["id"]
+    aside = "insert into fee_bank_match (tenant_id, line_id, note, matched_by) values (%s, %s, 'a gift', 'a test')"
+    c.execute(aside, (s["tenant"], line))
+    with pytest.raises(psycopg.errors.UniqueViolation), c.transaction():
+        c.execute(aside, (s["tenant"], line))
+    assert "0 matched, 1 set aside" in tally.check_bank(c, s["tenant"])[1]
+    # a page left open, or the machine, does not overrule the person who set it aside
+    _refused(c, "set aside", psycopg.errors.UniqueViolation, s, line, paid)
+    _match(c, s, line, paid, note="it had been set aside")
+    assert "1 matched, 0 set aside" in tally.check_bank(c, s["tenant"])[1]
+
+
+def test_a_deposit_whose_payment_was_reversed_takes_the_one_that_replaces_it(school):
+    c, s = school
+    f = s["family"]
+    one = fee_rows.a_payment(c, s, f, 12500, PAID, "transfer", "UTRFIX1")
+    two = fee_rows.a_payment(c, s, f, 7500, PAID, "transfer", "UTRFIX1")
+    tally.load(c, "june.csv", fee_bank.statement((_day(PAID), "20,000.00", "Made up", "")), by="a test")
+    line = c.execute("select id from pii.fee_bank_line").fetchone()["id"]
+    _match(c, s, line, one, two)
+    c.execute(
+        "insert into fee_payment (tenant_id, family_id, amount, paid_on, route, reference, note, recorded_by, reverses)"
+        " select tenant_id, family_id, -amount, paid_on, route, reference, 'wrong family', 'a test', id from fee_payment where id = %s",
+        (two,),
+    )
+    assert tally.check_bank(c, s["tenant"])[0] is False
+    small = fee_rows.a_payment(c, s, f, 7000, PAID, "transfer", "UTRFIX1")
+    again = fee_rows.a_payment(c, s, f, 7500, PAID, "transfer", "UTRFIX1")
+    _refused(c, "add up to it", psycopg.errors.RaiseException, s, line, small)
+    _match(c, s, line, again)
+    ok, words = tally.check_bank(c, s["tenant"])
+    assert ok
+    assert "1 matched, 0 set aside, 0 open" in words

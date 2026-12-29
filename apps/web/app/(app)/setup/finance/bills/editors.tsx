@@ -9,8 +9,8 @@ import { rs } from "@/lib/money-format";
 import type { BusinessRow, Entity } from "../data";
 import { useWindow } from "../use-window";
 import { BUSINESSES, MONTH, monthsFrom, shiftMonth, type Business } from "../words";
-import { addBill, cancelBill, payBill, type BillFields } from "./actions";
-import type { Bill } from "./data";
+import { addBill, cancelBill, payBill, saveVendor, type BillFields } from "./actions";
+import type { Bill, Vendor } from "./data";
 
 type Campus = { id: string; name: string };
 /** The same day of the next month, or that month's last day. */
@@ -21,13 +21,21 @@ const nextDay = (d: string) => {
 };
 
 /** A new bill; `like`: next month's bill of the same vendor, filled in from this one (rent, a subscription). */
-export function AddBill({ like, month, today, kinds, campuses, entities, businesses }: { like?: Bill; month: string; today: string; kinds: string[]; campuses: Campus[]; entities: Entity[]; businesses: BusinessRow[] }) {
+export function AddBill({ like, month, today, kinds, campuses, entities, businesses, vendors = [] }: { like?: Bill; vendors?: Vendor[]; month: string; today: string; kinds: string[]; campuses: Campus[]; entities: Entity[]; businesses: BusinessRow[] }) {
   const entityOf = (b: string) => businesses.find((x) => x.code === b)?.entity_id ?? "";
   const first: BillFields = like
     ? { vendor: like.vendor, kind: like.kind, bill_no: "", billed_on: nextDay(like.billed_on), due_on: nextDay(like.due_on), for_month: shiftMonth(like.for_month, 1), amount: String(like.amount), gst: like.gst_amount ? String(like.gst_amount) : "", business: like.business, campus: like.campus_id ?? "", entity: like.entity_id, note: like.note ?? "" }
     : { vendor: "", kind: "", bill_no: "", billed_on: today, due_on: today, for_month: month, amount: "", gst: "", business: "school", campus: "", entity: entityOf("school"), note: "" };
   const [b, setB] = useState(first);
   const set = (k: keyof BillFields) => (v: string) => setB((was) => ({ ...was, [k]: v, ...(k === "business" ? { entity: entityOf(v) || was.entity } : {}) }));
+  // a vendor on the list fills in what its bills are usually for; what the founder chose stays, what an earlier match filled in does not
+  const [filled, setFilled] = useState("");
+  const setVendor = (v: string) => {
+    const known = vendors.find((x) => x.name.toLowerCase() === v.trim().toLowerCase());
+    const free = !b.kind || b.kind === filled;
+    if (free) setFilled(known?.kind ?? "");
+    setB((was) => ({ ...was, vendor: v, ...(free && filled && !known ? { kind: "", business: first.business, entity: first.entity } : {}), ...(free && known ? { kind: known.kind ?? "", ...(known.business ? { business: known.business, entity: entityOf(known.business) || was.entity } : {}) } : {}) }));
+  };
   const w = useWindow(() => addBill(b), () => setB(first));
   const ready = b.vendor.trim() && b.kind && Number(b.amount) > 0 && b.entity && b.billed_on && b.due_on;
   const changes = ready
@@ -61,7 +69,8 @@ export function AddBill({ like, month, today, kinds, campuses, entities, busines
       </Button>
       <EditWindow {...w.window} keeps="This is kept on the bill with your name." title={like ? `${like.vendor}, ${MONTH(shiftMonth(like.for_month, 1))}` : "Add a bill"} changes={changes} confirmLabel="Yes, add it">
         <p className="m-0">Not what a member of staff paid and claimed: that is counted already.</p>
-        {text("Vendor or landlord", "vendor", "text", { maxLength: 120 })}
+        {text("Vendor or landlord", "vendor", "text", { maxLength: 120, onChange: (e) => setVendor(e.target.value), ...(vendors.length ? { list: "vendors" } : {}) })}
+        {vendors.length ? <datalist id="vendors">{vendors.map((v) => <option key={v.id} value={v.name} />)}</datalist> : null}
         {choice("What it is for", "kind", kinds.map((k) => ({ id: k, name: k })), "Choose one")}
         {text("Total on the bill (₹)", "amount", "number", money)}
         {text("GST inside that total (₹), if any", "gst", "number", money)}
@@ -126,6 +135,35 @@ export function CancelBill({ bill }: { bill: Bill }) {
         <p className="m-0">
           {bill.kind}, {MONTH(bill.for_month)}, {rs(bill.amount)}. It stays in the list, marked cancelled.
         </p>
+      </EditWindow>
+    </>
+  );
+}
+
+/** A vendor's tax numbers and usual head (ADR 0313). The database checks each number. */
+export function EditVendor({ vendor, kinds }: { vendor: Vendor; kinds: string[] }) {
+  const [pan, setPan] = useState(vendor.pan ?? "");
+  const [gstin, setGstin] = useState(vendor.gstin ?? "");
+  const [kind, setKind] = useState(vendor.usual_kind ?? "");
+  const w = useWindow(() => saveVendor(vendor.id, pan, gstin, kind));
+  const tidy = (v: string) => v.replace(/\s/g, "").toUpperCase();
+  const said = (what: string, now: string, was: string | null) => (now === (was ?? "") ? [] : [now ? `${what}: ${now}` : `${what} taken off`]);
+  const changes = [...said("PAN", tidy(pan) || tidy(gstin).slice(2, 12), vendor.pan), ...said("GSTIN", tidy(gstin), vendor.gstin), ...said("Usually for", kind, vendor.usual_kind)];
+  return (
+    <>
+      <Button type="button" variant="outline" onClick={w.show} data-vendor={vendor.id}>
+        Edit<span className="sr-only">: {vendor.name}</span>
+      </Button>
+      <EditWindow {...w.window} keeps="This is kept on the vendor with your name." title={`V${vendor.no} · ${vendor.name}`} changes={changes} confirmLabel="Yes, save it">
+        <label className={LABEL}>GSTIN, if registered<input value={gstin} onChange={(e) => setGstin(e.target.value)} className={FIELD} maxLength={20} autoComplete="off" /></label>
+        <label className={LABEL}>PAN (it is inside the GSTIN)<input value={pan} onChange={(e) => setPan(e.target.value)} className={FIELD} maxLength={14} autoComplete="off" /></label>
+        <label className={LABEL}>
+          Usually for
+          <select value={kind} onChange={(e) => setKind(e.target.value)} className={FIELD}>
+            <option value="">What its last bill was for</option>
+            {kinds.map((k) => <option key={k} value={k}>{k}</option>)}
+          </select>
+        </label>
       </EditWindow>
     </>
   );

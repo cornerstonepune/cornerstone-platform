@@ -9,6 +9,13 @@ export type Bill = {
 };
 export type Bills = { month: string; today: string; kinds: string[]; tds: string[]; bills: Bill[] };
 
+/** Whom the school pays (ADR 0313). `kind` is the usual head, or the last bill's; the sums are this accounting year's. */
+export type Vendor = { id: string; no: number; name: string; pan: string | null; gstin: string | null; usual_kind: string | null; kind: string | null; business: Business | null; bills: number; billed: number; tds: number };
+
+export async function vendorsOf(): Promise<Vendor[]> {
+  const [r] = await sql<{ g: Vendor[] }[]>`select public.finance_vendors_get() as g`;
+  return r.g;
+}
 export async function billsOf(month: string | null): Promise<Bills> {
   const [r] = await sql<{ g: Bills }[]>`select public.finance_bills_get(${month ? `${month}-01` : null}::date) as g`;
   return r.g;

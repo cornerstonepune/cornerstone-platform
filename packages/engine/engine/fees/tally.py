@@ -4,39 +4,14 @@ recorded payment each line is (ADR 0142: proposed when amount and date agree; a 
 A line's narration carries payers' names: lines live in `pii.fee_bank_line` and are never printed or logged. A
 standing payment: not a reversal and no reversal points at it."""
 
-import csv
-import io
 import re
-from dataclasses import dataclass
-from datetime import date, datetime
-from decimal import Decimal, InvalidOperation
 from typing import TypedDict
 
 from engine.core import db
+from engine.fees.standing import DEAD, FOUND, STANDING, UNDECIDED
+from engine.fees.statement import BankLine, Statement, read_account, read_statement
 
-# The headings a statement may use, by what they hold (lower case, spaces collapsed). The first one in each list
-# found in the heading row is used. ICICI's net-banking CSV first (ADR 0144); a bank's other names after it.
-DATE = ("value date", "transaction date", "txn date", "date")
-CREDIT = (
-    "deposit amount (inr )",
-    "deposit amount (inr)",
-    "deposit amount",
-    "credit amount",
-    "credit",
-    "cr amount",
-)
-NARRATION = ("transaction remarks", "narration", "description", "particulars", "remarks")
-REFERENCE = ("cheque number", "chq./ref.no.", "chq / ref number", "reference", "ref no.")
 ALERT_BY = "Bank alert e-mail (automatic)"  # loaded_by of the alert reader (alerts.BY)
-DATES = ("%d/%m/%Y", "%d-%m-%Y", "%d-%b-%Y", "%d/%m/%y", "%Y-%m-%d")
-
-
-@dataclass(frozen=True)
-class BankLine:
-    line_on: date
-    amount: Decimal
-    narration: str
-    reference: str
 
 
 class Loaded(TypedDict):
@@ -48,101 +23,51 @@ class Loaded(TypedDict):
     proposed: int  # open lines that now have a proposed payment
     open: int  # lines still waiting for a person (no match, not set aside)
     accepted: int  # parents' claims this load accepted by itself (ADR 0229)
+    out: int  # payments out read from the file, when it is of a named account (ADR 0310)
+    out_new: int  # of those, not seen in an earlier upload
 
 
-def read_statement(text: str) -> tuple[list[BankLine], int]:
-    """→ (the money-in lines, the number of unread rows). Pure. The CSV (`csv.reader`) may have title rows: the
-    heading row is the first whose cells (stripped, lower case, inner spaces collapsed) include one of DATE and one of
-    CREDIT; NARRATION and REFERENCE are optional (blank when absent). No such row: ValueError("the statement has no
-    date and money-in columns; it needs one of: <DATE>, and one of: <CREDIT>").
-    Below it, a row whose credit cell is blank or reads 0 is skipped (a withdrawal). Else the amount is the cell
-    without commas, spaces or '₹' (`Decimal`, must be > 0) and the date reads with one of DATES; when either does not
-    read, the row is unread (counted, not kept)."""
-    rows = list(csv.reader(io.StringIO(text)))
-    for at, row in enumerate(rows):
-        head = [_norm(cell) for cell in row]
-        d, c = _first(DATE, head), _first(CREDIT, head)
-        if d is not None and c is not None:
-            break
-    else:
-        raise ValueError(
-            "the statement has no date and money-in columns; it needs one of: "
-            + ", ".join(DATE)
-            + ", and one of: "
-            + ", ".join(CREDIT)
-        )
-    n, r = _first(NARRATION, head), _first(REFERENCE, head)
-    lines: list[BankLine] = []
-    unread = 0
-    for row in rows[at + 1 :]:
-        cells = [x.strip() for x in row] + [""] * (len(head) - len(row))
-        raw = cells[c].replace(",", "").replace("₹", "").replace(" ", "")
-        if raw == "":
-            continue
-        try:
-            amount = Decimal(raw)
-        except InvalidOperation:
-            amount = None
-        if amount is not None and amount.is_finite() and amount == 0:
-            continue
-        line_on = _read_date(cells[d])
-        if amount is None or line_on is None or not _is_money(amount):
-            unread += 1
-            continue
-        lines.append(
-            BankLine(line_on, amount, cells[n] if n is not None else "", cells[r] if r is not None else "")
-        )
-    return lines, unread
-
-
-def _norm(cell: str) -> str:
-    return " ".join(cell.split()).lower()
-
-
-def _is_money(amount: Decimal) -> bool:
-    """A positive rupee amount with at most two decimals that the database's numeric column holds."""
-    return amount.is_finite() and 0 < amount < 10**10 and amount == amount.quantize(Decimal("0.01"))
-
-
-# A payment a bank line may still be matched to: not a reversal, not reversed, in no match, and not a part of another (ADR 0296).
-_STANDING = (
-    "p.reverses is null and p.part_of is null and not exists (select 1 from fee_payment r where r.reverses = p.id)"
-    " and not exists (select 1 from fee_bank_match m where m.payment_id = p.id)"
-)
-# A line with no match: the person has not decided it.
-_UNDECIDED = "not exists (select 1 from fee_bank_match m2 where m2.line_id = o.id)"
-# Lines whose proposed payment no longer stands (reversed, or matched to another line).
-_DEAD = (
-    "o.proposed_payment_id is not null and " + _UNDECIDED + " and not exists"
-    " (select 1 from fee_payment p where p.id = o.proposed_payment_id and " + _STANDING + ")"
-)
-
-
-def _first(names: tuple[str, ...], head: list[str]) -> int | None:
-    for name in names:
-        if _norm(name) in head:
-            return head.index(_norm(name))
-    return None
-
-
-def _read_date(text: str) -> date | None:
-    for form in DATES:
-        try:
-            return datetime.strptime(text, form).date()
-        except ValueError:
-            continue
-    return None
-
-
-def load(conn: db.Conn, file_name: str, text: str, *, by: str) -> Loaded:
+def load(conn: db.Conn, file_name: str, text: str, *, by: str, account: str | None = None) -> Loaded:
     """Store one uploaded statement and propose payments, in one transaction. The school is `db.tenant_slug()`'s.
     `read_statement(text)`; a `fee_bank_statement` row (file_name, from_on/to_on = the first and last line dates,
     loaded_by = `by`); each line into `pii.fee_bank_line` with `on conflict (tenant_id, line_on, amount, narration,
     reference) do nothing` (`already` when it was there). Then `propose(conn, tenant)`."""
-    return store(conn, file_name, *read_statement(text), by=by)
+    if account is None:
+        if conn.execute(
+            "select 1 from pii.bank_account a join tenant t on t.id = a.tenant_id where t.slug = %s",
+            (db.tenant_slug(),),
+        ).fetchone():
+            raise ValueError("choose the bank account this statement is of")
+        return store(conn, file_name, *read_statement(text), by=by)
+    whole = read_account(text)
+    row = conn.execute(
+        "select a.id, a.name, a.last4 from pii.bank_account a join tenant t on t.id = a.tenant_id and t.slug = %s where a.id = %s",
+        (db.tenant_slug(), account),
+    ).fetchone()
+    if row is None:
+        raise ValueError("choose the bank account this statement is of")
+    if whole.last4 is None:
+        raise ValueError(
+            "this file does not say which account it is of: upload it as the bank gives it, with the rows above the"
+            f" headings, or add a first row that says Account Number XXXXX{row['last4']}"
+        )
+    if whole.last4 != row["last4"]:
+        raise ValueError(
+            f"this file is of an account ending {whole.last4}, not {row['name']} ({row['last4']})"
+        )
+    return store(conn, file_name, whole.came_in, 0, by=by, account=row["id"], whole=whole)
 
 
-def store(conn: db.Conn, file_name: str, lines: list[BankLine], unread: int, *, by: str) -> Loaded:
+def store(
+    conn: db.Conn,
+    file_name: str,
+    lines: list[BankLine],
+    unread: int,
+    *,
+    by: str,
+    account: db.Id | None = None,
+    whole: Statement | None = None,
+) -> Loaded:
     """`load`'s writing half, shared with the bank's alert e-mails (ADR 0231 item 4): one transaction, one
     `fee_bank_statement` (file_name, from_on/to_on = the first and last line dates, loaded_by = `by`), each line into
     `pii.fee_bank_line` (`on conflict ... do nothing`; `already` when it was there), then `accept_claims` and `propose`.
@@ -150,25 +75,57 @@ def store(conn: db.Conn, file_name: str, lines: list[BankLine], unread: int, *, 
     ADR 0231 item 5, both ways: a line is also `already`, and not stored, when the school holds a line of the other
     source (an alert line for an upload, an uploaded line for an alert: `fee_bank_statement.loaded_by` = `alerts.BY` or
     not) with the same amount and `line_on` at most one day apart, where the alert line's reference (6+ characters
-    after trimming, with a digit) is named by the other line's narration or reference."""
-    new = 0
+    after trimming, with a digit) is named by the other line's narration or reference.
+
+    With an account (`whole`, ADR 0310): the same line twice in the file is two lines (`nth`); a line held before the
+    account was said, or first heard of by e-mail, takes the account and is not stored again; the payments out go to
+    `pii.bank_out`, which only founders read; the statement keeps the bank's balance either side."""
+    new = out_new = 0
+    went_out = whole.went_out if whole else []
     with conn.transaction():
         tenant = db.one(conn, "select id from tenant where slug = %s", (db.tenant_slug(),))["id"]
-        dates = [x.line_on for x in lines]
+        dates = [x.line_on for x in [*lines, *went_out]]
         statement = db.one(
             conn,
-            "insert into fee_bank_statement (tenant_id, file_name, from_on, to_on, loaded_by)"
-            " values (%s, %s, %s, %s, %s) returning id",
-            (tenant, file_name, min(dates, default=None), max(dates, default=None), by),
+            "insert into fee_bank_statement (tenant_id, file_name, from_on, to_on, loaded_by, account_id, opens, closes)"
+            " values (%s, %s, %s, %s, %s, %s, %s, %s) returning id",
+            (
+                tenant,
+                file_name,
+                min(dates, default=None),
+                max(dates, default=None),
+                by,
+                account,
+                whole.opens if whole else None,
+                whole.closes if whole else None,
+            ),
         )["id"]
-        for x in (y for y in lines if not _alert_holds(conn, tenant, statement, y, by == ALERT_BY)):
+        for x, nth in _nth(lines, account is not None):
+            held = _alert_holds(conn, tenant, statement, x, by == ALERT_BY) or _said_before(
+                conn, tenant, x, account is None
+            )
+            if held:
+                if account:
+                    conn.execute(
+                        "update pii.fee_bank_line set account_id = %s, nth = %s where id = %s and account_id is null",
+                        (account, nth, held),
+                    )
+                continue
             got = conn.execute(
-                "insert into pii.fee_bank_line (tenant_id, statement_id, line_on, amount, narration, reference)"
-                " values (%s, %s, %s, %s, %s, %s)"
-                " on conflict (tenant_id, line_on, amount, narration, reference) do nothing returning id",
-                (tenant, statement, x.line_on, x.amount, x.narration, x.reference),
+                "insert into pii.fee_bank_line (tenant_id, statement_id, account_id, line_on, amount, narration, reference, nth)"
+                " values (%s, %s, %s, %s, %s, %s, %s, %s)"
+                " on conflict (tenant_id, account_id, line_on, amount, narration, reference, nth) do nothing returning id",
+                (tenant, statement, account, x.line_on, x.amount, x.narration, x.reference, nth),
             ).fetchone()
             new += got is not None
+        for x, nth in _nth(went_out, True):
+            got = conn.execute(
+                "insert into pii.bank_out (tenant_id, statement_id, account_id, line_on, amount, narration, reference, nth)"
+                " values (%s, %s, %s, %s, %s, %s, %s, %s)"
+                " on conflict (account_id, line_on, amount, narration, reference, nth) do nothing returning id",
+                (tenant, statement, account, x.line_on, x.amount, x.narration, x.reference, nth),
+            ).fetchone()
+            out_new += got is not None
         accepted = accept_claims(conn, tenant)
         propose(conn, tenant)
         row = db.one(
@@ -188,19 +145,44 @@ def store(conn: db.Conn, file_name: str, lines: list[BankLine], unread: int, *, 
         "proposed": row["proposed"],
         "open": row["open"],
         "accepted": accepted,
+        "out": len(went_out),
+        "out_new": out_new,
     }
 
 
-def _alert_holds(conn: db.Conn, tenant: db.Id, statement: db.Id, x: BankLine, mine: bool) -> bool:
+def _nth(lines: list[BankLine], count: bool) -> list[tuple[BankLine, int]]:
+    """Each line with which of its twins in the file it is, 1 when twins are not counted (no account said)."""
+    seen: dict[BankLine, int] = {}
+    found = []
+    for x in lines:
+        seen[x] = seen.get(x, 0) + 1 if count else 1
+        found.append((x, seen[x]))
+    return found
+
+
+def _said_before(conn: db.Conn, tenant: db.Id, x: BankLine, named: bool) -> db.Id | None:
+    """The same line held under an account (`named`: this load names none), or under none (this one names it)."""
+    row = conn.execute(
+        "select id from pii.fee_bank_line where tenant_id = %s and (account_id is not null) = %s"
+        " and (line_on, amount, narration, reference) = (%s, %s, %s, %s) order by created_at, id limit 1",
+        (tenant, named, x.line_on, x.amount, x.narration, x.reference),
+    ).fetchone()
+    return row["id"] if row else None
+
+
+def _alert_holds(conn: db.Conn, tenant: db.Id, statement: db.Id, x: BankLine, mine: bool) -> db.Id | None:
     rows = conn.execute(
-        "select l.narration, l.reference from pii.fee_bank_line l join fee_bank_statement s on s.id = l.statement_id"
+        "select l.id, l.narration, l.reference from pii.fee_bank_line l join fee_bank_statement s on s.id = l.statement_id"
         " where l.tenant_id = %s and (s.loaded_by = %s) <> %s and s.id <> %s and l.amount = %s"
         " and abs(l.line_on - %s) <= 1",
         (tenant, ALERT_BY, mine, statement, x.amount, x.line_on),
     )
     xs = (x.narration, x.reference)
-    pairs = [(x.reference, o.values()) if mine else (o["reference"], xs) for o in rows]
-    return any(len(r.strip()) >= 6 and any(_names(r.strip(), t) for t in ts) for r, ts in pairs)
+    for o in rows:
+        ref, texts = (x.reference, (o["narration"], o["reference"])) if mine else (o["reference"], xs)
+        if len(ref.strip()) >= 6 and any(_names(ref.strip(), t) for t in texts):
+            return o["id"]
+    return None
 
 
 def _names(ref: str, text: str | None) -> bool:
@@ -305,7 +287,7 @@ def propose(conn: db.Conn, tenant: db.Id) -> int:
     )["match_days"]
     conn.execute(
         "update pii.fee_bank_line set proposed_payment_id = null where id in"
-        " (select o.id from pii.fee_bank_line o where o.tenant_id = %s and " + _DEAD + ")",
+        " (select o.id from pii.fee_bank_line o where o.tenant_id = %s and " + DEAD + ")",
         (tenant,),
     )
     open_lines = conn.execute(
@@ -323,7 +305,7 @@ def propose(conn: db.Conn, tenant: db.Id) -> int:
             for p in conn.execute(
                 "select p.id, fee_transfer_amount(p.id) as amount, btrim(p.reference) as ref from fee_payment p where p.tenant_id = %s"
                 " and p.route in ('transfer', 'cheque') and "
-                + _STANDING
+                + STANDING
                 + " and length(btrim(p.reference)) >= 6"
                 " and (strpos(lower(%s), lower(btrim(p.reference))) > 0 or strpos(lower(%s), lower(btrim(p.reference))) > 0)",
                 (tenant, line["narration"], line["reference"]),
@@ -336,7 +318,7 @@ def propose(conn: db.Conn, tenant: db.Id) -> int:
             and named[0]["id"] not in taken
             and not conn.execute(
                 "select 1 from pii.fee_bank_line o where o.proposed_payment_id = %s and o.id <> %s and "
-                + _UNDECIDED,
+                + UNDECIDED,
                 (named[0]["id"], line["id"]),
             ).fetchone()
         ):
@@ -351,9 +333,9 @@ def propose(conn: db.Conn, tenant: db.Id) -> int:
     for line in left:
         found = conn.execute(
             "select p.id from fee_payment p where p.tenant_id = %s and p.route in ('transfer', 'cheque')"
-            " and " + _STANDING + " and fee_transfer_amount(p.id) = %s and abs(p.paid_on - %s) <= %s"
+            " and " + STANDING + " and fee_transfer_amount(p.id) = %s and abs(p.paid_on - %s) <= %s"
             " and not exists (select 1 from pii.fee_bank_line o where o.proposed_payment_id = p.id and o.id <> %s"
-            " and " + _UNDECIDED + ")",
+            " and " + UNDECIDED + ")",
             (tenant, line["amount"], line["line_on"], days, line["id"]),
         ).fetchall()
         if len(found) == 1:
@@ -366,7 +348,7 @@ def propose(conn: db.Conn, tenant: db.Id) -> int:
 
 
 def check_bank(conn: db.Conn, tenant: db.Id) -> tuple[bool, str]:
-    """Scoreboard line 9: every bank line is matched to one payment of the same amount, set aside with a note, or open
+    """Scoreboard line 9: every bank line is matched to the payments that add up to it, set aside with a note, or open
     (listed for a person on SO-bank-tally); no payment is matched to two lines; and the standing transfers and cheques
     dated on or before the last statement's `to_on` with no bank line are counted (listed there too). → `PASS
     bank-tally: <n> lines: <m> matched, <s> set aside, <o> open for a person; <t> recorded transfers with no bank line,
@@ -374,18 +356,23 @@ def check_bank(conn: db.Conn, tenant: db.Id) -> tuple[bool, str]:
     r = db.one(
         conn,
         "select (select count(*) from pii.fee_bank_line where tenant_id = %(t)s) as n,"
-        " (select count(*) from fee_bank_match where tenant_id = %(t)s and payment_id is not null) as matched,"
-        " (select count(*) from fee_bank_match where tenant_id = %(t)s and payment_id is null) as aside,"
+        " (select count(*) from pii.fee_bank_line l where tenant_id = %(t)s and "
+        + FOUND
+        + " is not null) as matched,"
+        " (select count(*) from fee_bank_match m join pii.fee_bank_line l on l.id = m.line_id"
+        "   where m.tenant_id = %(t)s and m.payment_id is null and " + FOUND + " is null) as aside,"
         " (select count(*) from pii.fee_bank_line l where tenant_id = %(t)s"
         "   and not exists (select 1 from fee_bank_match m where m.line_id = l.id)) as open,"
-        " (select count(*) from fee_bank_match m join fee_payment p on p.id = m.payment_id"
-        "   where m.tenant_id = %(t)s and (p.reverses is not null"
-        "   or exists (select 1 from fee_payment r where r.reverses = p.id))) as reversed,"
-        " (select count(*) from pii.fee_bank_line o where o.tenant_id = %(t)s and " + _DEAD + ") as dead,"
+        " (select count(*) from fee_bank_match m join pii.fee_bank_line l on l.id = m.line_id"
+        "   join fee_payment r on r.reverses = m.payment_id where m.tenant_id = %(t)s and "
+        + FOUND
+        + " is distinct from l.amount"
+        "   and not exists (select 1 from fee_bank_match a where a.line_id = l.id and a.payment_id is null)) as reversed,"
+        " (select count(*) from pii.fee_bank_line o where o.tenant_id = %(t)s and " + DEAD + ") as dead,"
         " (select count(*) from fee_payment p where p.tenant_id = %(t)s and p.route in ('transfer', 'cheque')"
-        "   and " + _STANDING + " and p.paid_on <= (select max(to_on) from fee_bank_statement"
+        "   and " + STANDING + " and p.paid_on <= (select max(to_on) from fee_bank_statement"
         "   where tenant_id = %(t)s) and not exists (select 1 from pii.fee_bank_line o"
-        "   where o.proposed_payment_id = p.id and " + _UNDECIDED + ")) as unlisted",
+        "   where o.proposed_payment_id = p.id and " + UNDECIDED + ")) as unlisted",
         {"t": tenant},
     )
     if r["reversed"] or r["dead"]:

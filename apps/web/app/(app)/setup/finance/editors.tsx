@@ -6,7 +6,8 @@ import { useState } from "react";
 import { EditWindow, FIELD, LABEL } from "@/components/edit-window";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/lib/icons";
-import { saveBusiness, saveEntity, setSplit, setSwitch } from "./actions";
+import { saveBusiness, saveEntity, setSplit, setSwitch, saveBank } from "./actions";
+import type { Standing } from "../../fees/bank/founder";
 import { useWindow } from "./use-window";
 import type { BusinessRow, Entity, Split, SwitchRow } from "./data";
 import { BASES, BUSINESSES, EARNERS, ITEMS, MONTH, monthsFrom, yearOf, type Basis } from "./words";
@@ -180,6 +181,43 @@ export function SplitEditor({ basis, now, month }: { basis: Basis; now: Split | 
           </label>
         ))}
         <p className="m-0" role="status">{total} of 100</p>
+      </EditWindow>
+    </>
+  );
+}
+
+/** A bank account of the school's: a name, its last four digits, and the company whose it is (ADR 0310). */
+export function BankEditor({ account, entities }: { account?: Standing; entities: Entity[] }) {
+  const [name, setName] = useState(account?.name ?? "");
+  const [last4, setLast4] = useState(account?.last4 ?? "");
+  const [entity, setEntity] = useState(account?.entity_id ?? "");
+  const w = useWindow((why) => saveBank(account?.id ?? null, name, last4, entity, why), account ? undefined : () => (setName(""), setLast4(""), setEntity("")));
+  const whose = entities.find((e) => e.id === entity)?.name;
+  const same = account && account.name === name.trim() && account.last4 === last4 && account.entity_id === entity;
+  const changes = name.trim() && /^\d{4}$/.test(last4) && whose && !same ? [`${name.trim()}, ending ${last4}, is an account of ${whose}`] : [];
+  return (
+    <>
+      <Button type="button" variant="outline" onClick={w.show} data-bank={account?.id ?? "new"}>
+        <Icon name={account ? "form" : "act-make"} size={16} />
+        {account ? "Change" : "Add a bank account"}
+        {account ? <span className="sr-only">: {account.name}</span> : null}
+      </Button>
+      <EditWindow {...w.window} title={account ? "Change the account" : "Add a bank account"} changes={changes} confirmLabel="Yes, save it">
+        <label className={LABEL}>
+          Name for it
+          <input value={name} onChange={(e) => setName(e.target.value)} className={FIELD} maxLength={60} placeholder="ICICI school account" autoComplete="off" />
+        </label>
+        <label className={LABEL}>
+          Last four digits of the account number
+          <input value={last4} onChange={(e) => setLast4(e.target.value)} className={FIELD} maxLength={4} inputMode="numeric" autoComplete="off" />
+        </label>
+        <label className={LABEL}>
+          Company whose account it is
+          <select value={entity} onChange={(e) => setEntity(e.target.value)} className={FIELD}>
+            <option value="">Choose one</option>
+            {entities.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
+          </select>
+        </label>
       </EditWindow>
     </>
   );

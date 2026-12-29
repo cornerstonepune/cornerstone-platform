@@ -507,7 +507,8 @@
   .b-dialog:not([open]) { display: none; }
   .b-dialog[data-wide] { width: min(64rem, calc(100vw - 2 * var(--space-3))); max-height: 90dvh; }
   .b-dialog::backdrop, .b-modal::backdrop { background: var(--scrim); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
-  .b-dialog-in { width: 100%; min-width: 0; display: flex; flex-direction: column; max-height: inherit; }
+  /* never wraps: opened from a phone's table card, the card's own wrap would push a tall window's body out beside its title */
+  .b-dialog-in { width: 100%; min-width: 0; display: flex; flex-flow: column nowrap !important; max-height: inherit; }
   .b-dialog-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2); align-items: center; padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4); border-bottom: 1px solid var(--line); }
   .b-dialog-title { font-family: var(--font-sans); font-size: var(--text-title-section); font-weight: 600; overflow-wrap: anywhere; }
   .b-dialog-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); padding: var(--space-4); overflow-y: auto; overscroll-behavior: contain; }
