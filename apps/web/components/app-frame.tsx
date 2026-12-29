@@ -22,7 +22,8 @@ import type { Kind } from "@/components/kind-tile";
 import { signOut } from "@/lib/auth-actions";
 import type { Session } from "@/lib/auth";
 import { mayUse } from "@/lib/access";
-import { RAIL_COOKIE, mineFor, newFor, railFor, sectionOf, type Job } from "@/lib/menu";
+import { RAIL_COOKIE, holdsSetup, mineFor, newFor, railFor, sectionOf, type Job } from "@/lib/menu";
+import { setupPlaces } from "@/lib/places";
 import { screenHref } from "@/lib/built";
 import { actingAsEducator } from "@/lib/acting-view";
 import { stockCampuses } from "@/lib/stock-access";
@@ -32,7 +33,7 @@ import { grades } from "@/lib/queries";
 import { EntityRights } from "./entity-link";
 
 // AppFrame (docs/frontend/SPEC.md §5, UI-13; ADR 0171): the one frame of every signed-in page. A left rail at the side holds the school's logo (a link to My day),
-// the menu grouped by the person's job (Teaching, Office; ADR 0216), and School setup and Help at its foot. Right of it, the bar carries
+// the menu's lines under Today, People, School day, Learning and Money (ADR 0321), and School setup, Documents and Help at its foot. Right of it, the bar carries
 // New (ADR 0293), search and the person's menu (account, Acting as, their own Leave, Claims and Stock, Setup, documents, help, sign out), and the main column and its foot take the rest of the width.
 // Under 901 px the rail is a tab bar at the foot of the screen and the logo is the bar's. The page itself is `Screen`, which holds the title, the one main
 // action, the right side and the next step. Nothing here names a subject.
@@ -53,6 +54,7 @@ function sectionsOf(job: Job): FrameSection[] {
 export async function AppFrame({ me, waiting, tickets, work, children }: { me: Session; waiting: Promise<number>; tickets?: Promise<Waiting>; work?: Promise<Badge>; children: ReactNode }) {
   const [acting, kept, office, rights, jar, ask, gradeRows] = await Promise.all([actingAsEducator(me), stockCampuses(me.email), namesMayShow(), myRights(), cookies(), askOpen(), grades()]);
   const coordinator = me.role === "coordinator";
+  const menu = jar.get(RAIL_COOKIE)?.value;
   const job: Job = { rights, keepsStore: !!kept?.length, teaches: coordinator || !!me.classes?.length || office, office };
   const sections = sectionsOf(job);
   const things = newFor(job).map(({ key, label, icon, href }) => ({ key, label, icon, href, section: sectionOf(href)?.key }));
@@ -60,11 +62,11 @@ export async function AppFrame({ me, waiting, tickets, work, children }: { me: S
   // the person's 1:1s (ADR 0277): theirs to read, and a coordinator's to hold; opened by the same right as Leave (every member of staff)
   if (rights.includes("leave")) mine.push({ key: "one-to-one", label: "1:1s", icon: "coordinator", href: "/staff/one-to-one" });
   return (
-    <WalkProvider sections={sections} waiting={waiting} tickets={tickets} work={work}>
+    <WalkProvider sections={sections} places={setupPlaces(rights)} waiting={waiting} tickets={tickets} work={work}>
       <AppBadge />
       <div data-block="AppFrame" data-frame className="flex min-h-dvh bg-[var(--ground)] text-[var(--ink)]">
         <NavPending />
-        <MenuRail setup={rights.includes("setup")} expanded={jar.get(RAIL_COOKIE)?.value === "open"} />
+        <MenuRail setup={holdsSetup(rights)} chosen={menu === "open" || menu === "folded" ? menu : undefined} />
         <div className="flex min-w-0 flex-1 flex-col">
         <header data-bar className="border-b border-[var(--line)] text-[var(--bar-ink)] print:hidden">
           <div className="flex h-[var(--bar-h)] w-full items-center gap-[var(--space-3)] px-[var(--space-3)] md:gap-[var(--space-4)] md:px-[var(--space-4)]">

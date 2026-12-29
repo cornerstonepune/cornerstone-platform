@@ -1,21 +1,21 @@
 import type { Locator, Page } from "@playwright/test";
 
-/** The lines of the left rail (lib/menu.ts `railFor`, ADR 0171 amended by ADR 0216, ADR 0266, 19 Dec 2026: the console by role, and ADR 0293, 23 Dec 2026: Money and Staff), in order, as the
- *  test database's coordinator and an educator see them. A page that is a tab of another is never a line (Daycare and clubs, Claims to approve, Salaries: Money's; Leave and cover, 1:1s: Staff's;
- *  Parent questions, Notices, Staff chat: Messages'), and the person's own pages (Leave, Claims, Stock) are in the person's menu (`MINE`). School setup and Help sit in the rail's foot, not here. Events (ADR 0260's Work) shows while its pilot switch is open to the
+/** The lines of the left rail (lib/menu.ts `railFor`, ADR 0171 amended by ADR 0216, ADR 0266, ADR 0293 and ADR 0321, 29 Dec 2026: Today, People, School day, Learning, Money), in order, as the
+ *  test database's coordinator and an educator see them. A page that is a tab of another is never a line (Claims to approve, Salaries: Money's; Staff leave and cover: Attendance's;
+ *  Parent questions, Notices, Staff chat: Messages'), and the person's own pages (Leave, Claims, Stock) are in the person's menu (`MINE`). School setup (Staff is a part of it), Documents and Help sit in the rail's foot, not here. Events (ADR 0260's Work) shows while its pilot switch is open to the
  *  person: the test database opens it to coordinators, not to educators. */
 export const SECTIONS = {
-  coordinator: ["My day", "Events", "Messages", "Children", "Attendance", "Assessments", "Curriculum", "Timetable", "Families", "Money", "Staff"],
-  educator: ["My day", "Messages", "Children", "Attendance", "Assessments", "Curriculum", "Timetable"],
+  coordinator: ["My day", "Messages", "Children", "Families", "Attendance", "Timetable", "Daycare, clubs, bus", "Events", "Curriculum", "Assessments", "Money"],
+  educator: ["My day", "Messages", "Children", "Attendance", "Timetable", "Curriculum", "Assessments"],
 } as const;
 
 /** The phone's tab bar (lib/menu.ts `barOrder`, ADR 0266): My day, Children, Assessments and Messages lead, every other line follows under More. */
 export const BAR = {
-  coordinator: ["My day", "Children", "Assessments", "Messages", "Events", "Attendance", "Curriculum", "Timetable", "Families", "Money", "Staff"],
+  coordinator: ["My day", "Children", "Assessments", "Messages", "Families", "Attendance", "Timetable", "Daycare, clubs, bus", "Events", "Curriculum", "Money"],
 } as const;
 
-/** The rail's headings in order (ADR 0266: by place, Today, Classes, Lessons, Office; Messages is a line of Today). */
-export const GROUPS = { coordinator: ["Today", "Classes", "Lessons", "Office"], educator: ["Today", "Classes", "Lessons"] } as const;
+/** The rail's headings in order (ADR 0321). Money is one line and says its own name, so no heading repeats it. */
+export const GROUPS = { coordinator: ["Today", "People", "School day", "Learning"], educator: ["Today", "People", "School day", "Learning"] } as const;
 
 /** The person's own pages, in the person's menu (ADR 0216). Stock is for a person who keeps a store (CP-82: a coordinator keeps every campus's). */
 export const MINE = { coordinator: ["Leave", "Claims", "Stock"], educator: ["Leave", "Claims"] } as const;

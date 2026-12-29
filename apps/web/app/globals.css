@@ -1178,12 +1178,23 @@ table.grid tbody tr[data-tone="wait"] td.lead {
   margin-block: 0 !important;
 }
 
-/* The left rail (ADR 0171, amended 10 Dec 2026; docs/frontend/DESIGN.md §0: the rail and header on the `menu*` and `bar*` tokens). The widths are the one
-   place the rail names a length. From 901 px the rail is a 96 px strip by default, each line its drawing with its short name under it, so the page has its
-   width. Its foot's toggle (and the "[" key) widens it to 232 px with group headings and names; the page moves over, nothing is drawn over the page (the
-   8 Dec hover overlay drew a second menu over the first, Nimish 10 Dec). The width eases; the choice is kept in the `cs_rail` cookie. Under 901 px the
+/* The left rail (ADR 0171; ADR 0321, 29 Dec 2026; docs/frontend/DESIGN.md §0: the rail and header on the `menu*` and `bar*` tokens). The widths are the one
+   place the rail names a length. Open it is 208 px, each line its drawing and its name under the heading it belongs to; folded it is a 96 px strip, each
+   drawing with its short name under it. A person who has never chosen gets it open where the window has 1200 px, folded where a page needs the width
+   (components/frame/rail.tsx says the same width); the toggle at its foot (and the "[" key) changes it, the page moves over, nothing is drawn over the page
+   (the 8 Dec hover overlay drew a second menu over the first, Nimish 10 Dec), and the choice is kept in the `cs_menu` cookie. Under 901 px the
    tab bar (components/frame/rail.tsx) and no rail. The head is as tall as the bar beside it. Which shows is said here by width, not in a class,
    and unlayered so a utility's `flex` cannot undo it. */
+@custom-variant folded {
+  [data-rail-box]:not([data-expanded]) & {
+    @slot;
+  }
+  @media (max-width: 1199px) {
+    [data-rail-box][data-expanded="auto"] & {
+      @slot;
+    }
+  }
+}
 @media (max-width: 900px) {
   [data-rail-box] {
     display: none;
@@ -1196,18 +1207,27 @@ table.grid tbody tr[data-tone="wait"] td.lead {
   }
 }
 @layer components {
+  /* the rail's width, read by the page's title in the bar too (blocks.css `.b-titlebar`) */
+  [data-frame] {
+    --rail-w: 96px;
+  }
+  [data-frame]:has([data-rail-box][data-expanded="open"]) {
+    --rail-w: 208px;
+  }
+  @media (min-width: 1200px) {
+    [data-frame]:has([data-rail-box][data-expanded="auto"]) {
+      --rail-w: 208px;
+    }
+  }
   [data-rail-box] {
     position: sticky;
     top: 0;
     z-index: 40;
     flex: none;
     align-self: flex-start;
-    width: 96px;
+    width: var(--rail-w);
     height: 100dvh;
     transition: width var(--motion-fast) var(--motion-ease);
-  }
-  [data-rail-box][data-expanded] {
-    width: 232px;
   }
   nav[data-rail] {
     display: flex;
@@ -1256,58 +1276,105 @@ table.grid tbody tr[data-tone="wait"] td.lead {
   nav[data-rail] .rail-name {
     display: none;
   }
+  nav[data-rail] .rail-word {
+    margin-left: var(--space-2);
+    font-weight: 600;
+    color: var(--menu-ink);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   [data-rail-box] {
     transition: none;
   }
 }
-/* folded (the default): each line is its drawing with its name under it (ADR 0213 P7, the approved sample); the lit line names the page */
-[data-rail-box]:not([data-expanded]) nav[data-rail] :is(.rail-label, .rail-count, .rail-heading) {
-  display: none;
-}
-[data-rail-box]:not([data-expanded]) nav[data-rail] .rail-body {
-  padding-inline: var(--space-0);
-}
-[data-rail-box]:not([data-expanded]) nav[data-rail] .rail-foot {
-  margin-inline: var(--space-0);
-}
-[data-rail-box]:not([data-expanded]) nav[data-rail] :is([data-menu-section], [data-ux="help"], [data-rail-toggle]):has(.rail-name) {
-  flex-direction: column;
-  justify-content: center;
-  gap: 0;
-  padding: var(--space-1) 0 !important; /* over the line's own px utility: a name needs the rail's whole width */
-  white-space: normal;
-}
-[data-rail-box]:not([data-expanded]) nav[data-rail] .rail-name {
-  display: block;
-  max-width: 100%;
-  font-size: var(--text-label);
-  line-height: 1.15;
-  text-align: center;
-  white-space: normal;
-  overflow-wrap: normal; /* break between words, never inside one ("Attendan ce") */
-}
-[data-rail-box]:not([data-expanded]) nav[data-rail] .rail-head {
-  padding-inline: var(--space-2);
-}
-[data-rail-box]:not([data-expanded]) nav[data-rail] .rail-group + .rail-group {
-  margin-top: var(--space-1);
-  padding-top: var(--space-1);
-  border-top: 1px solid var(--line);
-}
-/* a laptop's window is often under 760 px tall, and a line below the fold of the menu is a line nobody finds (ADR 0293: Money and Staff are the last
-   ones): the lines sit closer, and the foot, whose drawings are the ones every site uses, becomes one row of them. Beside School setup there is no room for Documents, which is also in the person's menu; an educator has no Setup and keeps it */
-@media (max-height: 940px) {
-  [data-rail-box]:not([data-expanded]) nav[data-rail] :is([data-menu-section], [data-ux="help"], [data-rail-toggle]):has(.rail-name) {
-    padding-block: 0 !important;
+/* folded: each line is its drawing with its name under it (ADR 0213 P7, the approved sample); the lit line names the page */
+nav[data-rail] {
+  :is(.rail-label, .rail-count, .rail-heading, .rail-word) {
+    @variant folded {
+      display: none;
+    }
+  }
+  .rail-body {
+    @variant folded {
+      padding-inline: var(--space-0);
+    }
+  }
+  .rail-foot {
+    @variant folded {
+      margin-inline: var(--space-0);
+    }
+  }
+  .rail-head {
+    @variant folded {
+      padding-inline: var(--space-2);
+    }
+  }
+  .rail-group + .rail-group {
+    @variant folded {
+      margin-top: var(--space-1);
+      padding-top: var(--space-1);
+      border-top: 1px solid var(--line);
+    }
+  }
+  :is([data-menu-section], [data-ux="help"], [data-rail-toggle]):has(.rail-name) {
+    @variant folded {
+      flex-direction: column;
+      justify-content: center;
+      gap: 0;
+      padding: var(--space-1) 0 !important; /* over the line's own px utility: a name needs the rail's whole width */
+      white-space: normal;
+      /* a laptop's window is often under 760 px tall, and a line below the fold of the menu is a line nobody finds (ADR 0293): the lines sit closer */
+      @media (max-height: 940px) {
+        padding-block: 0 !important;
+      }
+      @media (max-height: 880px) {
+        min-height: calc(var(--space-5) + var(--space-3));
+      }
+    }
+  }
+  .rail-name {
+    @variant folded {
+      display: block;
+      max-width: 100%;
+      font-size: var(--text-label);
+      line-height: 1.15;
+      text-align: center;
+      white-space: normal;
+      overflow-wrap: normal; /* break between words, never inside one ("Attendan ce") */
+    }
+  }
+  /* a count: at the line's end while the rail is open, on the drawing in the strip */
+  .rail-mark {
+    display: flex;
+    @variant folded {
+      position: relative;
+    }
   }
 }
-@media (max-height: 880px) {
-  [data-rail-box]:not([data-expanded]) nav[data-rail] :is([data-menu-section], [data-ux="help"], [data-rail-toggle]):has(.rail-name) {
-    min-height: calc(var(--space-5) + var(--space-3));
+nav[data-rail] li > a {
+  position: relative;
+}
+@media (min-width: 1200px) {
+  [data-rail-box][data-expanded="auto"] nav[data-rail] .rail-mark > [data-count] {
+    inset: 50% var(--space-2) auto auto;
+    translate: 0 -50%;
   }
 }
+[data-rail-box][data-expanded="open"] nav[data-rail] .rail-mark > [data-count] {
+  inset: 50% var(--space-2) auto auto;
+  translate: 0 -50%;
+}
+/* open on a laptop's short window: the lines sit closer, so Money and School setup stay in view */
+@media (max-height: 860px) {
+  [data-rail-box][data-expanded] nav[data-rail] .rail-group + .rail-group {
+    margin-top: var(--space-1);
+  }
+  [data-rail-box][data-expanded] nav[data-rail] li > a {
+    min-height: calc(var(--tap) - var(--space-0));
+  }
+}
+/* the foot, whose drawings are the ones every site uses, becomes one row of them. Beside School setup there is no room for Documents, which is also in the
+   person's menu; an educator has no Setup and keeps it */
 @media (max-height: 760px) {
   nav[data-rail] .rail-foot {
     display: flex;

@@ -1,7 +1,6 @@
 import { requireRight } from "@/lib/rights";
 import { Screen } from "@/components/app-frame";
 import { Avatar } from "@/components/avatar";
-import { Crumbs } from "@/components/crumbs";
 import { DataTable } from "@/components/data-table";
 import { EntityLink } from "@/components/entity-link";
 import { EmptyState } from "@/components/empty-state";
@@ -73,7 +72,7 @@ export default async function TransportPage({ searchParams }: Props) {
 
   return (
     <Screen
-      trail={<Crumbs parts={[{ label: "Fees", href: "/fees" }]} here="Transport" />}
+      trail={false}
       stage=""
       title={`Transport · ${monthWords(month)}`}
       purpose="Bus routes, their fee a month, and the children on them. Put a child on a route from the family's fee window."

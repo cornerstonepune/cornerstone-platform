@@ -28,7 +28,8 @@ export function SearchBox({ ask = false }: { ask?: boolean }) {
     q.addEventListener("change", set);
     return () => q.removeEventListener("change", set);
   }, []);
-  const pages = useWalk().sections.flatMap((d) => d.pages);
+  const { sections, places } = useWalk();
+  const pages = [...sections.flatMap((d) => d.pages), ...places];
   const [starting, setStarting] = useState(false);
   const list = useId();
   const router = useRouter();

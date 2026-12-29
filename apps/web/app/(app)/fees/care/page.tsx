@@ -1,7 +1,6 @@
 import { requireRight } from "@/lib/rights";
 import { Screen } from "@/components/app-frame";
 import { Avatar } from "@/components/avatar";
-import { Crumbs } from "@/components/crumbs";
 import { DataTable } from "@/components/data-table";
 import { DetailPanel, parseOpen } from "@/components/detail-panel";
 import { EntityLink } from "@/components/entity-link";
@@ -142,7 +141,7 @@ export default async function CarePage({ searchParams }: Props) {
 
   return (
     <Screen
-      trail={<Crumbs parts={[{ label: "Fees", href: "/fees" }]} here="Daycare and clubs" />}
+      trail={false}
       stage=""
       title={`Daycare and clubs · ${monthWords(month)}`}
       purpose="Payments to check, the month's bookings, and the rates."
