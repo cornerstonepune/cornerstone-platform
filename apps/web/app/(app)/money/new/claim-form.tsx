@@ -79,7 +79,7 @@ export function ClaimForm({ categories, subcategories, campuses, today, start, f
             </button>
           </div>
         ) : (
-          <div className="grid gap-[var(--space-2)] min-[701px]:grid-cols-2 lg:grid-cols-1">
+          <div className="grid gap-[var(--space-2)] md:grid-cols-2 lg:grid-cols-1">
             <button type="button" className="b-btn" onClick={() => camera.current?.click()} data-take-photo>
               <Icon name="photo" size={20} />
               Photograph the bill
@@ -143,7 +143,7 @@ export function ClaimForm({ categories, subcategories, campuses, today, start, f
         <textarea id="claim-note" name="note" value={v.note} onChange={set("note")} rows={3} maxLength={500} className="py-[var(--space-1)]" />
       </Row>
       <div className="md:col-span-2 lg:col-start-2">
-        <button type="submit" className="btn w-full min-[701px]:w-auto" disabled={pending} data-ux="action" data-file-claim>
+        <button type="submit" className="btn w-full md:w-auto" disabled={pending} data-ux="action" data-file-claim>
           {pending ? "Filing…" : "File the claim"}
         </button>
       </div>

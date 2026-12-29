@@ -234,6 +234,8 @@ jobs:
           while [ ! -f "$RUNNER_TEMP/testdb.rc" ]; do sleep 2; done
           cat "$RUNNER_TEMP/testdb.log"
           exit "$(cat "$RUNNER_TEMP/testdb.rc")"
+      # Saved under the very key the restore asked for. Worked out again here it was another key every time: by now the engine has
+      # run, its folders hold __pycache__, and hashFiles read those too, so no restore ever hit (every run to 29 Dec 2026).
       # saved as soon as it is built, so a failing test does not throw the build away; two jobs missing together race to save
       # it, and the loser's save is a warning, not a failure
       - uses: actions/cache/save@v4
@@ -241,7 +243,7 @@ jobs:
         continue-on-error: true
         with:
           path: ${{ runner.temp }}/testdb-cache
-          key: testdb-${{ hashFiles('supabase/migrations/**', 'supabase/seed/**', 'bin/testdb', 'packages/engine/uv.lock', 'packages/engine/engine/core/**', 'packages/engine/engine/assess/**', 'packages/engine/engine/adapters/**', 'packages/engine/engine/skills/**', 'packages/engine/engine/w1_bank/**', 'packages/engine/engine/w2_print/**') }}
+          key: ${{ steps.testdb-cache.outputs.cache-primary-key }}
       - name: the engine core
         run: uv run pytest -q -p no:cacheprovider -m core
 
@@ -503,6 +505,8 @@ jobs:
           while [ ! -f "$RUNNER_TEMP/testdb.rc" ]; do sleep 2; done
           cat "$RUNNER_TEMP/testdb.log"
           exit "$(cat "$RUNNER_TEMP/testdb.rc")"
+      # Saved under the very key the restore asked for. Worked out again here it was another key every time: by now the engine has
+      # run, its folders hold __pycache__, and hashFiles read those too, so no restore ever hit (every run to 29 Dec 2026).
       # saved as soon as it is built, so a failing test does not throw the build away; two jobs missing together race to save
       # it, and the loser's save is a warning, not a failure
       - uses: actions/cache/save@v4
@@ -510,7 +514,7 @@ jobs:
         continue-on-error: true
         with:
           path: ${{ runner.temp }}/testdb-cache
-          key: testdb-${{ hashFiles('supabase/migrations/**', 'supabase/seed/**', 'bin/testdb', 'packages/engine/uv.lock', 'packages/engine/engine/core/**', 'packages/engine/engine/assess/**', 'packages/engine/engine/adapters/**', 'packages/engine/engine/skills/**', 'packages/engine/engine/w1_bank/**', 'packages/engine/engine/w2_print/**') }}
+          key: ${{ steps.testdb-cache.outputs.cache-primary-key }}
       - run: >-
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "alter role app_web password 'ci-web'"
           -c "alter role app_engine password 'ci-engine'"
