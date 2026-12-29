@@ -16,8 +16,9 @@ import type { IconName } from "./icons";
 /** `guide: false`: the page has no page of the Guide yet (packages/engine/tests/test_guide.py reads the entries written
  *  `{ href, label, ...`). `coordinator`: only the coordinator's menu lists it. `needs`: the right (or every right of a list) this page of the line needs, where the line's pages do
  *  not share one (Money, Staff): the line lists, and opens, only the pages the person holds. `also`: more paths that light its tab. `tab: false`: a page of
- *  the line that is not one of its tabs. */
-export type MenuPage = { href: string; label: string; match: readonly string[]; guide?: false; coordinator?: boolean; needs?: string | readonly string[]; also?: readonly string[]; tab?: false };
+ *  the line that is not one of its tabs. `within`: the pages inside the tab, drawn as a second row while one of them is open (ADR 0322): the first is the tab's own. */
+export type MenuPage = { href: string; label: string; match: readonly string[]; guide?: false; coordinator?: boolean; needs?: string | readonly string[]; also?: readonly string[]; tab?: false; within?: readonly Within[] };
+export type Within = { href: string; label: string; needs?: string };
 export type SectionKey = "today" | "work" | "chat" | "register" | "tickets" | "timetable" | "children" | "assessments" | "curriculum" | "fees" | "care" | "families" | "staff" | "notices" | "leave" | "money" | "stock" | "setup";
 export type GroupKey = "today" | "teaching" | "office" | "staff";
 /** The rail's groups, in order. The last reads "Me" for anyone but the coordinator (`groupLabel`). */
@@ -173,7 +174,8 @@ export const SECTIONS: readonly Section[] = [
     ],
   },
   {
-    // Money (ADR 0293): one line for everything about money, its pages one row of tabs (components/line-tabs.tsx), each shown to whoever holds its right
+// Money (ADR 0322): what came in, what went out, what is left, the bank that proves it, and the papers for the government and the accountant. One row of
+    // tabs, each opening its own second row (components/line-tabs.tsx), every page shown to whoever holds its right. It opens on Money in: fees are the everyday work.
     key: "fees",
     place: "money",
     label: "Fees",
@@ -183,11 +185,34 @@ export const SECTIONS: readonly Section[] = [
     // a person who holds only `receipts` or `finance` still gets this line, opening on the first page they hold
     opens: ["receipts", "finance"],
     pages: [
-      { label: "Fees", href: "/fees", match: ["/fees"], guide: false, needs: "fees" },
-      { label: "Bank statement", href: "/fees/bank", match: ["/fees/bank"], guide: false, needs: "fees" },
-      // the claims waiting for a founder's yes, and paying them; a person's own claims stay in their menu (`money`)
-      { label: "Claims", href: "/money/approve", match: ["/money/approve", "/money/pay"], guide: false, needs: "finance", also: ["/money"] },
-      { label: "Salaries, bills and profit", href: "/setup/finance/pay", match: ["/setup/finance"], guide: false, needs: "finance", also: ["/setup/finance"] },
+      {
+        label: "Money in", href: "/fees", match: ["/fees", "/setup/finance/books"], guide: false, needs: "fees",
+        within: [{ href: "/fees", label: "Families" }, { href: "/setup/finance/books", label: "Fee register", needs: "finance" }],
+      },
+      {
+        // the claims waiting for a founder's yes, and paying them, are here; a person's own claims stay in their menu (`money`)
+        label: "Money out", href: "/setup/finance/out", match: ["/setup/finance/out", "/setup/finance/pay", "/setup/finance/bills", "/money/approve", "/money/pay"], guide: false, needs: "finance",
+        within: [
+          { href: "/setup/finance/out", label: "What it went on" },
+          { href: "/setup/finance/pay", label: "Salaries and pay" },
+          { href: "/setup/finance/bills", label: "Bills and rent" },
+          { href: "/money/approve", label: "Claims to approve" },
+          { href: "/money/pay", label: "Claims to pay" },
+        ],
+      },
+      {
+        label: "Profit and loss", href: "/setup/finance/profit", match: ["/setup/finance/profit"], guide: false, needs: "finance",
+        within: [
+          { href: "/setup/finance/profit", label: "Over time" },
+          { href: "/setup/finance/profit?view=business", label: "By business" },
+          { href: "/setup/finance/profit?view=sheet", label: "Balance sheet" },
+        ],
+      },
+      { label: "Bank", href: "/fees/bank", match: ["/fees/bank"], guide: false, needs: "fees" },
+      {
+        label: "Reports", href: "/setup/finance/gst", match: ["/setup/finance/gst", "/setup/finance/tally"], guide: false, needs: "finance",
+        within: [{ href: "/setup/finance/gst", label: "GST invoices" }, { href: "/setup/finance/tally", label: "Tally files" }],
+      },
       // receipts are opened from their family's fees; the page is a tab for nobody, and the way in for a person who holds only them
       { label: "Receipts", href: "/fees/receipts", match: ["/fees/receipts"], guide: false, needs: "receipts", tab: false },
     ],
@@ -232,7 +257,7 @@ export const SECTIONS: readonly Section[] = [
     label: "Setup",
     icon: "setup",
     pages: [
-      { href: "/setup", label: "Setup", match: ["/setup", "/setup/classes", "/timetable/rules", "/setup/how-it-works"] },
+      { href: "/setup", label: "Setup", match: ["/setup", "/setup/classes", "/setup/finance", "/timetable/rules", "/setup/how-it-works"] },
       { href: "/setup/catalogue", label: "Catalogue", match: ["/setup/catalogue"] },
     ],
   },
