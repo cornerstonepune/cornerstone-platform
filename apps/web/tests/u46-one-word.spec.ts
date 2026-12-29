@@ -85,7 +85,9 @@ test("one word for one thing: a state by its own words, a skill as a skill, a co
   // Children (UI-3b): the old list's "Needs help on" and "Against every skill →" are gone; the word rule stays
   await voiceSwitch(sql, true);
   await page.goto("/children");
+  await page.waitForURL(/\/children\/[0-9a-f-]{36}$/); // one class: it opens at once (ADR 0320)
   const main = page.locator("main");
+  await expect(main.locator("table").first()).toBeVisible();
   await expect(main).not.toContainText(/red skill|amber one/);
   await page.goto(`/growth/${kids.Asha}/report`);
   await expect(page.locator("main")).toContainText("on this map assessed");
