@@ -1184,7 +1184,7 @@ table.grid tbody tr[data-tone="wait"] td.lead {
 
 /* The left rail (ADR 0171; ADR 0321, 29 Dec 2026; docs/frontend/DESIGN.md §0: the rail and header on the `menu*` and `bar*` tokens). The widths are the one
    place the rail names a length. Open it is 208 px, each line its drawing and its name under the heading it belongs to; folded it is a 96 px strip, each
-   drawing with its short name under it. A person who has never chosen gets it open where the window has 1200 px, folded where a page needs the width
+   drawing with its short name under it. A person who has never chosen gets it open where the window has 1400 px, folded where a page needs the width
    (components/frame/rail.tsx says the same width); the toggle at its foot (and the "[" key) changes it, the page moves over, nothing is drawn over the page
    (the 8 Dec hover overlay drew a second menu over the first, Nimish 10 Dec), and the choice is kept in the `cs_menu` cookie. Under 901 px the
    tab bar (components/frame/rail.tsx) and no rail. The head is as tall as the bar beside it. Which shows is said here by width, not in a class,
@@ -1193,7 +1193,7 @@ table.grid tbody tr[data-tone="wait"] td.lead {
   [data-rail-box]:not([data-expanded]) & {
     @slot;
   }
-  @media (max-width: 1199px) {
+  @media (max-width: 1399px) {
     [data-rail-box][data-expanded="auto"] & {
       @slot;
     }
@@ -1218,7 +1218,7 @@ table.grid tbody tr[data-tone="wait"] td.lead {
   [data-frame]:has([data-rail-box][data-expanded="open"]) {
     --rail-w: 208px;
   }
-  @media (min-width: 1200px) {
+  @media (min-width: 1400px) {
     [data-frame]:has([data-rail-box][data-expanded="auto"]) {
       --rail-w: 208px;
     }
@@ -1358,7 +1358,7 @@ nav[data-rail] {
 nav[data-rail] li > a {
   position: relative;
 }
-@media (min-width: 1200px) {
+@media (min-width: 1400px) {
   [data-rail-box][data-expanded="auto"] nav[data-rail] .rail-mark > [data-count] {
     inset: 50% var(--space-2) auto auto;
     translate: 0 -50%;

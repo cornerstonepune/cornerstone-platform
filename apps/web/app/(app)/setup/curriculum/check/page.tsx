@@ -34,10 +34,10 @@ export default async function CheckPage({ searchParams }: { searchParams: Promis
   const some = (f: (r: Check) => number) => rows.some((r) => f(r) > 0);
   const columns: Column<Check>[] = [
     { key: "grade", label: "Grade", width: "5rem", value: (r) => r.grade },
-    { key: "subject", label: "Subject", width: "11rem", value: (r) => r.subject, cell: (r) => (r.subjectCode ? <SubjectTag look={subjectLook(looks, r.subjectCode)} words={r.subject} /> : <span className="b-muted">{r.subject}</span>) },
+    { key: "subject", label: "Subject", width: "10rem", value: (r) => r.subject, cell: (r) => (r.subjectCode ? <SubjectTag look={subjectLook(looks, r.subjectCode)} words={r.subject} /> : <span className="b-muted">{r.subject}</span>) },
     ...(some((r) => r.links) ? [{ key: "links", label: "Activity links", width: "8rem", num: true, value: (r: Check) => r.links }] : []),
     ...(some((r) => r.skills) ? [{ key: "skills", label: "Skill links", width: "7rem", num: true, value: (r: Check) => r.skills }] : []),
-    ...(some((r) => r.statements) ? [{ key: "statements", label: "Framework links", width: "9rem", num: true, value: (r: Check) => r.statements }] : []),
+    ...(some((r) => r.statements) ? [{ key: "statements", label: "Framework links", width: "8rem", num: true, value: (r: Check) => r.statements }] : []),
     { key: "total", label: "To check", width: "6rem", num: true, value: (r) => r.total },
     ...(coordinator
       ? [

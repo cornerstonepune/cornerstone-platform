@@ -5,7 +5,6 @@ import type { ReactNode } from "react";
 import { Screen } from "@/components/app-frame";
 import { AttendanceTabs } from "@/components/attendance-tabs";
 import { EmptyState } from "@/components/empty-state";
-import Link from "@/components/link";
 import { NotYours } from "@/components/not-yours";
 import { Notice } from "@/components/parts";
 import { Button } from "@/components/ui/button";

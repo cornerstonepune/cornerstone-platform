@@ -128,7 +128,7 @@ export function RoleEditor({ role, vocab, holders, addable, mine, ownerOnly }: {
     },
   ];
   const reachColumns: Column<(typeof CHOICES)[number]>[] = [
-    { key: "records", label: "Records", width: "24rem", value: (c) => c.label },
+    { key: "records", label: "Records", width: "21rem", value: (c) => c.label },
     {
       key: "whose",
       label: "Whose",

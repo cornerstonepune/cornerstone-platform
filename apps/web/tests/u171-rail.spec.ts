@@ -1,7 +1,7 @@
 /**
  * U171 — the menu is a left rail grouped by job (ADR 0171, Nimish 8 Dec 2026; supersedes u105's top bar, CP-66).
  * Arranged again by ADR 0321 (Nimish, 29 Dec 2026): Today, People, School day, Learning, Money, each line a drawing and its name; the person's own Leave,
- * Claims and Stock are in the person's menu, and School setup (staff included), Documents and Help are the rail's foot. Where the window has room (1200 px)
+ * Claims and Stock are in the person's menu, and School setup (staff included), Documents and Help are the rail's foot. Where the window has room (1400 px)
  * the menu is open; under that it is a strip, each drawing with its name under it. A toggle at its foot (and the "[" key) folds or opens it, pushing the page
  * over, and the choice is kept. It never opens a second menu over the page on hover (Nimish, 10 Dec 2026: "its like one appears above the other"). Under
  * 901 px it is a tab bar of at most five (four lines and More).
