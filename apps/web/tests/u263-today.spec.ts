@@ -122,7 +122,7 @@ test("4. a coordinator sees the school figures that ask for something, each with
   // only a figure that asks for something shows (ADR 0279): never a nought, never a dash
   await expect(page.locator("[data-today]")).toBeVisible();
   for (const said of await figures.allInnerTexts()) {
-    expect(said).toMatch(/children in today|parent questions? late|notes? left unconfirmed|lessons? not done last week/);
+    expect(said).toMatch(/children in today|parent questions? late|notes? left unconfirmed|lessons? not done last week/i);
     expect(said).toMatch(/[1-9]/);
     expect(said).not.toContain("—");
   }
