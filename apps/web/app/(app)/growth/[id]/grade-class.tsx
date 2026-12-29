@@ -17,7 +17,7 @@ import { moveChild } from "./move-actions";
 
 type Q = Record<string, string | undefined>;
 
-const said = (p: Place) => `${p.section} roll ${p.roll}`;
+const said = (p: Place) => `${classSaid(p.section)} roll ${p.roll}`;
 
 function History({ rows, total, g, staff }: { rows: MoveRow[]; total: number; g: Grades; staff: Record<string, string> }) {
   if (!rows.length) return <p className="note">No change has been made here yet.</p>;
@@ -83,7 +83,7 @@ export async function GradeClassPanel({ me, child, q, staff }: { me: Session; ch
       {q.refused ? <Notice tone="terracotta">{refusedWords(q.refused, { section: q.section ?? "", roll: q.roll ?? "" })}</Notice> : null}
 
       <p data-testid="where" className="mb-3 text-[length:var(--text-label)]">
-        {who} is in <b>{child.section}</b>, roll <b>{child.roll_no}</b>, and works at <b>{g.name(child.band)}</b>.
+        {who} is in <b>{classSaid(child.section)}</b>, roll <b>{child.roll_no}</b>, and works at <b>{g.name(child.band)}</b>.
       </p>
 
       {!may ? (

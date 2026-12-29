@@ -156,7 +156,7 @@ export function CheckTable({ items, rows, at, focus, off, leave, shapes, onShape
       cell: (q) => <span className={`tabular-nums ${q.system && !q.byHand ? "" : "whitespace-normal"}`} data-system-read="">{q.system || (couldNot(q) ? "could not read" : "blank")}</span>,
     },
     {
-      key: "fix", label: "Fix\u00a0reading only\u00a0if\u00a0it\u00a0is\u00a0wrong", num: true, width: "7rem", keep: true, line: true, value: (q) => rows[q.id].value,
+      key: "fix", label: "Fix\u00a0reading", num: true, width: "7rem", keep: true, line: true, value: (q) => rows[q.id].value,
       cell: (q) => {
         const row = rows[q.id];
         return (
@@ -229,13 +229,15 @@ export function CheckTable({ items, rows, at, focus, off, leave, shapes, onShape
       },
     },
     {
-      key: "action", label: "Action", width: "7.25rem", keep: true, value: () => null,
+      // a tick or a sentence has four buttons here: two a line, not a stack of four
+      key: "action", label: "Action", width: items.some((q) => rows[q.id].byHand) ? "9.5rem" : "7.25rem", keep: true, value: () => null,
       cell: (q) => {
         const row = rows[q.id];
         const forQ = <span className="b-vh"> for question {q.label}</span>;
         if (row.byHand) {
+          // the press saves what is typed before it marks (usePaperRows), so the box is not left first: saved twice, the row changed under the pointer
           const button = (b: { mark: Said; state: string; glyph: string; words: string }) => (
-            <button key={b.mark} type="button" className={b.mark === "working" ? `${BTN} !whitespace-normal !py-[var(--space-0)] text-left` : BTN} data-state={b.state} aria-pressed={row.mark === b.mark} disabled={locked(q)} onClick={() => onMark(q, b.mark)} data-mark-btn={b.mark}>
+            <button key={b.mark} type="button" className={b.mark === "working" ? `${BTN} !whitespace-normal !py-[var(--space-0)] text-left` : BTN} data-state={b.state} aria-pressed={row.mark === b.mark} disabled={locked(q)} onMouseDown={(e) => e.preventDefault()} onClick={() => onMark(q, b.mark)} data-mark-btn={b.mark}>
               <span><span aria-hidden="true">{b.glyph}</span> {b.words}{forQ}</span>
             </button>
           );

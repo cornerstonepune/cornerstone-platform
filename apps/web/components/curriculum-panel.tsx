@@ -1,3 +1,4 @@
+import { classSaid } from "@/lib/grade-said";
 import { DAY_MONTH, dashed } from "@/lib/week";
 import type { ReactNode } from "react";
 import Link from "@/components/link";
@@ -116,7 +117,7 @@ export function Taught({ facts }: { facts: ActivityFacts }) {
   return (
     <div className="grid gap-[var(--space-3)]">
       <section aria-label="Where the class sat last time" className="grid gap-[var(--space-2)]">
-        <h3 className="font-semibold">{facts.last ? `Where ${facts.last.section} sat last time, ${day(facts.last.day)}` : "Where the class sat last time"}</h3>
+        <h3 className="font-semibold">{facts.last ? `Where ${classSaid(facts.last.section)} sat last time, ${day(facts.last.day)}` : "Where the class sat last time"}</h3>
         <LevelBars levels={facts.last?.levels ?? []} empty="Not taught to your classes yet." />
       </section>
       <section aria-label="Taught so far" className="grid gap-[var(--space-2)]">

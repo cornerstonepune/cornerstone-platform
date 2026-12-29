@@ -69,3 +69,10 @@ Pages:
 - What a parent owes is listed by its date. "End this role". "Clear the hours". Cambridge's words are not cut at 80 letters. The tab and the title both say "Not taught yet".
 - What the class did this week: one way back, in the path (`workflows.json` lists the page's tags). An upload page's `stage` is gone (`lib/bulk-kinds.ts`).
 Left, with the reason: Families stays one list on a phone (Nimish: no pages). The same level sentence twice on a skill page belongs to two skill groups, each changed on its own.
+
+## Seventh pull request (30 Dec)
+- `lib/column-width.ts`: of several sentences on a full page the longest has the room (Assessments: Topic, not Progress); a reason under some rows' tags is measured as the sentence it is (a family's fees); a table with a box to type in keeps its state columns' widths.
+- Check the answers: a mark pressed straight after typing could be lost. Leaving the box saved the words, the Result column grew, and the button moved between the press and its release. The press now keeps the box, and `press` in `check-rows.ts` saves the words before it marks. `u136` and `u331` hold it.
+- Check the answers: the heading is "Fix reading"; the line above the table already says to fix it only if it is wrong. A tick or a sentence gives its four buttons a wider column.
+- `docs/ux/polish-check.js` rule 2b adds up the spare room of all the other columns.
+- A lesson, an activity, a skill and a child's map say a class through `classSaid`.
