@@ -15,7 +15,7 @@ import { namesMayShow } from "@/lib/queries-coordinator";
 import type { Column } from "@/lib/ux-rules";
 import { rs } from "../data";
 import { saveRoute, setTransport } from "./actions";
-import { riders, routes, thisMonth, type Rider, type Route } from "./data";
+import { riders, routes, thisMonth, yearlyOnly, type Rider, type Route } from "./data";
 import { RouteDialog, StopTransport } from "./dialogs";
 import { monthWords, REFUSED, SAID } from "./words";
 
@@ -38,7 +38,7 @@ export default async function TransportPage({ searchParams }: Props) {
   const q = await searchParams;
   const month = q.month && MONTH.test(q.month) ? q.month : await thisMonth();
   const here = `${HERE}?month=${month}`;
-  const [list, on] = await Promise.all([routes(month), riders(month, me.email)]);
+  const [list, on, yearly] = await Promise.all([routes(month), riders(month, me.email), yearlyOnly(month)]);
   const charged = on.reduce((t, r) => t + (r.charged ?? 0), 0);
 
   const routeCols: Column<Route>[] = [
@@ -120,6 +120,12 @@ export default async function TransportPage({ searchParams }: Props) {
         ) : (
           <EmptyState>No child is on transport in {monthWords(month)}.</EmptyState>
         )}
+        {yearly ? (
+          <p className="m-0">
+            {yearly.children === 1 ? "1 child has" : `${yearly.children} children have`} a transport fee for {yearly.year} with no month ({rs(yearly.sum)}) and {yearly.children === 1 ? "is" : "are"} on no route.{" "}
+            <Link href={`/fees?year=${encodeURIComponent(yearly.year)}&service=transport`}>See them in Fees</Link>
+          </p>
+        ) : null}
         <p className={MUTED}>Each month is charged on the 1st of the month before, due on its last day; a child put on a route is charged their first month at once.</p>
       </section>
     </Screen>

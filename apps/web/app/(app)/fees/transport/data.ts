@@ -65,6 +65,21 @@ export async function riders(month: string, actor: string): Promise<Rider[]> {
   return rows.map((r) => ({ ...r, name: names.get(r.childId) ?? "" }));
 }
 
+/** Children with a transport fee for the school year of `month`, not for one month of it, who are on no route that month, and what those fees come to: Fees counts
+ *  their money under Transport, so this page says they are there (ADR 0330). Null when there is none. */
+export async function yearlyOnly(month: string): Promise<{ year: string; children: number; sum: number } | null> {
+  const [r] = await sql<{ year: string; children: number; sum: number }[]>`
+    select f.year_label as year, count(distinct c.child_id)::int as children, sum(c.amount)::float8 as sum
+    from fee_charge c join fee_plan f on f.id = c.plan_id
+    where c.tenant_id = ${school()} and ${month + "-01"}::date between f.starts_on and f.ends_on and c.kind = 'service' and c.service_month is null
+      and fee_service(c.service, c.care_booking_id, c.club_place_id, c.transport_place_id) = 'transport'
+      and not exists (select 1 from fee_charge x where x.reverses = c.id)
+      and not exists (select 1 from transport_place p where p.child_id = c.child_id and p.from_month <= ${month + "-01"}::date
+                      and (p.to_month is null or p.to_month >= ${month + "-01"}::date))
+    group by f.year_label, f.starts_on order by f.starts_on desc limit 1`;
+  return r ?? null;
+}
+
 /** This month in the school's time zone, as YYYY-MM. */
 export async function thisMonth(): Promise<string> {
   const [r] = await sql<{ m: string }[]>`select to_char(now() at time zone ${ZONE()}, 'YYYY-MM') as m`;
