@@ -102,7 +102,7 @@ export function personOpened(
     icon: "educator",
     title: p.name,
     heading: <EntityLink kind="staff" id={p.id}>{p.name}</EntityLink>,
-    line: `${p.roleLabel} · ${p.classes ? p.classes.join(", ") : "every class"}`,
+    line: `${p.roleLabel} · ${p.classes ? p.classes.join(", ") || "no class yet" : "every class"}`,
     closeHref: o.closeHref,
     actions: (
       <>

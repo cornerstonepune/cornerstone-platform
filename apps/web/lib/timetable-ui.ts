@@ -1,5 +1,6 @@
 import { cache } from "react";
 import { sql } from "./db";
+import { school } from "./queries-coordinator";
 import { stateWords } from "./fortnight-words";
 import { dateWords } from "./week";
 import { EngineDown, engineSend } from "./engine";
@@ -140,9 +141,9 @@ export async function yearFor(f: Fn, classId: string): Promise<PlanRow[]> {
     from fortnight g where g.kind = 'teaching' and g.academic_year_id = (select academic_year_id from fortnight where id = ${f.id}) order by g.starts_on`;
 }
 
-/** Whether `day` is a school holiday, or no school day at all on record (the vacation and the days before a term): the Timetable
- *  then says the school is on holiday rather than only that no fortnight runs. Read only. */
+/** Whether the school is closed on `day` (`school_open_on`, ADR 0330): the Timetable then says the school is on holiday rather than
+ *  only that no fortnight runs. Read only. */
 export async function noSchoolOn(day: string): Promise<boolean> {
-  const [r] = await sql<{ kind: string | null }[]>`select (select kind from school_day where on_date = ${day}::date limit 1) as kind`;
-  return !r?.kind || r.kind === "holiday";
+  const [r] = await sql<{ open: boolean }[]>`select school_open_on(${school()}, ${day}::date) as open`;
+  return !r?.open;
 }

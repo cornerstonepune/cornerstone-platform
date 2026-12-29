@@ -1,6 +1,7 @@
 // A child's report card (goals/u6-report-card.yaml) — one page for the educator and the child's parents: what every
 // answer showed, the skill map, what is going well, what they are working on with their own example, and what happens
 // next in class and at home. Only answers an educator signed off count; the card says how many are still waiting.
+import { figure } from "@/lib/figures";
 import { notFound } from "next/navigation";
 import { EntityLink } from "@/components/entity-link";
 import { Body, Notice, PageHeader, Panel } from "@/components/parts";
@@ -127,6 +128,7 @@ export default async function ReportCard({ params }: Props) {
               id: c,
               n: count(c),
               tone: FACT_TONE[c],
+              marks: c === "red" ? figure("skills.needs-help", count(c), id) : undefined,
               line: `skill${count(c) === 1 ? "" : "s"} · ${states.colours[c].count_words}`,
             }))}
           />

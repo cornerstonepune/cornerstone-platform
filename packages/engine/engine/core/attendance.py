@@ -231,66 +231,42 @@ def load(
     }  # fmt: skip
 
 
-def late_by_start(starts: dict[str, str], program: str, in_time: dt.time | None) -> bool | None:
-    """Late by the school's start time for the program (`attendance.start_times`); None when none is set."""
-    t = parse_time(starts.get(program))
-    return None if t is None or in_time is None else in_time > t
-
-
-def care_programs(conn: db.Conn) -> list[str]:
-    """The report's programs that are care, not class (`attendance.care_programs`): never counted in class attendance."""
-    return list(settings.config(conn, "attendance.care_programs", []) or [])
-
-
+# Every read of a day is of `child_day` (ADR 0330), never of the report's rows.
 _SUM = """
-select {bucket} as bucket, count(*) as days, count(*) filter (where status = 'present') as present,
-  count(*) filter (where status = 'absent') as absent, count(*) filter (where status = 'leave') as leave
-from attendance a {join}
-where {who} and a.on_date between %(a)s and %(b)s and a.program <> all(%(care)s) group by 1 order by 1
+select {bucket} as bucket, count(*) as days, count(*) filter (where d.mark = 'present') as present,
+  count(*) filter (where d.mark = 'absent') as absent, count(*) filter (where d.mark = 'leave') as leave,
+  count(*) filter (where d.late) as late, count(d.late) as late_known
+from child_day d {join}
+where {who} and d.on_date between %(a)s and %(b)s group by 1 order by 1
 """
 
 
 def _shape(r: dict[str, Any]) -> dict[str, Any]:
-    return {
-        "bucket": r["bucket"], "days": r["days"], "present": r["present"], "absent": r["absent"], "leave": r["leave"],
-        "present_pct": round(100 * r["present"] / r["days"], 1) if r["days"] else None,
-    }  # fmt: skip
+    return {**{k: r[k] for k in ("bucket", "days", "present", "absent", "leave")}, "present_pct": share(r["present"], r["days"])}  # fmt: skip
 
 
 def child(conn: db.Conn, child_id: str, start: dt.date, end: dt.date) -> dict[str, Any]:
-    """One child's days between two dates, by month, with the late arrivals by the school's start time."""
-    q = {"c": child_id, "a": start, "b": end, "care": care_programs(conn)}
-    sql = _SUM.format(bucket="to_char(a.on_date, 'YYYY-MM')", join="", who="a.child_id = %(c)s")
-    months = [_shape(r) for r in conn.execute(sql, q).fetchall()]
-    starts: dict[str, str] = dict(settings.config(conn, "attendance.start_times", {}) or {})
-    count: dict[str, int] = defaultdict(int)
-    known: set[str] = set()
-    for r in conn.execute(
-        "select to_char(on_date, 'YYYY-MM') as m, program, in_time from attendance"
-        " where child_id = %(c)s and status = 'present' and on_date between %(a)s and %(b)s and program <> all(%(care)s)",
-        q,
-    ).fetchall():
-        flag = late_by_start(starts, r["program"], r["in_time"])
-        if flag is not None:
-            known.add(r["m"])
-            count[r["m"]] += flag
-    for m in months:
-        m["late"] = count[m["bucket"]] if m["bucket"] in known else None
-    tot = {k: sum(m[k] for m in months) for k in ("days", "present", "absent", "leave")}
+    """One child's days between two dates, by month, with the late arrivals (None in a month where late is not known)."""
+    sql = _SUM.format(bucket="to_char(d.on_date, 'YYYY-MM')", join="", who="d.child_id = %(c)s")
+    rows = conn.execute(sql, {"c": child_id, "a": start, "b": end}).fetchall()
+    months: list[dict[str, Any]] = [
+        {**_shape(r), "late": r["late"] if r["late_known"] else None} for r in rows
+    ]
+    tot: dict[str, int] = {k: sum(int(m[k]) for m in months) for k in ("days", "present", "absent", "leave")}
     return {"start": start.isoformat(), "end": end.isoformat(), **tot,
-            "present_pct": round(100 * tot["present"] / tot["days"], 1) if tot["days"] else None, "months": months}  # fmt: skip
+            "present_pct": share(tot["present"], tot["days"]), "months": months}  # fmt: skip
 
 
 def klass(conn: db.Conn, class_id: str, start: dt.date, end: dt.date, by: str = "week") -> dict[str, Any]:
     """A class's days between two dates by week (its Monday) or month: the children enrolled in it on each day."""
     bucket = (
-        "to_char(date_trunc('month', a.on_date), 'YYYY-MM')"
+        "to_char(date_trunc('month', d.on_date), 'YYYY-MM')"
         if by == "month"
-        else "to_char(date_trunc('week', a.on_date), 'YYYY-MM-DD')"
+        else "to_char(date_trunc('week', d.on_date), 'YYYY-MM-DD')"
     )
-    join = "join enrolment e on e.child_id = a.child_id and e.from_date <= a.on_date and (e.to_date is null or e.to_date >= a.on_date)"
+    join = "join enrolment e on e.child_id = d.child_id and e.from_date <= d.on_date and (e.to_date is null or e.to_date >= d.on_date)"
     sql = _SUM.format(bucket=bucket, join=join, who="e.class_id = %(c)s")
-    rows = conn.execute(sql, {"c": class_id, "a": start, "b": end, "care": care_programs(conn)}).fetchall()
+    rows = conn.execute(sql, {"c": class_id, "a": start, "b": end}).fetchall()
     return {
         "start": start.isoformat(),
         "end": end.isoformat(),
@@ -302,3 +278,4 @@ def klass(conn: db.Conn, class_id: str, start: dt.date, end: dt.date, by: str = 
 # ADR 0190: a child's day is one mark, and the Attendance page's numbers: `engine.core.attendance_view` (kept apart for size).
 from engine.core.attendance_view import days as days  # noqa: E402
 from engine.core.attendance_view import overview as overview  # noqa: E402
+from engine.core.attendance_view import share as share  # noqa: E402

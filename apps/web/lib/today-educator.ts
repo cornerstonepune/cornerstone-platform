@@ -74,14 +74,12 @@ export async function supportOf(children: readonly string[], today: string): Pro
   }
 }
 
-/** Children in today by the school's attendance file (the gate; care programmes left out), for a leader's figures. Null with no file for the day. */
+/** Children in today (`child_day`: the register's mark, else the attendance report's), for a leader's figures. Null with no mark for the day. */
 export async function inToday(on: string): Promise<{ here: number; of: number } | null> {
   try {
     const [r] = await sql<{ here: number; of: number }[]>`
-      select count(distinct a.child_id) filter (where a.status = 'present')::int as here, count(distinct a.child_id)::int as of
-      from attendance a
-      where a.on_date = ${on}::date and a.tenant_id = ${school()}
-        and a.program <> all(coalesce((select array(select jsonb_array_elements_text(value)) from config where key = 'attendance.care_programs'), '{}'))`;
+      select count(*) filter (where a.mark = 'present')::int as here, count(*)::int as of
+      from child_day a where a.on_date = ${on}::date and a.tenant_id = ${school()}`;
     return r && r.of > 0 ? r : null;
   } catch {
     return null;

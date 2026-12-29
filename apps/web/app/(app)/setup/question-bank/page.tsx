@@ -153,7 +153,7 @@ export default async function QuestionBank({ searchParams }: { searchParams: Pro
             stats: [
               { id: "ready", n: totals.active, line: "ready to print", tone: "ok" },
               { id: "removed", n: totals.retired, line: "removed, kept", tone: "quiet" },
-              { id: "skills", n: skills.length, line: skills.length === 1 ? "skill with questions" : "skills with questions" },
+              { id: "skills", n: skills.length, line: skills.length === 1 ? "skill area with questions" : "skill areas with questions" },
             ],
             after: (
               // two columns on a laptop (xl): the levels and what the bank is beside what changed lately, so the foot is one band, not three (P6)

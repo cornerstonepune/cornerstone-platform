@@ -34,7 +34,7 @@ const none = () => undefined; // no row is tinted: colour goes on the percent an
 
 type Watched = { child: ChildRow; why: Reason[]; words: string[]; details: string[] };
 
-export async function OverviewTab({ ov, email, names, at, load, reg, prev, why }: { why?: string; ov: Overview; reg: Map<string, Register>; prev: number | null; email: string; names: Map<string, string>; at: (to: Record<string, string | undefined>) => string; load?: ReactNode }) {
+export async function OverviewTab({ ov, email, names, at, load, reg, prev, why, open }: { why?: string; /** the school is open today (`school_open_on`, ADR 0330) */ open: boolean; ov: Overview; reg: Map<string, Register>; prev: number | null; email: string; names: Map<string, string>; at: (to: Record<string, string | undefined>) => string; load?: ReactNode }) {
   const named = (r: { class_id: string }) => names.get(r.class_id) ?? "";
   const byChild = new Map(ov.children.map((c) => [`${c.child_id}/${c.class_id}`, c]));
   const reasons = new Map<string, { why: Reason[]; words: string[]; details: string[] }>();
@@ -62,13 +62,16 @@ export async function OverviewTab({ ov, email, names, at, load, reg, prev, why }
   const listed = picked ? watched.filter((w) => w.why.includes(picked as Reason)) : watched;
   const [who, grades] = await Promise.all([childNames(email, watched.map((w) => w.child.child_id)), classGrades(ov.classes.map((c) => c.class_id))]);
 
-  const withToday = ov.start <= ov.today && ov.today <= ov.end;
+  // on a closed day no register is waited for; one that was taken all the same is still shown
+  const withToday = ov.start <= ov.today && ov.today <= ov.end && (open || [...reg.values()].some((r) => r.taken));
   const shown = ov.classes.filter((c) => c.pct !== null || reg.get(c.class_id)?.taken);
   const onRoll = ov.classes.filter((c) => reg.has(c.class_id));
   const sum = (k: "here" | "away" | "late" | "notTold") => onRoll.reduce((n, c) => n + (reg.get(c.class_id)?.[k] ?? 0), 0);
   const notTaken = onRoll.filter((c) => !reg.get(c.class_id)?.taken).length;
   const under = new Set(ov.watch.filter((w) => w.reason === "under").map((w) => w.child_id)).size;
   const marked = new Set(ov.children.filter((c) => c.pct !== null).map((c) => c.child_id)).size;
+  // a child on a class's roll nobody has marked in these days has no percent, and is said rather than quietly left out of the "of"
+  const unmarked = new Set(ov.children.map((c) => c.child_id)).size - marked;
   const move = prev === null || ov.school_pct === null ? null : Math.round((ov.school_pct - prev) * 10) / 10;
   const stats = [
     { id: "school", line: "School, this term", value: say(ov.school_pct), icon: "class" as const, ...(move === null ? {} : { change: `${move > 0 ? "+" : move < 0 ? "-" : ""}${Math.abs(move)} pts` }) },
@@ -79,7 +82,7 @@ export async function OverviewTab({ ov, email, names, at, load, reg, prev, why }
           { id: "not-taken", n: notTaken, value: ` of ${onRoll.length}`, line: "Registers not taken", icon: "register" as const, tone: notTaken ? ("wait" as const) : undefined },
         ]
       : []),
-    { id: "under", n: under, value: ` of ${marked}`, line: `Children under ${ov.watch_pct}%`, icon: "child" as const, tone: under ? ("wait" as const) : undefined },
+    { id: "under", n: under, value: ` of ${marked}`, line: `Children under ${ov.watch_pct}%${unmarked ? `, ${unmarked} not marked yet` : ""}`, icon: "child" as const, tone: under ? ("wait" as const) : undefined },
   ];
 
   const months = [...new Set(shown.flatMap((c) => Object.keys(c.months)))].sort();

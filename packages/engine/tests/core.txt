@@ -182,3 +182,7 @@ tests/test_observations.py::test_red_words_stay_with_those_who_mind_the_class_an
 tests/test_observations.py::test_someone_who_cannot_see_the_child_cannot_write_or_read
 tests/test_one_to_one.py::test_only_the_person_who_held_it_and_leaders_see_it
 tests/test_one_to_one_draft.py::test_no_name_reaches_the_model
+# 17. One home for each figure (ADR 0330): nothing works a shared figure out again, the map and the pages agree, a day has one mark
+tests/test_figures.py::test_rows_with_a_home_are_read_only_there
+tests/test_figures.py::test_the_map_the_names_and_the_pages_agree
+tests/test_figures.py::test_a_day_has_one_mark_the_registers_first_and_daycare_is_no_school_day

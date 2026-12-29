@@ -32,8 +32,8 @@ WHY = {
 # in config `curriculum.gap.lesson.<objective>`, read through `settings`). Parameters as _OUTPUT's.
 GAP_PREFIX = "curriculum.gap.lesson."
 _WAITING: LiteralString = (
-    "select lo.code as lo, lo.title as wording from learning_objective lo"
-    " where lo.tenant_id = %(t)s and lo.subject_code = %(subject)s and lo.band = %(grade)s and not lo.retired"
+    "select lo.code as lo, lo.title as wording from taught_objective lo"
+    " where lo.tenant_id = %(t)s and lo.subject_code = %(subject)s and lo.band = %(grade)s"
     " and not exists (select 1 from lesson l where l.tenant_id = lo.tenant_id and l.lo_code = lo.code"
     " and l.status <> 'retired') order by lo.unit_ord nulls last, lo.code"
 )
@@ -170,8 +170,8 @@ def _price_lessons(
     ours = {
         r["code"]
         for r in conn.execute(
-            "select code from learning_objective where tenant_id = %s and subject_code = %s and band = %s"
-            " and not retired and code = any(%s)",
+            "select code from taught_objective where tenant_id = %s and subject_code = %s and band = %s"
+            " and code = any(%s)",
             (tenant, b["subject_code"], b["grade"], only),
         )
     }
