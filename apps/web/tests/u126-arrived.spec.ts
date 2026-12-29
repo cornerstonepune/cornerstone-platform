@@ -13,6 +13,7 @@
  * Its own campuses, people, claims and items, new for each run (a stock move is never edited or deleted): fake names, placeholder emails. Claims are put in as the
  * rows the engine keeps (an `expense` under the rules in force, an `approval` row for its approval). `SHOTS=<folder>` also saves a screenshot of each look, for looking at.
  */
+import { DAY_MONTH, dashed } from "../lib/week";
 import { expect, test, type Browser, type Locator, type Page } from "@playwright/test";
 import postgres from "postgres";
 import path from "node:path";
@@ -39,7 +40,7 @@ let tenant = "";
 const staff = { keeper: "", keeperTwo: "", educator: "", founder: "" };
 const claim: Record<string, string> = {};
 const made: string[] = [];
-const TODAY = new Date().toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
+const TODAY = new Date().toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" }).replace(DAY_MONTH, dashed);
 
 const as = async (browser: Browser, email: string, width = 1440): Promise<Page> => {
   const context = await browser.newContext({ baseURL: "http://localhost:3100", viewport: { width, height: width < 700 ? 800 : 1000 } });
