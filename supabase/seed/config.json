@@ -2794,6 +2794,12 @@
       "value": []
     },
     {
+      "key": "finance.bank_kinds",
+      "seed_once": true,
+      "description": "What a bank line can be when it is no fee, bill or salary; \"income\" ones count in the profit and loss (ADR 0310).",
+      "value": [{"code": "claim_out", "way": "out", "name": "Staff claim paid back (counted as a cost already)"}, {"code": "own_out", "way": "out", "name": "Moved to another account of ours"}, {"code": "tax_out", "way": "out", "name": "Tax paid to the government (GST, TDS, income tax)"}, {"code": "dues_out", "way": "out", "name": "PF, ESI, professional tax or LWF paid"}, {"code": "loan_out", "way": "out", "name": "Loan paid back, without its interest"}, {"code": "owner_out", "way": "out", "name": "Paid to an owner"}, {"code": "deposit_out", "way": "out", "name": "Deposit given, to come back"}, {"code": "advance_out", "way": "out", "name": "Advance to staff, to come back"}, {"code": "family_out", "way": "out", "name": "Money returned to a family"}, {"code": "cash_out", "way": "out", "name": "Cash taken out"}, {"code": "own_in", "way": "in", "name": "Moved from another account of ours"}, {"code": "owner_in", "way": "in", "name": "Put in by an owner"}, {"code": "loan_in", "way": "in", "name": "Loan received"}, {"code": "deposit_in", "way": "in", "name": "Deposit that came back"}, {"code": "advance_in", "way": "in", "name": "Staff advance paid back"}, {"code": "cash_in", "way": "in", "name": "Cash put in the bank"}, {"code": "interest_in", "way": "in", "name": "Interest from the bank", "income": true}, {"code": "vendor_in", "way": "in", "name": "Money back from vendors", "income": true}, {"code": "other_in", "way": "in", "name": "Other income", "income": true}]
+    },
+    {
       "key": "finance.heads",
       "seed_once": true,
       "description": "The one list of what money is spent on (ADR 0306), in the order the profit and loss shows it. Each head has a level: children and teaching come off income before gross profit (CM1), campus before CM2, central before EBITDA, then depreciation, interest and tax; asset is something bought to keep and advance is money still owed back, neither a cost. `kinds` are what a founder picks on a bill, `claims` the categories of a staff claim (money.categories), `salary` the kind of work a salary is for. A name under no head shows on the profit and loss as Not sorted yet.",
