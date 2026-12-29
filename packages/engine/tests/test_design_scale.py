@@ -80,8 +80,6 @@ OLD_BOX = re.compile(r"""className=[^>\n]*?["'`\s](panel(?:-head|-body)?)(?=["'`
 ARBITRARY = re.compile(r"(?<![\w-])([a-z:\[\]0-9-]*?)-?\[-?[0-9.]+(?:px|rem)\]")
 # a breakpoint is a width of the screen, not a space on it: `min-[701px]:`, `max-[700px]:`
 BREAKPOINT = re.compile(r"(?:min|max)-\[\d+px\]:")
-# the bar's two sizes are rule constants (lib/ux-rules.ts BAR_HEIGHT_PX, SEARCH_PX) that test_ux_rules.py reads from the class string
-RULE_SIZES = ("h-[60px]", "min-[701px]:w-[240px]")
 ANY_ARBITRARY = re.compile(r"\[-?[0-9.]+(?:px|rem)\]")
 # an inline style whose every value is a fixed string says nothing a class cannot
 STATIC_STYLE = re.compile(r"style=\{\{\s*(?:\"?[\w-]+\"?\s*:\s*\"[^\"]*\"\s*,?\s*)+\}\}")
@@ -161,19 +159,13 @@ def test_one_box_the_card():
     )
 
 
-def _without(line: str, parts: tuple[str, ...]) -> str:
-    for part in parts:
-        line = line.replace(part, "")
-    return line
-
-
 def arbitrary_values() -> list[str]:
     bad = []
     for rel, text in _files(".tsx", ".ts"):
         if not _mine(rel):
             continue
         for n, line in enumerate(text.splitlines(), 1):
-            if ANY_ARBITRARY.search(BREAKPOINT.sub("", _without(line, RULE_SIZES))):
+            if ANY_ARBITRARY.search(BREAKPOINT.sub("", line)):
                 bad.append(f"{rel}:{n}")
     return bad
 

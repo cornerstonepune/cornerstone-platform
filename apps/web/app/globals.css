@@ -45,6 +45,8 @@
   --tap-small: var(--tap);
   /* the sticky top bar's height (lib/ux-rules.ts BAR_HEIGHT_PX): what sticks under it starts here */
   --bar-h: 60px;
+  /* the search at rest (SEARCH_PX): a field, never a strip */
+  --search-w: 240px;
   /* shadcn/ui's theme names (components/ui), each on the token of its role: the stock look is gone (UI-14). */
   --background: var(--ground);
   --foreground: var(--ink);

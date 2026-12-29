@@ -105,17 +105,19 @@ def test_the_bar_is_sized_from_the_rules_and_the_search_is_compact():
     height = int(re.search(r"BAR_HEIGHT_PX = (\d+)", rules)[1])
     search = int(re.search(r"SEARCH_PX = (\d+)", rules)[1])
     assert least == 36 and height == 60 and 200 <= search <= 280
-    frame = (WEB / "components/app-frame.tsx").read_text()
-    assert "h-[60px]" in frame, "the bar is 60 px high"
-    box = (WEB / "components/frame/search-box.tsx").read_text()
     look = (WEB / "app/globals.css").read_text()
+    frame = (WEB / "components/app-frame.tsx").read_text()
+    assert "h-[var(--bar-h)]" in frame and f"--bar-h: {height}px;" in look, "the bar is 60 px high"
+    box = (WEB / "components/frame/search-box.tsx").read_text()
     assert re.search(
         r"@media \(min-width: 768px\) and \(hover: hover\) and \(pointer: fine\) \{\s*:root \{\s*--tap: var\(--control\);",
         look,
     ), "only a wide screen with a mouse has the smaller controls; a thumb keeps 44 px"
-    assert "min-h-[var(--tap)]" in box and f"min-[701px]:w-[{search}px]" in box, (
-        "the search is sized from the rules"
-    )
+    assert (
+        "min-h-[var(--tap)]" in box
+        and "min-[701px]:w-[var(--search-w)]" in box
+        and f"--search-w: {search}px;" in look
+    ), "the search is sized from the rules"
     # a bare flex-1 stretches the field across the bar; one behind the phone breakpoint is not the desktop's strip
     assert not re.search(r"(?<![\w:\]-])flex-1", box), "the search is a field, not a strip"
 

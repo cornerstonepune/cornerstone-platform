@@ -2,6 +2,8 @@
 
 Date: 29 Dec 2026. Status: accepted (Nimish). Changes ADR 0153 (Geist for numbers) and ADR 0213 (larger type, boxed cells, a colour for each typed button).
 
+Goal: none — the look of every page; `tests/u160-one-design-system.spec.ts` and `test_design_scale.py` hold it.
+
 ## Why
 
 Nimish, 29 Dec 2026, on the live console: "I still feel like the font and all is too big somehow. It does not look as clean ... that modern
