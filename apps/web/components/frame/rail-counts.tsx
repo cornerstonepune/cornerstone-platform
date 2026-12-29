@@ -67,7 +67,7 @@ function TicketBadge({ dot }: { dot?: boolean }) {
       data-late={w.late ? "" : undefined}
       data-n={w.n.toLocaleString("en-IN")}
       aria-hidden="true"
-      className={`${DRAWN} ${dot ? "absolute -top-[var(--space-1)] -right-[var(--space-2)]" : "rail-count ml-auto"} rounded-[var(--radius-pill)] px-[var(--space-1)] text-[length:var(--text-label)] font-semibold tabular-nums ${look}`}
+      className={`${DRAWN} ${dot ? "absolute -top-[var(--space-1)] left-[calc(100%-var(--space-1))]" : "rail-count ml-auto"} rounded-[var(--radius-pill)] px-[var(--space-1)] text-[length:var(--text-label)] font-semibold tabular-nums ${look}`}
     />
   );
 }
@@ -105,7 +105,7 @@ function WorkBadge({ dot }: { dot?: boolean }) {
       data-count="Work"
       data-n={w.total.toLocaleString("en-IN")}
       aria-hidden="true"
-      className={`${DRAWN} ${dot ? "absolute -top-[var(--space-1)] -right-[var(--space-2)]" : "rail-count ml-auto"} rounded-[var(--radius-pill)] bg-[var(--action-soft)] px-[var(--space-1)] text-[length:var(--text-label)] font-semibold text-[var(--action-soft-ink)] tabular-nums`}
+      className={`${DRAWN} ${dot ? "absolute -top-[var(--space-1)] left-[calc(100%-var(--space-1))]" : "rail-count ml-auto"} rounded-[var(--radius-pill)] bg-[var(--action-soft)] px-[var(--space-1)] text-[length:var(--text-label)] font-semibold text-[var(--action-soft-ink)] tabular-nums`}
     />
   );
 }

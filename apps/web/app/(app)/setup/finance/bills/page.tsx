@@ -61,7 +61,7 @@ export default async function BillsPage({ searchParams }: Props) {
   const cols: Column<Bill>[] = [
     { key: "vendor", label: "Vendor", keep: true, line: true, value: (b) => b.vendor, cell: (b) => <CueRow cue={BUSINESSES[b.business].cue} title={b.vendor}>{[b.kind, b.bill_no, b.note].filter(Boolean).join(" · ")}</CueRow> },
     { key: "month", label: "Cost of", width: "6.5rem", value: (b) => b.for_month, cell: (b) => <span className="whitespace-nowrap">{MONTH(b.for_month)}</span> },
-    { key: "entity", label: "Legal entity", width: "10rem", line: true, value: (b) => companies.find((e) => e.id === b.entity_id)?.name ?? b.entity },
+    { key: "entity", label: "Legal entity", width: "9.5rem", line: true, value: (b) => companies.find((e) => e.id === b.entity_id)?.name ?? b.entity },
     { key: "due", label: "Pay by", width: "7.5rem", keep: true, value: (b) => b.due_on, cell: (b) => <span className="whitespace-nowrap">{DAY(b.due_on)}</span> },
     { key: "amount", label: "Amount", width: "8rem", keep: true, num: true, lead: true, value: (b) => rs(b.amount) },
     { key: "state", label: "State", width: "7.5rem", keep: true, value: (b) => b.state, cell: (b) => <StatusChip state={STATE[b.state][0]} words={STATE[b.state][1]} compact /> },
