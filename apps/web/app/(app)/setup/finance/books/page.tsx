@@ -44,21 +44,27 @@ export default async function BooksPage({ searchParams }: Props) {
   const sum = (k: "due" | "received" | "claimed") => rs(rows.reduce((t, r) => t + r[k], 0));
   const waiting = rows.filter((r) => r.business === null).reduce((t, r) => t + r.received, 0);
   const unsaid = <StatusChip state="waiting" words="Choose one" compact />;
+  // until one business has its legal entity the column would say "Choose one" on every line: it is asked once, beside the first table, and the column waits
+  const anyEntity = setup.businesses.some((b) => b.entity_id) || rows.some((r) => r.entity) || lines.some((l) => l.entity);
+  const entityCol = <T,>(c: Column<T>): Column<T>[] => (anyEntity ? [c] : []);
 
   const cols: Column<BookRow>[] = [
     { key: "business", label: "Business", width: "16rem", keep: true, line: true, value: (r) => (r.business ? BUSINESSES[r.business].name : "Not matched yet"), cell: (r) => (r.business ? <CueRow cue={BUSINESSES[r.business].cue} title={<Link href={href(month, r.business)}>{BUSINESSES[r.business].name}</Link>} /> : <CueRow cue="fees" title="Not matched yet" />) },
     { key: "campus", label: "Campus", width: "11rem", keep: true, value: (r) => r.campus ?? "" },
-    { key: "entity", label: "Legal entity", keep: true, line: true, value: (r) => r.entity ?? "", cell: (r) => r.entity ?? (r.business ? unsaid : null) },
+    ...entityCol<BookRow>({ key: "entity", label: "Legal entity", keep: true, line: true, value: (r) => r.entity ?? "", cell: (r) => r.entity ?? (r.business ? unsaid : null) }),
     { key: "due", label: "Fees due", width: "9rem", keep: true, num: true, value: (r) => rs(r.due) },
     { key: "received", label: "Received", width: "9rem", keep: true, num: true, lead: true, value: (r) => rs(r.received) },
     { key: "claimed", label: "Staff claims", width: "9rem", keep: true, num: true, value: (r) => rs(r.claimed) },
   ];
+  const named = new Map(reg.families.map((f) => [f.id, f.family]));
   const lineCols: Column<Line>[] = [
     { key: "day", label: "Date", width: "7rem", keep: true, value: (l) => l.day, cell: (l) => <span className="whitespace-nowrap">{DAY(l.day)}</span> },
-    { key: "words", label: "What", keep: true, line: true, value: (l) => l.words, cell: (l) => (l.family_id ? <Link href={`/fees/${l.family_id}`}>{l.words}</Link> : l.words) },
+    { key: "words", label: "What", keep: true, line: true, value: (l) => l.words },
+    // whose fee it is: thirty lines that all say "Seat confirmation" are told apart by the family alone
+    { key: "family", label: "Family", width: "10rem", keep: true, line: true, value: (l) => named.get(l.family_id ?? "") ?? "", cell: (l) => (l.family_id ? <Link href={`/fees/${l.family_id}`}>{named.get(l.family_id) ?? "Unnamed"}</Link> : null) },
     { key: "business", label: "Business", width: "7rem", keep: true, value: (l) => BUSINESSES[l.business].name },
     { key: "campus", label: "Campus", width: "7rem", value: (l) => l.campus ?? "" },
-    { key: "entity", label: "Legal entity", width: "10rem", keep: true, line: true, value: (l) => l.entity ?? "", cell: (l) => l.entity ?? unsaid },
+    ...entityCol<Line>({ key: "entity", label: "Legal entity", width: "10rem", keep: true, line: true, value: (l) => l.entity ?? "", cell: (l) => l.entity ?? unsaid }),
     { key: "amount", label: "Amount", width: "7.5rem", keep: true, num: true, value: (l) => rs(l.amount) },
     { key: "paid", label: "Paid", width: "7.5rem", keep: true, num: true, value: (l) => rs(l.paid) },
   ];
@@ -101,7 +107,7 @@ export default async function BooksPage({ searchParams }: Props) {
           { id: "ahead", line: `Paid in advance, ${DAY(reg.at)}`, value: total("ahead"), icon: "money", tone: "quiet" },
         ]}
       />
-      <Section title="By business" label="By business">
+      <Section title="By business" label="By business" aside={anyEntity ? undefined : <Link href="/setup/finance">Choose each business&apos;s legal entity</Link>}>
         {rows.length ? <DataTable label="Money by business" columns={cols} rows={rows} rowKey={(r) => `${r.business}:${r.campus}:${r.entity}`} limit={rows.length} wide /> : <EmptyState>Nothing fell due, came in or was claimed in {MONTH(month)}.</EmptyState>}
       </Section>
       <Section title={one ? BUSINESSES[one].name : "Every line"} count={lines.length === 500 ? "500, the newest" : lines.length} label="Lines" aside={one ? <Link href={href(month, null)}>Every business</Link> : undefined}>
