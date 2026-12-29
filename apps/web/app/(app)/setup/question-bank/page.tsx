@@ -117,10 +117,10 @@ export default async function QuestionBank({ searchParams }: { searchParams: Pro
       num: true,
       // words wrap inside the column (a number cell keeps its line): "in words · a teacher reads it" ran 100 px into Level (layout sweep 17 Dec)
       cell: (it) => (plain(it) ? <span className="num whitespace-nowrap">{it.responses.map((r) => r.answer).join(" · ")}</span> : <span className="block whitespace-normal">{<Answers it={it} />}</span>),
-      width: "7rem",
+      width: "12rem",
     },
     { key: "level", label: "Level", value: (it) => it.difficulty ?? "", width: "6rem" },
-    { key: "kind", label: "Kind", value: (it) => kindWords(words, it.fmt), width: "10rem", line: true },
+    { key: "kind", label: "Kind", value: (it) => kindWords(words, it.fmt), line: true },
     // every question listed is ready to print unless the removed ones are asked for: the column says something only then (rule 4)
     ...(status
       ? [{ key: "status", label: "Status", value: (it: ItemRow) => it.status, cell: (it: ItemRow) => <StatusChip state={it.status === "active" ? "done" : "stopped"} words={it.status === "active" ? "ready" : "removed"} />, status: true, width: "8rem" } satisfies Column<ItemRow>]
@@ -144,7 +144,6 @@ export default async function QuestionBank({ searchParams }: { searchParams: Pro
       stage={`Grades 1 to 4 · ${n(totals.active)} ready`}
       title="Question bank"
       purpose="Every question in the bank, by skill and level. Open one to read it as it prints."
-      next={{ href: "/setup/curriculum", label: "Curriculum" }}
       details={{ href: "/library", label: "Every question, by kind" }}
       panel={
         <DetailPanel
@@ -154,7 +153,7 @@ export default async function QuestionBank({ searchParams }: { searchParams: Pro
             stats: [
               { id: "ready", n: totals.active, line: "ready to print", tone: "ok" },
               { id: "removed", n: totals.retired, line: "removed, kept", tone: "quiet" },
-              { id: "skills", n: skills.length, line: skills.length === 1 ? "skill with questions" : "skills with questions" },
+              { id: "skills", n: skills.length, line: skills.length === 1 ? "skill area with questions" : "skill areas with questions" },
             ],
             after: (
               // two columns on a laptop (xl): the levels and what the bank is beside what changed lately, so the foot is one band, not three (P6)

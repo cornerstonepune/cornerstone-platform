@@ -199,11 +199,11 @@ export default async function AssessmentsPage({ searchParams }: Props) {
   };
 
   const columns: Column<Row>[] = [
-    { key: "name", label: "Topic", keep: true, width: "10rem", value: (r) => topicCell(r), cell: (r) => (
+    { key: "name", label: "Topic", keep: true, width: "12rem", value: (r) => topicCell(r), cell: (r) => (
         <Link href={assessmentHref(r.key)} data-assessment-row="" title={fullOf(r)} className="font-semibold">{topicCell(r)}</Link>
       ),
     },
-    { key: "skills", label: "Skills", width: "9.5rem", value: (r) => allSkillsOf(r) || null, cell: (r) => <span className="line-clamp-2 text-[var(--ink-muted)]" title={allSkillsOf(r)}>{allSkillsOf(r)}</span> },
+    { key: "skills", label: "Skills", width: "9.5rem", value: (r) => allSkillsOf(r) || null, cell: (r) => <span className="line-clamp-2 max-md:line-clamp-none text-[var(--ink-muted)]" title={allSkillsOf(r)}>{allSkillsOf(r)}</span> },
     { key: "levels", label: "Levels", width: "9.75rem", value: (r) => [...new Set(levelsOf(r))].join(", ") || null, cell: (r) => <LevelTags levels={levelsOf(r)} /> },
     { key: "kind", label: "Type", width: "9.75rem", value: (r) => typeWords(r.a.kind), cell: (r) => <PaperType kind={r.a.kind} /> },
     ...(oneClass ? [] : [{ key: "class", label: "Class", value: (r: Row) => r.a.section ?? (r.a.band ? g.name(r.a.band) : null), cell: (r: Row) => (r.a.section || r.a.band ? <GradeChip grade={r.a.band ?? ""} label={r.a.section ?? g.name(r.a.band ?? "")} /> : null) }]),
@@ -233,7 +233,6 @@ export default async function AssessmentsPage({ searchParams }: Props) {
       stage=""
       title="Assessments"
       purpose="Every paper goes Make, Upload, Check, Publish. Each row says its one next step."
-      next={{ href: "/children", label: "Children" }}
       details={reading ? { href: HERE, label: "Back to every paper" } : undefined}
       action={
         <>

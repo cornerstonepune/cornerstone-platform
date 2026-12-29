@@ -1,5 +1,6 @@
 import Link from "@/components/link";
 import { ICON_SIZE, Icon, type IconName } from "@/lib/icons";
+import type { FigureMarks } from "@/lib/figures";
 import type { Tone } from "./status-chip";
 
 // StatTile (docs/frontend/page-charter.md A3, ADR 0153, as DS-kit .kpis): a number that matters on a page, one cell of a 64 px strip: an icon
@@ -8,12 +9,12 @@ import type { Tone } from "./status-chip";
 // shown beside the count. `tone` tints the icon tile on the one state scale (and the figure red when it needs the educator);
 // `href` opens what it counts. `icon` names the tile's drawing (a tone's own shape when none is given). `change` is a signed
 // string ("+12%", "-3"): drawn as a pill, up in green and down in red; any other text is a quiet line.
-export type Stat = { n?: number; line: string; value?: string; tone?: Tone; href?: string; id?: string; icon?: IconName; change?: string };
+export type Stat = { n?: number; line: string; value?: string; tone?: Tone; href?: string; id?: string; icon?: IconName; change?: string; /** the figure it shows (lib/figures.ts) */ marks?: FigureMarks };
 const LOOK: Record<Tone, string> = { ok: "ok", wait: "wait", act: "late", quiet: "quiet" };
 
 const TONE_ICON: Record<Tone, IconName | undefined> = { ok: "done", wait: "to-confirm", act: "fix-this", quiet: undefined };
 
-export function StatTile({ n, line, value, tone, href, id, icon, change }: Stat) {
+export function StatTile({ n, line, value, tone, href, id, icon, change, marks }: Stat) {
   if (n !== undefined && (!Number.isInteger(n) || n < 0)) throw new RangeError(`a stat tile shows a whole count, not ${n}`);
   const drawn = icon ?? (tone ? TONE_ICON[tone] : undefined);
   const dir = change?.startsWith("+") ? "up" : change && /^[-\u2212]/.test(change) ? "down" : undefined;
@@ -39,7 +40,7 @@ export function StatTile({ n, line, value, tone, href, id, icon, change }: Stat)
       ) : null}
     </>
   );
-  const attrs = { "data-stat": id ?? line, "data-state": tone ? LOOK[tone] : undefined, "data-zero": n === 0 && !value ? "" : undefined, className: "b-stat" };
+  const attrs = { ...marks, "data-stat": id ?? line, "data-state": tone ? LOOK[tone] : undefined, "data-zero": n === 0 && !value ? "" : undefined, className: "b-stat" };
   return href ? (
     <Link href={href} data-block="StatTile" {...attrs}>
       {body}

@@ -166,6 +166,7 @@ function GridTab({ all, vocab }: { all: RoleRow[]; vocab: Awaited<ReturnType<typ
     {
       key: "what",
       label: "What",
+      width: "18rem",
       keep: true,
       value: (g) => g.label,
       cell: (g) => (
@@ -185,12 +186,13 @@ function GridTab({ all, vocab }: { all: RoleRow[]; vocab: Awaited<ReturnType<typ
     ...all.map((r) => ({
       key: r.code,
       label: r.label,
+      width: "8rem",
       keep: true,
       value: (g: GridRow) => ("on" in g.cell(r) ? ((g.cell(r) as { on: boolean }).on ? "On" : "Off") : (g.cell(r) as { words: string }).words),
       cell: (g: GridRow) => {
         const c = g.cell(r);
         return "on" in c ? (
-          <span data-role={r.code} role="checkbox" aria-checked={c.on} aria-readonly="true">
+          <span data-role={r.code} role="checkbox" aria-checked={c.on} aria-readonly="true" className={c.on ? "b-on" : "b-muted"}>
             {c.on ? "On" : "Off"}
           </span>
         ) : (
@@ -199,7 +201,7 @@ function GridTab({ all, vocab }: { all: RoleRow[]; vocab: Awaited<ReturnType<typ
       },
     })),
   ];
-  return <DataTable label="Every role at once" columns={columns} rows={rows} rowKey={(g) => g.key} more={{ page: 1, href: () => `${HERE}?tab=grid` }} limit={rows.length} />;
+  return <DataTable label="Every role at once" columns={columns} rows={rows} rowKey={(g) => g.key} more={{ page: 1, href: () => `${HERE}?tab=grid` }} limit={rows.length} tableClass="pin" />;
 }
 
 function ChangesTab({ rows, page }: { rows: Change[]; page: number }) {

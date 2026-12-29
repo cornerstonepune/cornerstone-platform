@@ -46,8 +46,8 @@ function columns(showClass: boolean, today: string, days: number, reports: boole
     },
     ...(showClass ? [{ key: "class", label: "Class", keep: true, width: "8rem", value: (r: Row) => r.section } satisfies Column<Row>] : []),
     { key: "today", label: "Today", status: true, width: "7rem", value: (r) => r.today, cell: (r) => (r.today ? <StatusChip state={r.today === "here" ? "right" : "absent"} words={r.today === "here" ? "Here" : "Away"} compact /> : null) },
-    { key: "help", label: "Needs help with", keep: true, value: (r) => r.helpOn, cell: (r) => (r.helpOn ? <span>{r.helpOn}</span> : null) },
-    { key: "doing", label: "Skills", keep: true, width: "10rem", tip: "Secure: right on the skill again and again. Practising: right sometimes. Not seen: no answer or note on it yet.", value: (r) => countWords(r.counts), cell: (r) => <Skills r={r} /> },
+    { key: "help", label: "To work on", value: (r) => r.helpOn, cell: (r) => (r.helpOn ? <span>{r.helpOn}</span> : null) },
+    { key: "doing", label: "Skills", width: "10rem", tip: "Secure: right on the skill again and again. Practising: right sometimes. Not seen: no answer or note on it yet.", value: (r) => (r.counts.secure + r.counts.practising ? countWords(r.counts) : null), cell: (r) => <Skills r={r} /> },
     {
       key: "note", label: "Last note", width: "8rem", value: (r) => r.lastNote ?? (r.lastNote === null ? "none yet" : null),
       cell: (r) => (r.lastNote === undefined ? null : <Link href={`/growth/${r.childId}?tab=notes`} className={`whitespace-nowrap ${r.lastNote === null ? "text-[var(--ink-muted)]" : quiet(r, today, days) ? "text-[var(--state-wait)]" : ""}`}>{noteDay(r.lastNote, today)}</Link>),

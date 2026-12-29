@@ -117,7 +117,6 @@ test("a skill's levels fold under the topic and the skill, and the page is on th
   await expect(topic.locator("details[data-skill]").first(), "a skill folds inside it").toBeVisible();
   await expect(page.locator("[data-filterbar]"), "filters live in the page").toBeVisible();
   await expect(page.locator("[data-ux=action]")).toBeVisible();
-  await expect(page.locator("[data-ux=next]")).toBeVisible();
   expect(await page.locator("main table:not(.grid)").count(), "no hand-built table").toBe(0);
   await expect(page.locator(".data-table table").first()).toBeVisible();
   // How long the page takes, with this database's rows. On the seeded copy, a second (the owner's budget). Once the

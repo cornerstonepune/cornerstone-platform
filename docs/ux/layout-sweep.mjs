@@ -33,6 +33,9 @@ const tabs = live || patient ? 1 : Math.max(1, Number(arg("--tabs", "1")));
 // that could not load is opened once more, 15 s later: if it then loads the run says so as a warning, and if it still fails it is a break.
 const second = patient ? { tries: 3, wait: 45000 } : { tries: tabs > 1 ? 1 : 0, wait: 15000 };
 const check = readFileSync(path.join(here, "layout-check.js"), "utf8");
+// what looks careless though nothing is broken (docs/ux/polish-check.js): its certain rules are breaks, the rest are counted at the end
+const polish = readFileSync(path.join(here, "polish-check.js"), "utf8");
+const careless = new Map();
 mkdirSync(out, { recursive: true });
 
 // every page.tsx under apps/web/app, as its route; a [param] route is opened at the first matching link found on another page
@@ -58,6 +61,13 @@ function shotName(url, width) {
 
 const results = {};
 let breaks = 0;
+// a figure shown on several pages is one figure (ADR 0330, docs/figures.md): every [data-figure] of the sweep, key → value → the pages that said it
+const figures = new Map();
+const figuresOn = (page) => page.$$eval("[data-figure]", (els) => els.map((e) => [e.dataset.figure, e.dataset.figureValue]));
+const said = (map, key, value, url) => {
+  const by = map.get(key) ?? map.set(key, new Map()).get(key);
+  by.set(value, (by.get(value) ?? new Set()).add(url));
+};
 const b = await chromium.launch();
 const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } });
 const first = await ctx.newPage();
@@ -121,6 +131,13 @@ async function measure(route, url, page, at) {
       }
       await page.addScriptTag({ content: check });
       r = await page.evaluate(() => window.__layoutCheck(window));
+      if (width >= 1024 && !url.startsWith("/parent")) {
+        await page.addScriptTag({ content: polish });
+        const p = await page.evaluate(() => window.__polishCheck(window));
+        r.polish = p.faults;
+        for (const f of p.faults) careless.set(f.rule, (careless.get(f.rule) ?? new Set()).add(url));
+        r.breaks.push(...p.breaks.map((f) => ({ kind: `polish ${f.rule}`, where: f.where, text: f.text })));
+      }
       r.status = status;
       r.at = new URL(page.url()).pathname; // where it landed (a refusal or a sign-in sends it elsewhere)
       r.h1 = await page.locator("h1").first().innerText().catch(() => "");
@@ -129,6 +146,7 @@ async function measure(route, url, page, at) {
       // "could not be found" counts only where a page links to it (decided after the sweep: `seen`); a route opened from the
       // file list that is not this person's (an educator with no voice notes on /notes) is a refusal, not a break
       if ((status ?? 0) >= 500 || FAILED.test(r.h1)) r.breaks.push({ kind: /could not be found/.test(r.h1) ? "not-found" : "page-failed", where: url, text: `${status} ${r.h1}`.trim() });
+      if (r.status < 400) (await figuresOn(page)).forEach(([key, value]) => said(figures, key, value, url));
       for (const [i, h] of (await page.$$eval('a[href^="/"]', (as) => as.map((a) => a.getAttribute("href").split(/[?#]/)[0]))).entries()) meet(h, url, at + Math.min(i, 9999) / 1e4);
       if (r.breaks.length) {
         await page.addStyleTag({ content: "[data-layout-break]{outline:3px solid #d00 !important;outline-offset:-1px}" });
@@ -173,6 +191,24 @@ async function sweep(routes) {
 
 await sweep(staffRoutes);
 
+// one figure said with two values: the pages do not read it from its one home. A figure can also have changed while the sweep ran, so the
+// pages that differ are opened again, one after the other, before it is called a break. On live the log says which pages, never the value.
+for (const [key, by] of [...figures].filter(([, v]) => v.size > 1)) {
+  const again = new Map();
+  await first.setViewportSize({ width: widths[0], height: 900 });
+  for (const url of [...by.values()].map((urls) => [...urls][0])) {
+    await settle(url);
+    for (const [k, value] of await figuresOn(first)) if (k === key) said(again, key, value, url);
+  }
+  if ((again.get(key)?.size ?? 0) < 2) continue;
+  const where = [...again.get(key)].map(([value, urls]) => `${live ? "one value" : value} on ${[...urls].join(", ")}`).join("; ");
+  breaks++;
+  const at = (results.figures ??= { url: "figures" });
+  (at[widths[0]] ??= { breaks: [] }).breaks.push({ kind: "figure-differs", where: key, text: where });
+  if (tabs === 1) console.log(`broken: ${widths[0]} figures figure-differs: ${key} — ${where}`); // with tabs the loop at the end prints it
+}
+console.log(`${figures.size} figures read, each on ${[...figures.values()].map((by) => new Set([...by.values()].flatMap((u) => [...u])).size).reduce((a, n) => Math.max(a, n), 0)} pages at most`);
+
 // the parent pages, as one family sees them (Families › family › See as parent: read-only, ends with Stop viewing)
 if (parentRoutes.length && !live && !process.argv.includes("--staff-only")) {
   // a family's own page
@@ -203,6 +239,8 @@ for (const r of Object.values(results)) for (const w of widths) {
 }
 
 writeFileSync(path.join(out, "layout.json"), JSON.stringify({ base, at: new Date().toISOString(), breaks, results }, null, 1));
+console.log("\nlooks careless (docs/ux/polish-check.js; counted, not a break):");
+for (const [rule, urls] of [...careless].sort((x, y) => y[1].size - x[1].size)) console.log(`  ${rule}: ${urls.size} pages, such as ${[...urls].slice(0, 3).join(" ")}`);
 const pages = Object.values(results).filter((r) => widths.some((w) => r[w]?.breaks?.length)).length;
 console.log(`\n${breaks} breaks on ${pages} pages (${Object.keys(results).length} routes, widths ${widths.join(", ")})`);
 process.exit(breaks ? 1 : 0);

@@ -148,6 +148,7 @@ export function DueToday({
   checkIn,
   registers,
   tickets,
+  claims,
   names,
   roles,
   now,
@@ -159,6 +160,7 @@ export function DueToday({
   checkIn: React.ReactNode;
   registers: ClassRegister[] | null;
   tickets: Ticket[] | null;
+  /** Staff claims that wait for this person's yes, and the ones to pay (ADR 0322). */ claims: { approve: number; pay: number } | null;
   names: Map<number, string>;
   roles: Map<string, string>;
   now: number;
@@ -215,6 +217,9 @@ export function DueToday({
       };
     }),
   ];
+  const claim = (n: number, to: string, act: string, href: string): Row[] =>
+    n ? [{ key: `claims-${to}`, attrs: { "data-due": "claims" }, cue: "claims", title: `${plural(n, "staff claim")} to ${to}`, facts: null, act: <ActionLink kind={to === "pay" ? "pay" : "sign"} small href={href}>{act}</ActionLink> }] : [];
+  rows.push(...claim(claims?.approve ?? 0, "approve", "Look and approve", "/money/approve"), ...claim(claims?.pay ?? 0, "pay", "Pay", "/money/pay"));
   const more = (tickets?.length ?? 0) - asks.length;
   const nothing = !rows.length && !(check && !check.at) && registers !== null && tickets !== null;
   return (
@@ -256,7 +261,8 @@ export function CheckInRow({ check, zone, mayNameWifi, firstName }: { check: Che
   return check.at ? <CheckInDone check={check} zone={zone} /> : <CheckInButton atSchool={check.atSchool} mayNameWifi={mayNameWifi} firstName={firstName} />;
 }
 
-export function MyClass({ registers, support }: { registers: ClassRegister[] | null; support: Map<string, Support> | null }) {
+// `open`: the school is open today (`school_open_on`, ADR 0330); on a closed day no register is waited for
+export function MyClass({ registers, support, open }: { registers: ClassRegister[] | null; support: Map<string, Support> | null; open: boolean }) {
   if (registers !== null && !registers.length) return null; // no class of her own: nothing to show here
   const rows: Row[] = [];
   for (const r of registers ?? []) {
@@ -268,7 +274,7 @@ export function MyClass({ registers, support }: { registers: ClassRegister[] | n
       cue: "classChat",
       title: r.name,
       facts: !taken ? (
-        <StatusChip state="waiting" words="Attendance not taken" compact />
+        <StatusChip state={open ? "waiting" : "holiday"} words={open ? "Attendance not taken" : "School is closed today"} compact />
       ) : (
         <>
           <StatusChip state="done" words={`${r.here + r.late} of ${r.total} in`} compact />

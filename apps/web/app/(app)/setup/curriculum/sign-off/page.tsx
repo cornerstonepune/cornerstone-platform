@@ -1,3 +1,4 @@
+import { DAY_MONTH, dashed } from "@/lib/week";
 import Link from "@/components/link";
 import { Screen } from "@/components/app-frame";
 import { ActionButton } from "@/components/ui/action";
@@ -21,7 +22,7 @@ import { QueueNav } from "../queue-nav";
 // lib/curriculum-signoff.ts; every write is the engine's (`/curriculum/sign-off`), which refuses anyone but the named signer.
 const TABS = [["needs", "Needs you"], ["fine", "Looks fine"], ["nocode", "Objectives with no code"]] as const;
 const short = (s: string, n = 80) => (s.length > n ? `${s.slice(0, n).trimEnd()}…` : s || "Words not loaded");
-const day = (d: Date) => d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }).replace("Sept", "Sep");
+const day = (d: Date) => d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }).replace(DAY_MONTH, dashed);
 
 function Seg({ label, items }: { label: string; items: { href: string; label: string; on: boolean; count?: number }[] }) {
   return (
@@ -60,7 +61,7 @@ export default async function SignOffPage({ searchParams }: { searchParams: Prom
   const [s, names, subjects] = await Promise.all([signoff(q.grade), schoolGrades(), subjectList()]);
   if (!s) {
     return (
-      <Screen stage="" title="Does the curriculum cover Cambridge?" purpose="Sign the Cambridge links and question tags of a grade." next={{ href: "/setup/curriculum", label: "Curriculum" }}>
+      <Screen stage="" title="Does the curriculum cover Cambridge?" purpose="Sign the Cambridge links and question tags of a grade.">
         <EmptyState next={{ href: "/setup/curriculum", label: "Open the curriculum" }}>The school has not named the subject and grades to sign yet.</EmptyState>
       </Screen>
     );
@@ -115,7 +116,7 @@ export default async function SignOffPage({ searchParams }: { searchParams: Prom
             <input type="hidden" name="tab" value="needs" />
             <input type="hidden" name="action" value="pick" />
             <input type="hidden" name="kind" value={k.key} />
-            <select name="lo" defaultValue={k.lo} aria-label={`Objective for ${k.key}`} data-pick={k.key}>
+            <select name="lo" className="select w-40 min-w-0" defaultValue={k.lo} aria-label={`Objective for ${k.key}`} data-pick={k.key}>
               {k.options.map((o) => (
                 <option key={o.code} value={o.code}>{o.code} {o.title}</option>
               ))}
@@ -144,7 +145,6 @@ export default async function SignOffPage({ searchParams }: { searchParams: Prom
         columns={columns}
         rows={rows}
         rowKey={rowKey}
-        wide
         limit={rows.length}
         more={{ page: 1, href: () => "#" }}
         extras={{ attrs }}
@@ -195,7 +195,6 @@ export default async function SignOffPage({ searchParams }: { searchParams: Prom
       stage=""
       title={`Does ${gradeName(s.grade)} ${subjects.find((x) => x.code === s.subject)?.name ?? s.subject} cover Cambridge?`}
       purpose="The machine matched each Cambridge code to our objectives. Settle what needs you, then sign the grade."
-      next={{ href: "/setup/curriculum", label: "Curriculum" }}
     >
       <QueueNav at="signoff" />
       {q.error ? <p role="alert" className="tt-error">{q.error}</p> : null}

@@ -54,7 +54,7 @@ export default async function Children({ searchParams }: { searchParams: Promise
   // the whole school in view: say how its children sit in the roll, so 133 here and 144 on Families read as one whole (ADR 0271)
   const roll = me.role === "coordinator" || classes.length > 1 ? await schoolRoll() : null;
   return (
-    <Screen stage={kids(total)} title="Children" purpose="Click a class to see its children, or find a child by name." action={null} next={null}>
+    <Screen stage={roll ? "" : kids(total)} title="Children" purpose="Click a class to see its children, or find a child by name." action={null} next={null}>
       {classes.length === 0 ? (
         <EmptyState>No class linked to you. The coordinator links you to the classes you teach.</EmptyState>
       ) : (

@@ -118,17 +118,27 @@ test("4. Money, and Daycare, clubs, bus, are one line each; Staff is in School s
   await owner.goto("/my-day");
   await owner.locator("nav[data-rail]").getByRole("link", { name: "Money", exact: true }).click();
   const money = owner.getByRole("navigation", { name: "Money", exact: true });
-  await expect(money.getByRole("link")).toHaveText(["Fees", "Bank statement", "Claims", "Salaries, bills and profit"]);
-  for (const [tab, at] of [["Claims", "/money/approve"], ["Salaries, bills and profit", "/setup/finance/pay"], ["Fees", "/fees"]] as const) {
+  await expect(money.getByRole("link")).toHaveText(["Money in", "Money out", "Profit and loss", "Bank", "Reports"]);
+  for (const [tab, at] of [["Money out", "/setup/finance/out"], ["Profit and loss", "/setup/finance/profit"], ["Bank", "/fees/bank"], ["Reports", "/setup/finance/gst"], ["Money in", "/fees"]] as const) {
     await money.getByRole("link", { name: tab, exact: true }).click();
     await owner.waitForURL((u) => u.pathname === at);
     await expect(money.locator("[aria-current=page]"), at).toHaveText(tab);
     await expect(owner.locator("nav[data-rail] a[aria-current=page]"), at).toHaveAccessibleName(/^Money/);
   }
+  // a tab's own pages are a second row under it, and stay there on each of them (ADR 0322)
+  await money.getByRole("link", { name: "Money out", exact: true }).click();
+  const out = owner.getByRole("navigation", { name: "Money out", exact: true });
+  for (const [page, at] of [["Salaries and pay", "/setup/finance/pay"], ["Bills and rent", "/setup/finance/bills"], ["Claims to approve", "/money/approve"], ["Claims to pay", "/money/pay"]] as const) {
+    await out.getByRole("link", { name: page, exact: true }).click();
+    await owner.waitForURL((u) => u.pathname === at);
+    await expect(out.locator("[aria-current=page]"), at).toHaveText(page);
+    await expect(money.locator("[aria-current=page]"), at).toHaveText("Money out");
+  }
   await owner.context().close();
   // the coordinator keeps fees and holds no finance: no claims to approve, no salaries; their own claims carry no Money tabs
   await page.goto("/fees");
-  await expect(page.getByRole("navigation", { name: "Money", exact: true }).getByRole("link")).toHaveText(["Fees", "Bank statement"]);
+  await expect(page.getByRole("navigation", { name: "Money", exact: true }).getByRole("link")).toHaveText(["Money in", "Bank"]);
+  await expect(page.getByRole("navigation", { name: "Money in", exact: true }), "the register is a founder's").toHaveCount(0);
   // who stays after school and who rides the bus is a line of the school day, with no tab of Money over it
   await page.locator("nav[data-rail]").getByRole("link", { name: "Daycare, clubs, bus", exact: true }).click();
   await page.waitForURL((u) => u.pathname === "/fees/care");

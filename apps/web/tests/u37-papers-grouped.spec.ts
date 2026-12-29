@@ -181,12 +181,11 @@ test("class papers to approve says each copy, why a child has no paper, and coun
   await expect(pack.getByRole("button", { name: "Approve the pack" })).toBeEnabled();
 });
 
-test("papers to approve has one main action and ends on a next step (goals/uxn4-papers-to-approve.yaml)", async ({ page }) => {
+test("papers to approve has one main action (goals/uxn4-papers-to-approve.yaml)", async ({ page }) => {
   await page.goto(assessmentHref(KEY(THIS, "assessment")));
-  // the one main action is the pack's approval; the page ends on the next step
+  // the one main action is the pack's approval
   await expect(page.locator("[data-ux=action]")).toHaveCount(1);
   await expect(page.getByRole("button", { name: "Approve the pack" })).toHaveAttribute("data-ux", "action");
-  await expect(page.locator("[data-ux=next]")).toHaveAttribute("href", "/children");
   // no hand-drawn tag for a class and week
   await expect(page.getByRole("navigation", { name: "Classes and weeks" })).toHaveCount(0);
 });

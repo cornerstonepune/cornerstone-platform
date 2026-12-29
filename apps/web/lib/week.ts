@@ -20,6 +20,11 @@ export function dateWords(d: string | null | undefined): string {
     .replace(/ /g, "-");
 }
 
+/** The day and the month of a date a browser wrote ("8 Jan", "13 Sept 2026", "Wed, 25 Nov, 2026"), and the same as this school writes it: "8-Jan", "13-Sep-2026".
+ *  Used as `.replace(DAY_MONTH, dashed)`: one way of writing a date on every page. */
+export const DAY_MONTH = /(\d{1,2}) ([A-Z][a-z]{2})t?(?:,? (\d{4}))?/;
+export const dashed = (_: string, day: string, month: string, year?: string) => (year ? `${day.padStart(2, "0")}-${month}-${year}` : `${day}-${month}`);
+
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 /** An ISO week said as a person says it, by its Monday: "2026-W41" is "week of 5 Oct". A week named any other way (a

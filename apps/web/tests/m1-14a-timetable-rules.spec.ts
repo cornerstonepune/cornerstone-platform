@@ -61,7 +61,7 @@ test("a K2 educator blocks a day and changes a subject's weekly limit in well un
   await tap(block.getByRole("button", { name: "Block" }).click());
   await expect(page.getByText("Saved.")).toBeVisible();
   await expect(page.locator("[data-rules=block]")).toContainText("Sports day");
-  await expect(page.locator("[data-rules=block]")).toContainText(/Wed, 25 Nov,? 2026/);
+  await expect(page.locator("[data-rules=block]")).toContainText("Wed, 25-Nov-2026");
 
   // 2. change a subject's weekly limit
   await tap(page.locator("[data-segments=kind]").getByRole("link", { name: /Subject limits/ }).click());

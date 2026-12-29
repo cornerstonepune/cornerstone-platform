@@ -4,6 +4,7 @@ import { Card } from "@/components/cards";
 import { GradeWords } from "@/components/entity-link";
 import { TableFold } from "@/components/table-fold";
 import { isValidElement } from "react";
+import { type Sized, oneLine, sized, unbroken } from "@/lib/column-width";
 import { StatusChip, rowOf, type Tone } from "@/components/status-chip";
 import { SelectBar } from "@/components/select-bar";
 import { Tip } from "@/components/tip";
@@ -33,7 +34,7 @@ export type RowExtras<T> = { attrs?: (row: T) => Record<string, string>; expand?
 /** The rows in groups inside the one table, each under a heading row; those past the limit start closed, with "Show them". */
 export type Folds<T> = readonly { key: string; head: React.ReactNode; open: boolean; rows: readonly T[] }[];
 
-// The one table of the site (rule 2): fixed column widths, text on the left, numbers on the right, a state in the middle,
+// The one table of the site (rule 2): each column as wide as what it holds and never narrower than a word of it, text on the left, numbers on the right, a state in the middle,
 // a head that stays at the top while the rows scroll, a row that lights under the pointer; the same head, the same number alignment, the same empty-column hiding (rule 4), at
 // most `limit` rows (rule 3) and, on a phone, a list: each row a card, each cell labelled (rule 7, globals.css `table.list`).
 // The caller sends the rows with what needs the educator first; this shows the first rows of each group or page.
@@ -56,6 +57,7 @@ export function DataTable<T>({
   tone,
   wide,
   select,
+  like,
 }: {
   label: string;
   columns: readonly Column<T>[];
@@ -84,11 +86,14 @@ export function DataTable<T>({
   /** The table may take the page's whole width (a question's words, many columns). Without it a table is as wide as its columns read,
    *  never stretched across the page (Nimish, 8 Dec 2026: "don't make these long stretching tables"). */
   wide?: boolean;
+  /** The rows of every table stacked with this one (a table a year), when a column is as wide as its words: their columns then line up. */
+  like?: readonly T[];
   /** Select-many: a tick per row and a bar of actions for the ticked ones (ADR 0213, P4). */
   select?: Select<T>;
 }) {
   const bar = select ? <SelectBar form={select.form} noun={select.noun} action={select.action}>{select.actions}</SelectBar> : null;
-  const cols = visibleColumns(columns, rows);
+  // a column is as wide as what it holds (lib/column-width.ts), read from every row, so the groups of one table line up
+  const cols = sized(visibleColumns(columns, rows), like ?? (folds ? folds.flatMap((f) => f.rows) : rows));
   // without a `tone`, a row takes the tone of its state column's StatusChip (every table with a status column, on every screen); grey is no edge
   tone ??= autoTone(cols);
   if (more && "by" in more) {
@@ -145,7 +150,7 @@ export function DataTable<T>({
 }
 
 /** The least width of a column with no fixed width, in rem: a question or a name, a few words a line. */
-const FREE_COLUMN_REM = 14;
+const FREE_COLUMN_REM = 10;
 /** The icon-button cell: two 32 px buttons and the room round them. */
 const ACTIONS_REM = "5rem";
 /** A number cell that holds nothing to act on (0, ₹0, ₹0.00): drawn quiet, so the figures that need someone stand out (ADR 0270). */
@@ -157,7 +162,7 @@ const PICK_WIDTH = "calc(var(--tap) - var(--space-1))";
 /** In a table that is not `wide`, a free column's width, in rem: a name and a line under it, a short sentence. */
 const FIT_COLUMN_REM = 18;
 
-function Grid<T>({ label, cols, rows, folds, rowKey, extras, sort, dense, tableClass, actions, actionsWidth = ACTIONS_REM, selected, tone, wide, select }: { label: string; cols: Column<T>[]; rows: readonly T[]; folds?: Folds<T>; rowKey: (r: T) => string; extras?: RowExtras<T>; sort?: Sort; dense?: boolean; tableClass?: string; actions?: (r: T) => React.ReactNode; actionsWidth?: string; selected?: (r: T) => boolean; tone?: (r: T) => Tone | null | undefined; wide?: boolean; select?: Select<T> }) {
+function Grid<T>({ label, cols, rows, folds, rowKey, extras, sort, dense, tableClass, actions, actionsWidth = ACTIONS_REM, selected, tone, wide, select }: { label: string; cols: Sized<T>[]; rows: readonly T[]; folds?: Folds<T>; rowKey: (r: T) => string; extras?: RowExtras<T>; sort?: Sort; dense?: boolean; tableClass?: string; actions?: (r: T) => React.ReactNode; actionsWidth?: string; selected?: (r: T) => boolean; tone?: (r: T) => Tone | null | undefined; wide?: boolean; select?: Select<T> }) {
   const span = cols.length + (actions ? 1 : 0) + (select ? 1 : 0);
   const cls = (c: Column<T>) => `a-${alignOf(c)}`;
   // never narrower than its fixed columns plus room for each free one (globals.css reads it from 768 px): narrower, a fixed layout gave
@@ -173,7 +178,7 @@ function Grid<T>({ label, cols, rows, folds, rowKey, extras, sort, dense, tableC
           </td>
         ) : null}
         {cols.map((c) => (
-          <td key={c.key} data-label={c.label} data-tone={c.tone?.(r) ?? undefined} data-empty={!c.cell && (c.value(r) == null || c.value(r) === "") ? "" : undefined} data-zero={c.num && !c.tone?.(r) && isZero(c.value(r)) ? "" : undefined} className={`${cls(c)}${c.num ? " num" : ""}${c.lead ? " lead" : ""}${c.status ? " state" : ""}${c.line ? " line" : ""}${c.phone === false ? " desk" : ""}${c.bare ? " bare" : ""}${c.keep ? " keep" : ""}`}>
+          <td key={c.key} data-label={c.label} data-tone={c.tone?.(r) ?? undefined} data-empty={!c.cell && (c.value(r) == null || c.value(r) === "") ? "" : undefined} data-zero={c.num && !c.tone?.(r) && isZero(c.value(r)) ? "" : undefined} className={`${cls(c)}${c.num ? " num" : ""}${c.lead ? " lead" : ""}${c.status ? " state" : ""}${c.line ? " line" : ""}${c.phone === false ? " desk" : ""}${c.bare ? " bare" : ""}${c.keep ? " keep" : ""}${unbroken(c.value(r)) ? " unbroken" : oneLine(c.value(r)) ? " date" : ""}`}>
             {c.cell ? c.cell(r) : <Value v={c.value(r)} chips={CLASS_COLUMNS.includes(c.label)} />}
           </td>
         ))}
@@ -192,7 +197,7 @@ function Grid<T>({ label, cols, rows, folds, rowKey, extras, sort, dense, tableC
   };
   // embossed cells sit var(--space-0) apart (globals.css table.grid border-spacing): one gap more than there are columns
   const gaps = `(var(--space-0) * ${cols.length + (select ? 1 : 0) + (actions ? 1 : 0) + 1})`;
-  const least = `calc(${[...(select ? [PICK_WIDTH] : []), ...cols.flatMap((c) => (c.width ? [c.width] : [])), ...(actions ? [actionsWidth] : []), `${free * FREE_COLUMN_REM}rem`, gaps].join(" + ")})`;
+  const least = `calc(${[...(select ? [PICK_WIDTH] : []), ...cols.flatMap((c) => (c.least ? [c.least] : [])), ...(actions ? [actionsWidth] : []), `${free * FREE_COLUMN_REM}rem`, gaps].join(" + ")})`;
   // not wide: the card is as wide as its columns read (fixed widths, FIT_COLUMN_REM a free one), so a short table never runs across the page
   const fit = wide ? undefined : `calc(${[...(select ? [PICK_WIDTH] : []), ...cols.flatMap((c) => (c.width ? [c.width] : [])), ...(actions ? [actionsWidth] : []), `${free * FIT_COLUMN_REM}rem`, gaps, "4px"].join(" + ")})`;
   return (
@@ -216,21 +221,22 @@ function Grid<T>({ label, cols, rows, folds, rowKey, extras, sort, dense, tableC
               </th>
             ) : null}
             {cols.map((c) => (
-              <th key={c.key} scope="col" className={`${cls(c)}${c.num ? " num" : ""}`} aria-sort={sort && c.sortable && c.key === sort.key ? sort.dir : undefined}>
+              <th key={c.key} scope="col" className={`${cls(c)}${c.num ? " num" : ""}${c.width ? "" : " free"}`} aria-sort={sort && c.sortable && c.key === sort.key ? sort.dir : undefined}>
                 {sort && c.sortable ? (
                   <Link href={sort.href(c.key)} className={`no-underline ${c.key === sort.key ? "text-[var(--ink)]" : "text-inherit"}`}>
                     {c.label}
                     {c.key === sort.key ? " ▾" : ""}
                   </Link>
                 ) : (
-                  c.label
+                  // a column of buttons is never left without a heading (page check 14): one with nothing of its own to say is Actions
+                  c.label || (rows.some((r) => c.value(r)) || !rows.length ? "" : "Actions")
                 )}
                 {c.tip ? <Tip term={c.label}>{c.tip}</Tip> : null}
               </th>
             ))}
             {actions ? (
               <th scope="col" className="act">
-                <span className="sr-only">Actions</span>
+                Actions
               </th>
             ) : null}
           </tr>

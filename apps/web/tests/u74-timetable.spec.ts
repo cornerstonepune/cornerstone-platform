@@ -285,7 +285,7 @@ test("Timetable rules: the page sits under Setup, and no page of the bar is mark
   // the rail marks none of its lines here (School setup, in its foot, is the one that is marked), and the person's menu leads to Setup (ADR 0216)
   await expect((await menu(page)).locator("[data-section-group] [aria-current=page]")).toHaveCount(0);
   await expect((await menu(page)).locator("[data-rail-foot] [aria-current=page]")).toHaveAccessibleName("School setup"); // the folded rail draws a short caption beside it
-  await expect((await you(page)).getByRole("link", { name: "Setup", exact: true })).toBeVisible();
+  await expect((await you(page)).getByRole("link", { name: "School setup", exact: true })).toBeVisible(); // one name for it everywhere (ADR 0321)
 });
 
 test("Timetable rules: every edit shows who and when, and the history tag lists it", async ({ page }) => {

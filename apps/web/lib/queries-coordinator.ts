@@ -1,3 +1,4 @@
+import { DAY_MONTH, dashed } from "./week";
 import { sql, TENANT_SLUG } from "./db";
 import { engineSendWithin } from "./engine";
 import { staffList } from "./queries";
@@ -106,7 +107,8 @@ export async function staffLines(actor: string): Promise<{ lines: StaffLine[]; a
         // no class or role given yet: say so in words, never the bare code ("educator", live review 18 Dec)
         roleLabel: first ? `${first.role_label}${subjects.length ? ` (${subjects.join(", ")})` : ""}` : `${p.role.charAt(0).toUpperCase()}${p.role.slice(1)}, no class given yet`,
         roleOrd: first?.role_ord ?? 999,
-        classes: campus || !mine.length ? null : [...new Set(mine.map((m) => m.class).filter((x): x is string => Boolean(x)))].sort(),
+        // null is every class (a school-wide role); a person given nothing yet holds none, as the rule on what they see reads it (`staff_sees`)
+        classes: campus ? null : [...new Set(mine.map((m) => m.class).filter((x): x is string => Boolean(x)))].sort(),
         done: n.get(p.id ?? "")?.done ?? 0,
         planned: n.get(p.id ?? "")?.planned ?? 0,
         notesConfirmed: notes.counts.get(p.id ?? "")?.notes_confirmed ?? null,
@@ -228,7 +230,7 @@ export async function setupCounts(): Promise<SetupCounts> {
 }
 
 /** A date as the wireframes write it in a line of words: 2-Nov. `YYYY-MM-DD` in, the school's own day. */
-export const shortDate = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }).replace("Sept", "Sep").replace(" ", "-");
+export const shortDate = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }).replace(DAY_MONTH, dashed);
 
 const onDay = () => sql`to_char(l.at at time zone (select value #>> '{}' from config where key = 'school.time_zone'), 'YYYY-MM-DD')`;
 

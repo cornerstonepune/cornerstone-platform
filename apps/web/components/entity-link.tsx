@@ -6,7 +6,7 @@ import { createContext, Fragment, useContext, type ReactNode } from "react";
 import Link from "@/components/link";
 import { GradeChip, stageOf } from "@/components/grade-chip";
 import { homeOf, type EntityKind } from "@/lib/entities";
-import { gradeSaid } from "@/lib/grade-said";
+import { classSaid, gradeSaid } from "@/lib/grade-said";
 import { initialsOf } from "@/lib/initials";
 
 // EntityLink (ADR 0186, #1257): a name drawn as a link to its one home (lib/entities.ts) when the viewer's rights open it, plain text when
@@ -29,7 +29,7 @@ export function GradeWords({ words }: { words: string }) {
   const grades = useContext(Grades);
   const each = words.split(/\s*[,·]\s+/).filter(Boolean);
   const codes = each.map((x) => gradeSaid(x, grades));
-  if (!each.length || !codes.every((c) => stageOf(c))) return <>{words}</>;
+  if (!each.length || !codes.every((c) => stageOf(c))) return <>{classSaid(words)}</>;
   return <span className="inline-flex flex-wrap gap-[var(--space-0)]">{each.map((x, i) => <GradeChip key={x} grade={codes[i]!} label={x} />)}</span>;
 }
 
@@ -46,12 +46,13 @@ export function EntityLink({ kind, id, inside, attrs, children }: { kind: Entity
   // a person's initials and a class's stage travel on the link; a table draws them (blocks.css): a face before a name, a class as its chip
   const said = typeof children === "string" ? children : Array.isArray(children) && children.every((c) => typeof c === "string") ? children.join("") : "";
   const marks = kind === "child" || kind === "staff" ? { "data-i": initialsOf(said) || undefined } : kind === "class" ? { "data-stage": stageOf(gradeSaid(said, grades)) } : {};
+  const shown = kind === "class" && said ? classSaid(said) : children;
   return href && !here ? (
     <Link href={href} data-entity={kind} {...marks} {...attrs}>
-      {children}
+      {shown}
     </Link>
   ) : (
-    <span data-entity={kind} {...marks} {...attrs}>{children}</span>
+    <span data-entity={kind} {...marks} {...attrs}>{shown}</span>
   );
 }
 

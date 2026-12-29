@@ -157,3 +157,6 @@ _Domain terms, one line each. Agents use these words exactly in code, tickets an
 | On me | the first tab of My day: every open task a person owns, late and urgent first (ADR 0260) | |
 | staff chat | messages between staff: direct, a room, a class, an event, a task, or Staff notices; read only by who may (ADR 0260) | a ticket chat with a parent |
 | report (from staff) | a bug, a change or a feature request a member of staff sends from Report a problem; it has a ticket number and a state: received, taken up, done, not now (ADR 0290) | a ticket (a parent's conversation) |
+| figure | a number more than one page shows, with one meaning and one home where it is worked out; the map is `docs/figures.md` (ADR 0330) | a count a filter has narrowed |
+| marked day | a school day on which a child has a mark: here, away or on leave (`child_day`); attendance is days here out of marked days (ADR 0330) | an unmarked day, which is never an absence |
+| taught objective | an objective of a subject that is not retired and not an event or a project (`taught_objective`, ADR 0330) | every row of the objectives list |

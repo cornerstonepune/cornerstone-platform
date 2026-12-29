@@ -19,6 +19,9 @@ import { needRight } from "@/lib/rights";
 // children struggling in two or more subjects". One table, a class to a row; a class opens on
 // the right (`?open=class:<id>&tab=…`) with the rows behind each number; with nothing chosen the right side is the school's four totals.
 // Every member of staff opens it (goals/ux9c-one-role.yaml); every class is on it, whatever is chosen elsewhere.
+/** A count that opens what it counts; nothing to open, nothing to press. */
+const Count = ({ n, href, cell }: { n: number; href: string; cell: string }) => (n ? <Link href={href} data-cell={cell}>{n}</Link> : <span data-cell={cell}>0</span>);
+
 export default async function AcrossPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   await needRight("children");
   const me = await requireStaff();
@@ -57,7 +60,6 @@ export default async function AcrossPage({ searchParams }: { searchParams: Promi
           Check answers
         </ActionLink>
       }
-      next={{ href: "/children", label: "Children" }}
       panel={<DetailPanel open={panel} summary={summary} />}
     >
       <section className="mt-[var(--space-4)] grid min-w-0 gap-[var(--space-2)]" aria-labelledby="classes-h">
@@ -102,9 +104,10 @@ export default async function AcrossPage({ searchParams }: { searchParams: Promi
                   ),
               },
               { key: "follow", label: "To follow up", num: true, keep: true, width: "7.5rem", lead: true, tone: (c) => (c.follow ? c.tone ?? null : null) as "act" | "wait" | "ok" | null, value: (c) => c.follow },
-              { key: "overdue", label: "Overdue checks", num: true, keep: true, width: "9rem", value: (c) => c.overdue?.papers ?? 0, cell: (c) => <Link href={href(c, "overdue")} data-cell="overdue">{c.overdue?.papers ?? 0}</Link> },
-              { key: "missing", label: `Papers not back > ${a.days} days`, num: true, keep: true, width: "12rem", value: (c) => c.missing.length, cell: (c) => <Link href={href(c, "missing")} data-cell="missing">{c.missing.length}</Link> },
-              { key: "help", label: "Needing help in ≥ 2 subjects", num: true, keep: true, line: true, width: "13rem", value: (c) => c.struggling.length, cell: (c) => <Link href={href(c, "help")} data-cell="help">{c.struggling.length}</Link> },
+              { key: "overdue", label: "Overdue checks", num: true, keep: true, width: "9rem", value: (c) => c.overdue?.papers ?? 0, cell: (c) => <Count n={c.overdue?.papers ?? 0} href={href(c, "overdue")} cell="overdue" /> },
+              { key: "missing", label: `Papers not back, over ${a.days} days`, num: true, keep: true, width: "12rem", value: (c) => c.missing.length, cell: (c) => <Count n={c.missing.length} href={href(c, "missing")} cell="missing" /> },
+              // with one subject's results no child can need help in two: the column could never fill
+              ...(a.subjects < 2 ? [] : [{ key: "help", label: "Needing help in two subjects", num: true, keep: true, line: true, width: "13rem", value: (c: ClassAcross) => c.struggling.length, cell: (c: ClassAcross) => <Count n={c.struggling.length} href={href(c, "help")} cell="help" /> }]),
             ]}
           />
         ) : (

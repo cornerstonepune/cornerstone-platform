@@ -8,6 +8,7 @@
  *     Neev for June 2027, Monday to Friday 13:30–17:30: 4 hours a day, ₹8,000, not paid.
  * Money, claims and bookings are never deleted; `forgetCareDesk` takes the made-up children out of the school.
  */
+import { DAY_MONTH, dashed } from "../lib/week";
 import type postgres from "postgres";
 import { aFamily, type FamilyRows } from "./family-rows";
 
@@ -28,9 +29,9 @@ export const MONTH = "2027-06";
 export const dayFrom = async (sql: Sql, tenant: string, days: number): Promise<string> =>
   (await sql<{ d: string }[]>`select (internal.school_day(${tenant}, now()) + ${days}::int)::text as d`)[0].d;
 
-/** A date as the desk writes it: "20 Dec 2026" (lib/money-claims.ts dayWords). */
+/** A date as the desk writes it: "20-Dec-2026" (lib/money-claims.ts dayWords). */
 export const dayWords = (iso: string): string =>
-  new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+  new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).replace(DAY_MONTH, dashed);
 
 export async function aCareDesk(sql: Sql, tag: string): Promise<CareDeskRows> {
   // a spec run alone on a fresh copy has no school year yet (as tests/parent-desk-rows.ts makes it)

@@ -71,7 +71,7 @@ export async function changes(): Promise<Change[]> {
   const [rows, vocab, names, labels] = await Promise.all([
     sql<{ id: string; op: string; row_id: string; before: Record<string, unknown> | null; after: Record<string, unknown> | null; by: string | null; reason: string | null; at: string }[]>`
       select l.id::text, l.op, l.row_id, l.before, l.after, l.staff_id::text as by, l.reason,
-             to_char(l.at at time zone (select value #>> '{}' from config where key = 'school.time_zone'), 'DD Mon YYYY, HH24:MI') as at
+             to_char(l.at at time zone (select value #>> '{}' from config where key = 'school.time_zone'), 'DD-Mon-YYYY HH24:MI') as at
       from change_log l where l.tenant_id = ${school()} and l.table_name in ('role', 'staff_role_grant') order by l.at desc, l.id limit 200`,
     rightsVocabulary(),
     staffList(),

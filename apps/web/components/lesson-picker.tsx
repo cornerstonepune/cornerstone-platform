@@ -1,5 +1,6 @@
 "use client";
 
+import { DAY_MONTH, dashed } from "@/lib/week";
 import { useId, useRef, useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import Link from "@/components/link";
@@ -16,8 +17,8 @@ import "./lesson-picker.css";
 // Beside the timetable it folds to one line once the lesson has an objective (`folds`), with Change to open it again.
 // Radio rows (the browser's own arrow keys), each at least 44 px high. Nothing here animates: it is opened many times a day.
 const KEEP = "keep";
-const day = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).replace("Sept", "Sep");
-const taughtOn = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).replace("Sept", "Sep");
+const day = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).replace(DAY_MONTH, dashed);
+const taughtOn = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).replace(DAY_MONTH, dashed);
 const V = <span className="lp-v" aria-hidden><Icon name="chevron-down" size={16} /></span>;
 
 function Row({ name, o, on, tag, onPick }: { name: string; o: ORow; on: boolean; tag?: string; onPick: (code: string) => void }) {

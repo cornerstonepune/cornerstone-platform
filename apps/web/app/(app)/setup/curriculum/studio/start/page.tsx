@@ -156,7 +156,6 @@ export default async function StartPage({ searchParams }: { searchParams: Promis
       stage=""
       title="Start a curriculum"
       purpose="Pick a subject, grade and source. The machine writes objectives, links them and orders units, then stops at gate 1."
-      next={{ href: STUDIO, label: "Studio" }}
     >
       <Panel title="1 · Subject, grade and source" label="Subject, grade and source">
         <FilterBar

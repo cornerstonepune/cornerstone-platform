@@ -51,9 +51,9 @@ qs as (
     where s.tenant_id = i.tenant_id and s.rung_code = i.rung_code and s.grade = any(%(grades)s::text[])
       and tp.subject_code = %(subject)s::text)),
 los as (
-  select o.* from learning_objective o
+  select o.* from taught_objective o
   where o.tenant_id = (select id from t) and o.band = any(%(grades)s::text[])
-    and o.subject_code = %(subject)s::text and not o.retired),
+    and o.subject_code = %(subject)s::text),
 answers as (
   select distinct on (e.item_result_id) r.item_id from evidence_placed e join item_result r on r.id = e.item_result_id
   where e.tenant_id = (select id from t) and e.confirmed_by is not null and r.item_id in (select id from qs))

@@ -160,8 +160,10 @@ export function StatusChip({ state, note, words, compact, onTint, wrap, dot }: {
       className={`inline-flex items-center font-[500] ${wrap ? "min-h-[calc(var(--space-3)+var(--space-1))] max-w-full whitespace-normal py-[var(--space-0)] [overflow-wrap:anywhere] " : "h-[calc(var(--space-3)+var(--space-1))] whitespace-nowrap "}${wrap ? "rounded-[var(--radius-control)]" : "rounded-[var(--radius-pill)]"} ${unseen || onTint ? `border ${unseen ? "border-dashed" : ""}` : "border-0"} ${fill} ${compact ? "gap-[var(--space-1)] px-[var(--space-1)] text-[length:var(--text-label)]" : "gap-[var(--space-1)] pl-[var(--space-1)] pr-[var(--space-1)] text-[length:var(--text-label)]"} ${TONE_CLASS[s.tone]}`}
     >
       {dot ? <StateDot /> : <Icon name={s.icon} size={ICON_SIZE.table} />}
-      {words ?? s.words}
-      {note ? ` · ${note}` : ""}
+      <span className="b-cap">
+        {words ?? s.words}
+        {note ? ` · ${note}` : ""}
+      </span>
     </span>
   );
 }

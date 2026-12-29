@@ -77,7 +77,7 @@ export default async function MakePapers({ searchParams }: Props) {
           </ActionLink>
         )
       }
-      next={{ href: "/children/assessments", label: "Assessments" }}
+      next={{ href: "/children/assessments", label: "Back to Assessments" }}
     >
       <FilterBar
         action="/make"

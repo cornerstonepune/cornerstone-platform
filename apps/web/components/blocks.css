@@ -90,7 +90,7 @@
   .b-actionrow:not(:has(> :not(:empty))) { display: none; }
   .b-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--space-3); }
   /* the classes of a campus (ADR 0320): as many cards a line as fit, each the way into its class */
-  .b-classes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); gap: var(--space-3); }
+  .b-classes { display: grid; grid-auto-rows: 1fr; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); gap: var(--space-3); }
   .b-class { gap: var(--space-1); }
   .b-class > .b-gchip { justify-self: start; }
   .b-class-n { color: var(--ink-muted); }
@@ -191,6 +191,24 @@
   .b-spark polyline, .b-trend polyline { fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
   .b-spark circle, .b-trend circle { fill: var(--panel); stroke: currentColor; stroke-width: 2; }
   .b-spark text, .b-trend text { fill: var(--chart-axis); font: var(--text-caption)/var(--lh-caption) var(--font-num); font-variant-numeric: tabular-nums; }
+  /* a figure's months as one thin line in a table's cell, and as bars that open their month (ADR 0322) */
+  .b-mini { display: block; width: 84px; height: 20px; margin-left: auto; color: var(--ink-faint); }
+  .b-mini polyline { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+  .b-mbars figcaption { display: flex; align-items: center; justify-content: space-between; font-size: var(--text-label); color: var(--ink-faint); }
+  .b-inside { display: grid; gap: var(--space-3); margin: 0; padding: var(--space-3); list-style: none; }
+  .b-inside .b-share-bar i { background: var(--action); }
+  .b-when { display: inline-block; max-width: 12rem; }
+  @media (max-width: 767px) { .b-when { flex: 1 1 40%; max-width: none; } }
+  .b-mbars ol { display: flex; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
+  .b-mbars li { flex: 1; min-width: 0; }
+  .b-mbars a { display: grid; justify-items: center; gap: var(--space-1); padding: var(--space-1) 0; border-radius: var(--radius-control); color: var(--ink-muted); font-size: var(--text-label); text-align: center; text-decoration: none; }
+  .b-mbar { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: var(--space-0); width: 100%; height: 11rem; border-bottom: 1px solid var(--line); }
+  .b-mbar i { display: block; width: min(60%, 2rem); height: calc(var(--share) * 0.85%); min-height: 1px; border-radius: var(--radius-small) var(--radius-small) 0 0; background: var(--line-control); opacity: 0.55; transition: opacity var(--motion-fast) var(--motion-ease); }
+  .b-mbars a[aria-current] { color: var(--ink); font-weight: 600; }
+  .b-mbars a[aria-current] .b-mbar i { background: var(--action); opacity: 1; }
+  .b-mbars a:hover { background: var(--surface); }
+  .b-mbars a:hover .b-mbar i { opacity: 1; }
+  .b-mbars a:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
   .b-trend .b-grid { stroke: var(--chart-grid); stroke-width: 1; }
   .b-chart-empty { color: var(--ink-muted); }
 
@@ -427,13 +445,17 @@
   a.b-stat:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
   .b-stat-i { display: none; }
   .b-stat-t { display: grid; gap: calc(var(--space-0) / 2); min-width: 0; }
+  /* a tag and a tile's label start with a capital, whatever the row or the page wrote */
+  .b-cap { display: inline-block; min-width: 0; }
+  .b-stat-l { display: block; }
+  .b-cap::first-letter, .b-stat-l::first-letter { text-transform: uppercase; }
   .b-stat-l { font-size: var(--text-label); line-height: var(--lh-label); color: var(--ink-faint); }
   /* one figure alone is a fact beside the page's buttons, not a card: its number, then its word */
   .b-stats > li:only-child > .b-stat { min-width: 0; padding: 0 var(--space-1); border-color: transparent; background: none; box-shadow: none; align-items: center; }
   .b-stats > li:only-child .b-stat-t { display: inline-flex; flex-direction: row-reverse; align-items: baseline; gap: var(--space-1); }
   .b-stats > li:only-child .b-stat-n { font-size: var(--text-body); line-height: var(--lh-body); }
   /* on a phone a long tile line wraps inside its tile; the figure never does (live sweep 10 Dec: Reports scrolled sideways at 390) */
-  @media (max-width: 767px) { .b-stats { gap: var(--space-1); } .b-stats > li { flex: 1 1 40%; max-width: 100%; } .b-stat { flex: 1; min-width: 0; max-width: 100%; padding: var(--space-1) var(--space-2); white-space: normal; } }
+  @media (max-width: 767px) { .b-stats { gap: var(--space-1); } .b-stats > li { flex: 1 1 40%; max-width: 100%; } .b-stat { flex: 1; flex-wrap: wrap; min-width: 0; max-width: 100%; padding: var(--space-1) var(--space-2); white-space: normal; } }
   .b-stat-n { font-family: var(--font-num); font-size: var(--text-figure); line-height: var(--lh-figure); font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; white-space: nowrap; color: var(--ink); }
   .b-stat[data-state="ok"] .b-stat-n { color: var(--state-ok); }
   .b-stat[data-state="wait"] .b-stat-n { color: var(--state-wait); }
@@ -777,6 +799,19 @@
   .b-mailcheck-words { margin: 0; white-space: pre-line; padding: var(--space-3); border-left: var(--space-1) solid var(--line); background: var(--surface); }
   .b-mailcheck form .btn, .b-mailcheck form button { width: auto; }
 
+  /* a phone: the back arrow is a mark on the trail's line, not a box bigger than the title; the place to press stays full size (page check 131) */
+  @media (max-width: 767px) {
+    .b-hist { margin: 0 0 0 calc(-1 * var(--space-2)); }
+    .b-hist button { border-color: transparent; background: none; }
+    /* a strip that runs past the edge fades there until it is slid to its end, so a word is never cut with nothing to say there is more (130) */
+    @supports (animation-timeline: scroll(self inline)) {
+      .b-seg, .b-tabs, [data-filterbar] form { animation: b-more linear both; animation-timeline: scroll(self inline); }
+    }
+  }
+  @keyframes b-more {
+    0%, 98% { mask-image: linear-gradient(to right, var(--ink) calc(100% - var(--space-6)), transparent); }
+    100% { mask-image: none; }
+  }
   @media (min-width: 768px) and (hover: hover) and (pointer: fine) {
     .b-hist button { width: calc(var(--tap) - var(--space-2)); height: calc(var(--tap) - var(--space-2)); }
   }
@@ -1032,6 +1067,13 @@
   /* a subject, a fact or a level keeps its drawing and its word on one line in any table */
   table.grid td :is(.b-subj, .b-fact, .b-lvl) { flex-wrap: nowrap !important; white-space: nowrap !important; overflow-wrap: normal; }
 
+  /* a table with a column for each role: what a row is about stays in sight while the roles scroll under it, and what is on stands out */
+  .b-on { font-weight: 600; color: var(--state-ok); }
+  @media (min-width: 768px) {
+    .data-table table.grid.pin :is(th, td):first-child { position: sticky; left: 0; z-index: 1; background: var(--ground); border-right: 1px solid var(--line); }
+    .data-table table.grid.pin th:first-child { background: var(--surface); }
+  }
+
   /* on a phone a chip that is a link keeps a thumb's height while it is drawn as a chip */
   @media (max-width: 767px) {
     table.grid.list td a:is([data-entity="class"][data-stage], .b-gchip) { box-sizing: border-box; border-block: calc(var(--space-2) - 2px) solid transparent; background-clip: padding-box; }
@@ -1057,6 +1099,10 @@
   [data-trail] ol { font-size: var(--text-label); line-height: var(--lh-label); color: var(--ink-muted); }
   [data-trail] a { display: inline-flex; align-items: center; min-width: var(--tap); min-height: var(--tap); color: var(--ink-muted); text-decoration: none; }
   [data-trail] a:hover { color: var(--ink); text-decoration: underline; }
+  /* the order of every page's top: the tabs it shares with the pages beside it, the title, its own. Until the title moves into the bar, a page that is itself one of the tabs
+     leaves the path out: Back and "School setup › Staff" between the lit tab and the title said the same thing twice on a phone */
+  .b-path { display: flex; }
+  @media (max-width: 1199px) { main:has([data-at-tab]) .b-path { display: none; } }
 
   /* The page's title in the top bar (ADR 0321, the approved drawing): from 1200 px the path and the title sit at the bar's left and stay there as the page
      scrolls, so the page starts with its work. One line where they fit, the path over the title where they do not. A long title, a narrower window and paper

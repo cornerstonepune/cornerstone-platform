@@ -42,7 +42,7 @@ export default async function FinanceSetup() {
   ];
   const businessCols: Column<BusinessRow>[] = [
     { key: "business", label: "Business", width: "24rem", keep: true, line: true, value: (b) => BUSINESSES[b.code].name, cell: (b) => <CueRow cue={BUSINESSES[b.code].cue} title={BUSINESSES[b.code].name}>{BUSINESSES[b.code].what}</CueRow> },
-    { key: "entity", label: "Legal entity", keep: true, value: (b) => nameOf(b.entity_id), cell: (b) => (b.entity_id ? nameOf(b.entity_id) : <StatusChip state="waiting" words="choose one" compact />) },
+    { key: "entity", label: "Legal entity", keep: true, value: (b) => nameOf(b.entity_id), cell: (b) => (b.entity_id ? nameOf(b.entity_id) : <StatusChip state="waiting" words="Choose one" compact />) },
     { key: "gst", label: "Under GST", width: "10rem", keep: true, value: (b) => (b.gst_taxable ? "Taxable" : "Not taxable") },
     { key: "edit", label: "", width: "7rem", keep: true, value: () => "", cell: (b) => <BusinessEditor row={b} entities={entities} /> },
   ];
@@ -76,7 +76,7 @@ export default async function FinanceSetup() {
 
   return (
     <Screen
-      stage="Money"
+      stage=""
       title="Finance setup"
       purpose="Founders only. What each legal entity is registered for, and which entity each business belongs to. Every switch starts off."
       action={<EntityEditor />}

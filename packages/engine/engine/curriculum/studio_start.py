@@ -106,8 +106,8 @@ def library(
         ]
     own = db.one(
         conn,
-        "select (select count(*) from learning_objective where tenant_id = %(t)s and subject_code = %(s)s"
-        " and band = %(g)s and not retired) as objectives, (select count(*) from curriculum_unit where tenant_id = %(t)s"
+        "select (select count(*) from taught_objective where tenant_id = %(t)s and subject_code = %(s)s"
+        " and band = %(g)s) as objectives, (select count(*) from curriculum_unit where tenant_id = %(t)s"
         " and subject_code = %(s)s and grade = %(g)s and status <> 'retired') as units",
         {"t": tenant, "s": subject, "g": grade},
     )

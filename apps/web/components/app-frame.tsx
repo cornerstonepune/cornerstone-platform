@@ -6,7 +6,7 @@ import { BrandMark } from "./brand-mark";
 import { HelpLink } from "./frame/help-link";
 import { cookies } from "next/headers";
 import { MenuRail, TabBar } from "./frame/rail";
-import { ActingAsSwitch, AccountLink, DocumentsLink, MineLinks, Person, SetupLink } from "./frame/person";
+import { ActingAsSwitch, AccountLink, DocumentsLink, MineLinks, Person, SetupLink, SignOutLine } from "./frame/person";
 import { MapLink, ReportLink } from "./frame/foot-links";
 import { NewMenu } from "./frame/new-menu";
 import { SearchBox } from "./frame/search-box";
@@ -92,10 +92,7 @@ export async function AppFrame({ me, waiting, tickets, work, children }: { me: S
                   <span className="rounded-[var(--radius-pill)] bg-[var(--state-wait-bg)] px-[var(--space-2)] text-[var(--ink)]">dev bypass</span>
                 ) : (
                   <form action={signOut} className="contents">
-                    <button type="submit" className="btn tertiary whitespace-nowrap">
-                      <Icon name="sign-out" size={20} />
-                      Sign out
-                    </button>
+                    <SignOutLine />
                   </form>
                 )}
               </Person>
@@ -116,7 +113,7 @@ export async function AppFrame({ me, waiting, tickets, work, children }: { me: S
           ) : null}
         </div>
         </div>
-        <TabBar />
+        <TabBar setup={holdsSetup(rights)} />
       </div>
     </WalkProvider>
   );
@@ -264,6 +261,7 @@ export function Screen({
   rail,
   panel,
   panelHalf,
+  tabs,
   children,
 }: {
   stage: string;
@@ -289,6 +287,8 @@ export function Screen({
   /** An open panel takes half the width: a page whose own list is narrow (Classes) and whose panel holds the real list (a class's children).
    *  18 Dec live: a 430px table, a blank middle and the children squeezed into a 320px panel as cards. */
   panelHalf?: boolean;
+  /** The row of tabs this page shares with the pages beside it, where no layout draws it (Attendance, Events): over the title, as on every such page. */
+  tabs?: ReactNode;
   children: ReactNode;
 }) {
   // the wireframes' `.page`: the main column (trail, title, purpose, the action, the page) and the rail beside it from the top. A
@@ -324,6 +324,7 @@ export function Screen({
   return (
     <Body>
      <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-[var(--space-3)]" data-body>
+      {tabs}
       {panel ? head : null}
       <div
         className={
@@ -343,7 +344,7 @@ export function Screen({
           {next ? (
             <nav className="border-t border-[var(--line)] pt-[var(--space-3)]" aria-label="Next step">
               <Link href={next.href} className="chip" data-ux="next">
-                {next.label} →
+                {/^Back to /.test(next.label) ? `← ${next.label}` : `${next.label} →`}
               </Link>
             </nav>
           ) : null}

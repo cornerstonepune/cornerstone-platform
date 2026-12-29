@@ -12,7 +12,7 @@ import { school, today } from "@/lib/queries-coordinator";
 //   joining          = no class, not daycare only this year, placed in a later year: a grade, or daycare only (a daycare-only
 //                      child admitted for next year, 21 Dec: Mahika was counted as "no class yet", a record to fix)
 //   no class yet     = the rest: a record to fix
-//   charged          = children with a fee line in the fee year (Fees counts these, and their families)
+//   charged          = children with a standing fee line in the fee year, a line taken back left out (Fees counts these, and their families)
 //   no fee           = in a class but with no fee line in that year (a staff family, say)
 // Reads no name.
 
@@ -51,7 +51,10 @@ export const schoolRoll = cache(async (): Promise<Roll> => {
 /** One fee year against the roll: the children with a line in it, their families, and the children in a class with none. */
 export const feeRoll = cache(async (planId: string): Promise<FeeRoll> => {
   const [r] = await sql<FeeRoll[]>`
-    with charged as (select distinct family_id, child_id from fee_charge where tenant_id = ${school()} and plan_id = ${planId}::uuid)
+    with charged as (
+      select distinct c.family_id, c.child_id from fee_charge c
+      where c.tenant_id = ${school()} and c.plan_id = ${planId}::uuid
+        and c.kind <> 'reversal' and not exists (select 1 from fee_charge r where r.reverses = c.id))
     select (select year_label from fee_plan where id = ${planId}::uuid) as year,
            (select count(distinct child_id)::int from charged where child_id is not null) as children,
            (select count(distinct family_id)::int from charged) as families,

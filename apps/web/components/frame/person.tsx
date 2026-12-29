@@ -8,7 +8,7 @@ import { setActingAs } from "@/lib/acting-as";
 import { usePop } from "./use-pop";
 
 // The person's menu, at the right of the bar (CP-66): one button at every width, and behind it the account, Acting as, the person's
-// own pages (Leave, Claims, Stock: ADR 0216), Setup, help and sign out. It closes on Escape, on a click outside it, and when the page changes.
+// own pages (Leave, Claims, Stock: ADR 0216), School setup, help and sign out. It closes on Escape, on a click outside it, and when the page changes.
 export function Person({ name, children }: { name: string; children: ReactNode }) {
   const { open, setOpen, box } = usePop();
   return (
@@ -60,13 +60,13 @@ export function MineLinks({ lines }: { lines: readonly { key: string; label: str
   );
 }
 
-/** Setup's page, which lists its own pages (Staff, Classes, Timetable rules, How it works). On a wide screen it is also the rail's foot; on a
- *  phone, whose tab bar has no foot, this is the way to it. */
+/** Setup's page, which lists its own pages (Staff, Classes, Timetable rules, How it works). On a wide screen it is also the rail's foot, on a
+ *  phone the foot of More's sheet. */
 export function SetupLink() {
   return (
     <Link href="/setup" data-menu-section="setup" className={ITEM}>
       <Icon name="setup" size={20} />
-      Setup
+      School setup
     </Link>
   );
 }
@@ -78,6 +78,16 @@ export function DocumentsLink() {
       <Icon name="form" size={20} />
       Documents
     </Link>
+  );
+}
+
+/** The last line, drawn like the lines above it: the button of the sign-out form (components/app-frame.tsx). */
+export function SignOutLine() {
+  return (
+    <button type="submit" className={`${ITEM} w-full cursor-pointer`}>
+      <Icon name="sign-out" size={20} />
+      Sign out
+    </button>
   );
 }
 

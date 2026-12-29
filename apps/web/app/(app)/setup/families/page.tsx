@@ -28,7 +28,7 @@ import { dateWords } from "@/lib/week";
 import "./families.css";
 import { markDealtWith } from "./actions";
 import { Reminders } from "./reminders";
-import { familyList, feePlans, nextYear, openExceptions, openTickets, type Exception, type FamilyLine, type Kid, type Next } from "./data";
+import { familyList, feePlans, nextYear, openExceptions, openTickets, type Exception, type FamilyLine, type Next } from "./data";
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 const HERE = "/setup/families";
@@ -49,22 +49,23 @@ const REASON: Record<string, [string, string]> = {
 const person = (first: string | null, last: string | null) => [first, last].filter(Boolean).join(" ");
 const MISSING: State = "notYet";
 /** How a family stands today, from its own lines: what is late, since when, and what waits for the office. */
-type Row = FamilyLine & { late: number; since: string | null; days: number; missing: string[] };
+/** What the record lacks: `what` is the tag, and whose it is waits on it (a family has several children, and a name is long). */
+type Missing = { what: string; who?: string | null };
+type Row = FamilyLine & { late: number; since: string | null; days: number; missing: Missing[] };
 const DAY = 86_400_000;
 const standing = (f: FamilyLine, next: Next | null, today: string): Row => {
   const owing = Object.values(f.money).filter((m) => m.balance > 0 && m.late > 0);
   const since = owing.map((m) => m.lateSince).filter((d) => d !== null).sort()[0] ?? null;
-  const of = (k: Kid, what: string) => (f.kids.length > 1 ? `${k.first}: ${what}` : `${what[0].toUpperCase()}${what.slice(1)}`);
   return {
     ...f,
     late: owing.reduce((t, m) => t + Math.min(m.late, m.balance), 0),
     since,
     days: since ? Math.max(0, Math.round((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${since}T00:00:00Z`)) / DAY)) : 0,
     missing: [
-      ...f.kids.filter((k) => !k.born).map((k) => of(k, "birthday missing")),
-      ...(next ? f.kids.filter((k) => !k.dayOnly && !k.xg && !k.xd).map((k) => of(k, `no class for ${next.label}`)) : []),
-      ...(f.parents.some((p) => p.phone) ? [] : ["No phone"]),
-      ...f.only.map((n) => `${n} not in the record`),
+      ...f.kids.filter((k) => !k.born).map((k) => ({ what: "Birthday missing", who: k.first })),
+      ...(next ? f.kids.filter((k) => !k.dayOnly && !k.xg && !k.xd).map((k) => ({ what: `No class for ${next.label}`, who: k.first })) : []),
+      ...(f.parents.some((p) => p.phone) ? [] : [{ what: "No phone" }]),
+      ...f.only.map((n) => ({ what: "Not in the record", who: n })),
     ],
   };
 };
@@ -170,9 +171,9 @@ export default async function FamiliesPage({ searchParams }: Props) {
         return (
           <span className="fam-in">
             {asked ? <PlaceLink href={`${HERE}/${f.id}?tab=tickets`}><StatusChip state="waitingOnUs" words={asked === 1 ? "Ticket open" : `${asked} tickets open`} compact /></PlaceLink> : null}
-            {f.claims ? <Link href="/fees/care?show=claims"><StatusChip state="toConfirm" words="Payment to check" compact /></Link> : null}
+            {f.claims ? <Link href="/fees/care?show=claims"><StatusChip state="toConfirm" words="Parent says paid" compact /></Link> : null}
             {show === "joining" ? f.kids.map((k) => { const j = JOINING.get(k.id); return j && !j.signed_at ? <PlaceLink key={k.id} href={`${HERE}/${f.id}?tab=details`}><StatusChip state="waiting" words={`Form: ${j.parts_done} of ${j.parts_needed} filled`} compact /></PlaceLink> : null; }) : null}
-            {f.missing.length ? <PlaceLink href={`${HERE}/${f.id}?tab=details`} title={f.missing.join("; ")}><StatusChip state={MISSING} words={f.missing.length === 1 ? f.missing[0] : `${f.missing.length} details missing`} compact /></PlaceLink> : null}
+            {f.missing.length ? <PlaceLink href={`${HERE}/${f.id}?tab=details`} title={f.missing.map((m) => (m.who ? `${m.who}: ${m.what}` : m.what)).join("; ")}><StatusChip state={MISSING} words={f.missing.length === 1 ? f.missing[0].what : `${f.missing.length} details missing`} compact /></PlaceLink> : null}
           </span>
         );
       },
@@ -215,7 +216,7 @@ export default async function FamiliesPage({ searchParams }: Props) {
           options: [
             { value: "late", label: "Owe now", count: count("late"), state: count("late") ? "act" : undefined },
             { value: "tickets", label: "Ticket open", count: count("tickets"), state: count("tickets") ? "wait" : undefined },
-            ...(claims || show === "claims" ? [{ value: "claims", label: "Payment to check", count: claims, state: "wait" as const }] : []),
+            ...(claims || show === "claims" ? [{ value: "claims", label: "Parent says paid", count: claims, state: "wait" as const }] : []),
             ...(missing || show === "missing" ? [{ value: "missing", label: "Detail missing", count: missing }] : []),
             ...(care || show === "care" ? [{ value: "care", label: "Daycare or clubs", count: care }] : []),
             ...(joining || show === "joining" ? [{ value: "joining", label: "Onboarding form to fill", count: joining }] : []),

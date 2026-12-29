@@ -1,10 +1,9 @@
 import { sql } from "@/lib/db";
-import { monthsOf } from "../words";
 import type { Business } from "../words";
 
 // The profit and loss as rows (ADR 0306), for the page and its Excel file.
 export type Level = "income" | "children" | "teaching" | "campus" | "central" | "depreciation" | "interest" | "tax" | "asset" | "advance";
-export type Line = { side: "income" | "cost"; what: string; head: string; level: Level; business: Business; amount: number; unsaid: number };
+export type Line = { side: "income" | "cost"; what: string; head: string; level: Level; ord: number; business: Business; amount: number; unsaid: number };
 export type Row = { id: string; what: string; under?: string; head?: string; total?: true; by: Record<string, number> };
 
 // What comes off at each step, and what is left once it has. The heads under each level are the school's setting `finance.heads`.
@@ -16,11 +15,18 @@ const STEPS: { off: Level[]; id: string; left: string; under?: string }[] = [
   { off: ["tax"], id: "pat", left: "Profit after tax (PAT)", under: "Provisional until the accountant's tax and depreciation" },
 ];
 
-/** Every line of the profit and loss of the span that holds `month`, of one entity or all. */
-export async function linesOf(month: string, span: string | undefined, entity: string | null): Promise<Line[]> {
-  const [from, to] = monthsOf(month, span);
+/** Every line of the profit and loss of the months `from` to `to`, of one entity or all. */
+export async function linesOf(from: string, to: string, entity: string | null): Promise<Line[]> {
   const [{ g }] = await sql<{ g: Line[] }[]>`select public.finance_pnl_get(${`${from}-01`}::date, ${`${to}-01`}::date, ${entity}::uuid) as g`;
   return g;
+}
+
+export type Month = { month: string; lines: Line[] };
+/** The same, a month at a time: a period, the one before it and the trend are all added up from these, so they always agree. */
+export async function linesByMonth(from: string, to: string, entity: string | null): Promise<Month[]> {
+  return sql<Month[]>`
+    select to_char(m, 'YYYY-MM') as month, public.finance_pnl_get(m::date, m::date, ${entity}::uuid) as lines
+    from generate_series(${`${from}-01`}::date, ${`${to}-01`}::date, interval '1 month') m order by m`;
 }
 
 /** The rows from income down to profit after tax, what is left at each step, and what was bought to keep. */

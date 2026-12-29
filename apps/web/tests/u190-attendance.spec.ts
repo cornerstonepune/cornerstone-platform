@@ -74,6 +74,7 @@ test("2. the overview lists the class with its percent, and the child away three
   await expect(page.getByRole("region", { name: "Children to watch" })).toHaveCount(0);
   await page.locator("[data-segments='why']").getByRole("link", { name: /^Everyone to watch/ }).click();
   await expect(classes).toHaveCount(0);
+  await expect(page, "the tag keeps the dates chosen").toHaveURL(/from=2026-11-01&to=2026-11-30/);
   const watch = page.getByRole("region", { name: "Children to watch" });
   const row = watch.getByRole("row").filter({ hasText: AWAY });
   await expect(row).toContainText("Away 3 days running");
@@ -146,9 +147,9 @@ test("7. a day with no register taken shows the gate file's counts beside the re
   await expect(classes.getByRole("columnheader", { name: "In at the gate" })).toBeVisible();
   await expect(classes.getByRole("columnheader", { name: "Absent on the gate report" })).toBeVisible();
   const row = classes.getByRole("row").filter({ hasText: CLASS });
-  const cells = row.getByRole("cell");
-  await expect(cells.nth(5)).toHaveText("1");
-  await expect(cells.nth(6)).toHaveText("1");
+  const cells = (label: string) => row.locator(`[data-label="${label}"]`);
+  await expect(cells("In at the gate")).toHaveText("1");
+  await expect(cells("Absent on the gate report")).toHaveText("1");
   await expect(page.getByText("came in at the gate (gate report)")).toBeVisible();
   const silent = page.getByRole("region", { name: "Away, and no parent has told us" });
   await expect(silent).not.toContainText(AWAY);

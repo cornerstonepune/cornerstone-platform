@@ -60,8 +60,8 @@ export default async function PlaybooksPage({ searchParams }: { searchParams: Pr
       title="Playbooks"
       purpose=""
       action={make}
+      tabs={<WorkTabs />}
     >
-      <WorkTabs />
       <FilterBar
         action="/work/playbooks"
         unboxed
@@ -77,12 +77,12 @@ export default async function PlaybooksPage({ searchParams }: { searchParams: Pr
           value: kind,
         }}
       />
-      <Section title="Playbooks" count={rows.length} label="Playbooks">
+      <Section title="All playbooks" count={rows.length} label="Playbooks">
         {rows.length ? (
           <DataTable label="Playbooks" columns={cols} rows={rows} rowKey={(p) => p.id} limit={rows.length} tableClass="b-cuelist" wide />
         ) : (
-          <EmptyState action={keeper && !all.length ? <PlaybookEditor staff={staff} /> : undefined}>
-            {all.length ? "No playbook of this kind. Choose All." : keeper ? "No playbooks yet. Make the first one: Sports Day, the Learning Showcase, sending term reports." : "No playbooks yet. Whoever keeps them adds them here."}
+          <EmptyState>
+            {all.length ? "No playbook of this kind. Choose All." : keeper ? "No playbooks yet. Press New playbook for the first one: Sports Day, the Learning Showcase, sending term reports." : "No playbooks yet. Whoever keeps them adds them here."}
           </EmptyState>
         )}
       </Section>

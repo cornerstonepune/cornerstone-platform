@@ -1,3 +1,4 @@
+import { DAY_MONTH, dashed } from "@/lib/week";
 import { Screen } from "@/components/app-frame";
 import { DataTable } from "@/components/data-table";
 import { EmptyState } from "@/components/empty-state";
@@ -22,7 +23,7 @@ export default async function DocumentsPage({ searchParams }: { searchParams: Pr
   await requireStaff();
   const asked = await searchParams;
   const [all, keeper, roles, zone] = await Promise.all([documents(), requireRight("documents"), roleChoices(), schoolZone()]);
-  const DAY = (d: Date) => d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: zone }).replace("Sept", "Sep");
+  const DAY = (d: Date) => d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: zone }).replace(DAY_MONTH, dashed);
   const versions = await versionsOf(all.map((d) => d.id));
   const roleName = (c: string) => roles.find((r) => r.code === c)?.label ?? c;
   const seenBy = (d: Doc) => (d.see_roles.length ? d.see_roles.map(roleName).join(", ") : "All staff");
@@ -51,7 +52,7 @@ export default async function DocumentsPage({ searchParams }: { searchParams: Pr
     { key: "category", label: "Category", width: "7.5rem", keep: true, value: (d) => d.category },
     { key: "year", label: "Year", width: "6rem", value: (d) => d.academic_year, cell: (d) => <span className="whitespace-nowrap">{d.academic_year}</span> },
     { key: "file", label: "File", width: "7.25rem", value: (d) => `${KIND(d.mime)} · ${SIZE(d.size_bytes)}`, cell: (d) => <span className="whitespace-nowrap">{`${KIND(d.mime)} · ${SIZE(d.size_bytes)}`}</span> },
-    { key: "version", label: "Version", width: "5rem", num: true, value: (d) => d.versions, cell: (d) => <span className="whitespace-nowrap">v{d.versions}</span> },
+    { key: "version", label: "Version", width: "5rem", value: (d) => d.versions, cell: (d) => <span className="whitespace-nowrap">v{d.versions}</span> },
     { key: "updated", label: "Updated", width: "7rem", value: (d) => DAY(d.added_at), cell: (d) => <span className="whitespace-nowrap">{DAY(d.added_at)}</span> },
     { key: "by", label: "By", width: "7.5rem", value: (d) => d.added_by },
     { key: "who", label: "Who opens it", width: "9rem", keep: true, value: (d) => seenBy(d) },
@@ -75,7 +76,7 @@ export default async function DocumentsPage({ searchParams }: { searchParams: Pr
       <FilterBar
         action="/setup/documents"
         filters={[]}
-        search={{ name: "q", value: asked.q, placeholder: "Search" }}
+        search={{ name: "q", value: asked.q, placeholder: "Find a document" }}
         segments={{ name: "category", label: "Category", all: { value: "", label: "All", count: all.length }, options: inUse.map((c) => ({ value: c, label: c, count: all.filter((d) => d.category === c).length })), value: category }}
       />
       <Section title="Documents" count={rows.length} why={keeper ? "New files keep the old ones as earlier versions. A document opens for all staff unless you choose roles." : "Open a document to read it, or save it from Details."} label="Documents">

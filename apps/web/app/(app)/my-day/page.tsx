@@ -27,9 +27,11 @@ import { CheckInRow, DueToday, MyClass, MyJobs, NowCard, nowAndNext } from "./to
 import { SchoolFigures } from "./school-figures";
 import { NoteButton } from "./note-button";
 import { inToday, periodNumbers, reachable, supportOf } from "@/lib/today-educator";
+import { moneyAccess } from "@/lib/money-access";
 import { observationAreas } from "@/lib/observations";
 import { roleWords } from "../children/parents/ticket-block";
-import { myCheckIn } from "@/lib/checkin";
+import { myCheckIn, schoolDayToday } from "@/lib/checkin";
+import { dayCounts } from "@/lib/day-counts";
 import { myOpenTickets, myRegisters, ticketNames } from "@/lib/day-flow";
 import { nowAtSchool, schoolToday, schoolZone } from "@/lib/school-clock";
 import { subjectLabels } from "@/lib/timetable-grid";
@@ -102,7 +104,8 @@ export default async function MyDay({ searchParams }: { searchParams: Promise<Re
   const lessonOpen = chosen?.kind === "lesson" ? chosen.id : null;
   const list = lessons.ok ? lessons.value.lessons : [];
   const scope = lessons.ok ? lessons.value.scope : "mine";
-  const waitingCount = cards.length;
+  // the tab says what waits with no filter on, as the Notes page's row of tabs does (ADR 0330)
+  const waitingCount = (await dayCounts(me)).waiting ?? 0;
   // the day itself is said once, by the day switch beside the title (17 Dec audit: it was said twice)
   const stage = scope === "school" || school ? "Every class" : "";
   // the day as it runs (ADR 0239): the steps around the lessons are today's alone; another day is its lessons
@@ -150,8 +153,8 @@ export default async function MyDay({ searchParams }: { searchParams: Promise<Re
               ) : null}
               <div className="b-today-grid">
                 {flow.figures && classesOn > 3 ? null : <NowCard words={lessonWords} nn={nowAndNext(list, flow.now)} periods={flow.periods} looks={looks} subjectOf={subjectOf} classOf={classOf} planHref={planHref} />}
-                <DueToday leader={!!flow.figures} today={today} zone={flow.zone} check={flow.check} checkIn={flow.check ? <CheckInRow check={flow.check} zone={flow.zone} mayNameWifi={flow.setup} firstName={me.name.split(" ")[0] ?? ""} /> : null} registers={flow.registers} tickets={flow.tickets} names={flow.names} roles={flow.roles} now={flow.at} />
-                <MyClass registers={flow.registers} support={flow.support} />
+                <DueToday leader={!!flow.figures} today={today} zone={flow.zone} check={flow.check} checkIn={flow.check ? <CheckInRow check={flow.check} zone={flow.zone} mayNameWifi={flow.setup} firstName={me.name.split(" ")[0] ?? ""} /> : null} registers={flow.open ? flow.registers : flow.registers && []} tickets={flow.tickets} claims={flow.claims} names={flow.names} roles={flow.roles} now={flow.at} />
+                <MyClass registers={flow.registers} support={flow.support} open={flow.open} />
                 {workOn ? <MyJobs mine={mine} today={today} /> : null}
               </div>
             </div>
@@ -159,7 +162,7 @@ export default async function MyDay({ searchParams }: { searchParams: Promise<Re
           {lessonWords && !flow ? <EmptyState>{lessonWords}</EmptyState> : null}
           {lessons.ok ? (
           <div className="b-day" data-day-layout="lessons">
-          <Section id="step-day" title={classesOn > 3 ? "Every class today" : flow ? "Your lessons today" : "Lessons"} count={list.length} why={list.length || !lessons.value.note ? undefined : <>{lessons.value.note}</>} aside={<Link href="/timetable" data-whole-week><Icon name="fortnight" size={16} />Whole week</Link>} label={`Lessons on ${dayWords(day)}`}>
+          <Section id="step-day" title={classesOn > 3 ? "Every class today" : flow ? "Your lessons today" : "Lessons"} count={list.length} why={list.length || !lessons.value.note ? undefined : <>{lessons.value.note}</>} aside={<Link href="/timetable" className="inline-flex items-center gap-[var(--space-1)]" data-whole-week><Icon name="fortnight" size={16} />Whole week</Link>} label={`Lessons on ${dayWords(day)}`}>
             <Timeline lessons={list} open={lessonOpen} openHref={(l) => todayAt({ ...q, day }, { open: l.session_id === lessonOpen ? undefined : `lesson:${l.session_id}` })} looks={looks} subjectOf={subjectOf} classOf={classOf} now={flow?.now ?? null} periods={flow?.periods} />
           </Section>
           </div>
@@ -195,7 +198,7 @@ async function dayFlow(me: Awaited<ReturnType<typeof requireStaff>>, list: reado
   const rights = await myRights();
   // the school figures are for whoever reads every class (the school version of My day): a narrower reach would see a part as the whole
   const leader = await schoolVersion(me);
-  const [check, registers, tickets, now, periods, roles, areas, gate] = await Promise.all([
+  const [check, registers, tickets, now, periods, roles, areas, gate, money, open] = await Promise.all([
     myCheckIn(),
     myRegisters(me.email, today, zone),
     myOpenTickets(),
@@ -204,6 +207,9 @@ async function dayFlow(me: Awaited<ReturnType<typeof requireStaff>>, list: reado
     roleWords().catch(() => new Map<string, string>()),
     observationAreas().catch(() => []),
     leader ? inToday(today) : null,
+    // a founder's only: the claims are one press from here, now that they sit inside Money out (ADR 0322)
+    rights.includes("finance") ? moneyAccess(me) : null,
+    schoolDayToday().catch(() => true),
   ]);
   const onRegister = (registers ?? []).flatMap((r) => r.kids.filter((k) => k.name).map((k) => ({ id: k.id, name: k.name, klass: r.name })));
   const may = await reachable(onRegister.map((k) => k.id));
@@ -211,7 +217,7 @@ async function dayFlow(me: Awaited<ReturnType<typeof requireStaff>>, list: reado
   const [names, support] = await Promise.all([ticketNames(tickets), supportOf(kids.map((k) => k.id), today)]);
   const lateAsks = tickets ? tickets.filter((t) => t.late).length : null;
   return {
-    check, registers, tickets, names, now, at: Date.now(), zone, setup: rights.includes("setup"), periods, roles, areas, kids, support,
+    open, check, registers, tickets, claims: money ? money.counts : null, names, now, at: Date.now(), zone, setup: rights.includes("setup"), periods, roles, areas, kids, support,
     mayNote: rights.includes("children"),
     figures: leader ? { inToday: gate, lateAsks } : null,
   };

@@ -75,7 +75,7 @@ QUERIES: list[tuple[str, LiteralString, str]] = [
      " count(distinct (e.child_id, e.skill_code)) as n from evidence_event e join activity_observation o"
      " on o.id = e.observation_id join school_class sc on sc.id = o.class_id and sc.grade_code = %(b)s"
      " where e.tenant_id = %(t)s", "child and skill pairs"),
-    ("attendance → child", "select count(distinct e.child_id) filter (where exists (select 1 from attendance at"
+    ("attendance → child", "select count(distinct e.child_id) filter (where exists (select 1 from child_day at"
      " where at.child_id = e.child_id)) as have, count(distinct e.child_id) as n from enrolment e join school_class sc"
      " on sc.id = e.class_id and sc.grade_code = %(b)s where e.tenant_id = %(t)s and e.to_date is null",
      "children enrolled now"),

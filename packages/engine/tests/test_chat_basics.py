@@ -372,7 +372,7 @@ def test_muting_makes_no_membership_so_reading_still_follows_the_grant_and_the_e
     )["via_mute"]
     # her grant ends: the muted row does not keep the class chat open to her, and she is not among its readers
     c.execute(
-        "update staff_role_grant set valid_to = current_date where staff_id = %s",
+        "update staff_role_grant set valid_to = (now() at time zone 'Asia/Kolkata')::date where staff_id = %s",
         (t["ask_as"],),
     )
     refused(c, "select public.chat_mute(%s, '8h')", (ct,), "not found")

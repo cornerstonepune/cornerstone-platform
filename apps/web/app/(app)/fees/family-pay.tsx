@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { DataTable } from "@/components/data-table";
 import { EmptyState } from "@/components/empty-state";
 import { EntityLink } from "@/components/entity-link";
@@ -40,8 +41,9 @@ export async function familyAccounts(id: string, actor: string, years: readonly 
   return (await Promise.all(years.map((y) => oneAccount(id, actor, y)))).filter((a) => a !== null).filter((a) => a.charges.length || a.steps.some((s) => s.amount || s.paid));
 }
 
+type Kid = { id: string; first: string };
 /** One line of a year's table: what is charged on one day for one thing, and how much of it is paid. */
-type Due = { key: string; label: string; service: FeeService; children: string; on: string; amount: number; paid: number };
+type Due = { key: string; label: string; service: FeeService; children: Kid[]; on: string; amount: number; paid: number };
 const cents = (n: number) => Math.round(n * 100) / 100;
 const left = (d: Pick<Due, "amount" | "paid">) => Math.max(0, cents(d.amount - d.paid));
 const days = (from: string, to: string) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
@@ -54,8 +56,8 @@ function dues(a: Account): Due[] {
       const named = of.filter((c) => c.kind !== "benefit");
       return {
         key: `${s.service} ${s.on}`, service: s.service, on: s.on, amount: s.amount, paid: s.paid,
-        label: [...new Set((named.length ? named : of).map((c) => c.label))].join(", ") || SERVICE_WORDS[s.service],
-        children: [...new Set(of.map((c) => c.child).filter(Boolean))].join(", "),
+        label: [...new Set((named.length ? named : of).map((c) => c.label))].sort((x, y) => x.localeCompare(y, "en", { numeric: true })).join(", ") || SERVICE_WORDS[s.service],
+        children: [...new Map(of.flatMap((c) => (c.childId ? [[c.childId, { id: c.childId, first: c.child }] as const] : []))).values()].sort((x, y) => x.first.localeCompare(y.first)),
       };
     });
 }
@@ -81,17 +83,25 @@ export function feeFigures(accounts: readonly Account[], today: string): Stat[] 
   ];
 }
 
+/** The children a fee is for, each a link to their own page. */
+const Kids = ({ of }: { of: readonly Kid[] }) => of.map((k, i) => <Fragment key={k.id}>{i ? " and " : ""}<EntityLink kind="child" id={k.id}>{k.first}</EntityLink></Fragment>);
+
 /** A table a year (Nimish, 29 Dec: "fees of this year or next year, then the components of the fees"): each fee, when it is due, how much, how much is
  *  paid, what is left and where it stands, with the year's total under it. `next`: the label of the year still to come; `soon`: how many days ahead a due date is said to be near. */
 export function FamilyYears({ accounts, next, today, soon }: { accounts: readonly Account[]; next?: string; today: string; soon: number }) {
-  const several = new Set(accounts.flatMap((a) => a.charges.map((c) => c.childId).filter(Boolean))).size > 1;
+  // whose a fee is and what it is for are columns only where the lines differ; said once over the table where they do not (Nimish, 29 Dec: the same two
+  // names and "School fees" on every line)
+  const every = accounts.flatMap((a) => dues(a));
+  const whose = (d: Due) => d.children.map((k) => k.first).join(" and ");
+  const several = new Set(every.map(whose)).size > 1;
+  const mixed = new Set(every.map((d) => d.service)).size > 1;
   type Row = Due | { key: "total"; amount: number; paid: number; balance: number };
   const isDue = (r: Row): r is Due => r.key !== "total";
   const nil = <span className="text-[var(--ink-faint)]">{rs(0)}</span>;
   const columns: Column<Row>[] = [
     { key: "fee", label: "Fee", keep: true, value: (r) => (isDue(r) ? r.label : "Total"), cell: (r) => (isDue(r) ? r.label : <strong>Total</strong>) },
-    ...(several ? [{ key: "child", label: "Child", keep: true, width: "8rem", value: (r: Row) => (isDue(r) ? r.children : null), cell: (r: Row) => (isDue(r) ? <EntityLink kind="child" id={null}>{r.children}</EntityLink> : null) }] : []),
-    { key: "for", label: "For", keep: true, width: "7.5rem", value: (r) => (isDue(r) ? SERVICE_WORDS[r.service] : null), cell: (r) => (isDue(r) ? SERVICE_WORDS[r.service] : null) },
+    ...(several ? [{ key: "child", label: "Child", keep: true, width: "14rem", value: (r: Row) => (isDue(r) ? whose(r) : null), cell: (r: Row) => (isDue(r) ? <Kids of={r.children} /> : null) }] : []),
+    ...(mixed ? [{ key: "for", label: "For", keep: true, width: "7.5rem", value: (r: Row) => (isDue(r) ? SERVICE_WORDS[r.service] : null) }] : []),
     { key: "due", label: "Due on", keep: true, width: "8rem", value: (r) => (isDue(r) ? dmy(r.on) : null), cell: (r) => (isDue(r) ? <span className="num whitespace-nowrap">{dmy(r.on)}</span> : null) },
     { key: "amount", label: "Amount", keep: true, num: true, width: "7rem", value: (r) => rs(r.amount), cell: (r) => (isDue(r) ? rs(r.amount) : <strong>{rs(r.amount)}</strong>) },
     { key: "paid", label: "Paid", keep: true, num: true, width: "7rem", value: (r) => rs(r.paid), cell: (r) => (isDue(r) ? (r.paid ? rs(r.paid) : nil) : <strong>{rs(r.paid)}</strong>) },
@@ -104,7 +114,12 @@ export function FamilyYears({ accounts, next, today, soon }: { accounts: readonl
     const title = `${a.year === next ? "Next year" : "This year"}, ${a.year}`;
     return (
       <Section key={a.year} title={title} label={`Fees ${a.year}`}>
-        <DataTable label={title} columns={columns} wide rows={[...rows, { key: "total", amount: cents(rows.reduce((t, r) => t + r.amount, 0)), paid: cents(rows.reduce((t, r) => t + r.paid, 0)), balance: cents(rows.reduce((t, r) => t + left(r), 0)) }]} rowKey={(r) => r.key} />
+        {rows.length && (!several || !mixed) ? (
+          <p className="b-muted mb-[var(--space-2)]">
+            {mixed ? "Every fee here is" : SERVICE_WORDS[rows[0].service]}{!several && rows[0].children.length ? <> for <Kids of={rows[0].children} /></> : null}
+          </p>
+        ) : null}
+        <DataTable label={title} columns={columns} wide like={every} rows={[...rows, { key: "total", amount: cents(rows.reduce((t, r) => t + r.amount, 0)), paid: cents(rows.reduce((t, r) => t + r.paid, 0)), balance: cents(rows.reduce((t, r) => t + left(r), 0)) }]} rowKey={(r) => r.key} />
       </Section>
     );
   });

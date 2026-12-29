@@ -1,3 +1,4 @@
+import { DAY_MONTH, dashed } from "@/lib/week";
 import { notFound } from "next/navigation";
 import { Screen } from "@/components/app-frame";
 import { Card } from "@/components/cards";
@@ -267,7 +268,7 @@ function Fixes({ run, step, who, zone, page, href }: View & { who: Map<string, s
   ];
   const columns: Column<Row>[] = [
     { key: "by", label: "Who", width: "10rem", value: (r) => who.get(text(r.by)) ?? "A member of staff", cell: (r) => <EntityLink kind="staff" id={text(r.by)}>{who.get(text(r.by)) ?? "A member of staff"}</EntityLink> },
-    { key: "at", label: "When", width: "10rem", value: (r) => new Date(text(r.at)).toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: zone }).replace("Sept", "Sep") },
+    { key: "at", label: "When", width: "10rem", value: (r) => new Date(text(r.at)).toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: zone }).replace(DAY_MONTH, dashed) },
     { key: "row", label: "Row", value: (r) => rowWords(r, run), cell: (r) => <span data-row-words>{rowWords(r, run)}</span> },
     { key: "kind", label: "Fix", width: "7rem", value: (r) => (r.kind === "answer" ? "Answer" : r.kind === "mapping" ? "Mapping" : "Prompt") },
     { key: "before", label: "Before", value: (r) => said(r.before, "Not there", units), cell: (r) => <span data-before>{said(r.before, "Not there", units)}</span> },

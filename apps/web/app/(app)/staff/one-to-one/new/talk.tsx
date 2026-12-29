@@ -5,6 +5,7 @@
 // the coordinator changes and signs. Speech to text hears 30 seconds a call, so the sound goes in pieces cut at the quiet
 // (lib/voice-pieces.ts) and only the words come back: no recording is kept anywhere. The words are kept on the phone until signed, so a
 // closed tab loses nothing.
+import { DAY_MONTH, dashed } from "@/lib/week";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ActionButton } from "@/components/ui/action";
@@ -18,7 +19,7 @@ type Act = { title: string; who: "them" | "me"; due_on: string | null };
 const FIELD = "w-full rounded-[var(--radius-control)] border border-[var(--line-control)] bg-[var(--panel)] p-[var(--space-2)] text-[length:var(--text-body)] text-[var(--ink)]";
 const LABEL = "text-[length:var(--text-label)] font-semibold uppercase tracking-wide text-[var(--ink-muted)]";
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
-const SHORT = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" }).replace("Sept", "Sep");
+const SHORT = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" }).replace(DAY_MONTH, dashed);
 
 function LastTime({ open, today }: { open: Open[]; today: string }) {
   const [done, setDone] = useState<Set<string>>(new Set());

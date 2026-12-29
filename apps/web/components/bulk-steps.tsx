@@ -1,6 +1,7 @@
 // Every bulk upload (SO-bulk-upload, ADR 0220): the file, checked and saved, beside the template and what each column holds (18 Dec: side by side). Each
 // upload's page draws its Screen, checks the right of its address first and hands its own server actions in; the columns are lib/bulk-kinds.ts.
 import { BulkUpload } from "@/components/bulk-upload";
+import { ColumnName } from "@/components/column-name";
 import { DataTable } from "@/components/data-table";
 import Link from "@/components/link";
 import type { BulkSpec, Help } from "@/lib/bulk-kinds";
@@ -12,7 +13,7 @@ const EACH: Record<BulkSpec["kind"], string> = { stock: "item counted", catalogu
 
 // one line a column: its name and whether it must be filled are short and fixed, the words take the rest of the width
 const HELP: Column<Help>[] = [
-  { key: "column", width: "7rem", label: "Column", keep: true, value: (h) => h.column },
+  { key: "column", width: "8rem", label: "Column", keep: true, value: (h) => h.column, cell: (h) => <ColumnName code={h.column} /> },
   { key: "needed", width: "5.5rem", label: "Must fill", keep: true, status: true, value: (h) => (h.needed ? "Yes" : "No") },
   { key: "words", label: "What goes in it", keep: true, value: (h) => h.words },
 ];

@@ -137,11 +137,11 @@ async function officeView(days: ClassDay[], gate: Map<string, { in: number; abse
   const classCols: Column<ClassDay>[] = [
     { key: "class", label: "Class", keep: true, width: "12rem", value: (d) => d.name, cell: (d) => <Link href={at({ class: d.id })}><ClassLink id={d.id} name={d.name} inside /></Link> },
     { key: "taken", label: "Register", keep: true, status: true, width: "9rem", value: (d) => (taken(d) ? "taken" : "not taken"), cell: (d) => <StatusChip state={taken(d) ? "done" : "waiting"} words={taken(d) ? "taken" : "not taken"} compact /> },
-    { key: "here", label: "Here", keep: true, num: true, width: "5rem", value: (d) => (taken(d) ? count(d, "here") : null) },
-    { key: "away", label: "Away", keep: true, num: true, width: "5rem", value: (d) => (taken(d) ? count(d, "away") : null) },
-    { key: "late", label: "Late", keep: true, num: true, width: "5rem", value: (d) => (taken(d) ? count(d, "late") : null) },
-    { key: "gate-in", label: "In at the gate", keep: true, num: true, width: "8rem", value: (d) => gate.get(d.id)?.in ?? null },
-    { key: "gate-absent", label: "Absent on the gate report", keep: true, num: true, width: "9rem", value: (d) => gate.get(d.id)?.absent ?? null },
+    { key: "here", label: "Here", num: true, width: "5rem", value: (d) => (taken(d) ? count(d, "here") : null) },
+    { key: "away", label: "Away", num: true, width: "5rem", value: (d) => (taken(d) ? count(d, "away") : null) },
+    { key: "late", label: "Late", num: true, width: "5rem", value: (d) => (taken(d) ? count(d, "late") : null) },
+    { key: "gate-in", label: "In at the gate", num: true, width: "8rem", value: (d) => gate.get(d.id)?.in ?? null },
+    { key: "gate-absent", label: "Absent on the gate report", num: true, width: "9rem", value: (d) => gate.get(d.id)?.absent ?? null },
   ];
   const day = open ? days.find((d) => d.id === open) : null;
   // the school's own order within each group (data.ts orders by grade; sort is stable)
@@ -160,7 +160,8 @@ async function officeView(days: ClassDay[], gate: Map<string, { in: number; abse
             <DataTable label="Away, not told" columns={silentCols} rows={silent} rowKey={(r) => r.kid.id} limit={Math.max(1, silent.length)} tone={() => undefined} more={{ page: 1, href: () => at({}) }} select={showOnly<Silent>("away-pick", (r) => r.kid.id, (r) => r.kid.name, "Show their days")} />
           </>
         ) : (
-          <StatusChip state="done" words="Every absence told" />
+          // said only once a register is taken: before that nobody knows who is away
+          <p className="m-0">{days.some(taken) ? <StatusChip state="done" words="Every absence told" /> : <span className="text-[length:var(--text-label)] text-[var(--ink-muted)]">Who is away shows here once a register is taken.</span>}</p>
         )}
       </section>
       <section aria-label="Classes" className="grid gap-[var(--space-2)]">
@@ -187,7 +188,8 @@ async function officeView(days: ClassDay[], gate: Map<string, { in: number; abse
             actions={(d) => (d.id === day?.id ? <Link href={at({ class: undefined })} className="btn secondary">Close</Link> : <ActionLink kind="take" small href={`${at({ class: d.id })}#register`}>{taken(d) ? "Change" : "Take"}</ActionLink>)}
             actionsWidth="8rem"
             tableClass="words"
-            wide
+            // three short columns: wide only while a register is open inside it
+            wide={!!day}
             // the register opens in place, under its class's row (ADR 0213: no page jump)
             extras={{ expand: (d) => (d.id === day?.id ? <div id="register" aria-label={`${d.name} register`} className="scroll-mt-[var(--space-4)] grid gap-[var(--space-2)] py-[var(--space-2)]"><h3>{d.name} register</h3>{taking(d)}{marks(d, d.id, on)}</div> : null) }}
           />

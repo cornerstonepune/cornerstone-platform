@@ -1,3 +1,4 @@
+import { DAY_MONTH, dashed } from "@/lib/week";
 import Link from "@/components/link";
 import { ActionLink } from "@/components/ui/action";
 import { DayTabs } from "../my-day/day-tabs";
@@ -10,6 +11,7 @@ import { PeekChip, PeekHost } from "@/components/peek-names";
 import { Screen } from "@/components/app-frame";
 import { StatusChip, type State } from "@/components/status-chip";
 import { requireStaff } from "@/lib/auth";
+import { dayCounts } from "@/lib/day-counts";
 import { activityNames, childrenByIds, classNotes, coordinatorNotes, lessonActivities, type ClassNote } from "@/lib/notes-loop";
 import { schoolToday, schoolZone } from "@/lib/school-clock";
 import { notFound } from "next/navigation";
@@ -54,6 +56,7 @@ export default async function Notes({ searchParams }: { searchParams: Promise<Q>
   const classes = q.class ? my.classes.filter((c) => c.id === q.class) : my.classes;
   const [today, zone, mine] = await Promise.all([schoolToday(), schoolZone(), workOpen().then((open) => (open ? onMe() : null)).catch(() => null)]);
   // the notes that go to parents after a test are signed on their own page: people look for them here, among their notes (ADR 0293, 24 Dec)
+  const tabs = await dayCounts(me);
   const toParents = coord || !mine ? 0 : mine.reduce((n, r) => n + (r.kind === "notes" ? (r.n ?? 0) : 0), 0);
   const [span, skip] = [WEEKS[week][1], week === "last" ? 7 : 0];
   const days = Array.from({ length: span }, (_, i) => day(today, i + skip));
@@ -81,7 +84,7 @@ export default async function Notes({ searchParams }: { searchParams: Promise<Q>
   const chosen = !coord && opened?.kind === "note" ? await noteOf(me, opened.id) : null;
   const oldest = all.find((n) => n.state === "to_confirm" || n.state === "fix_this");
   const title = (n: Row) => noteTitle(n, names);
-  const when = (n: Row) => new Date(n.received_at).toLocaleString("en-IN", { timeZone: zone, day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false }).replace("Sept", "Sep");
+  const when = (n: Row) => new Date(n.received_at).toLocaleString("en-IN", { timeZone: zone, day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false }).replace(DAY_MONTH, dashed);
   const paged = pageOf(all, Number(q.page) || 1);
   const kid = (id: string) => kids[id];
   const count = (k: string) => all.filter((n) => group(n) === k).length;
@@ -117,7 +120,6 @@ export default async function Notes({ searchParams }: { searchParams: Promise<Q>
             </>
           )
         }
-        next={{ href: "/my-day", label: "Today" }}
         panel={
           <DetailPanel
             open={chosen ? noteOpened(chosen, { tab: q.tab, closeHref: href({}), full: `/notes/${chosen.id}`, panel: true }) : null}
@@ -147,7 +149,7 @@ export default async function Notes({ searchParams }: { searchParams: Promise<Q>
           />
         }
       >
-        <DayTabs notes={pool.filter((n) => group(n) === "to_confirm").length} onMe={mine ? { count: waitingOnMe(mine) } : undefined} />
+        <DayTabs waiting={tabs.waiting} notes={tabs.notes} onMe={mine ? { count: waitingOnMe(mine) } : undefined} />
         <FilterBar
           action="/notes"
           segments={{

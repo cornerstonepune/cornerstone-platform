@@ -19,7 +19,8 @@ import { requireStaff } from "@/lib/auth";
 import { namesMayShow } from "@/lib/queries-coordinator";
 import type { Column } from "@/lib/ux-rules";
 import { SERVICE_WORDS } from "@/lib/fee-services";
-import { AGES, classOptions, feeFamilies, feeLines, feeSummary, gradeTable, needCheck, newestPlan, planYears, dmy, recorded, reminder, rs, serviceCounts, todayText, type Cut, type FeeLine, type GradeRow, type Status } from "./data";
+import { figure } from "@/lib/figures";
+import { AGES, classOptions, cutOn, feeFamilies, feeLines, feeSummary, gradeTable, needCheck, newestPlan, planYears, dmy, recorded, reminder, rs, serviceCounts, todayText, type Cut, type FeeLine, type GradeRow, type Status } from "./data";
 import { oneAccount } from "./[family]/data";
 import { FeeDrawer } from "./drawer";
 import { Balance, ServiceTags } from "./service";
@@ -109,16 +110,19 @@ export default async function FeesPage({ searchParams }: Props) {
   const shown = every ? list : list.slice(0, MOST);
   const hidden = list.length - shown.length;
 
+  const narrowed = Boolean(cutOn(cut) || service);
   const verdict = all.late
     ? `${families(all.late)} ${all.late === 1 ? "is" : "are"} overdue: ${rs(all.lateSum)} past its date.`
     : all.soon && all.soonOn
       ? `No family is overdue. ${families(all.soon)} owe${all.soon === 1 ? "s" : ""} ${rs(all.soonSum)} by ${dmy(all.soonOn)}.`
       : "No family is overdue.";
-  // the year on screen is not all a family owes: what is past its date in another year has its own tile, a year at a time (24 Dec)
-  const otherYears = [...new Set(found.flatMap((r) => r.otherDue.map((o) => o.year)))].sort().map((y) => {
-    const owing = found.flatMap((r) => r.otherDue.filter((o) => o.year === y));
-    return { year: y, families: owing.length, sum: String(owing.reduce((n, o) => n + Number(o.amount), 0)) };
-  });
+  // the year on screen is not all a family owes: what is past its date in another year has its own tile, a year at a time (24 Dec),
+  // read as that year's own page reads it, so the tile and the page it opens say one figure (ADR 0330)
+  const otherYears = (await Promise.all(years.filter((y) => y !== plan.label).sort().map(async (y) => {
+    const other = await newestPlan(y);
+    const s = other && (await feeSummary(other, { ...cut, klass: undefined }));
+    return s && s.late ? [{ year: y, families: s.late, sum: s.lateSum }] : [];
+  }))).flat();
   const keep = { q: q.q, status, year, grade: cut.grade, class: cut.klass, age: cut.age, joining: cut.joining, view, service };
   const total: GradeRow = {
     code: null, name: "Total", children: grades.rows.reduce((n, g) => n + g.children, 0), billed: grades.owed, collected: grades.paid, overdue: grades.rows.reduce((n, g) => n + g.overdue, 0),
@@ -215,11 +219,12 @@ export default async function FeesPage({ searchParams }: Props) {
         const [words, tone] = left < 0 ? [`${daysWord(-left)} late`, "text-[var(--state-late)]"] : left === 0 ? ["today", "text-[var(--state-wait)]"] : [`in ${daysWord(left)}`, left <= plan.soon ? "text-[var(--state-wait)]" : "text-[var(--ink-muted)]"];
         const own = (
           // three short lines, each never wrapped and each inside the cell (Nimish 18 Dec: "₹2,20,000 · 18 days late" on one line ran
-          // into the Receipt column): the amount, how late or how soon in the state's colour, then the date
+          // into the Receipt column): the amount, how late or how soon in the state's colour, then the date of what is still to
+          // come. Late money's date is the days late said again, so it is the cell's title only (page check, 29 Dec: rows 110 px tall)
           <span className="grid whitespace-nowrap" title={late ? `Everything past its date, the oldest due ${dmy(on)}` : `${f.nextLabel ?? "Instalment"}, due ${dmy(on)}`}>
             <span className="num">{rs(amt)}</span>
             <span className={`text-[length:var(--text-label)] font-semibold ${tone}`}>{words}</span>
-            <span className={MUTED}>{late ? `since ${dmy(on)}` : dmy(on)}</span>
+            {late ? null : <span className={MUTED}>{dmy(on)}</span>}
           </span>
         );
         return others.length ? <div className="grid gap-[var(--space-1)]">{own}{others}</div> : own;
@@ -244,8 +249,7 @@ export default async function FeesPage({ searchParams }: Props) {
 
   return (
     <Screen
-      stage={`Fees ${plan.label}`}
-      stageChip={<StatusChip state={all.late ? "feeOverdue" : all.soon ? "feeSoon" : "feeUpToDate"} />}
+      stage=""
       trail={<></>}
       title="Fees"
       purpose={verdict}
@@ -277,9 +281,9 @@ export default async function FeesPage({ searchParams }: Props) {
         stats={[
           { id: "owed", line: `${service ? `${SERVICE_WORDS[service]} for the year` : "Owed for the year"} · ${families(all.families)}`, value: short(all.owed), icon: "money", tone: "quiet" },
           { id: "paid", line: `Collected · ${families(all.payers)}`, value: short(all.paid), icon: "done", tone: "ok" },
-          { id: "late", line: `Past due · ${families(all.late)}`, value: short(all.lateSum), icon: "late", tone: all.late ? "act" : "quiet", href: href({ ...keep, status: "overdue", drawer: undefined }) },
+          { id: "late", line: `Past due · ${families(all.late)}`, value: short(all.lateSum), icon: "late", tone: all.late ? "act" : "quiet", marks: narrowed ? undefined : figure("fees.past-due", short(all.lateSum), plan.label), href: href({ ...keep, status: "overdue", drawer: undefined }) },
           ...(all.soon ? [{ id: "soon", line: `Due in ${plan.soon} days · ${families(all.soon)}`, value: short(all.soonSum), icon: "to-confirm" as const, tone: "wait" as const, href: href({ ...keep, status: "soon", drawer: undefined }) }] : []),
-          ...otherYears.map((o) => ({ id: `other-${o.year}`, line: `Past due for ${o.year} · ${families(o.families)}`, value: short(o.sum), icon: "late" as const, tone: "act" as const, href: href({ ...keep, year: o.year, status: "overdue", drawer: undefined }) })),
+          ...otherYears.map((o) => ({ id: `other-${o.year}`, line: `Past due for ${o.year} · ${families(o.families)}`, value: short(o.sum), icon: "late" as const, tone: "act" as const, marks: narrowed ? undefined : figure("fees.past-due", short(o.sum), o.year), href: href({ ...keep, year: o.year, status: "overdue", drawer: undefined }) })),
         ]}
       />
       {view ? (
