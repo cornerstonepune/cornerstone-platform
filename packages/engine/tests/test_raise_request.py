@@ -26,9 +26,9 @@ def school():
 
 
 def put(s, who, child, type_code, body, dates=(None, None), parent=None, actor="office@example.test"):
-    return tr.as_staff(
-        s, who, RAISE, (parent or s["a"]["parent"], child, type_code, body, *dates, actor)
-    )[0]["id"]
+    return tr.as_staff(s, who, RAISE, (parent or s["a"]["parent"], child, type_code, body, *dates, actor))[0][
+        "id"
+    ]
 
 
 def test_what_a_parent_said_becomes_the_same_ticket_as_their_own_form(school):
@@ -42,7 +42,8 @@ def test_what_a_parent_said_becomes_the_same_ticket_as_their_own_form(school):
     assert kept["parent_id"] == s["a"]["parent"]
     assert (kept["body"], kept["channel"]) == ("Mother rang: she fell in the play area", "outside")
     logged = c.execute(
-        "select actor, child_id from access_log where action = 'raise_request' and tenant_id = %s", (s["tenant"],)
+        "select actor, child_id from access_log where action = 'raise_request' and tenant_id = %s",
+        (s["tenant"],),
     ).fetchall()
     assert [(r["actor"], r["child_id"]) for r in logged] == [("office@example.test", s["a"]["child"])]
 
@@ -74,10 +75,13 @@ def test_another_familys_child_no_words_and_no_name_are_refused(school):
 
 def test_a_parent_of_another_school_is_refused(school):
     s, c = school, school["c"]
-    other = c.execute("insert into tenant (name, slug) values ('Other', 'other-raise') returning id").fetchone()["id"]
+    other = c.execute(
+        "insert into tenant (name, slug) values ('Other', 'other-raise') returning id"
+    ).fetchone()["id"]
     fam = c.execute("insert into family (tenant_id) values (%s) returning id", (other,)).fetchone()["id"]
     stranger = c.execute(
-        "insert into parent (tenant_id, family_id, relation) values (%s, %s, 'Mother') returning id", (other, fam)
+        "insert into parent (tenant_id, family_id, relation) values (%s, %s, 'Mother') returning id",
+        (other, fam),
     ).fetchone()["id"]
     with pytest.raises(psycopg.errors.InsufficientPrivilege):
         put(s, "office", None, "health", "Words", parent=stranger)
