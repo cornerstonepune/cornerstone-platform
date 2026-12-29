@@ -7,25 +7,25 @@ import { Button } from "@/components/ui/button";
 import { rs } from "@/lib/money-format";
 import type { BusinessRow, Entity } from "../data";
 import { useWindow } from "../use-window";
-import { BUSINESSES, ITEMS, MONTH, monthsFrom, shiftMonth, type Business } from "../words";
+import { BUSINESSES, ITEMS, MONTH, WORK, monthsFrom, shiftMonth, type Business, type Work } from "../words";
 import { closePay, dropPay, setSalary, setSlip, startPay } from "./actions";
 import type { Kept, Person, Slip } from "./data";
 
 /** What a person is paid from a month: a first salary, a raise, a move, or 0 when they stop. */
 export function SalaryEditor({ person, month, campuses, entities, businesses }: { person: Person; month: string; campuses: { id: string; name: string }[]; entities: Entity[]; businesses: BusinessRow[] }) {
   const entityOf = (b: string) => businesses.find((x) => x.code === b)?.entity_id ?? "";
-  const first = { from: month, monthly: person.monthly === null ? "" : String(person.monthly), business: person.business ?? "school", campus: person.campus_id ?? "", entity: person.entity_id ?? entityOf("school") };
+  const first = { from: month, monthly: person.monthly === null ? "" : String(person.monthly), business: person.business ?? "school", work: person.level ?? "", campus: person.campus_id ?? "", entity: person.entity_id ?? entityOf("school") };
   const [s, setS] = useState(first);
   const set = (k: keyof typeof first) => (e: { target: { value: string } }) => setS((was) => ({ ...was, [k]: e.target.value, ...(k === "business" ? { entity: entityOf(e.target.value) || was.entity } : {}) }));
-  const w = useWindow((why) => setSalary(person.staff_id, s.from, s.monthly, s.business, s.campus, s.entity, why));
+  const w = useWindow((why) => setSalary(person.staff_id, s.from, s.monthly, s.business, s.campus, s.entity, why, s.work));
   const n = Number(s.monthly);
-  const same = person.monthly === n && s.business === person.business && s.campus === (person.campus_id ?? "") && s.entity === person.entity_id;
+  const same = person.monthly === n && s.business === person.business && s.work === (person.level ?? "") && s.campus === (person.campus_id ?? "") && s.entity === person.entity_id;
   const changes =
-    s.monthly === "" || !(n >= 0) || !s.entity || same
+    s.monthly === "" || !(n >= 0) || !s.entity || (n > 0 && !s.work) || same
       ? []
       : n === 0
         ? [`${person.name} is not paid from ${MONTH(s.from)}`]
-        : [`${person.name} is paid ${rs(n)} a month from ${MONTH(s.from)}${person.monthly ? ` (now ${rs(person.monthly)})` : ""}`, `By ${entities.find((e) => e.id === s.entity)?.name}, for ${BUSINESSES[s.business as Business].name}`];
+        : [`${person.name} is paid ${rs(n)} a month from ${MONTH(s.from)}${person.monthly ? ` (now ${rs(person.monthly)})` : ""}`, `By ${entities.find((e) => e.id === s.entity)?.name}, for ${BUSINESSES[s.business as Business].name}`, `Work: ${WORK[s.work as Work]}`];
   return (
     <>
       <Button type="button" variant="outline" onClick={() => (setS(first), w.show())} data-salary={person.staff_id}>
@@ -53,6 +53,17 @@ export function SalaryEditor({ person, month, campuses, entities, businesses }: 
             {Object.entries(BUSINESSES).map(([id, b]) => (
               <option key={id} value={id}>
                 {b.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className={LABEL}>
+          Their work
+          <select value={s.work} onChange={set("work")} className={FIELD}>
+            <option value="">Choose one</option>
+            {Object.entries(WORK).map(([id, name]) => (
+              <option key={id} value={id}>
+                {name}
               </option>
             ))}
           </select>

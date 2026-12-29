@@ -12,68 +12,87 @@ import { requireRight } from "@/lib/rights";
 import type { Column } from "@/lib/ux-rules";
 import { financeSetup, mayFinance } from "../data";
 import { MonthNav } from "../month-nav";
-import { BUSINESSES, MONTH, aMonth, shiftMonth, yearOf, type Business } from "../words";
+import { BUSINESSES, MONTH, aMonth, quarterOf, shiftMonth, yearOf, type Business } from "../words";
 
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
-type Line = { side: "income" | "cost"; what: string; business: Business; amount: number; unsaid: number };
-type Row = { id: string; what: string; total?: true; by: Record<string, number> };
+type Level = "income" | "children" | "teaching" | "campus" | "central" | "depreciation" | "interest" | "tax" | "asset" | "advance";
+type Line = { side: "income" | "cost"; what: string; head: string; level: Level; business: Business; amount: number; unsaid: number };
+type Row = { id: string; what: string; under?: string; total?: true; by: Record<string, number> };
 const HERE = "/setup/finance/profit";
+const shareOf = (n: number, of: number) => (of > 0 && n ? `${n < 0 ? "−" : ""}${Math.abs(Math.round((n / of) * 1000) / 10)}%` : "");
 
-// School setup › Finance › Profit and loss (SO-finance-profit, ADR 0285): what each business earned and cost in a month or an accounting year (April to
-// March), for the school or one legal entity. Tuition is earned across the school year's months, not on the day an instalment falls due.
+// What comes off at each step (ADR 0306), and what is left once it has. The heads under each level are the school's setting `finance.heads`.
+const STEPS: { off: Level[]; id: string; left: string; under?: string }[] = [
+  { off: ["children", "teaching"], id: "cm1", left: "Gross profit (CM1)", under: "After teachers and what the children use" },
+  { off: ["campus"], id: "cm2", left: "CM2", under: "After running the campuses" },
+  { off: ["central"], id: "ebitda", left: "EBITDA", under: "After the office" },
+  { off: ["depreciation", "interest"], id: "pbt", left: "Profit before tax", under: "After depreciation and interest" },
+  { off: ["tax"], id: "pat", left: "Profit after tax (PAT)", under: "Provisional until the accountant's tax and depreciation" },
+];
+
+// School setup › Finance › Profit and loss (SO-finance-profit, ADRs 0285 and 0306): what each business earned and cost in a month, a quarter or an accounting
+// year (April to March), step by step from income to profit after tax. Tuition is earned across the school year's months, not on the day it falls due.
 export default async function ProfitPage({ searchParams }: Props) {
   await requireStaff();
   if (!(await requireRight("finance")) || !(await mayFinance())) return <NotYours what="Profit and loss" right />;
   const q = await searchParams;
   const setup = await financeSetup();
   const month = aMonth(q.month) ?? setup.month;
-  const year = q.span === "year";
+  const span = q.span === "year" || q.span === "quarter" ? q.span : "month";
   const entity = setup.entities.find((e) => e.id === q.entity) ?? null;
-  const [from, to] = year ? [yearOf(month), shiftMonth(yearOf(month), 11)] : [month, month];
+  const [from, to] = span === "year" ? [yearOf(month), shiftMonth(yearOf(month), 11)] : span === "quarter" ? [quarterOf(month), shiftMonth(quarterOf(month), 2)] : [month, month];
   const [{ g: lines }] = await sql<{ g: Line[] }[]>`select public.finance_pnl_get(${`${from}-01`}::date, ${`${to}-01`}::date, ${entity?.id ?? null}::uuid) as g`;
-  const href = (to: { month?: string; year?: boolean; entity?: string | null }) => {
+  const href = (to: { month?: string; span?: string; entity?: string | null }) => {
     const e = to.entity === undefined ? entity?.id : to.entity;
-    return `${HERE}?month=${to.month ?? month}${(to.year ?? year) ? "&span=year" : ""}${e ? `&entity=${e}` : ""}`;
+    return `${HERE}?month=${to.month ?? month}${(to.span ?? span) === "month" ? "" : `&span=${to.span ?? span}`}${e ? `&entity=${e}` : ""}`;
   };
   const cols = (Object.keys(BUSINESSES) as Business[]).filter((b) => lines.some((l) => l.business === b));
-  const add = (side: Line["side"] | null) => {
+  const sum = (ls: Line[]) => {
     const by: Record<string, number> = {};
-    for (const l of lines) if (!side || l.side === side) for (const k of [l.business, "all"]) by[k] = (by[k] ?? 0) + (!side && l.side === "cost" ? -l.amount : l.amount);
+    for (const l of ls) for (const k of [l.business, "all"]) by[k] = (by[k] ?? 0) + (l.side === "cost" ? -l.amount : l.amount);
     return by;
   };
-  const part = (side: Line["side"]): Row[] =>
-    [...new Set(lines.filter((l) => l.side === side).map((l) => l.what))].map((what) => {
-      const mine = lines.filter((l) => l.side === side && l.what === what);
-      return { id: `${side}:${what}`, what, by: { ...Object.fromEntries(mine.map((l) => [l.business, l.amount])), all: mine.reduce((t, l) => t + l.amount, 0) } };
-    });
-  const income = add("income");
-  const cost = add("cost");
-  const left = add(null);
-  const rows: Row[] = [...part("income"), { id: "income", what: "Earned", total: true, by: income }, ...part("cost"), { id: "cost", what: "Spent", total: true, by: cost }, { id: "left", what: "Left over", total: true, by: left }];
+  const byHead = (levels: Level[], sign: 1 | -1): Row[] => {
+    const mine = lines.filter((l) => levels.includes(l.level));
+    return [...new Set(mine.map((l) => l.head))].map((head) => ({ id: `${sign}:${head}`, what: head, by: Object.fromEntries(Object.entries(sum(mine.filter((l) => l.head === head))).map(([k, n]) => [k, n * sign])) }));
+  };
+  const income = sum(lines.filter((l) => l.side === "income"));
+  const rows: Row[] = [...byHead(["income"], 1), { id: "income", what: "Income", total: true, by: income }];
+  const left: Record<string, Record<string, number>> = {};
+  STEPS.forEach((s, i) => {
+    const off = STEPS.slice(0, i + 1).flatMap((x) => x.off);
+    left[s.id] = sum(lines.filter((l) => l.side === "income" || off.includes(l.level)));
+    rows.push(...byHead(s.off, -1), { id: s.id, what: s.left, under: s.under, total: true, by: left[s.id] });
+  });
+  const kept = byHead(["asset", "advance"], -1);
   const unsaid = lines.reduce((t, l) => t + Math.abs(l.unsaid), 0);
-  const table: Column<Row>[] = [
-    { key: "what", label: "", keep: true, line: true, value: (r) => r.what, cell: (r) => (r.total ? <strong>{r.what}</strong> : r.what) },
+  const money = (short?: true): Column<Row>[] => [
+    { key: "what", label: "", keep: true, line: true, value: (r) => r.what, cell: (r) => (r.total ? <><strong>{r.what}</strong>{r.under ? <span className="block">{r.under}</span> : null}</> : r.what) },
     ...[...cols, "all"].map((b): Column<Row> => ({
       key: b, label: b === "all" ? "Total" : BUSINESSES[b as Business].name, width: "10rem", keep: true, num: true, lead: b === "all",
       value: (r) => rs(r.by[b] ?? 0), cell: (r) => (r.total ? <strong>{rs(r.by[b] ?? 0)}</strong> : r.by[b] ? rs(r.by[b]) : ""),
     })),
+    ...(short ? [] : [{ key: "share", label: "% of income", width: "8rem", keep: true, num: true, value: (r: Row) => shareOf(r.by.all ?? 0, income.all ?? 0), cell: (r: Row) => (r.total ? <strong>{shareOf(r.by.all ?? 0, income.all ?? 0)}</strong> : shareOf(r.by.all ?? 0, income.all ?? 0)) }]),
   ];
   // the console holds whole records only from the 2027-28 school year (ADR 0285, known limits)
   const partial = from < "2027-06";
-  const when = year ? `${MONTH(from)} to ${MONTH(to)}` : MONTH(month);
+  const when = span === "month" ? MONTH(month) : `${MONTH(from)} to ${MONTH(to)}`;
+  const step = span === "year" ? 12 : 3;
   return (
     <Screen stage="Money" title={`Profit and loss · ${when}`} purpose="Founders only. Tuition is spread evenly over the school year. A month without its pay closed has no salaries in it.">
-      {year ? (
-        <nav aria-label="Year" className="flex items-center gap-[var(--space-3)]">
-          <Link href={href({ month: shiftMonth(from, -12) })}>Previous year</Link>
+      {span !== "month" ? (
+        <nav aria-label={span === "year" ? "Year" : "Quarter"} className="flex items-center gap-[var(--space-3)]">
+          <Link href={href({ month: shiftMonth(from, -step) })}>Previous {span}</Link>
           <strong aria-current="page">{when}</strong>
-          <Link href={href({ month: shiftMonth(from, 12) })}>Next year</Link>
+          <Link href={href({ month: shiftMonth(from, step) })}>Next {span}</Link>
         </nav>
       ) : (
         <MonthNav month={month} href={(m) => href({ month: m })} />
       )}
       <nav aria-label="What is counted" className="flex flex-wrap items-center gap-[var(--space-3)]">
-        <Link href={href({ year: !year })}>{year ? `Only ${MONTH(month)}` : "The whole year, April to March"}</Link>
+        {[["month", "One month"], ["quarter", "A quarter"], ["year", "The year, April to March"]].map(([id, name]) =>
+          span === id ? <strong key={id} aria-current="true">{name}</strong> : <Link key={id} href={href({ span: id })}>{name}</Link>,
+        )}
         {[{ id: null, name: "Both entities" }, ...setup.entities].map((e) =>
           (entity?.id ?? null) === e.id ? (
             <strong key={e.name} aria-current="true">{e.name}</strong>
@@ -85,16 +104,22 @@ export default async function ProfitPage({ searchParams }: Props) {
       <StatTiles
         label={when}
         stats={[
-          { id: "earned", line: "Earned", value: rs(income.all ?? 0), icon: "receipts", tone: "quiet" },
-          { id: "spent", line: "Spent", value: rs(cost.all ?? 0), icon: "claims", tone: "quiet" },
-          { id: "left", line: "Left over", value: rs(left.all ?? 0), icon: "money", tone: "quiet" },
+          { id: "earned", line: "Income", value: rs(income.all ?? 0), icon: "receipts", tone: "quiet" },
+          { id: "cm1", line: "Gross profit (CM1)", value: rs(left.cm1.all ?? 0), icon: "money", tone: "quiet" },
+          { id: "ebitda", line: "EBITDA", value: rs(left.ebitda.all ?? 0), icon: "money", tone: "quiet" },
+          { id: "pat", line: "Profit after tax, provisional", value: rs(left.pat.all ?? 0), icon: "money", tone: "quiet" },
           ...(entity ? [] : [{ id: "unsaid", line: "On lines with no legal entity", value: rs(unsaid), icon: "to-confirm" as const, tone: unsaid ? ("wait" as const) : ("quiet" as const) }]),
         ]}
       />
       {partial ? <p className="m-0">Before June 2027 this is incomplete: some daycare, after-school and transport fees were never loaded, and there is no tuition before June 2026.</p> : null}
       <Section title={entity ? entity.name : "By business"} label="Profit and loss">
-        {lines.length ? <DataTable label="Profit and loss by business" columns={table} rows={rows} rowKey={(r) => r.id} limit={rows.length} wide /> : <EmptyState>Nothing earned or spent in {when}{entity ? ` under ${entity.name}. Choose each business's entity in Setup` : ""}.</EmptyState>}
+        {lines.length ? <DataTable label="Profit and loss by business" columns={money()} rows={rows} rowKey={(r) => r.id} limit={rows.length} wide /> : <EmptyState>Nothing earned or spent in {when}{entity ? ` under ${entity.name}. Choose each business's entity in Setup` : ""}.</EmptyState>}
       </Section>
+      {kept.length ? (
+        <Section title="Bought to keep, or to be paid back" label="Not a cost" why="Furniture, computers and equipment are owned, so they are not a cost of the month they were bought in. Money advanced to staff comes back.">
+          <DataTable label="Bought to keep, or to be paid back" columns={money(true)} rows={kept} rowKey={(r) => r.id} limit={kept.length} wide />
+        </Section>
+      ) : null}
     </Screen>
   );
 }

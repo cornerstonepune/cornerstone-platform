@@ -54,6 +54,9 @@ test("1. an owner adds a rent bill, sees it in the profit and loss, and marks it
   await expect(row).toContainText("₹43,210");
   await page.goto("/setup/finance/profit?month=2031-02");
   await expect(page.getByRole("row").filter({ hasText: "Rent" })).toContainText("₹43,210");
+  // rent comes off after gross profit and before CM2 (ADR 0306)
+  await expect(page.getByRole("row").filter({ hasText: "Gross profit (CM1)" })).not.toContainText("43,210");
+  for (const step of ["CM2", "EBITDA", "Profit before tax", "Profit after tax (PAT)"]) await expect(page.getByRole("row").filter({ hasText: step })).toContainText("−₹43,210");
   await page.goto("/setup/finance/bills?month=2031-02");
   await row.getByRole("button", { name: /^Repeat next month/ }).click();
   await expect(box.getByLabel("Vendor or landlord")).toHaveValue(VENDOR);

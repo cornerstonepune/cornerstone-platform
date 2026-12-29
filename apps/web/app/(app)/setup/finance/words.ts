@@ -20,6 +20,14 @@ export const BUSINESSES = {
 } as const satisfies Record<string, { name: string; what: string; cue: CueName }>;
 export type Business = keyof typeof BUSINESSES;
 
+/** The kind of work a salary is for (ADR 0306): where it comes off in the profit and loss. */
+export const WORK = {
+  teaching: "Teaching (teachers and assistants)",
+  campus: "Running a campus (principal, coordinators, didis)",
+  central: "The office (accounts, admissions, founders)",
+} as const;
+export type Work = keyof typeof WORK;
+
 /** "2027-04" → "Apr 2027". */
 export const MONTH = (m: string) => new Date(`${m}-01T00:00:00Z`).toLocaleDateString("en-IN", { month: "short", year: "numeric", timeZone: "UTC" }).replace("Sept", "Sep");
 /** The month and those after it, `n` in all, as "YYYY-MM". */
@@ -32,3 +40,5 @@ export const aMonth = (m: string | undefined) => (m && /^20\d{2}-(0[1-9]|1[0-2])
 export const yearOf = (m: string) => `${Number(m.slice(0, 4)) - (Number(m.slice(5)) < 4 ? 1 : 0)}-04`;
 /** "2027-04-05" → "5 Apr 2027". */
 export const DAY = (d: string) => new Date(`${d.slice(0, 10)}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).replace("Sept", "Sep");
+/** The first month of the quarter that holds `m`; the first quarter starts in April. */
+export const quarterOf = (m: string) => shiftMonth(m, -((Number(m.slice(5)) + 8) % 3));
