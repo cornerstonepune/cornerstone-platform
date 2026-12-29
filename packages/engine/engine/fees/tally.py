@@ -361,7 +361,7 @@ def propose(conn: db.Conn, tenant: db.Id) -> int:
 
 
 def check_bank(conn: db.Conn, tenant: db.Id) -> tuple[bool, str]:
-    """Scoreboard line 9: every bank line is matched to one payment of the same amount, set aside with a note, or open
+    """Scoreboard line 9: every bank line is matched to the payments that add up to it, set aside with a note, or open
     (listed for a person on SO-bank-tally); no payment is matched to two lines; and the standing transfers and cheques
     dated on or before the last statement's `to_on` with no bank line are counted (listed there too). → `PASS
     bank-tally: <n> lines: <m> matched, <s> set aside, <o> open for a person; <t> recorded transfers with no bank line,
@@ -369,8 +369,9 @@ def check_bank(conn: db.Conn, tenant: db.Id) -> tuple[bool, str]:
     r = db.one(
         conn,
         "select (select count(*) from pii.fee_bank_line where tenant_id = %(t)s) as n,"
-        " (select count(*) from fee_bank_match where tenant_id = %(t)s and payment_id is not null) as matched,"
-        " (select count(*) from fee_bank_match where tenant_id = %(t)s and payment_id is null) as aside,"
+        " (select count(distinct line_id) from fee_bank_match where tenant_id = %(t)s and payment_id is not null) as matched,"
+        " (select count(*) from fee_bank_match a where tenant_id = %(t)s and payment_id is null"
+        "   and not exists (select 1 from fee_bank_match f where f.line_id = a.line_id and f.payment_id is not null)) as aside,"
         " (select count(*) from pii.fee_bank_line l where tenant_id = %(t)s"
         "   and not exists (select 1 from fee_bank_match m where m.line_id = l.id)) as open,"
         " (select count(*) from fee_bank_match m join fee_payment p on p.id = m.payment_id"

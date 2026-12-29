@@ -24,6 +24,7 @@ import { mayFinance } from "../../setup/finance/data";
 import { accountsOf, bankOf } from "./founder";
 import { Founders } from "./founders";
 import { NameIt } from "./explain";
+import { Several } from "./several";
 
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
 const MUTED = "text-[length:var(--text-label)] text-[var(--ink-muted)]";
@@ -77,14 +78,15 @@ export default async function BankTallyPage({ searchParams }: Props) {
       label: "What to do",
       keep: true,
       value: () => "Set aside",
-      cell: (r) => bank?.accounts.length ? <NameIt line={{ ...r, line_on: r.lineOn, amount: Number(r.amount) }} kinds={bank.kinds} /> : (
+      cell: (r) => bank?.accounts.length ? <div className="flex flex-wrap gap-2"><Several line={r} open={notIn} /><NameIt line={{ ...r, line_on: r.lineOn, amount: Number(r.amount) }} kinds={bank.kinds} /></div> : (
+        <div className="flex flex-wrap gap-2"><Several line={r} open={notIn} />
         <form action={setAside} className="flex flex-wrap gap-2">
           <input type="hidden" name="line" value={r.id} />
           <div className="b-field"><input name="note" aria-label="Note" placeholder="Note" /></div>
           <button type="submit" className="b-btn">
             Set aside
           </button>
-        </form>
+        </form></div>
       ),
     },
   ];
@@ -102,6 +104,8 @@ export default async function BankTallyPage({ searchParams }: Props) {
     { key: "says", label: "Bank says", keep: true, value: (r) => r.narration },
     { key: "family", label: "Family", keep: true, value: (r) => (r.aside ? `Set aside: ${r.note ?? ""}` : (r.last ?? "Family")), cell: (r) => (r.aside ? `Set aside: ${r.note ?? ""}` : <EntityLink kind="family" id={r.familyId}>{r.last ?? "Family"}</EntityLink>) },
     { key: "by", label: "Confirmed by", keep: true, value: (r) => r.by },
+    // a line set aside can still turn out to be a fee (ADR 0312)
+    { key: "act", label: "", keep: true, value: () => "", cell: (r) => (r.aside ? <Several line={{ ...r, id: r.lineId }} open={notIn} /> : null) },
   ];
 
   // every row of a table shows; the page scrolls and never pages (ADR 0213 item 12)
