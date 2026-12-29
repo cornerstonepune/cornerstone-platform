@@ -23,11 +23,13 @@ async function kept(write: () => Promise<unknown>, said: string): Promise<Saved>
 
 export async function settle(line: string, bills: string[], pay: string[], tds: string): Promise<Saved> {
   await requireStaff();
+  await mustHold("fees");
   await mustHold("finance");
   return kept(() => sql`select public.finance_bank_settle(${line}::uuid, ${bills}::uuid[], ${pay}::uuid[], ${tds || null}::numeric)`, "Matched.");
 }
 export async function spend(line: string, f: SpendFields): Promise<Saved> {
   await requireStaff();
+  await mustHold("fees");
   await mustHold("finance");
   return kept(
     () => sql`select public.finance_bank_spend(${line}::uuid, ${f.vendor}, ${f.kind}, ${`${f.month}-01`}::date, ${f.business}, ${f.campus || null}::uuid, ${f.gst || null}::numeric, ${f.note || null})`,
@@ -36,11 +38,13 @@ export async function spend(line: string, f: SpendFields): Promise<Saved> {
 }
 export async function nameLine(way: "in" | "out", line: string, kind: string, business: string, note: string): Promise<Saved> {
   await requireStaff();
+  await mustHold("fees");
   await mustHold("finance");
   return kept(() => sql`select public.finance_bank_kind(${way}, ${line}::uuid, ${kind}, ${business || null}, ${note || null})`, "Saved.");
 }
 export async function undo(way: "in" | "out", line: string, why: string): Promise<Saved> {
   await requireStaff();
+  await mustHold("fees");
   await mustHold("finance");
   return kept(() => sql`select public.finance_bank_undo(${way}, ${line}::uuid, ${why})`, "Open again.");
 }
