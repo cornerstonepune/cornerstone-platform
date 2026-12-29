@@ -120,9 +120,10 @@ export function FilterBar({
   const bare =
     "min-h-[var(--tap)] min-w-0 max-w-48 text-ellipsis cursor-pointer rounded-[var(--radius-pill)] border-0 bg-transparent pr-[var(--space-1)] text-[length:var(--text-secondary)] font-semibold text-[var(--ink)] outline-offset-2 focus-visible:outline-2 focus-visible:outline-[var(--focus)]";
   const moreOn = filters.slice(shown).filter((f) => f.value && !f.required && !f.starting).length;
-  // the search sits at the end of the first line, or of the second when tags take a line of their own
+  // the search sits at the end of the first line, or of the second when tags take a line of their own; alone, it is where the page starts
+  const alone = !segs.length && !filters.length;
   const searchBox = search ? (
-          <label className="relative ml-auto flex items-center max-md:ml-0">
+          <label className={`relative flex items-center max-md:ml-0 ${alone ? "" : "ml-auto"}`}>
             <span className="sr-only">{search.label ?? "Search the list"}</span>
             <svg
               width="15"

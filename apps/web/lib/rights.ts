@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { cache } from "react";
 import { currentStaff } from "./auth";
 import { sql, TENANT_SLUG } from "./db";
+import { rightOf } from "./page-rights";
 
 export type RightRow = { code: string; label: string; group: string; sensitive: boolean };
 
@@ -29,6 +30,12 @@ export const myRights = cache(async (): Promise<string[]> => {
 /** Whether the person holds `code`: the one check at the top of each page of the menu. */
 export async function requireRight(code: string): Promise<boolean> {
   return (await myRights()).includes(code);
+}
+
+/** Whether the person's rights open an address: a link to a page that would refuse them is not drawn. */
+export async function mayOpen(href: string): Promise<boolean> {
+  const right = rightOf(href);
+  return right === null || (right !== undefined && (await myRights()).includes(right));
 }
 
 /** The check at the top of a server action of a gated section: hiding the button or the page is not the check. Refuses (throws) without the right. */

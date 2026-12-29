@@ -102,8 +102,7 @@ export async function signedInAs(browser: Browser, who: "educator" | "coordinato
  *  slice adds its own here before its screens can be covered. */
 export function addressOf(route: string, rows: Rows, over: Record<string, string> = {}): string {
   const path = fill(route, rows, over);
-  // the Children table opens on the fixture class: the full table holds every class's children, whatever other specs left behind
-  return route === "/children" ? `${path}?cls=${rows.classId}` : path;
+  return path;
 }
 function fill(route: string, rows: Rows, over: Record<string, string>): string {
   const first = Object.values(rows.children)[0] ?? "";

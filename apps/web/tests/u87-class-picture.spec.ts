@@ -49,7 +49,7 @@ test.afterAll(async () => {
   await sql.end();
 });
 
-const picture = (q = "") => `/children/${klass}${q}`;
+const picture = (q = "") => `/children/${klass}?view=picture${q.replace("?", "&")}`;
 const cards = (page: Page) => page.locator('main table[aria-label$="by Sr. No."] tbody tr[data-roll]');
 const panel = (page: Page) => page.locator("[data-block=DetailPanel]");
 
@@ -128,12 +128,13 @@ test("A child: the panel's full page is the child's one page (ADR 0291), and an 
     await page.goto(`/children/${klass}/3${old}`);
     expect(page.url(), old || "no tab").toBe(`${child}${now}`);
   }
-  // care is one press from any tab, and the class is one press back, with this child open in it
+  // care is one press from any tab, and the class is one press back, on its list of children (ADR 0320)
   await expect(page.getByRole("main").getByRole("region", { name: "Care and emergency" })).toBeVisible();
   await page.goto(`${child}/map`);
   await expect(page.getByRole("main").getByRole("link", { name: "Care and emergency" })).toBeVisible();
   await page.getByRole("main").getByRole("link", { name: "The class" }).click();
-  await expect(page.locator("[data-panel=open] [data-panel-title]")).toHaveText(NAMES[2]);
+  await expect(page).toHaveURL(new RegExp(`/children/${klass}$`));
+  await expect(page.getByRole("table", { name: "Children" }).getByRole("link", { name: NAMES[2], exact: true })).toBeVisible();
 });
 
 test("names only for the classes the person may see: an educator of another class sees no child of this one", async ({ browser, page }) => {

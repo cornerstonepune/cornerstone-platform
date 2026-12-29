@@ -5,24 +5,22 @@ import { sql } from "./db";
 import { inSchoolOrder } from "./class-grades";
 import { seesClass, workScope, type Who } from "./reach";
 import { childTable } from "./queries-children";
-import { reportWaits } from "./queries-reports";
-import { staffList } from "./queries";
+import { reportWaits, reportWords } from "./queries-reports";
+import { grades, staffList } from "./queries";
 import { school, today } from "./queries-coordinator";
 import { EngineDown, engineSend } from "./engine";
-import { childrenByIds, classNotes, coordinatorNotes, type ClassNote } from "./notes-loop";
-import { dateWords } from "./week";
-import { countsOf, stripOf, type Row } from "./children-view";
+import { countsOf, found, type Row } from "./children-view";
 
 export type Me = Who & { email: string };
 
-/** Not seen for this many days is "needs attention": the school's setting `children.attention_days`. Without the row only a child
- *  never seen needs attention (no number is assumed here). */
+/** With no note for this many days a child is worth a look: the school's setting `children.attention_days`. Without the row only a
+ *  child with no note at all is (no number is assumed here). */
 export async function attentionDays(): Promise<number> {
   const [r] = await sql<{ days: number | null }[]>`select (select (value)::text::int from config where key = 'children.attention_days') as days`;
   return r.days ?? Number.POSITIVE_INFINITY;
 }
-/** School days the strip of absences shows. */
-export const STRIP_DAYS = 7;
+/** The last school days "Away lately" counts over. */
+export const AWAY_DAYS = 7;
 
 /** The states of children, of both kinds, as a statement to read from. Every statement that reads `child_skill_state` names the kind
  *  it means (tests/test_k2_picture.py): here each is named, and the caller keeps the kind a class is read on (observed if any child has
@@ -32,48 +30,43 @@ export const stateRows = (ids: readonly string[]) => sql`
   union all
   select * from child_skill_state where kind = 'written' and child_id = any(${ids as string[]}::uuid[])`;
 
-/** Whole counts for a class's header: answers waiting for a person and parent reports waiting. Never a score, a rank or a per-child number. */
-export type ClassCounts = { answers: number; reports: number };
-
-export type Table = { today: string; days: number; rows: Row[]; classes: { id: string; section: string }[]; counts: Record<string, ClassCounts> };
+export type Table = { today: string; days: number; rows: Row[]; classes: { id: string; section: string }[]; /** answers waiting for a person, a class */ answers: Record<string, number> };
 
 type Base = { id: string; class_id: string; section: string; roll_no: string; first_name: string | null; last_name: string | null };
 type State = { child_id: string; skill_code: string; colour: string; kind: string; last_seen: string | null };
 
-/** Every child the person sees (their own classes; every class for the coordinator), with how they are doing, when they were last
- *  seen, the strip of absences noted and the notes waiting on them (the engine's `waiting_by_child`, of the person's own notes in a
- *  class they hold; null where the engine did not answer for that class). */
-export async function childrenTable(me: Me): Promise<Table> {
+/** The children of one class, or those a name or Sr. No. finds in every class the person sees (`staff_sees`), with where they are today,
+ *  how they are doing, their newest note, their parent report and the notes waiting on them (the engine's `waiting_by_child`, of the
+ *  person's own notes in a class they hold; null where the engine did not answer for that class). */
+export async function childrenTable(me: Me, only: { classId: string } | { q: string }): Promise<Table> {
   const [{ today, zone }] = await sql<{ today: string; zone: string }[]>`
     select (now() at time zone z.zone)::date::text as today, z.zone
     from (select coalesce((select value #>> '{}' from config where key = 'school.time_zone'), 'UTC') as zone) z`;
-  const kids = await sql<Base[]>`
+  const read = await sql<Base[]>`
     select c.id, c.class_id, c.section, c.roll_no, n.first_name, n.last_name
     from child_now c cross join lateral pii.read_child(c.id, ${me.email}) n
-    where c.active and c.class_id is not null and ${seesClass(me, sql`c.section`)}`;
+    where c.active and c.class_id is not null and ${seesClass(me, sql`c.section`)} ${"classId" in only ? sql`and c.class_id = ${only.classId}::uuid` : sql``}`;
+  const nameOf = (k: Base) => [k.first_name, k.last_name].filter(Boolean).join(" ");
+  const kids = "q" in only ? read.filter((k) => found({ name: nameOf(k), roll: k.roll_no }, only.q)) : read;
   const window = await attentionDays();
-  if (kids.length === 0) return { today, days: window, rows: [], classes: [], counts: {} };
+  if (kids.length === 0) return { today, days: window, rows: [], classes: [], answers: {} };
   const ids = kids.map((k) => k.id);
   const classIds = [...new Set(kids.map((k) => k.class_id))];
   const states = await sql<State[]>`
     select s.child_id, s.skill_code, cs.colour, s.kind, (s.last_seen at time zone ${zone})::date::text as last_seen
     from (${stateRows(ids)}) s join child_state cs on cs.tenant_id = s.tenant_id and cs.code = s.state`;
-  const days = await sql<{ class_id: string; date: string; lesson: boolean }[]>`
+  // the attendance rows (CP-42, the school's own register) say where a child is today and how often they were away lately
+  const register = await sql<{ child_id: string; today: boolean; here: boolean }[]>`
     with sd as (
-      select d.id, d.on_date, c.id as class_id
+      select c.id as class_id, d.on_date, row_number() over (partition by c.id order by d.on_date desc) as n
       from school_class c join school_day d on d.campus_id = c.campus_id and d.kind = 'teaching' and d.on_date <= ${today}::date
-      where c.id = any(${classIds}::uuid[])),
-    ranked as (select *, row_number() over (partition by class_id order by on_date desc) as n from sd)
-    select r.class_id, r.on_date::text as date,
-           exists (select 1 from session s where s.school_class_id = r.class_id and s.school_day_id = r.id and s.state = 'done') as lesson
-    from ranked r where r.n <= ${STRIP_DAYS} order by r.class_id, r.on_date`;
-  // the attendance rows (CP-42, the school's own register) are the one source of both "last seen" and "absence noted": a child is
-  // last seen on the latest day marked present, and an absence is a day marked absent or on leave, so the two never disagree
-  const register = await sql<{ child_id: string; date: string; status: string }[]>`
-    select a.child_id, a.on_date::text as date, a.status from attendance a where a.child_id = any(${ids}::uuid[]) and a.on_date <= ${today}::date
-      and a.program <> all(coalesce((select array(select jsonb_array_elements_text(value)) from config where key = 'attendance.care_programs'), '{}'))`;
+      where c.id = any(${classIds}::uuid[]))
+    select a.child_id, a.on_date = ${today}::date as today, a.status = 'present' as here
+    from attendance a join child_now c on c.id = a.child_id
+    where a.child_id = any(${ids}::uuid[]) and ${lessons()}
+      and (a.on_date = ${today}::date or a.on_date in (select on_date from sd where sd.class_id = c.class_id and sd.n <= ${AWAY_DAYS}))`;
+  const notes = await newestNotes(ids, zone);
 
-  const daysOf = groupBy(days, (d) => d.class_id);
   const registerOf = groupBy(register, (a) => a.child_id);
   const statesOf = groupBy(states, (s) => s.child_id);
   // a class is read on its observed rows if any child of it has them, else its written rows; its skills are those anyone was seen on
@@ -91,48 +84,95 @@ export async function childrenTable(me: Me): Promise<Table> {
     skillsOf.set(k.class_id, set);
   }
   const waiting = await waitingByChild(me, [...new Set(kids.filter((k) => me.classes?.includes(k.section)).map((k) => k.class_id))]);
-  // what the older child list showed and this one now carries: the skill a child most needs help on, and the answers and parent
-  // reports waiting (`queries-children.childTable`, the one read of both)
-  const old = new Map((await childTable(me.email, null, await workScope(me))).map((r) => [r.id, r]));
+  // the skill a child most needs help on, their answers waiting and their parent report (`queries-children.childTable`, the one read of
+  // them), asked for these classes alone: the whole school's took 15 s on live on a first load (11 Dec 2026)
+  const work = await workScope(me);
+  const mineToo = [...new Set(kids.map((k) => k.section))].filter((x) => !work.classes || work.classes.includes(x));
+  const old = new Map((mineToo.length ? await childTable(me.email, null, { classes: mineToo, note: null }) : []).map((r) => [r.id, r]));
   const rows: Row[] = kids.map((k) => {
     const mine = seen(k);
-    const held = registerOf.get(k.id) ?? [];
-    const last = held.filter((a) => a.status === "present").map((a) => a.date).sort().pop() ?? null;
+    const marks = registerOf.get(k.id) ?? [];
+    const now = marks.find((a) => a.today);
+    const report = old.get(k.id)?.report;
+    const said = report && (report.note || report.signed) ? reportWords(report) : null;
     return {
       childId: k.id,
       roll: k.roll_no,
-      name: [k.first_name, k.last_name].filter(Boolean).join(" "),
+      name: nameOf(k),
       classId: k.class_id,
       section: k.section,
       counts: countsOf(
         mine.map((s) => s.colour),
         skillsOf.get(k.class_id)?.size ?? 0,
       ),
-      lastSeen: last,
+      today: now ? (now.here ? "here" : "away") : null,
+      away: marks.length ? marks.filter((a) => !a.here).length : null,
+      lastNote: notes?.get(k.id),
       waiting: waiting.has(k.class_id) ? (waiting.get(k.class_id)!.get(k.id) ?? 0) : null,
       helpOn: old.get(k.id)?.help?.name ?? null,
-      strip: stripOf(daysOf.get(k.class_id) ?? [], new Set(held.filter((a) => a.status !== "present").map((a) => a.date))),
+      report: said ? { words: said.short, waits: !report!.note || reportWaits(report!), done: said.short === "approved" } : null,
     };
   });
   const unordered = [...new Map(kids.map((k) => [k.class_id, k.section])).entries()].map(([id, section]) => ({ id, section }));
   const classes = await inSchoolOrder(unordered, (c) => c.id, (c) => c.section);
-  const counts: Record<string, ClassCounts> = {};
-  for (const k of kids) {
-    const o = old.get(k.id);
-    const c = (counts[k.class_id] ??= { answers: 0, reports: 0 });
-    c.answers += o?.waiting ?? 0;
-    c.reports += o && reportWaits(o.report) ? 1 : 0;
-  }
-  return { today, days: window, rows, classes, counts };
+  const answers: Record<string, number> = {};
+  for (const k of kids) answers[k.class_id] = (answers[k.class_id] ?? 0) + (old.get(k.id)?.waiting ?? 0);
+  return { today, days: window, rows, classes, answers };
 }
 
-/** One class's header counts, read for that class alone: the class picture read the whole school's table for them (15 s on
- *  live on a first load, 11 Dec 2026). The same sums as `childrenTable(me).counts[...]` for a class the person sees. */
-export async function classCounts(me: Me, section: string): Promise<ClassCounts> {
+/** A register row of the school day itself, not of daycare after it (config `attendance.care_programs`). */
+const lessons = () => sql`a.program <> all(coalesce((select array(select jsonb_array_elements_text(value)) from config where key = 'attendance.care_programs'), '{}'))`;
+
+/** The day of the newest note about each child: a note on their own page (through its door, `observations_of`, which leaves out the
+ *  withdrawn ones) or a confirmed lesson note. A child whose notes the person may not read is left out, and so is every child when the
+ *  read fails: a missing answer is never drawn as "none yet". */
+async function newestNotes(ids: readonly string[], zone: string): Promise<Map<string, string | null> | null> {
+  try {
+    const rows = await sql<{ id: string; day: string | null }[]>`
+      with may as (
+        select c.id from unnest(${ids as string[]}::uuid[]) c(id)
+        where public.my_reach('learning') = 'all' or (public.my_reach('learning') = 'own' and c.id = any(public.my_ids('learning', 'child'))))
+      select may.id::text, greatest(
+        (select max(o.observed_on) from public.observations_of(may.id) o),
+        (select max(a.observed_at at time zone ${zone})::date from activity_observation a where a.child_id = may.id and a.outcome <> 'absent'))::text as day
+      from may`;
+    return new Map(rows.map((r) => [r.id, r.day]));
+  } catch {
+    return null;
+  }
+}
+
+/** One class as a card (ADR 0320): how many children, who is here today, and who teaches it. */
+export type ClassCard = { id: string; label: string; grade: string; name: string; campus: string; n: number; here: number; away: number; schoolDay: boolean; educators: string[] };
+
+/** Every class the person sees that has a child in it, in the school's order. Reads no child's name. */
+export async function classCards(me: Me): Promise<ClassCard[]> {
+  const [rows, g, people] = await Promise.all([
+    sql<(Omit<ClassCard, "name" | "educators"> & { teachers: string[] | null })[]>`
+      select k.id::text, k.label, k.grade_code as grade, ca.name as campus, count(*)::int as n,
+             count(*) filter (where m.here)::int as here, count(*) filter (where not m.here)::int as away,
+             exists (select 1 from school_day d where d.campus_id = k.campus_id and d.on_date = ${today()} and d.kind = 'teaching') as "schoolDay",
+             (select array_agg(distinct g.staff_id::text) from staff_role_grant g where g.tenant_id = k.tenant_id and g.school_class_id = k.id and g.role_code = 'class_teacher'
+                and g.valid_from <= ${today()} and (g.valid_to is null or g.valid_to > ${today()})) as teachers
+      from child_now c join school_class k on k.id = c.class_id join campus ca on ca.id = k.campus_id
+      left join lateral (select bool_or(a.status = 'present') as here from attendance a where a.child_id = c.id and a.on_date = ${today()} and ${lessons()}) m on true
+      where c.active and ${seesClass(me, sql`c.section`)}
+      group by k.id, k.label, k.grade_code, k.campus_id, k.tenant_id, ca.name`,
+    grades(),
+    staffList(),
+  ]);
+  const name = new Map(people.map((x) => [x.id, x.name]));
+  // a class is said by its grade under its campus's heading; two of one grade there are told apart by their own names
+  const alone = (r: { grade: string; campus: string }) => rows.filter((x) => x.grade === r.grade && x.campus === r.campus).length === 1;
+  const cards = rows.map(({ teachers, ...r }) => ({ ...r, name: alone(r) ? g.name(r.grade) : r.label, educators: (teachers ?? []).flatMap((t) => name.get(t) ?? []) }));
+  return inSchoolOrder(cards, (c) => c.id, (c) => c.label);
+}
+
+/** One class's answers waiting for a person, read for that class alone: the same sum as `childrenTable(...).answers`. */
+export async function answersWaiting(me: Me, section: string): Promise<number> {
   const work = await workScope(me);
-  if (work.classes && !work.classes.includes(section)) return { answers: 0, reports: 0 };
-  const rows = await childTable(me.email, null, { classes: [section], note: null });
-  return rows.reduce((c, o) => ({ answers: c.answers + (o.waiting ?? 0), reports: c.reports + (reportWaits(o.report) ? 1 : 0) }), { answers: 0, reports: 0 });
+  if (work.classes && !work.classes.includes(section)) return 0;
+  return (await childTable(me.email, null, { classes: [section], note: null })).reduce((n, o) => n + (o.waiting ?? 0), 0);
 }
 
 function groupBy<T>(xs: readonly T[], key: (x: T) => string): Map<string, T[]> {
@@ -180,26 +220,4 @@ async function waitingByChild(me: Me, classIds: string[]): Promise<Map<string, M
     }),
   );
   return out;
-}
-
-export type LatestNote = { id: string; who: string; state: "to_confirm" | "confirmed"; how: "By voice" | "By form"; by: string | null; at: string };
-
-/** The rail's notes: how many wait to be confirmed and the latest few, any child, from the engine's own reads (an educator's notes of
- *  the classes they hold; the coordinator's every class). Nothing of a note's words, only who it names, how it came and when. Null where
- *  the engine did not answer: the rail then draws no notes. */
-export async function latestNotes(me: Me & { name?: string; role?: string }, held: string[]): Promise<{ toConfirm: number; latest: LatestNote[] } | null> {
-  try {
-    const lists: ClassNote[][] = me.role === "coordinator" ? [(await coordinatorNotes(me))?.notes ?? []] : await Promise.all(held.map(async (id) => (await classNotes(me, id))?.notes ?? []));
-    const notes = lists.flat();
-    const names = await childrenByIds(me as Parameters<typeof childrenByIds>[0], [...new Set(notes.flatMap((n) => n.children))]);
-    const shown = notes
-      .filter((n) => n.state === "to_confirm" || n.state === "confirmed")
-      .sort((a, b) => b.received_at.localeCompare(a.received_at))
-      .slice(0, 3)
-      .map((n): LatestNote => ({ id: n.note_id, who: n.children.map((c) => names[c]?.name).find(Boolean) ?? "A class note", state: n.state as "to_confirm" | "confirmed", how: n.typed ? "By form" : "By voice", by: me.role === "coordinator" ? null : (me.name ?? null), at: dateWords(n.received_at.slice(0, 10)).slice(0, 6) }));
-    return { toConfirm: notes.filter((n) => n.state === "to_confirm").length, latest: shown };
-  } catch (e) {
-    if (e instanceof EngineDown) return null;
-    throw e;
-  }
 }

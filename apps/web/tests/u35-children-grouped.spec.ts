@@ -87,28 +87,28 @@ async function asEducator(browser: Browser): Promise<Page> {
 const childRows = (page: Page) =>
   page.getByRole("main").locator('table[aria-label^="Children"] tbody tr').filter({ has: page.locator('a[href^="/growth/"]') });
 
-test("an educator sees their own class as a table of its children, and no other", async ({ browser }) => {
+test("an educator with one class lands in it: a table of its children, and no other", async ({ browser }) => {
   const page = await asEducator(browser);
   await voiceSwitch(sql, true);
   await page.goto("/children");
+  await expect(page).toHaveURL(/\/children\/[0-9a-f-]{36}$/); // nothing to choose from one class (ADR 0320)
   await expect(childRows(page)).toHaveCount(3);
-  // one class is theirs: the filter row offers no class choice, and the other class is nowhere on the page
-  await expect(page.locator("[data-filterbar] select[name=cls]")).toHaveCount(0);
+  // the other class is nowhere on the page
   await expect(page.getByRole("main")).not.toContainText(OTHER);
   await expect(page.getByRole("main")).not.toContainText("Kavi");
   await page.context().close();
 });
 
-test("the coordinator sees every class in one table and can narrow it to one", async ({ page }) => {
+test("the coordinator sees every class as a card, and a class opens its children alone", async ({ page }) => {
   await voiceSwitch(sql, true);
   await page.goto("/children");
-  const choice = page.locator("[data-filterbar] select[name=cls]");
-  await expect(choice.locator("option", { hasText: MINE })).toHaveCount(1);
-  await expect(choice.locator("option", { hasText: OTHER })).toHaveCount(1);
-  await choice.selectOption({ label: MINE });
-  await expect(page).toHaveURL(/cls=[0-9a-f-]{36}/);
+  await expect(page.locator(`[data-class="${OTHER}"]`)).toHaveCount(1);
+  const mine = page.locator(`[data-class="${MINE}"]`);
+  await expect(mine).toContainText("3 children");
+  await mine.click();
+  await expect(page).toHaveURL(/\/children\/[0-9a-f-]{36}$/);
   await expect(childRows(page)).toHaveCount(3);
-  // the other class, by its address, is that class alone
+  // the other class, by the address it had before it had a page of its own, is that class alone
   const [{ id: other }] = await sql<{ id: string }[]>`select id from school_class where label = ${OTHER} limit 1`;
   await page.goto(`/children?cls=${other}`);
   await expect(page.getByRole("main")).toContainText("Kavi");
@@ -123,7 +123,7 @@ test("at 400 px nothing scrolls sideways and the child is on screen", async ({ b
   const wide = await page.evaluate(() => document.documentElement.scrollWidth);
   expect(wide, "the page is no wider than the phone").toBeLessThanOrEqual(400);
   const first = childRows(page).first();
-  const box = (await first.getByRole("button").first().boundingBox())!;
+  const box = (await first.locator('a[href^="/growth/"]').first().boundingBox())!;
   expect(box.x + box.width, "the child is on screen").toBeLessThanOrEqual(400);
   await page.context().close();
 });

@@ -120,8 +120,8 @@ test.describe("1. every fixture name is drawn through EntityLink", () => {
     });
     const addresses = [
       ...filled,
-      // the open panels: a child (the Children table's peek), a family (Families panel, Fees drawer and its fee tab), a receipt, a ticket, a leave request
-      `/children?cls=${rows.classId}&peek=${encodeURIComponent(`${rows.classId}:1`)}`,
+      // the open panels: a class's children, a family (Families panel, Fees drawer and its fee tab), a receipt, a ticket, a leave request
+      `/children/${rows.classId}?view=picture`,
       `/setup/families?open=${encodeURIComponent(`family:${fee.family}`)}`,
       `/fees?drawer=${fee.family}`,
       `/fees?drawer=${fee.family}&tab=fee`,

@@ -239,11 +239,11 @@ test("Class results, its class and a child", async ({ page }) => {
   await wholePage(page, `/children/${classId}?view=topic`, new RegExp(SECTION), { chips: false, filter: false });
   await page.locator("tr[data-topic]").first().getByRole("link").first().click();
   await expect(page.getByText("This page could not load")).toHaveCount(0);
-  await page.getByRole("link", { name: "Show as a table" }).click();
-  // the old list of children is the Children screen (UI-3b): a child opens from its peek
-  await expect(page).toHaveURL(/\/children\?cls=[0-9a-f-]{36}$/);
-  await page.getByRole("button", { name: /Bina/ }).first().click();
-  await page.getByRole("link", { name: "Open the child" }).click();
+  await page.getByRole("tab", { name: "Children" }).click();
+  // the class's list of its children (ADR 0320): a name opens the child
+  await expect(page).toHaveURL(/\/children\/[0-9a-f-]{36}$/);
+  await page.getByRole("table", { name: "Children" }).getByRole("link", { name: "Bina", exact: true }).click();
+  await expect(page).toHaveURL(/\/growth\/[0-9a-f-]{36}$/);
   await expect(page.getByText("This page could not load")).toHaveCount(0);
   await expect(page.locator("main")).toContainText("Bina");
 });

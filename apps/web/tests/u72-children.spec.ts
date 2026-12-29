@@ -3,13 +3,15 @@
  * The world (two classes of the test's own, an educator who teaches the first, the signed-in coordinator who sees both) is
  * tests/children-world.ts; the notes, the attention window and the wireframe's cards are in u76-children-wireframe.spec.ts.
  */
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import postgres from "postgres";
-import { A, NAMES_A, NAMES_B, asEducator, childrenWorld, rowsOf, tableOf } from "./children-world";
+import { A, B, NAMES_A, NAMES_B, asEducator, childrenWorld, rowsOf, tableOf } from "./children-world";
 import { voiceSwitch } from "./k2-rows";
 
 const sql = postgres(process.env.DATABASE_URL!, { max: 2 });
+/** A child's name in the list, the way to their page. */
+const childLink = (page: Page, name: string) => tableOf(page).getByRole("link", { name, exact: true });
 let classA = "";
 let classB = "";
 let kids: Record<string, string> = {};
@@ -22,31 +24,38 @@ test.afterAll(async () => {
   await sql.end();
 });
 
-test("1 · an educator's table lists their own children; a coordinator sees every class, with a class filter", { tag: "@core" }, async ({ browser, page }) => {
+// ADR 0320 (Nimish, 29 Dec 2026): Children opens on the classes, a class on its children, a child on their page. The grouping, the
+// "Needs attention" filter and the side window of the list went with it; what a peek shows and how it closes is held on the skill's page
+// (u73-teaching-pages.spec.ts, 13).
+test("1 · an educator's one class opens at once on its children; a coordinator sees every class as a card", { tag: "@core" }, async ({ browser, page }) => {
   const mine = await asEducator(browser);
   const p = await mine.newPage();
   await p.goto("/children");
-  await expect(tableOf(p).getByRole("button", { name: new RegExp(NAMES_A[0]) })).toBeVisible();
+  await expect(p).toHaveURL(new RegExp(`/children/${classA}$`));
+  await expect(childLink(p, NAMES_A[0])).toBeVisible();
   await expect(p.locator("main")).not.toContainText(NAMES_B[0]);
   await mine.close();
-  await page.goto("/children?cls=" + classB);
-  await expect(tableOf(page).getByRole("button", { name: new RegExp(NAMES_B[0]) })).toBeVisible();
-  await expect(page.getByLabel(/^Class/)).toBeVisible();
+  await page.goto("/children");
+  await expect(page.locator(`[data-class="${A}"]`)).toContainText(`${NAMES_A.length} children`);
+  await page.locator(`[data-class="${B}"]`).click();
+  await expect(page).toHaveURL(new RegExp(`/children/${classB}$`));
+  await expect(childLink(page, NAMES_B[0])).toBeVisible();
+  await expect(page.locator("main")).not.toContainText(NAMES_A[0]);
+  // the address a class's list had before
+  await page.goto(`/children?cls=${classA}`);
+  await expect(page).toHaveURL(new RegExp(`/children/${classA}$`));
 });
 
-test("2 · the class column and filter appear only when the person has several classes", async ({ browser, page }) => {
-  const mine = await asEducator(browser);
-  const p = await mine.newPage();
-  await p.goto("/children");
-  await expect(p.getByRole("columnheader", { name: "Class", exact: true })).toHaveCount(0);
-  await expect(p.getByLabel(/^Class/)).toHaveCount(0);
-  await mine.close();
-  await page.goto("/children");
-  await expect(page.getByRole("columnheader", { name: "Class", exact: true }).first()).toBeVisible();
+test("2 · a class's own list has no Class column; a search over several classes has one", async ({ page }) => {
+  await page.goto(`/children/${classA}`);
+  await expect(childLink(page, NAMES_A[0])).toBeVisible();
+  await expect(page.getByRole("columnheader", { name: "Class", exact: true })).toHaveCount(0);
+  await page.goto(`/children?q=${encodeURIComponent(NAMES_B[0])}`);
+  await expect(page.getByRole("columnheader", { name: "Class", exact: true })).toBeVisible();
 });
 
 test("3 · the bar's segments are secure, practising and not seen, sum to the skill count, and none is red", async ({ page }) => {
-  await page.goto(`/children?cls=${classA}`);
+  await page.goto(`/children/${classA}`);
   const bars = page.locator("[data-doing]");
   const total = (await bars.first().getAttribute("data-doing"))!.split("/").map(Number).reduce((a, b) => a + b, 0);
   expect(total).toBeGreaterThan(0);
@@ -59,90 +68,98 @@ test("3 · the bar's segments are secure, practising and not seen, sum to the sk
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(new RegExp(NAMES_A[0]));
 });
 
-test("4 · searching narrows the rows and writes itself into the address; a reload keeps it", async ({ page }) => {
-  await page.goto(`/children?cls=${classA}`);
-  await page.getByRole("searchbox").fill(NAMES_A[2].split(" ")[0]);
-  await page.getByRole("searchbox").press("Enter");
+test("4 · a name typed over the classes finds the child in any of them and writes itself into the address; so does a Sr. No.", async ({ page }) => {
+  await page.goto("/children");
+  const box = page.getByRole("main").getByRole("searchbox");
+  await box.fill(NAMES_A[2]);
+  await box.press("Enter");
   await expect(page).toHaveURL(/q=/);
-  await expect(rowsOf(page)).toHaveCount(1);
+  await expect(childLink(page, NAMES_A[2]).first()).toBeVisible();
+  for (const row of await rowsOf(page).all()) await expect(row).toContainText(NAMES_A[2]);
   await page.reload();
-  await expect(rowsOf(page)).toHaveCount(1);
-  await page.getByRole("searchbox").fill("4");
-  await page.getByRole("searchbox").press("Enter");
-  await expect(tableOf(page).getByRole("button", { name: new RegExp(NAMES_A[3]) })).toBeVisible();
+  await expect(childLink(page, NAMES_A[2]).first()).toBeVisible();
+  await box.fill("4");
+  await box.press("Enter");
+  await expect(tableOf(page).locator(`tr[data-child="${kids[NAMES_A[3]]}"]`)).toBeVisible();
+  await box.fill("nobodyhasthisname");
+  await box.press("Enter");
+  await expect(page.locator("[data-ux=empty]")).toContainText("No child matches");
 });
 
-test("5 · absences noted: a grey cell with its word, a day with no lesson blank, never present", async ({ page }) => {
-  await page.goto(`/children?cls=${classA}&q=${encodeURIComponent(NAMES_A[4])}`);
-  await expect(page.getByRole("columnheader", { name: "Absences" })).toBeVisible();
-  const strip = page.locator(".b-days").first();
-  await expect(strip).toHaveAttribute("aria-label", /absent/);
-  const cells = (await strip.getAttribute("data-days"))!.split(",");
-  expect(cells.filter((c) => c === "absent")).toHaveLength(1);
-  expect(cells).toContain("no-lesson");
-  await expect(page.locator("main")).not.toContainText(/present/i);
-  await expect(page.getByText("1 noted")).toBeVisible();
-});
-
-test("5b · Last seen and Absences noted both read the attendance register, so they agree", async ({ page }) => {
-  await page.goto(`/children?cls=${classA}`);
-  const row = (n: number) => tableOf(page).locator("tr", { has: page.getByRole("button", { name: new RegExp(NAMES_A[n]) }) });
-  // marked absent two days ago and never present: not seen yet, one absence noted
-  await expect(row(4)).toContainText("not yet");
-  await expect(row(4)).toContainText("1 noted");
-  // marked present on the day of each visit: a date, and no absence beside it
-  await expect(row(0)).not.toContainText("not yet");
-  await expect(row(0)).toContainText("none");
-  // the columns of every group are the same widths, so the groups line up
-  const widths = await page.locator("table colgroup").evaluateAll((gs) => gs.map((g) => [...g.querySelectorAll("col")].map((c) => (c as HTMLElement).style.width).join(",")));
-  expect(new Set(widths).size).toBe(1);
-});
-
-test("6 · a name opens the peek, 'Open the child' lands on the child, the toggle goes to the picture and back", async ({ page }) => {
-  await page.goto(`/children?cls=${classA}`);
-  await tableOf(page).getByRole("button", { name: new RegExp(NAMES_A[0]) }).click();
-  await expect(page.locator("[data-block=ChildPeek]")).toBeVisible();
-  await page.getByRole("link", { name: "Open the child" }).click();
-  await expect(page).toHaveURL(new RegExp(`/growth/${kids[NAMES_A[0]]}$`)); // a child has one page (ADR 0291)
-  await expect(page.locator("h1")).toHaveText(NAMES_A[0]); // the page is the child's: their name is its title (ADR 0279)
-  await page.goto(`/children?cls=${classA}`);
-  await page.getByRole("link", { name: "Class picture grid" }).click();
-  await expect(page.locator("h1")).toHaveText(A); // the class's page is named after the class (ADR 0292)
-  await page.getByRole("link", { name: "Show as a table" }).click();
-  await expect(page.locator("h1")).toHaveText("Children");
-});
-
-test("7 · grouping puts a heading and a count over each group; counts sum to the rows; one group each", async ({ page }) => {
-  for (const group of ["doing", "attention", "class"]) {
-    await page.goto(`/children?group=${group}&cls=`);
-    const counts = (await page.locator("[data-group] .b-count").allInnerTexts()).map(Number);
-    const everyone = Number((await page.getByTestId("stage").first().innerText()).match(/(\d+) child/i)![1]);
-    expect(counts.reduce((a, b) => a + b, 0), group).toBe(everyone);
-    // a child is in exactly one group: no child id on two rows of the page
-    const ids = await page.locator("[data-group] tr[data-child]").evaluateAll((els) => els.map((e) => e.getAttribute("data-child")));
-    expect(new Set(ids).size, group).toBe(ids.length);
+test("5 · where a child is today and the days they were away come from the register, and nothing is said of a day not marked", async ({ page }) => {
+  const [{ tenant }] = await sql<{ tenant: string }[]>`select tenant_id as tenant from child where id = ${kids[NAMES_A[0]]}`;
+  const mark = (n: number, status: string) => sql`insert into attendance (tenant_id, child_id, on_date, program, status)
+    values (${tenant}, ${kids[NAMES_A[n]]}, (now() at time zone 'Asia/Kolkata')::date, 'school', ${status}) on conflict (tenant_id, child_id, on_date, program) do update set status = excluded.status`;
+  await mark(0, "present");
+  await mark(6, "absent");
+  try {
+    await page.goto(`/children/${classA}`);
+    const cell = async (n: number, name: string) => {
+      const at = (await tableOf(page).locator("thead th").allInnerTexts()).findIndex((h) => h.trim().startsWith(name));
+      expect(at, name).toBeGreaterThan(-1);
+      return tableOf(page).locator(`tr[data-child="${kids[NAMES_A[n]]}"] td`).nth(at);
+    };
+    await expect(await cell(0, "Today")).toHaveText("Here");
+    await expect(await cell(6, "Today")).toHaveText("Away");
+    await expect(await cell(8, "Today")).toHaveText(""); // not marked: nothing is claimed
+    await expect(await cell(4, "Days away")).toHaveText("1"); // marked absent two days ago (children-world.ts)
+    await expect(page.locator("main")).not.toContainText(/present/i);
+    // the class's card says the same
+    await page.goto("/children");
+    await expect(page.locator(`[data-class="${A}"]`)).toContainText("1 here, 1 away today");
+  } finally {
+    await sql`delete from attendance where child_id = any(${[kids[NAMES_A[0]], kids[NAMES_A[6]]]}::uuid[]) and on_date = (now() at time zone 'Asia/Kolkata')::date`;
   }
 });
 
-test("8 · the peek is newest first with who and when; Escape closes it and focus returns", async ({ page }) => {
-  await page.goto(`/children?cls=${classA}`);
-  const opener = tableOf(page).getByRole("button", { name: new RegExp(NAMES_A[0]) });
-  await opener.focus();
-  await opener.click();
-  const peek = page.locator("[data-block=ChildPeek]");
-  await expect(peek.locator(".b-tli").first()).toBeVisible();
-  const dates = await peek.locator(".b-tli .b-caption").allInnerTexts();
-  expect(dates.length).toBeGreaterThan(1);
-  const ms = dates.map((d) => Date.parse(d.replace(/-/g, " ")));
-  expect(ms).toEqual([...ms].sort((a, b) => b - a));
-  await expect(peek.locator(".b-tli p").first()).toContainText(/·/);
-  await page.keyboard.press("Escape");
-  await expect(peek).toHaveCount(0);
-  await expect(opener).toBeFocused();
+test("5b · the last note is the newest anyone wrote about the child, and says so when there is none", async ({ page }) => {
+  await page.goto(`/children/${classA}`);
+  const last = (n: number) => tableOf(page).locator(`tr[data-child="${kids[NAMES_A[n]]}"]`).locator('a[href$="tab=notes"]');
+  await expect(last(1)).toHaveText(/^\d{2}-[A-Z][a-z]{2}-\d{4}$/); // ten days ago: its date
+  await expect(last(2)).toHaveText(/^(Mon|Tue|Wed|Thu|Fri|Sat|Sun)$/); // five days ago: its day
+  await expect(last(11)).toHaveText("none yet");
+  await last(1).click();
+  await expect(page).toHaveURL(new RegExp(`/growth/${kids[NAMES_A[1]]}\\?tab=notes$`));
+});
+
+test("6 · a name opens the child's page, and the class is one press back; the tabs show the same class by skill", async ({ page }) => {
+  await page.goto(`/children/${classA}`);
+  await childLink(page, NAMES_A[0]).click();
+  await expect(page).toHaveURL(new RegExp(`/growth/${kids[NAMES_A[0]]}$`)); // a child has one page (ADR 0291)
+  await expect(page.locator("h1")).toHaveText(NAMES_A[0]); // the page is the child's: their name is its title (ADR 0279)
+  await page.getByRole("main").getByRole("link", { name: "The class", exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`/children/${classA}$`));
+  await page.getByRole("tab", { name: "By skill" }).click();
+  await expect(page.locator("h1")).toHaveText(A); // the class's page is named after the class (ADR 0292)
+  await page.getByRole("tab", { name: "Children" }).click();
+  await expect(childLink(page, NAMES_A[0])).toBeVisible();
+});
+
+test("7 · each tag says how many children it leaves, and leaves that many; All is the whole class", async ({ page }) => {
+  await page.goto(`/children/${classA}`);
+  await expect(childLink(page, NAMES_A[0])).toBeVisible();
+  const tags = page.locator('[data-segments="show"] a');
+  const want = await tags.evaluateAll((els) => els.map((e) => ({ href: e.getAttribute("href")!, key: e.getAttribute("data-seg")!, n: Number(e.querySelector("b")!.textContent) })));
+  expect(want[0]).toMatchObject({ key: "all", n: NAMES_A.length });
+  expect(want.map((t) => t.key)).toContain("quiet"); // children nobody has written about for two weeks
+  for (const t of want) {
+    await page.goto(t.href);
+    await expect(page.locator(`[data-seg="${t.key}"]`)).toHaveAttribute("aria-current", "true");
+    await expect(rowsOf(page), t.key).toHaveCount(t.n);
+  }
+});
+
+test("8 · Write a note opens the note form on this class's children alone; Take attendance opens its register", async ({ page }) => {
+  await page.goto(`/children/${classA}`);
+  await expect(page.getByRole("link", { name: "Take attendance" })).toHaveAttribute("href", `/attendance?class=${classA}`);
+  await page.getByRole("link", { name: "Write a note" }).click();
+  await expect(page).toHaveURL(new RegExp(`/new/note\\?class=${classA}$`));
+  await expect(page.getByRole("main")).toContainText(NAMES_A[0]);
+  await expect(page.getByRole("main")).not.toContainText(NAMES_B[0]);
 });
 
 test("9 · each row shows the Sr. No. and the first name, no photo, in Sr. No. order", async ({ page }) => {
-  await page.goto(`/children/${classA}?group=class`);
+  await page.goto(`/children/${classA}?view=picture`);
   const rows = page.locator('main table[aria-label$="by Sr. No."] tbody tr[data-roll]');
   await expect(rows).toHaveCount(NAMES_A.length);
   expect(await rows.evaluateAll((els) => els.map((e) => e.getAttribute("data-roll")))).toEqual(NAMES_A.map((_, i) => String(i + 1)));
@@ -151,7 +168,7 @@ test("9 · each row shows the Sr. No. and the first name, no photo, in Sr. No. o
 });
 
 test("10 · the tiles equal the rows by state; a row with no state is 'not seen yet', never 'not secure'", async ({ page }) => {
-  await page.goto(`/children/${classA}`);
+  await page.goto(`/children/${classA}?view=picture`);
   const n = (await page.locator("[data-panel=summary] [data-block=StatTile] .b-stat-n").allInnerTexts()).map(Number);
   expect(n.reduce((a, b) => a + b, 0)).toBe(NAMES_A.length);
   const unseen = page.locator('main tr[data-scale="notSeenYet"]');
@@ -250,10 +267,9 @@ test("access · an educator never sees a class that is not theirs", { tag: "@cor
   await mine.close();
 });
 
-test("axe finds nothing serious or critical on the three screens, with the peek open", async ({ page }) => {
-  for (const url of [`/children?cls=${classA}`, `/children/${classA}`, `/children/${classA}/1`]) {
+test("axe finds nothing serious or critical on the classes, a class, its picture and a child", async ({ page }) => {
+  for (const url of ["/children", `/children/${classA}`, `/children/${classA}?view=picture`, `/children/${classA}/1`]) {
     await page.goto(url);
-    if (url.startsWith("/children?")) await tableOf(page).getByRole("button", { name: new RegExp(NAMES_A[0]) }).click();
     const found = (await new AxeBuilder({ page }).analyze()).violations.filter((v) => v.impact === "serious" || v.impact === "critical");
     expect(found.map((v) => `${v.id} (${v.nodes.length})`), url).toEqual([]);
   }
@@ -265,7 +281,7 @@ test("with the educator switch off the three screens say so, show no child, and 
     for (const url of ["/children", `/children/${classA}`, `/children/${classA}/1`]) {
       await page.goto(url);
       await expect(page.locator("[data-ux=empty]"), url).toContainText("Voice notes are not switched on.");
-      await expect(page.locator("[data-block=ClassGrid], [data-block=ChildGraph], [data-block=DataTable]"), url).toHaveCount(0);
+      await expect(page.locator("[data-block=ClassGrid], [data-block=ChildGraph], [data-block=DataTable], .b-class"), url).toHaveCount(0);
       await expect(page.locator("main"), url).not.toContainText(NAMES_A[0]);
     }
     const r = await page.request.post("/api/children/peek", { data: { class: classA, roll: "1" } });

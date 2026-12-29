@@ -32,11 +32,13 @@ test.afterAll(async () => sql.end());
 
 test.use({ viewport: { width: 1440, height: 900 } });
 
-test("the picture, By topic and Matrix are three tabs of one screen, and the address carries the tab", async ({ page }) => {
+test("its children, By skill, By topic and Matrix are four tabs of one screen, and the address carries the tab", async ({ page }) => {
   await page.goto(`/children/${classId}`);
   const tabs = page.getByRole("tablist", { name: "View" });
-  await expect(tabs.getByRole("tab")).toHaveText(["Picture", "By topic", "Matrix"]);
-  await expect(tabs.getByRole("tab", { name: "Picture" })).toHaveAttribute("aria-selected", "true");
+  await expect(tabs.getByRole("tab")).toHaveText(["Children", "By skill", "By topic", "Matrix"]);
+  await expect(tabs.getByRole("tab", { name: "Children" })).toHaveAttribute("aria-selected", "true"); // a class opens on its children (ADR 0320)
+  await tabs.getByRole("tab", { name: "By skill" }).click();
+  await expect(page).toHaveURL(new RegExp(`/children/${classId}\\?view=picture$`));
   await tabs.getByRole("tab", { name: "By topic" }).click();
   await expect(page).toHaveURL(new RegExp(`/children/${classId}\\?view=topic$`));
   await expect(tabs.getByRole("tab", { name: "By topic" })).toHaveAttribute("aria-selected", "true");

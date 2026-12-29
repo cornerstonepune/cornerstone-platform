@@ -30,7 +30,7 @@ export async function ChildLinks({ child, present = null }: { child: Pick<ChildR
       links={[
         { label: "Care and emergency", href: viewHref(child.id, "care") },
         { label: "Parents and fees", href: parents },
-        { label: "The class", href: child.class_id ? `/children/${child.class_id}?open=child:${encodeURIComponent(child.roll_no)}` : null },
+        { label: "The class", href: child.class_id ? `/children/${child.class_id}` : null },
         { label: "Edit grade and class", href: viewHref(child.id, "class"), attrs: { "data-edit-class": "" } },
       ]}
     >

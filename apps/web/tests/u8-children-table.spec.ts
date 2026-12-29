@@ -92,11 +92,11 @@ test("each class is a table of its children in the school's words, and a name is
   const [{ n: before }] = await sql<{ n: number }[]>`
     select count(*)::int as n from access_log where child_id = ${ids.Asha} and actor = ${TEST_STAFF.email}`;
   const [{ id: classId }] = await sql<{ id: string }[]>`select class_id as id from child_now where id = ${ids.Asha}`;
-  await page.goto(`/children?cls=${classId}`);
-  const table = page.locator("[data-block=ChildrenGroups]"); // the groups, whatever they are
-  await expect(table.getByRole("button", { name: /Asha/ })).toBeVisible();
-  await expect(table.getByRole("button", { name: /Bina/ })).toBeVisible();
-  await expect(table.getByRole("button", { name: /Chetan/ })).toBeVisible();
+  await page.goto(`/children/${classId}`);
+  const table = page.getByRole("table", { name: "Children" });
+  await expect(table.getByRole("link", { name: "Asha", exact: true })).toBeVisible();
+  await expect(table.getByRole("link", { name: "Bina", exact: true })).toBeVisible();
+  await expect(table.getByRole("link", { name: "Chetan", exact: true })).toBeVisible();
   // in the school's words: no rung, skill or mistake code reaches a teacher
   await expect(table).not.toContainText(/\b(R\d{1,2}|X[12]|M_[A-Z0-9_]+|[A-Z]{3}\.[A-Z0-9]+\.[A-Z0-9]+)\b/);
   // names are read the one logged way
