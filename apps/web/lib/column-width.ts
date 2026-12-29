@@ -55,8 +55,8 @@ export function sized<T>(cols: readonly Column<T>[], rows: readonly T[]): Sized<
     const head = c.label.length * HEAD + (c.tip ? FACE : 0) + TIGHT;
     const line = Math.max(head, letters * LETTER + TIGHT + (c.status ? ICON : 0));
     const least = c.num || c.status ? line : Math.min(line, Math.max(KEEP, head, word * LETTER + TIGHT));
-    // a few words that need more than the page asked for get it ("Grade 1 Gurukul" in 7rem broke over two lines with half the page empty)
-    if (c.width && !name && letters && letters <= SHORT && rem > parseFloat(c.width) && /^[\d.]+rem$/.test(c.width)) return { ...c, width: `${rem}rem`, least: `${least}rem` };
+    // a few words that need more than the page asked for get it ("Grade 1 Gurukul" in 7rem broke over two lines with half the page empty), and give it back first
+    if (c.width && !name && letters && letters <= SHORT && rem > parseFloat(c.width) && /^[\d.]+rem$/.test(c.width)) return { ...c, width: `${rem}rem`, least: `${Math.min(least, parseFloat(c.width))}rem` };
     if (c.width) return { ...c, width: name ? `max(${c.width}, ${Math.min(rem, NAME)}rem)` : c.width, least: letters ? `min(${c.width}, ${least}rem)` : c.width };
     // nothing could be read (a picture, a form), or sentences: the column takes what the others leave
     if (!letters || rem > SENTENCE) return { ...c };
