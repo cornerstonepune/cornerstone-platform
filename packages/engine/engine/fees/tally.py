@@ -8,6 +8,7 @@ import re
 from typing import TypedDict
 
 from engine.core import db
+from engine.fees.standing import DEAD, FOUND, STANDING, UNDECIDED
 from engine.fees.statement import BankLine, Statement, read_account, read_statement
 
 ALERT_BY = "Bank alert e-mail (automatic)"  # loaded_by of the alert reader (alerts.BY)
@@ -24,25 +25,6 @@ class Loaded(TypedDict):
     accepted: int  # parents' claims this load accepted by itself (ADR 0229)
     out: int  # payments out read from the file, when it is of a named account (ADR 0310)
     out_new: int  # of those, not seen in an earlier upload
-
-
-# A payment a bank line may still be matched to: not a reversal, not reversed, in no match, and not a part of another (ADR 0296).
-_STANDING = (
-    "p.reverses is null and p.part_of is null and not exists (select 1 from fee_payment r where r.reverses = p.id)"
-    " and not exists (select 1 from fee_bank_match m where m.payment_id = p.id)"
-)
-# A line with no match: the person has not decided it.
-_UNDECIDED = "not exists (select 1 from fee_bank_match m2 where m2.line_id = o.id)"
-# What a line's standing payments add up to (ADR 0312); null when it has none. A match whose payment was reversed no longer counts.
-_FOUND = (
-    "(select sum(fee_transfer_amount(f.payment_id)) from fee_bank_match f where f.line_id = l.id and f.payment_id is not null"
-    " and not exists (select 1 from fee_payment r where r.reverses = f.payment_id))"
-)
-# Lines whose proposed payment no longer stands (reversed, or matched to another line).
-_DEAD = (
-    "o.proposed_payment_id is not null and " + _UNDECIDED + " and not exists"
-    " (select 1 from fee_payment p where p.id = o.proposed_payment_id and " + _STANDING + ")"
-)
 
 
 def load(conn: db.Conn, file_name: str, text: str, *, by: str, account: str | None = None) -> Loaded:
@@ -305,7 +287,7 @@ def propose(conn: db.Conn, tenant: db.Id) -> int:
     )["match_days"]
     conn.execute(
         "update pii.fee_bank_line set proposed_payment_id = null where id in"
-        " (select o.id from pii.fee_bank_line o where o.tenant_id = %s and " + _DEAD + ")",
+        " (select o.id from pii.fee_bank_line o where o.tenant_id = %s and " + DEAD + ")",
         (tenant,),
     )
     open_lines = conn.execute(
@@ -323,7 +305,7 @@ def propose(conn: db.Conn, tenant: db.Id) -> int:
             for p in conn.execute(
                 "select p.id, fee_transfer_amount(p.id) as amount, btrim(p.reference) as ref from fee_payment p where p.tenant_id = %s"
                 " and p.route in ('transfer', 'cheque') and "
-                + _STANDING
+                + STANDING
                 + " and length(btrim(p.reference)) >= 6"
                 " and (strpos(lower(%s), lower(btrim(p.reference))) > 0 or strpos(lower(%s), lower(btrim(p.reference))) > 0)",
                 (tenant, line["narration"], line["reference"]),
@@ -336,7 +318,7 @@ def propose(conn: db.Conn, tenant: db.Id) -> int:
             and named[0]["id"] not in taken
             and not conn.execute(
                 "select 1 from pii.fee_bank_line o where o.proposed_payment_id = %s and o.id <> %s and "
-                + _UNDECIDED,
+                + UNDECIDED,
                 (named[0]["id"], line["id"]),
             ).fetchone()
         ):
@@ -351,9 +333,9 @@ def propose(conn: db.Conn, tenant: db.Id) -> int:
     for line in left:
         found = conn.execute(
             "select p.id from fee_payment p where p.tenant_id = %s and p.route in ('transfer', 'cheque')"
-            " and " + _STANDING + " and fee_transfer_amount(p.id) = %s and abs(p.paid_on - %s) <= %s"
+            " and " + STANDING + " and fee_transfer_amount(p.id) = %s and abs(p.paid_on - %s) <= %s"
             " and not exists (select 1 from pii.fee_bank_line o where o.proposed_payment_id = p.id and o.id <> %s"
-            " and " + _UNDECIDED + ")",
+            " and " + UNDECIDED + ")",
             (tenant, line["amount"], line["line_on"], days, line["id"]),
         ).fetchall()
         if len(found) == 1:
@@ -375,23 +357,22 @@ def check_bank(conn: db.Conn, tenant: db.Id) -> tuple[bool, str]:
         conn,
         "select (select count(*) from pii.fee_bank_line where tenant_id = %(t)s) as n,"
         " (select count(*) from pii.fee_bank_line l where tenant_id = %(t)s and "
-        + _FOUND
+        + FOUND
         + " is not null) as matched,"
-        " (select count(*) from fee_bank_match a where tenant_id = %(t)s and payment_id is null"
-        "   and not exists (select 1 from fee_bank_match f where f.line_id = a.line_id and f.payment_id is not null"
-        "   and not exists (select 1 from fee_payment r where r.reverses = f.payment_id))) as aside,"
+        " (select count(*) from fee_bank_match m join pii.fee_bank_line l on l.id = m.line_id"
+        "   where m.tenant_id = %(t)s and m.payment_id is null and " + FOUND + " is null) as aside,"
         " (select count(*) from pii.fee_bank_line l where tenant_id = %(t)s"
         "   and not exists (select 1 from fee_bank_match m where m.line_id = l.id)) as open,"
         " (select count(*) from fee_bank_match m join pii.fee_bank_line l on l.id = m.line_id"
         "   join fee_payment r on r.reverses = m.payment_id where m.tenant_id = %(t)s and "
-        + _FOUND
+        + FOUND
         + " is distinct from l.amount"
         "   and not exists (select 1 from fee_bank_match a where a.line_id = l.id and a.payment_id is null)) as reversed,"
-        " (select count(*) from pii.fee_bank_line o where o.tenant_id = %(t)s and " + _DEAD + ") as dead,"
+        " (select count(*) from pii.fee_bank_line o where o.tenant_id = %(t)s and " + DEAD + ") as dead,"
         " (select count(*) from fee_payment p where p.tenant_id = %(t)s and p.route in ('transfer', 'cheque')"
-        "   and " + _STANDING + " and p.paid_on <= (select max(to_on) from fee_bank_statement"
+        "   and " + STANDING + " and p.paid_on <= (select max(to_on) from fee_bank_statement"
         "   where tenant_id = %(t)s) and not exists (select 1 from pii.fee_bank_line o"
-        "   where o.proposed_payment_id = p.id and " + _UNDECIDED + ")) as unlisted",
+        "   where o.proposed_payment_id = p.id and " + UNDECIDED + ")) as unlisted",
         {"t": tenant},
     )
     if r["reversed"] or r["dead"]:
