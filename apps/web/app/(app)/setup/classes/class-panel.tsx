@@ -1,4 +1,3 @@
-import { Fragment } from "react";
 import { EntityLink } from "@/components/entity-link";
 import { DataTable } from "@/components/data-table";
 import type { Opened } from "@/components/detail-panel";
@@ -77,9 +76,6 @@ export function classOpened(
 /** A class's educators, each a link to their page. */
 export function Said({ c }: { c: ClassLine }) {
   return c.educators.map((n, i) => (
-    <Fragment key={c.educatorIds[i]}>
-      {i ? ", " : null}
-      <EntityLink kind="staff" id={c.educatorIds[i]}>{n}</EntityLink>
-    </Fragment>
+    <span key={c.educatorIds[i]} className="mr-[var(--space-2)] inline-block"><EntityLink kind="staff" id={c.educatorIds[i]}>{n}</EntityLink></span>
   ));
 }

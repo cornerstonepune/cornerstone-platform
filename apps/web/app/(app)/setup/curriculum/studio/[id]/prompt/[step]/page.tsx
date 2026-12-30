@@ -76,11 +76,10 @@ export default async function PromptPageView({ params }: { params: Promise<{ id:
       key: "edited",
       label: "Edited by educators",
       num: true,
-      width: "9rem",
       value: (v) => (v.edited?.share == null ? "–" : percent(v.edited.share)),
       cell: (v) => (
-        <span data-edited>
-          {v.edited?.share == null ? "–" : `${percent(v.edited.share)} of ${v.edited.made.toLocaleString("en-IN")}${v.edited.by_time ? ` (${v.edited.by_time.toLocaleString("en-IN")} matched by the time they were made)` : ""}`}
+        <span data-edited title={v.edited?.by_time ? `${v.edited.by_time.toLocaleString("en-IN")} of them name no version and are counted by the time they were made` : undefined}>
+          {v.edited?.share == null ? "–" : `${percent(v.edited.share)} of ${v.edited.made.toLocaleString("en-IN")}`}
         </span>
       ),
     },
@@ -194,7 +193,7 @@ export default async function PromptPageView({ params }: { params: Promise<{ id:
               />
               <p className="text-[length:var(--text-label)] text-[var(--ink-muted)]" data-bars>
                 {measures.length
-                  ? `Bars: ${measures.map((m) => `${m.replace("_", " ")} ${p.bars[m]}`).join(", ")}. A score counts only on today's core. "Edited by educators" is how much of the work made under a version they changed; work that names no version is counted under the one live when it was made.`
+                  ? `To go live a version must reach: ${measures.map((m) => `${m.replace("_", " ")} ${p.bars[m]}`).join(", ")}. A score counts only on today's core. "Edited by educators" is how much of the work made under a version they changed; work that names no version is counted under the one live when it was made.`
                   : "This step's sheet has no test cases the Studio can run yet, so no version can go live from here."}
               </p>
             </div>
@@ -204,7 +203,7 @@ export default async function PromptPageView({ params }: { params: Promise<{ id:
               <div data-cases className="grid gap-[var(--space-1)]">
                 <h2 className="font-semibold">Test cases a score reads</h2>
                 {"reference" in p.cases ? (
-                  <p>{p.cases.reference.toLocaleString("en-IN")} statements an earlier machine link holds: the matcher is scored on how often it names one of those objectives.</p>
+                  <p>{p.cases.reference.toLocaleString("en-IN")} statements an earlier AI link holds: the matcher is scored on how often it names one of those objectives.</p>
                 ) : (
                   <p>
                     {p.cases.good.toLocaleString("en-IN")} good answers written by hand, {p.cases.planted.toLocaleString("en-IN")} with a planted fault and {p.cases.smoke.toLocaleString("en-IN")} across grades and subjects, the held cases a skill is scored on.

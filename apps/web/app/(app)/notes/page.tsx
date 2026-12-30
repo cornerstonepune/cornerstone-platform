@@ -125,7 +125,8 @@ export default async function Notes({ searchParams }: { searchParams: Promise<Q>
             open={chosen ? noteOpened(chosen, { tab: q.tab, closeHref: href({}), full: `/notes/${chosen.id}`, panel: true }) : null}
             summary={{
               title: "Notes by state",
-              stats: [
+              // four noughts over an empty list say nothing
+              stats: !all.length ? [] : [
                 { id: "to_confirm", n: count("to_confirm"), line: "to confirm", tone: "wait" },
                 { id: "unconfirmed", n: count("unconfirmed"), line: "left unconfirmed", tone: "act" },
                 { id: "confirmed", n: count("confirmed"), line: "confirmed", tone: "ok" },

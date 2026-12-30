@@ -125,9 +125,9 @@ export async function ChainMap({ q }: { q: Q }) {
           <p className="b-cmap-how" data-how>
             <b>Click a grade, or any number in its row,</b> to open that grade below. Then pick a unit, then an objective, to see its Cambridge lines, lesson and questions.
           </p>
-          {/* on a phone the grades grid scrolls in its own box (the kit .data-table), never the page: 856 px past a 390 px screen on live */}
+          {/* on a phone each grade is a card, two steps to a line (`list`): as a laptop's table it was cut after its third column with no sign that it scrolled */}
           <div className="data-table" tabIndex={0}>
-          <table className="grid b-cmap-grid">
+          <table className="grid list b-cmap-grid">
             <thead>
               <tr>
                 <th scope="col">Grade</th>
@@ -145,8 +145,8 @@ export async function ChainMap({ q }: { q: Q }) {
                 const on = g.grade === grade?.grade;
                 // every cell opens the grade below; a step with a gap opens it with that gap's filter on
                 const cell = (gap?: string) => `${at({ g: g.grade, gap })}#units`;
-                const Cell = ({ step, gap, children }: { step?: string; gap?: string; children: React.ReactNode }) => (
-                  <td className="c" data-step={step}>
+                const Cell = ({ step, gap, label, children }: { step?: string; gap?: string; label: string; children: React.ReactNode }) => (
+                  <td className="c" data-step={step} data-label={label}>
                     <Link href={cell(gap)} className="b-cmap-cell" aria-current={on ? "true" : undefined}>
                       {children}
                     </Link>
@@ -162,19 +162,19 @@ export async function ChainMap({ q }: { q: Q }) {
                         </span>
                       </Link>
                     </td>
-                    <Cell><span {...figure("objectives.taught", g.objectives, `${subject.code}-${g.grade}`)}>{say(g.objectives)}</span></Cell>
-                    <Cell step="unit">
+                    <Cell label="Objectives"><span {...figure("objectives.taught", g.objectives, `${subject.code}-${g.grade}`)}>{say(g.objectives)}</span></Cell>
+                    <Cell step="unit" label="In a unit">
                       <Count n={g.inUnit} of={g.objectives} what="in a unit" />
                     </Cell>
                     {STEPS.map(([k, w]) => (
-                      <Cell key={k} step={k} gap={k in GAPS && (g as Chain)[k] < g.objectives ? k : undefined}>
+                      <Cell key={k} step={k} label={w} gap={k in GAPS && (g as Chain)[k] < g.objectives ? k : undefined}>
                         <Count n={(g as Chain)[k]} of={g.objectives} what={w.toLowerCase()} />
                       </Cell>
                     ))}
-                    <Cell step="whole">
+                    <Cell step="whole" label="Ready to teach">
                       <Count n={g.whole} of={g.objectives} what="with the whole chain" />
                     </Cell>
-                    <Cell step="signed">
+                    <Cell step="signed" label="Units signed">
                       <Count n={g.signed} of={g.units} what="units signed" />
                     </Cell>
                   </tr>

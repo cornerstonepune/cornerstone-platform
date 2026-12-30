@@ -53,7 +53,7 @@ test.beforeAll(async ({ browser }) => {
 });
 
 const count = (page: Page) => page.locator("[data-part=sign-off] [data-left]");
-const filled = (page: Page, id: string) => row(page, id).locator("button[data-mark-btn][aria-pressed=true]");
+const filled = (page: Page, id: string) => page.locator(`tr[data-q="${id}"] + tr.under button[data-mark-btn][aria-pressed=true]`);
 /** Reading correct, which a number's row no longer has (ADR 0160): counted, to be none. */
 const accept = (page: Page, id: string) => row(page, id).getByRole("button", { name: /Reading correct/ });
 const menu = (page: Page, id: string) => row(page, id).locator("details[data-menu] > summary");
@@ -107,7 +107,7 @@ test("a number's row has the question, the correct answer, what the system read,
   // no number on the paper has a Right, a Wrong, a Blank or a Reading correct to press, folded rows too
   await unfold(page);
   await expect(page.locator("tr[data-q]")).toHaveCount(18);
-  await expect(page.locator("tr[data-q] button[data-mark-btn], tr[data-q] button[data-accept]")).toHaveCount(0);
+  await expect(page.locator("tr.under button[data-mark-btn], tr[data-q] button[data-accept]")).toHaveCount(0);
   await expect(page.getByRole("button", { name: /Reading correct/ })).toHaveCount(0);
   // what the system read, shown: a number, blank, or could not read; each Fix reading empty and named for its question
   await expect(systemRead(page, one)).toHaveText(answer(0));
@@ -291,7 +291,7 @@ test("a number is never marked by a press: not a settled one, and not one of whi
   await fix(page, digit).press("Enter");
   await expect(row(page, digit).getByRole("alert")).toHaveText(/^Code cannot mark that: type the number the child wrote/);
   await expect(chip(page, digit)).toHaveText("Not marked");
-  await expect(row(page, digit).locator("button[data-mark-btn]")).toHaveCount(0);
+  await expect(page.locator(`tr[data-q="${digit}"] + tr.under button[data-mark-btn]`)).toHaveCount(0);
   await expect(accept(page, digit)).toHaveCount(0);
   await expect(signOff(page)).toBeDisabled();
   expect(await db.said(digit)).toEqual([{ human_read: "?", by: ME, judged: null }]);

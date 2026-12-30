@@ -33,6 +33,7 @@ const BUTTONS: { mark: Said; state: "ok" | "late" | "quiet"; glyph: string; word
   { mark: "right", state: "ok", glyph: "✓", words: "Right" },
   { mark: "wrong", state: "late", glyph: "✕", words: "Wrong" },
   { mark: "blank", state: "quiet", glyph: "○", words: "Blank" },
+  { mark: "working", state: "late", glyph: "✕", words: "Wrong, with working" },
 ];
 // what a row says under its Result (ADR 0160, S22 R8a/R8b), in full
 const UNSURE = "The system was unsure: glance at the picture, fix it only if it is wrong.";
@@ -229,34 +230,29 @@ export function CheckTable({ items, rows, at, focus, off, leave, shapes, onShape
       },
     },
     {
-      // a tick or a sentence has four buttons here: two a line, not a stack of four
-      key: "action", label: "Action", width: items.some((q) => rows[q.id].byHand) ? "9.5rem" : "7.25rem", keep: true, value: () => null,
-      cell: (q) => {
-        const row = rows[q.id];
-        const forQ = <span className="b-vh"> for question {q.label}</span>;
-        if (row.byHand) {
-          // the press saves what is typed before it marks (usePaperRows), so the box is not left first: saved twice, the row changed under the pointer
-          const button = (b: { mark: Said; state: string; glyph: string; words: string }) => (
-            <button key={b.mark} type="button" className={b.mark === "working" ? `${BTN} !whitespace-normal !py-[var(--space-0)] text-left` : BTN} data-state={b.state} aria-pressed={row.mark === b.mark} disabled={locked(q)} onMouseDown={(e) => e.preventDefault()} onClick={() => onMark(q, b.mark)} data-mark-btn={b.mark}>
-              <span><span aria-hidden="true">{b.glyph}</span> {b.words}{forQ}</span>
-            </button>
-          );
-          // signed off, its mark is evidence, and no press here writes evidence again: the buttons are shown and off
-          return (
-            <>
-            <span className="flex flex-wrap gap-1" role="group" aria-label={`Mark question ${q.label}`} title={q.signedOff ? "Signed off: the mark of a tick or a sentence cannot be changed here" : undefined}>
-              {BUTTONS.map((b) => button(b))}
-              {button({ mark: "working", state: "late", glyph: "✕", words: "Wrong, with working" })}
-            </span>
-            {more(q)}
-            </>
-          );
-        }
-        // a number's row has nothing to press (ADR 0160): only ⋯
-        return more(q);
-      },
+      key: "action", label: "Action", width: "4.5rem", keep: true, value: () => null,
+      // a number's row has nothing to press (ADR 0160): only ⋯. What a tick or a sentence is marked with stands under its row (`marks`)
+      cell: more,
     },
   ];
+  /** A tick or a sentence is marked by a person: its four buttons in one line under its row. In a column they stood one on the other, and the row was five times the height of the rest. */
+  const marks = (q: Q) => {
+    const row = rows[q.id];
+    if (!row.byHand) return null;
+    const forQ = <span className="b-vh"> for question {q.label}</span>;
+    // signed off, its mark is evidence, and no press here writes evidence again: the buttons are shown and off
+    return (
+      <span className="flex flex-wrap items-center gap-[var(--space-1)] px-[var(--space-3)]" role="group" aria-label={`Mark question ${q.label}`} title={q.signedOff ? "Signed off: the mark of a tick or a sentence cannot be changed here" : undefined}>
+        <span className="b-caption mr-[var(--space-1)]" aria-hidden="true">Mark question {q.label}</span>
+        {/* the press saves what is typed before it marks (usePaperRows), so the box is not left first: saved twice, the row changed under the pointer */}
+        {BUTTONS.map((b) => (
+          <button key={b.mark} type="button" className={BTN} data-state={b.state} aria-pressed={row.mark === b.mark} disabled={locked(q)} onMouseDown={(e) => e.preventDefault()} onClick={() => onMark(q, b.mark)} data-mark-btn={b.mark}>
+            <span><span aria-hidden="true">{b.glyph}</span> {b.words}{forQ}</span>
+          </button>
+        ))}
+      </span>
+    );
+  };
   return (
     <>
     <DataTable
@@ -281,6 +277,7 @@ export function CheckTable({ items, rows, at, focus, off, leave, shapes, onShape
             })
       }
       extras={{
+        expand: marks,
         attrs: (q) => ({ "data-q": q.id, "data-mark": rows[q.id].mark, id: `a-${q.id}`, ...(q.leftOut ? { "data-left-out": "" } : {}), ...(q.id === at || q.leftOut ? { ...(q.id === at ? { "aria-current": "true" } : {}), className: `${q.id === at ? IN_FOCUS : ""} ${q.leftOut ? "text-[color:var(--ink-muted)]" : ""}` } : {}) }),
       }}
     />

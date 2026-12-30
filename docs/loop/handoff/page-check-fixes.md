@@ -76,3 +76,25 @@ Left, with the reason: Families stays one list on a phone (Nimish: no pages). Th
 - Check the answers: the heading is "Fix reading"; the line above the table already says to fix it only if it is wrong. A tick or a sentence gives its four buttons a wider column.
 - `docs/ux/polish-check.js` rule 2b adds up the spare room of all the other columns.
 - A lesson, an activity, a skill and a child's map say a class through `classSaid`.
+
+## Eighth pull request (30 Dec): the closing round
+Staff pages:
+- Check the answers: a sentence's four buttons stand in one line under its row (`extras.expand`), so Question has their room and no row is three buttons tall. Tests reach them by `tr.under`.
+- Curriculum map: on a phone each grade is a card, not a table cut at the right.
+- The Studio says first and second signature, automatic, AI, sign-off (`stepWords`, `components/chain-strip.tsx`); "gate", "code" and "the machine" are builders' words. The data keeps its names.
+- Filter tags too long for one line are a list to choose from (`components/filter-bar.tsx`, `LINE_OF_TAGS`).
+- Ask is under My day, where its box is, with the right its page always checked (`lib/page-rights.ts`).
+- Search says a class once. Someone with one role has "all from Educator" said once. A role loaded with the school names no giver. A chat page, or a fortnight with no notes, says it is empty once. Of the pages waiting for a name on Upload, only the first has the dark Save.
+Parents:
+- Daycare hours show two decimals, the number the fee is worked out on (2.75, not 2.8). The UPI Copy button stays beside the address.
+Left, with the reason:
+- 10, the empty half of My day: Nimish's choice.
+- 70, a test entry on the live list; 165, the same parent twice: live records, changed only with Nimish's yes.
+- 153, both fee cards red: his own words of 24 Dec (red when some of it is due now), with "Later" beside it.
+- 152, Home lights the first child: Home shows that child's next day.
+- 158, 4 of 15 right in green: the colour is the skill's state by the school's rule, which weighs the latest papers; the count is of all of them.
+- 93, 106, the rolls missing and a paper's name: seven tests hold those words; a paper's three names need one decision on naming.
+- 119, Show after two dates: loading after the first date would lose the second.
+- 169, windows mark the fields that may be left empty, not the ones that must be filled: one rule, kept.
+- 48, 87, 126, 134, 188: kept on purpose, as said before.
+- 50, 77, 94, 96, 100, 101, 103, 105, 149, 154: looks only, nothing cut or wrong; for a later pass on those pages.

@@ -31,7 +31,8 @@ export type Home = {
 export async function home(actor: string): Promise<Home> {
   const res = await engineGet(`/studio/builds?actor=${encodeURIComponent(actor)}`);
   if (!res.ok) throw new EngineDown("The engine could not give the Studio's builds. Try again in a minute.");
-  return (await res.json()) as Home;
+  const all = (await res.json()) as Home;
+  return { ...all, builds: all.builds.map((b) => ({ ...b, steps: b.steps.map((x) => ({ ...x, name: stepWords(x.name) })) })) };
 }
 
 /** The role that answers a step a person does, and signs a gate where the school has named no signer. */
@@ -45,8 +46,11 @@ export function waitsOn(me: Home["me"], b: Pick<Build, "signer">, waiting: Waiti
   return false;
 }
 
-/** Who a build waits on: the machine for a code or AI step, the Curriculum lead for a person's step, the signer at a gate. */
-export type Waiting = "Machine" | "Curriculum lead" | "Signer";
+/** A gate said as what it is: "Gate 1" is a builder's word for the first time a person signs. */
+export const stepWords = (name: string) => name.replace(/^Gate 1$/, "First signature").replace(/^Gate 2$/, "Second signature");
+
+/** Who a build waits on: the system for a code or AI step, the Curriculum lead for a person's step, the signer at a gate. */
+export type Waiting = "The system" | "Curriculum lead" | "Signer";
 export type StepState = "done" | "running" | "waiting" | "queued";
 export type Where = { now: Step | null; waiting: Waiting | null; states: StepState[]; done: number; running: Step | null };
 
@@ -58,12 +62,12 @@ export function whereIs(steps: readonly Step[]): Where {
   const done = steps.map((s, i) => made[i] || (s.count == null && made.slice(i + 1).some(Boolean)));
   const at = done.indexOf(false);
   const now = at < 0 ? null : steps[at];
-  const waiting: Waiting | null = !now ? null : now.kind === "gate" ? "Signer" : now.kind === "person" ? "Curriculum lead" : "Machine";
+  const waiting: Waiting | null = !now ? null : now.kind === "gate" ? "Signer" : now.kind === "person" ? "Curriculum lead" : "The system";
   const going = steps.map((s) => s.run?.state === "running");
   return {
     now,
     waiting,
-    states: steps.map((_, i) => (going[i] ? "running" : done[i] ? "done" : i === at && waiting !== "Machine" ? "waiting" : "queued")),
+    states: steps.map((_, i) => (going[i] ? "running" : done[i] ? "done" : i === at && waiting !== "The system" ? "waiting" : "queued")),
     done: done.filter(Boolean).length,
     running: steps.find((_, i) => going[i]) ?? null,
   };
@@ -110,7 +114,8 @@ export async function run(actor: string, id: string): Promise<Run | null> {
   const res = await engineGet(`/studio/builds/${encodeURIComponent(id)}?actor=${encodeURIComponent(actor)}`);
   if (res.status === 404) return null;
   if (!res.ok) throw new EngineDown("The engine could not give this curriculum. Try again in a minute.");
-  return ((await res.json()) as { build: Run }).build;
+  const { build } = (await res.json()) as { build: Run };
+  return { ...build, steps: build.steps.map((x) => ({ ...x, name: stepWords(x.name) })) };
 }
 
 /** "AI kept as is n%": the share of an AI step's rows no person fixed, or null for a code or person's step and where it made none. */
@@ -118,7 +123,7 @@ export const kept = (s: { accuracy?: number | null }): string | null => (s.accur
 export const percent = (share: number): string => `${Math.round(share * 100)}%`;
 
 /** A step's kind in the chain's words: code, AI, you (a person's step) or gate. */
-export const KIND_WORDS: Record<StepKind, string> = { code: "code", ai: "AI", person: "you", gate: "gate" };
+export const KIND_WORDS: Record<StepKind, string> = { code: "automatic", ai: "AI", person: "you", gate: "sign-off" };
 
 /** What running a step (or only the rows named) would do and cost, priced by the engine's code before anything is spent; null for a step
  *  the Studio does not run (a gate, a person's step) or cannot price (a grade outside the school's scope). */

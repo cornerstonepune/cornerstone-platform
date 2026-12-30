@@ -67,7 +67,7 @@ test("System read is shown, never typed in; every number's Fix reading not signe
   await expect(systemRead(page, settled)).toHaveText(KEY[ravi.results.indexOf(settled)]);
   await expect(chip(page, settled)).toHaveText("Right");
   await expect(menu(page, settled)).toHaveCount(0);
-  await expect(page.locator("tr[data-q] button[data-mark-btn]")).toHaveCount(0);
+  await expect(page.locator("tr.under button[data-mark-btn]")).toHaveCount(0);
   await expect(page.getByRole("button", { name: /Reading correct/ })).toHaveCount(0);
   expect(await db.said(settled)).toEqual([]);
 });

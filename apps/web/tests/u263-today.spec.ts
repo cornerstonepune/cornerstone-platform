@@ -85,7 +85,7 @@ test("1. the lesson running now shows with its period number; Plan opens it in p
   await expect(page.locator(`[data-my-lessons] [data-lesson="${lesson}"] [data-period-n]`)).toHaveText(/^P\d+$/);
 });
 
-test("2. Due today asks her to take her class's attendance, and My class says it is not taken", async ({ browser }) => {
+test("2. Due now asks her to take her class's attendance, and My class says it is not taken", async ({ browser }) => {
   const page = await as(browser, EDUCATOR.email);
   await page.goto("/my-day");
   await expect(page.locator(`[data-today-due] [data-take-register="${klass}"]`)).toHaveAttribute("href", `/attendance?class=${klass}`);

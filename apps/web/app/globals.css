@@ -1240,6 +1240,14 @@ table.grid tbody tr[data-tone="wait"] td.lead {
     }
   }
 }
+/* what a tick or a sentence is marked with stands under its row, and belongs to it: no line between the two, one line under both */
+.data-table table.grid.check-table tbody tr[data-q]:has(+ tr.under) td {
+  border-bottom: 0;
+}
+.data-table table.grid.check-table tbody tr.under td {
+  padding: 0 0 var(--space-1);
+  border-bottom: 1px solid var(--line);
+}
 /* A chosen row keeps its highlight under the pointer and in the Check table: after both, and at least as specific as each. */
 .data-table table.grid tbody tr[data-selected] td,
 .data-table table.grid tbody tr[data-selected]:hover td,

@@ -76,7 +76,7 @@ test("the answers that wait come first, each with why; the settled ones are one 
   await expect(row(page, asha.results[0]).getByLabel("Fix the reading of question 1")).toBeVisible();
   // a number's row has no Reading correct and no Blank (ADR 0160), never Right or Wrong, and nothing in the table leads off the page
   await expect(page.getByRole("button", { name: /Reading correct/ })).toHaveCount(0);
-  await expect(page.locator("tr[data-q] button[data-accept], tr[data-q] button[data-mark-btn]")).toHaveCount(0); // a number is never pressed right, wrong or blank
+  await expect(page.locator("tr[data-q] button[data-accept], tr.under button[data-mark-btn]")).toHaveCount(0); // a number is never pressed right, wrong or blank
   await expect(page.locator("[data-block=PaperChecker] table").getByRole("link")).toHaveCount(0);
   // the child's writing is cut out of the page's own photograph: no second picture is asked for
   const cut = row(page, asha.results[1]).locator("[data-cut] img");
@@ -277,7 +277,7 @@ test("a signed-off answer is read-only: the keys and the box write nothing, and 
   const id = hari.results[0];
   await expect(fix(page, id)).toBeDisabled();
   await expect(systemRead(page, id)).toHaveText("84");
-  await expect(row(page, id).locator("button[data-accept], button[data-mark-btn]")).toHaveCount(0); // shown, with nothing to press but its "⋯"
+  await expect(page.locator(`tr[data-q="${id}"] + tr.under button[data-mark-btn]`)).toHaveCount(0); // shown, with nothing to press but its "⋯"
   await shoot(page, "i-signed-off-rows-locked");
   const before = { said: await db.said(id), evidence: await db.evidence(hari.results) };
   // B, typing and leaving the row: nothing is written
@@ -314,7 +314,7 @@ test("something typed of a number that code cannot mark leaves it needing a read
   await open(page, jaya);
   const id = jaya.results[0];
   const CANNOT = /^Code cannot mark that: type the number the child wrote/;
-  const noPress = () => expect(row(page, id).locator("button[data-mark-btn], button[data-accept]")).toHaveCount(0);
+  const noPress = () => expect(page.locator(`tr[data-q="${id}"] + tr.under button[data-mark-btn]`)).toHaveCount(0);
   // "?" is nothing the engine can mark, and a number is no one's to press right, wrong or blank: the row needs a number, and the foot says so
   await fix(page, id).fill("?");
   await fix(page, id).press("Tab");

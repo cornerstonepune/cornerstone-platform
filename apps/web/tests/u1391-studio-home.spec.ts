@@ -76,7 +76,7 @@ test("1. the Curriculum lead sees every build: the maths grades and where the sp
   const row = page.locator(`[data-build="${build}"]`);
   await expect(row).toContainText("Studio test subject");
   await expect(row).toContainText("U1391 placeholder framework");
-  await expect(row.locator("[data-now]")).toHaveText("Gate 1");
+  await expect(row.locator("[data-now]")).toHaveText("First signature");
   await expect(row.locator("[data-waiting]")).toHaveText("Signer");
   await expect(row.locator("[data-objectives]")).toHaveText("2");
   await expect(row.locator("[data-lessons]")).toHaveText("0");
@@ -116,12 +116,12 @@ test("4. each row's chain says how many of its 12 steps are done and which waits
   const { c, page } = await as(browser, LEAD.email);
   await page.goto("/setup/curriculum/studio");
   const chain = page.locator(`[data-build="${build}"] [data-chain]`);
-  await expect(chain).toHaveAttribute("aria-label", "5 of 12 done, Gate 1 waiting on Signer");
+  await expect(chain).toHaveAttribute("aria-label", "5 of 12 done, First signature waiting on Signer");
   await expect(chain.locator('[data-state="ok"]')).toHaveCount(5);
   await expect(chain.locator('[data-state="wait"]')).toHaveCount(1);
   await page.getByRole("link", { name: /^Waiting on you/ }).click();
   await expect(page.locator(`[data-build="${build}"]`)).toHaveCount(1);
-  await expect(page.locator("[data-build] [data-waiting]").filter({ hasText: "Machine" })).toHaveCount(0);
+  await expect(page.locator("[data-build] [data-waiting]").filter({ hasText: "The system" })).toHaveCount(0);
   await c.close();
 });
 

@@ -19,7 +19,7 @@ export function ChainStrip({ label, marks }: { label: string; marks: readonly Ch
 // What does a step of the chain (drawing s3): code, a model (AI), a person ("you") or a gate, as a small tag in its own colour beside the
 // step's name, always in words.
 export type StepKindCode = "code" | "ai" | "person" | "gate";
-const KIND_WORDS: Record<StepKindCode, string> = { code: "code", ai: "AI", person: "you", gate: "gate" };
+const KIND_WORDS: Record<StepKindCode, string> = { code: "automatic", ai: "AI", person: "you", gate: "sign-off" };
 
 export function StepKind({ kind }: { kind: StepKindCode }) {
   return (

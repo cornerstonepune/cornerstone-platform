@@ -165,7 +165,7 @@ export default async function FamiliesPage({ searchParams }: Props) {
     { key: "owes", label: "Owes now", keep: true, num: true, width: "8rem", value: (f) => f.late, cell: (f) => (f.late > 0 ? <strong>{rs(f.late)}</strong> : <span className="text-[var(--ink-faint)]">Nothing</span>) },
     { key: "days", label: "Late by", keep: true, width: "7rem", value: (f) => f.days, cell: (f) => (f.since ? <span className="whitespace-nowrap text-[var(--state-late)]" title={`Since ${dateWords(f.since)}`}>{f.days} {f.days === 1 ? "day" : "days"}</span> : null) },
     {
-      key: "waits", label: "Waiting for the office", keep: true, width: "15rem", value: (f) => Object.values(f.tickets).reduce((t, n) => t + n, 0) + f.claims + f.missing.length || null,
+      key: "waits", label: "Waiting for the office", keep: true, width: "9rem", value: (f) => Object.values(f.tickets).reduce((t, n) => t + n, 0) + f.claims + f.missing.length || null,
       cell: (f) => {
         const asked = Object.values(f.tickets).reduce((t, n) => t + n, 0);
         return (

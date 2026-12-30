@@ -30,6 +30,8 @@ export async function PersonPanel({ person, all, vocab, closeHref, self, owner }
   const gets = vocab
     .map((v) => ({ v, from: [...holds].filter((c) => byCode.get(c)!.rights.includes(v.code)).map((c) => byCode.get(c)!.label) }))
     .filter((g) => g.from.length);
+  // a person with one role has it said once, over the list, not on every line
+  const one = holds.size === 1 ? gets[0]?.from[0] : undefined;
   // whose records: from open grants only (the database's my_reach counts nothing else): each role's reach over its group, the widest wins
   const rank = { none: 0, own: 1, all: 2 } as const;
   const records = CHOICES.map((c) => {
@@ -67,12 +69,12 @@ export async function PersonPanel({ person, all, vocab, closeHref, self, owner }
               {!holds.size ? <p>No role: sees only Help.</p> : null}
             </section>
             <section aria-label="What they get" className="grid gap-[var(--space-1)]">
-              <h3 className={MUTED}>What they get</h3>
+              <h3 className={MUTED}>{one ? `What they get, all from ${one}` : "What they get"}</h3>
               {gets.length ? (
                 <ul className="grid gap-[var(--space-1)]">
                   {gets.map((g) => (
                     <li key={g.v.code} data-right={g.v.code}>
-                      {g.v.label} <span className={MUTED}>from {g.from.join(", ")}</span>
+                      {g.v.label} {one ? null : <span className={MUTED}>from {g.from.join(", ")}</span>}
                     </li>
                   ))}
                 </ul>

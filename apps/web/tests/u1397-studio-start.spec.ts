@@ -128,7 +128,7 @@ test("1. the library's framework shows its statements, the levels the grade uses
     source_ref: FW,
   });
   await expect(page.locator("[data-start-estimate]")).toContainText(`${rupees(est)} (2 statements)`);
-  await expect(page.getByRole("button", { name: "Start · stops at gate 1" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Start · stops for your signature" })).toBeVisible();
   await c.close();
 });
 
@@ -136,7 +136,7 @@ test("2. Start from the school's own objectives makes the curriculum, opens it, 
   const { c, page } = await as(browser, LEAD.email);
   await page.goto(`${HERE}?subject=NUM&grade=${GRADE}&source=objectives`);
   await expect(page.locator("[data-source=objectives]")).toContainText("Grade U1397 Maths: 2 objectives in 0 units");
-  await page.getByRole("button", { name: "Start · stops at gate 1" }).click();
+  await page.getByRole("button", { name: "Start · stops for your signature" }).click();
   await expect(page).toHaveURL(/\/setup\/curriculum\/studio\/[0-9a-f-]{36}/);
   const [build] = await sql<{ id: string; source_kind: string }[]>`select id::text as id, source_kind from curriculum_build where grade = ${GRADE}`;
   expect(build.source_kind).toBe("objectives");
@@ -159,7 +159,7 @@ test("3. a second start of the same curriculum is refused: the page names the on
   const { c, page } = await as(browser, LEAD.email);
   await page.goto(`${HERE}?subject=NUM&grade=${GRADE}&source=objectives`);
   await expect(page.locator("[data-start-estimate]")).toContainText("already being built");
-  await expect(page.getByRole("button", { name: "Start · stops at gate 1" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Start · stops for your signature" })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Open it" })).toHaveAttribute("href", /\/setup\/curriculum\/studio\/[0-9a-f-]{36}/);
   await c.close();
 });
@@ -168,6 +168,6 @@ test("4. the office, which holds no curriculum right, is refused", async ({ brow
   const { c, page } = await as(browser, OFFICE.email);
   await page.goto(`${HERE}?subject=NUM&grade=${GRADE}`);
   await expect(page.getByRole("heading", { name: "Not yours to open" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Start · stops at gate 1" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Start · stops for your signature" })).toHaveCount(0);
   await c.close();
 });
