@@ -93,7 +93,7 @@ export default async function SkillScreen({ params, searchParams }: { params: Pr
   return (
     <PeekProvider initial={open ?? null}>
       <Screen
-        stage={`Skill${s.domain ? ` · ${s.domain}` : ""}`}
+        stage=""
         trail={<Crumbs parts={[{ label: "Curriculum", href: "/setup/curriculum" }, { label: "Skills", href: "/setup/curriculum/skills" }]} here={s.name} />}
         title={s.name}
         purpose="What it is, where it is used and how classes are doing."
@@ -104,7 +104,7 @@ export default async function SkillScreen({ params, searchParams }: { params: Pr
             {s.levels.length ? (
               <ul className="grid gap-[var(--space-2)]">
                 {[...s.levels].sort((x, y) => order.indexOf(x.difficulty) - order.indexOf(y.difficulty)).map((l) => (
-                  <LevelWords key={`${l.set}/${l.difficulty}`} code={s.code} set={l.set} level={l.difficulty} words={l.looks_like} earlier={earlier.get(`${l.set}/${l.difficulty}`) ?? []} canChange={reviews} />
+                  <LevelWords key={`${l.set}/${l.difficulty}`} code={s.code} set={l.set} level={l.difficulty} words={l.looks_like} group={new Set(s.levels.map((x) => x.set)).size > 1 ? l.group : undefined} earlier={earlier.get(`${l.set}/${l.difficulty}`) ?? []} canChange={reviews} />
                 ))}
               </ul>
             ) : (

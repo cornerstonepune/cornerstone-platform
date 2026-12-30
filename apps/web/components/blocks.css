@@ -560,8 +560,9 @@
   .b-tab { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--tap); padding: 0 var(--space-2); border: 0; background: none; color: var(--ink-muted); font-size: var(--text-body); font-weight: 500; cursor: pointer; white-space: nowrap; }
   .b-tab[aria-selected="true"], .b-tab[aria-current="page"], .b-tab[aria-current="true"] { color: var(--ink); font-weight: 600; box-shadow: inset 0 -2px 0 var(--action); }
   /* a panel beside the page is 20rem: its tabs sit closer so four fit without a hidden one (live 18 Dec: the lesson panel's History) */
-  .b-dpanel[data-inline] .b-tabs { gap: var(--space-0); }
-  .b-dpanel[data-inline] .b-tab { padding: 0 var(--space-1); }
+  /* a panel is narrow: its tabs sit close, and go on to a second line before one is cut */
+  .b-dpanel .b-tabs { gap: var(--space-0); flex-wrap: wrap; }
+  .b-dpanel .b-tab { padding: 0 var(--space-1); }
   a.b-tab { display: inline-flex; align-items: center; gap: var(--space-1); text-decoration: none; }
   .b-tab:focus-visible, .b-tabpanel:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
   .b-tabpanel { display: grid; gap: var(--space-3); min-width: 0; }
@@ -1186,12 +1187,16 @@
   /* a child's skill map keeps its words readable on a phone and scrolls; on paper it is as wide as the page */
   .b-skillmap { min-width: 47.5rem; }
   @media print {
-    .b-skillmap { min-width: 0; }
+    /* whole on the page its heading is on */
+    .b-skillmap { min-width: 0; max-height: 65vh; }
+    :is(h1, h2, h3) { break-after: avoid; }
     /* paper does not scroll: a table takes the page's width and its columns share it by their words, so none is cut at the edge */
     .data-table { overflow: visible !important; }
     .data-table table { width: 100% !important; min-width: 0 !important; table-layout: auto !important; }
     .data-table col { width: auto !important; }
     .data-table :is(th, td) { min-width: 0 !important; max-width: none !important; }
+    /* a column of sentences keeps room for a sum on one line */
+    .data-table th[style] { min-width: 9rem !important; }
   }
 
   /* My jobs: the bar of filters and its one action, the kinds as coloured tiles, the day's lessons as a strip */

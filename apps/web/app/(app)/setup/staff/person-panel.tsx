@@ -45,7 +45,7 @@ export function personOpened(
         <ul className="grid gap-[var(--space-1)]" aria-label={`${p.name}'s grants`}>
           {o.grants.map((g) => (
             <li key={g.id} data-grant={g.id} className="border-b border-[var(--line)] py-[var(--space-1)] text-[length:var(--text-label)]">
-              {g.roleLabel} · {g.className ?? "every class"} · {g.subject ?? "every subject"} · {g.to ? `${dateWords(g.from)} to ${dateWords(g.to)}` : `since ${dateWords(g.from)}`}{o.byName(g.by) === SETUP ? "" : ` · given by ${o.byName(g.by)}`}
+              {g.roleLabel} · {g.className ?? "every class"} · {g.subject ?? "every subject"} · <span className="whitespace-nowrap">{g.to ? `${dateWords(g.from)} to ${dateWords(g.to)}` : `since ${dateWords(g.from)}`}</span>{o.byName(g.by) === SETUP ? "" : ` · given by ${o.byName(g.by)}`}
               {g.open ? null : " · Ended"}
               {g.open && endable.has(g.roleCode) ? (
                 <>
@@ -92,7 +92,7 @@ export function personOpened(
     <ul className="grid gap-[var(--space-1)] text-[length:var(--text-label)]" aria-label={`${p.name}'s leave`}>
       {o.leave.map((r) => (
         <li key={r.id} className="border-b border-[var(--line)] py-[var(--space-1)]">
-          {dates(r)} · {KIND[r.kind] ?? r.kind}
+          <span className="whitespace-nowrap">{dates(r)}</span> · {KIND[r.kind] ?? r.kind}
           {r.part === "whole" ? null : `, ${PART[r.part].toLowerCase()}`} · {r.status === "waiting" && other ? <Link href={`/staff/leave?r=${r.id}`}>waiting for an answer</Link> : r.status}
         </li>
       ))}

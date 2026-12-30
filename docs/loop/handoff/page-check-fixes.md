@@ -113,3 +113,9 @@ Staff:
 - 210, 211, 212: typed marks are called typed; a child's tile is never narrower than a name; a 1:1 has the path every page has.
 Left, with the reason:
 - 213: `app_engine` may not read `internal.whatsapp_left`. It is a change to the live database, so it waits for Nimish. The live engine uses another role and works.
+
+## Tenth pull request (30 Dec): the last looks
+- 111: a panel's tabs sit close and go on to a second line before one is cut; a date in the staff panel never breaks. 43, 139: the timetable's own box style leaves the shared filter alone, and no empty band stands above the first rule.
+- 109: a sentence that stands in more than one group of a skill says which group it is; 214: Subject is said once over the table when every row has the same.
+- 199: My jobs has a Later tag, so its tags add up to All. 216: on the parent's form "All of it" is the choices above it added up.
+- 207, 208: on paper the skill map stays on its heading's page, no heading ends a page alone, and a sum keeps to one line.

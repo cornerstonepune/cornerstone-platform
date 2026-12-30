@@ -68,7 +68,6 @@ export function CurriculumSkills({
     {
       key: "subject",
       label: "Subject",
-      keep: true,
       value: (l) => l.subject,
     },
     {
