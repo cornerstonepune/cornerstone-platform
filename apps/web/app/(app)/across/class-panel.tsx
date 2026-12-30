@@ -1,3 +1,4 @@
+import { classSaid } from "@/lib/grade-said";
 import Link from "@/components/link";
 import { Count } from "@/components/count";
 import { DataTable } from "@/components/data-table";
@@ -79,7 +80,7 @@ export function classPanel(c: ClassAcross, o: { key: string; name: string; full:
         <ul className="grid gap-2">
           {c.struggling.map((k) => (
             <li key={k.child_id}>
-              <Link href={`/growth/${k.child_id}`} data-child-link>{k.name}</Link> · {c.section} · Roll {k.roll_no}: needs help in {k.subjects.join(" and ")}
+              <Link href={`/growth/${k.child_id}`} data-child-link>{k.name}</Link> · {classSaid(c.section)} · Roll {k.roll_no}: needs help in {k.subjects.join(" and ")}
             </li>
           ))}
         </ul>

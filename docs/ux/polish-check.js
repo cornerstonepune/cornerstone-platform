@@ -83,11 +83,14 @@
       const loose = cols.filter((c) => c.spare > 90);
       for (const c of loose) if (tight.length) add("2 spare room beside a wrap", c.h, `${c.name} has ${Math.round(c.spare)}px spare while ${tight.map((x) => `${x.name} runs to ${x.lines} lines`).join(", ")}`);
       // (page check 197: Skill on four lines in 200 px while Topic held two words in 235)
-      const room = cols.filter((c) => c.spare > 60);
+      // (what a column needs around its words is some 12 px; the rest is added up over the columns, as one alone may be just under the line)
+      const room = cols.filter((c) => c.spare > 24 && !c.h.matches(".pick"));
       if (room.length) for (const c of cols) {
-        const give = room.filter((o) => o !== c).reduce((t, o) => t + o.spare - 24, 0);
-        const long = give > 0 && c.cells.find((x) => [...x.querySelectorAll("*"), x].some((e) => shown(e) && [...e.childNodes].some((n) => {
+        const give = room.filter((o) => o !== c).reduce((t, o) => t + o.spare - 12, 0);
+        const long = give > 60 && c.cells.find((x) => [...x.querySelectorAll("*"), x].some((e) => shown(e) && [...e.childNodes].some((n) => {
           if (n.nodeType !== 3 || !n.textContent.trim()) return false;
+          // words cut on purpose at two lines, whole on hover, stand on two
+          if (/^\d/.test(css(e).webkitLineClamp)) return false;
           range.selectNodeContents(n);
           const at = [...range.getClientRects()].filter((q) => q.width > 1);
           const lines = new Set(at.map((q) => Math.round(q.top / 6))).size;

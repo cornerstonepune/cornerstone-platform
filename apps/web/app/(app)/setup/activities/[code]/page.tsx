@@ -1,3 +1,4 @@
+import { classSaid } from "@/lib/grade-said";
 import { DAY_MONTH, dashed } from "@/lib/week";
 import { notFound } from "next/navigation";
 import Link from "@/components/link";
@@ -86,7 +87,7 @@ export default async function ActivityScreen({ params, searchParams }: { params:
           {prev ? <Link href={prev} className="btn secondary" aria-label="Previous activity">‹</Link> : null}
           <span className="flex-1 text-center">
             <span className="text-[var(--ink-muted)]">Activity {at_ + 1} of {sibs.length} in </span>
-            <b>{page.section}</b>
+            <b>{classSaid(page.section)}</b>
           </span>
           {next ? <Link href={next} className="btn secondary" aria-label="Next activity">›</Link> : null}
         </nav>

@@ -1,3 +1,4 @@
+import { classSaid } from "@/lib/grade-said";
 import Link from "@/components/link";
 import { DataTable } from "@/components/data-table";
 import { EmptyState } from "@/components/empty-state";
@@ -38,7 +39,7 @@ function Opener({ name, open, href, id }: { name: string; open: boolean; href: s
 }
 
 export async function TopicsTable({ me, o, states, topics }: { me: Session; o: Open; states: States; topics: TopicLine[] }) {
-  if (!topics.length) return <EmptyState>No topic is taught in {o.section} yet. A topic shows here once it is marked taught.</EmptyState>;
+  if (!topics.length) return <EmptyState>No topic is taught in {classSaid(o.section)} yet. A topic shows here once it is marked taught.</EmptyState>;
   const columns: Column<TopicLine>[] = [
     {
       key: "topic",

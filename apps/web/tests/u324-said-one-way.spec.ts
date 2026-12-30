@@ -3,6 +3,7 @@ import path from "node:path";
 import { expect, test } from "@playwright/test";
 import { classSaid } from "../lib/grade-said";
 import { classWords } from "../lib/needs-you";
+import { classWords as lessonClass } from "../lib/voice-types";
 import { DAY_MONTH, dashed, dateWords } from "../lib/week";
 
 // U324: a date and a class are said one way on every staff page (Nimish, 29 Dec 2026: "systematically - not as band aids"). The page check found three
@@ -34,4 +35,7 @@ test("a class is said by its grade's name, once", () => {
   expect(classWords(g, "G1", "G1 Gurukul")).toBe("Grade 1 Gurukul");
   expect(classWords(g, "K1", "K1 Neev")).toBe("K1 Neev");
   expect(classWords(g, "G1", "1A")).toBe("Grade 1 · 1A");
+  // a lesson's page and My day say it the same way (the walk of 30 Dec found "G3 Gurukul" on a lesson)
+  expect(lessonClass({ grade: "G3", section: "G3 Gurukul", gradeName: "Grade 3" })).toBe("Grade 3 Gurukul");
+  expect(lessonClass({ grade: "G3", section: "A" })).toBe("Grade 3 A");
 });

@@ -69,6 +69,11 @@ export function linesOf(node: ReactNode): string[] {
   return lines.map((l) => l.trim()).filter(Boolean);
 }
 
+/** A cell with a box to type in. What the row says changes as it is typed, so the columns of such a table keep the widths the page gave them:
+ *  one that grew under the pointer moved the button away between the press and its release, and the press was lost. */
+const typedIn = (n: ReactNode): boolean =>
+  Array.isArray(n) ? n.some(typedIn) : isValidElement<{ children?: ReactNode; type?: unknown }>(n) && ((n.type === "input" && !["checkbox", "hidden"].includes(String(n.props.type))) || n.type === "textarea" || typedIn(n.props.children));
+
 /** Whether a cell holds one person's name, and nothing else (an EntityLink of a child, a family or a member of staff). */
 const isName = (node: ReactNode): boolean => isValidElement<{ kind?: unknown; children?: ReactNode }>(node) && ["child", "staff", "family"].includes(String(node.props.kind)) && !!wordsOf(node);
 
@@ -89,14 +94,20 @@ const partRead = <T,>(c: Column<T>, r: T): boolean => {
 };
 
 export function sized<T>(cols: readonly Column<T>[], rows: readonly T[]): Sized<T>[] {
-  const all = cols.map((c): Sized<T> => ({ ...measure(c, rows), ...(!c.width && rows.some((r) => partRead(c, r)) ? { guessed: true } : {}) }));
+  const still = rows.some((r) => cols.some((c) => c.cell && typedIn(c.cell(r))));
+  const all = cols.map((c): Sized<T> => ({ ...measure(c, rows, still), ...(!c.width && rows.some((r) => partRead(c, r)) ? { guessed: true } : {}) }));
   // beside a column whose sentences wrap, no other column keeps room its own words do not use ("English" in 10rem, beside a skill on five lines)
   if (!all.some((c) => c.fit && !c.width)) return all;
   // and when the page cannot hold every line, a column of a few words stands on two, so the sentence is not the one squeezed into five
   const rem = (x?: string) => (x && /^[\d.]+rem$/.test(x) ? parseFloat(x) : 0);
   const tight = all.reduce((sum, c) => sum + (rem(c.width) || rem(c.fit)), 0) > PAGE;
+  // several sentences on a full page: the one with the most to say has the room, and the others keep the width their page gave them
+  // (Assessments: Progress took 255 px while the topic's name broke in 105)
+  const free = all.filter((c) => !c.width && c.fit);
+  const main = free.reduce((a, b) => (rem(b.fit) > rem(a.fit) ? b : a));
   return all.map((c, i) => {
-    const need = rem(c.width) ? needs(cols[i], rows, tight) : null;
+    if (tight && !c.width && c.fit && c !== main && rem(cols[i].width)) return { ...c, width: cols[i].width, fit: undefined };
+    const need = rem(c.width) && !(still && c.status) ? needs(cols[i], rows, tight) : null;
     if (!need) return c;
     const words = tight && !c.guessed && !c.num && !c.status && !cols[i].width && need > TWO && !rows.some((r) => isName(c.cell?.(r)));
     const width = Math.min(rem(c.width), words ? Math.max(TWO, need / 2 + SIDES) : need);
@@ -115,10 +126,10 @@ function needs<T>(c: Column<T>, rows: readonly T[], tight: boolean): number | nu
   if (!rows.length || rows.some((r) => c.value(r) == null)) return null;
   const letters = cells.flatMap((x, i) => [...linesOf(x), ...(wordsOf(x).length < String(c.value(rows[i])).length ? [String(c.value(rows[i]))] : [])].map((l) => l.length));
   const parts = cells.every(plain) ? 0 : FACE + (cells.some((x) => !wordsOf(x)) ? ICON : 0);
-  return Math.max(...letters, c.label.length) * (tight ? 0.47 : LETTER) + SIDES + (c.tip || parts ? Math.max(parts, FACE) : 0);
+  return Math.max(Math.max(0, ...letters) * (tight ? 0.47 : LETTER) + SIDES, c.label.length * (tight ? HEAD : LETTER) + (tight ? TIGHT : SIDES)) + (c.tip || parts ? Math.max(parts, FACE) : 0);
 }
 
-function measure<T>(c: Column<T>, rows: readonly T[]): Sized<T> {
+function measure<T>(c: Column<T>, rows: readonly T[], still: boolean): Sized<T> {
   // a cell drawn by a part of the page's own (TotalName) cannot be read before it is drawn: its value says at least some of its words
   let guessed = false;
   const drawn = rows.map((r) => {
@@ -138,7 +149,10 @@ function measure<T>(c: Column<T>, rows: readonly T[]): Sized<T> {
   const line = Math.max(head, letters * LETTER + TIGHT + (c.status ? ICON : 0));
   // (a state with a sentence under it is words: the sentence wraps, the state above it does not)
   const least = c.num || (c.status && letters <= SHORT) ? line : Math.min(line, Math.max(KEEP, head, word * LETTER + TIGHT));
-  if (guessed) return c.width ? { ...c, least: c.width } : { ...c, fit: `${Math.max(NAME + SIDES, Math.min(rem, LONGEST))}rem` };
+  // (what could be read may still be a sentence: why a line was reversed, under a tag, beside rows with a tag alone)
+  const read = Math.max(0, ...rows.flatMap((r, i) => (c.cell && !wordsOf(c.cell(r)) ? [] : linesOf(drawn[i]).map((l) => l.length)))) * LETTER + SIDES;
+  if (still && c.status && c.width) return { ...c, least: c.width };
+  if (guessed && !(c.width && !c.num && read > SENTENCE && read > parseFloat(c.width))) return c.width ? { ...c, least: c.width } : { ...c, fit: `${Math.max(NAME + SIDES, Math.min(rem, LONGEST))}rem` };
   // a few words that need more than the page asked for get it ("Grade 1 Gurukul" in 7rem broke over two lines with half the page empty), and give it back first
   if (c.width && !name && letters && rem <= NAME && rem > parseFloat(c.width) && /^[\d.]+rem$/.test(c.width)) return { ...c, width: `${rem}rem`, least: `${Math.min(least, parseFloat(c.width))}rem` };
   // longer words than the page's own width holds: the column is free to take its longest line, and that width is only the least it keeps

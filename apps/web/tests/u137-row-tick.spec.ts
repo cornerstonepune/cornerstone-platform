@@ -101,7 +101,7 @@ test("a number's row has the question, the correct answer, what the system read,
   await open(page, paper);
   const [one, two, three, , five] = paper.results;
   const head = page.locator("[data-block=PaperChecker] table thead");
-  await expect(head).toContainText(/Q\s*Question\s*Correct\s+answer\s*Child\s+wrote\s*System\s+read\s*Fix\s+reading\s*only\s+if\s+it\s+is\s+wrong\s*Result/);
+  await expect(head).toContainText(/Q\s*Question\s*Correct\s+answer\s*Child\s+wrote\s*System\s+read\s*Fix\s+reading\s*Result/);
   await expect(head).not.toContainText("type to fix");
   await expect(head).not.toContainText("Why");
   // no number on the paper has a Right, a Wrong, a Blank or a Reading correct to press, folded rows too
