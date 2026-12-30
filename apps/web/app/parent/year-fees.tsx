@@ -14,11 +14,12 @@ const PAPER = {
 /** One thing one year charges (school fees, transport, daycare or clubs; ADR 0296), on its own paper (Nimish 24 Dec 2026: "clearly shown differently for both years; 26-27 should be green, 27-28 should be
  *  red"): green when it is paid, red when some of it is due now, plain when nothing of it is due yet. What is due now and what
  *  comes later are two figures, so a whole year never reads as late. Home and Fees draw the same block; two are never added up.
- *  `checking`: everything due waits on the office's check of a payment the parent sent: amber, not red.
+ *  What the parent has sent and the office is checking is a figure of its own and out of what is to pay: amber when that is all of it.
  *  `region`: a landmark of its own (the Fees page); inside Home's Fees card it is a group. */
-export function FeesBlock({ fees: y, checking, region }: { fees: ParentFees; checking?: boolean; region?: boolean }) {
+export function FeesBlock({ fees: y, region }: { fees: ParentFees; region?: boolean }) {
   const later = Math.max(0, Math.round((y.balance - y.due_now) * 100) / 100);
-  const state = y.due_now > 0 ? (checking ? "wait" : "late") : y.balance <= 0 ? "ok" : "quiet";
+  const toPay = Math.round((y.due_now - y.checking) * 100) / 100;
+  const state = toPay > 0 ? "late" : y.checking > 0 ? "wait" : y.balance <= 0 ? "ok" : "quiet";
   const title = `${SERVICE_WORDS[y.service]} ${y.year_label}`;
   const Box = region ? "section" : "div";
   const figure = (label: string, amount: number, ink: string) => (
@@ -42,7 +43,8 @@ export function FeesBlock({ fees: y, checking, region }: { fees: ParentFees; che
         )}
       </div>
       <dl className="flex flex-wrap gap-x-[var(--space-5)] gap-y-[var(--space-1)]">
-        {y.due_now > 0 ? figure(checking ? "Being checked" : "To pay now", y.due_now, checking ? "text-[var(--state-wait)]" : "text-[var(--state-late)]") : null}
+        {toPay > 0 ? figure("To pay now", toPay, "text-[var(--state-late)]") : null}
+        {y.checking > 0 ? figure("Being checked", y.checking, "text-[var(--state-wait)]") : null}
         {later > 0 ? figure("Later", later, "text-[var(--ink)]") : null}
         {y.balance < 0 ? figure("In credit", -y.balance, "text-[var(--state-ok)]") : null}
         {figure("Paid", y.paid, y.paid > 0 ? "text-[var(--state-ok)]" : "text-[var(--ink-muted)]")}

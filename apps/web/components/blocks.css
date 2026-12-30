@@ -129,7 +129,7 @@
   .b-table-box[data-flush] { overflow-x: auto; }
 
   /* ---------- ClassGrid ---------- */
-  .b-cgrid { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+  .b-cgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
   .b-sq { gap: var(--space-1); width: 100%; min-height: 104px; padding: var(--space-2); --card-bg: var(--cb); }
   .b-sq[data-state="unseen"] { outline: 2px dashed var(--line-control); outline-offset: -2px; }
   .b-sq .b-top { display: flex; justify-content: space-between; align-items: center; }
@@ -1182,6 +1182,17 @@
   .b-workbar-n i { font-style: normal; }
   .b-wkhead .b-workbar-n i { display: none; }
   .b-workbar-n b { color: var(--ink); font-weight: 600; }
+
+  /* a child's skill map keeps its words readable on a phone and scrolls; on paper it is as wide as the page */
+  .b-skillmap { min-width: 47.5rem; }
+  @media print {
+    .b-skillmap { min-width: 0; }
+    /* paper does not scroll: a table takes the page's width and its columns share it by their words, so none is cut at the edge */
+    .data-table { overflow: visible !important; }
+    .data-table table { width: 100% !important; min-width: 0 !important; table-layout: auto !important; }
+    .data-table col { width: auto !important; }
+    .data-table :is(th, td) { min-width: 0 !important; max-width: none !important; }
+  }
 
   /* My jobs: the bar of filters and its one action, the kinds as coloured tiles, the day's lessons as a strip */
   .b-jobs { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); min-width: 0; }

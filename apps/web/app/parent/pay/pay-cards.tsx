@@ -5,7 +5,7 @@ import { StatusChip } from "@/components/status-chip";
 import { ActionAnchor } from "@/components/ui/action";
 import { rs } from "@/lib/money-format";
 import { UPI_DAY_LIMIT, upiNote, upiPayLink, upiQr } from "@/lib/upi";
-import { COVERS, COVERS_WORDS, coversOf, FEE_SERVICES, SERVICE_WORDS, type Covers, type FeeService } from "@/lib/fee-services";
+import { COVERS, COVERS_WORDS, coversOf, FEE_SERVICES, SERVICE_WORDS, type Covers } from "@/lib/fee-services";
 import type { DueLine, FeeTerms, ParentAccount, ParentPay, ParentFees } from "../data";
 import { FeesBlock } from "../year-fees";
 import { ClaimForm } from "./claim-form";
@@ -17,6 +17,19 @@ const SERVICE = { school: "School", daycare: "Daycare", after_school: "Club", tr
 const SERVICE_CUE = { school: "school", daycare: "daycare", after_school: "club", transport: "transport" } as const;
 const whole = (n: number | string) => rs(n);
 const total = (rows: readonly { amount: number }[]) => Math.round(rows.reduce((sum, l) => sum + Math.round(l.amount * 100), 0)) / 100;
+/** What is left to pay of some lines: never what the parent has sent and the office is checking. */
+const leftOf = (rows: readonly { left: number }[]) => total(rows.map((l) => ({ amount: l.left })));
+/** Under a list whose amounts are the fees themselves: how much of them is being checked, and what that leaves to pay. */
+const Checked = ({ rows }: { rows: readonly DueLine[] }) => {
+  const checking = total(rows.map((l) => ({ amount: l.checking })));
+  if (!checking) return null;
+  const left = leftOf(rows);
+  return (
+    <p className="m-0 font-semibold">
+      {left > 0 ? <><span className="num">{whole(checking)}</span> is being checked, so <span className="num">{whole(left)}</span> is left to pay.</> : "The office is checking your payment for all of this. Nothing more to pay on it."}
+    </p>
+  );
+};
 const on = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
 const ROW = "grid grid-cols-[auto_1fr] items-center gap-x-[var(--space-4)] gap-y-[var(--space-1)]";
 const KEY = "text-[var(--ink-muted)]";
@@ -50,6 +63,7 @@ function Lines({ lines, coming, pay }: { lines: readonly DueLine[]; coming?: boo
                       {l.child_first_name ? ` · ${l.child_first_name}` : ""}
                     </span>
                     {coming ? <span className={KEY}>Due by {on(l.due_on)}</span> : null}
+                    {l.checking > 0 && l.left > 0 ? <span className={KEY}>{whole(l.checking)} is being checked</span> : null}
                     {l.state === "checking" ? <StatusChip state="waiting" words="Checking" compact /> : coming ? null : <StatusChip state="feeOverdue" words="Not paid" compact />}
                   </span>
                   <span className="num text-right font-semibold">{whole(l.amount)}</span>
@@ -78,13 +92,14 @@ export async function PayCards({ pay, account, today, token, terms = [], fees = 
   const to = pay?.pay_to ?? null;
   const ref = pay?.family_ref ?? "";
   const bank = to?.account_name && to.account_number && to.ifsc ? to : null; // config may hold only UPI, or only the bank
-  const due = total(lines.length ? lines : ahead);
-  const later = total(ahead);
+  const dueNow = leftOf(lines);
+  const later = leftOf(ahead);
+  const due = dueNow > 0 ? dueNow : later;
   // what a payment for one of the three alone would be: what is due of it, else what is coming; daycare and clubs with their coming month
   const parts = COVERS.flatMap((covers) => {
-    const [now, next] = [lines, ahead].map((rows) => rows.filter((l) => l.covers === covers));
+    const [now, next] = [lines, ahead].map((rows) => rows.filter((l) => l.covers === covers && l.left > 0));
     const rows = covers === "care" || !now.length ? [...now, ...next] : now;
-    return rows.length ? [{ covers, amount: total(rows) }] : [];
+    return rows.length ? [{ covers, amount: leftOf(rows) }] : [];
   });
   const owed = Number(account?.owed ?? 0);
   const balance = Number(account?.balance ?? 0);
@@ -92,14 +107,13 @@ export async function PayCards({ pay, account, today, token, terms = [], fees = 
   const rest = lines.some((l) => l.state === "not_paid") ? "act" : lines.length ? "wait" : "quiet";
   const sent = pay?.claims.find((c) => c.status === "submitted");
   const waiting = sent ? `We have your payment of ${rs(sent.amount)}, ref ${sent.reference}. The office is checking it. You don't need to send it again.` : undefined;
-  const checked = (service: FeeService) => { const of = lines.filter((l) => l.account === service); return of.length > 0 && of.every((l) => l.state === "checking"); };
   // above the daily UPI limit a filled-in UPI payment would fail: bank transfer only (the UPI id stays, with Copy)
   const link = to?.upi && due > 0 && due <= UPI_DAY_LIMIT ? upiPayLink(to, due, upiNote(ref)) : null;
-  const laterLink = lines.length && to?.upi && later > 0 && later <= UPI_DAY_LIMIT ? upiPayLink(to, later, upiNote(ref)) : null;
+  const laterLink = dueNow > 0 && to?.upi && later > 0 && later <= UPI_DAY_LIMIT ? upiPayLink(to, later, upiNote(ref)) : null;
   // when more than one of the three is owed, each has its own UPI press beside the one for all of it
   const payFor = (rows: readonly DueLine[]) => (covers: Covers) => {
-    const sum = total(rows.filter((l) => l.covers === covers));
-    return to?.upi && rows.some((l) => l.covers !== covers) && sum <= UPI_DAY_LIMIT ? { href: upiPayLink(to, sum, upiNote(ref)), words: `Pay ${whole(sum)} for ${COVERS_WORDS[covers].toLowerCase()}` } : null;
+    const sum = leftOf(rows.filter((l) => l.covers === covers));
+    return to?.upi && sum > 0 && rows.some((l) => l.covers !== covers && l.left > 0) && sum <= UPI_DAY_LIMIT ? { href: upiPayLink(to, sum, upiNote(ref)), words: `Pay ${whole(sum)} for ${COVERS_WORDS[covers].toLowerCase()}` } : null;
   };
   const qr = link ? await upiQr(link) : null;
 
@@ -110,7 +124,7 @@ export async function PayCards({ pay, account, today, token, terms = [], fees = 
         <div className="grid gap-[var(--space-3)]">
           {/* one box for each thing a year charges: two years, or school fees and daycare, are never added up (live review, 17-18 Dec; ADR 0296) */}
           {account
-            ? fees.map((f) => <FeesBlock key={f.year_label + f.service} fees={f} region checking={checked(f.service)} />)
+            ? fees.map((f) => <FeesBlock key={f.year_label + f.service} fees={f} region />)
             : null}
           {account && fees.length === 0 ? (
             <ParentCard title="Your fees" cue="fees">
@@ -238,21 +252,25 @@ export async function PayCards({ pay, account, today, token, terms = [], fees = 
               </ParentCard>
             </div>
           ) : null}
-          <ParentCard title="What is due" cue="fees" aside={lines.length ? <strong className="num">{`Due now ${whole(due)}`}</strong> : ahead.length ? <strong className="num">{`Coming up ${whole(due)}`}</strong> : null}>
+          <ParentCard title="What is due" cue="fees" aside={lines.length ? <strong className="num">{`Due now ${whole(total(lines))}`}</strong> : ahead.length ? <strong className="num">{`Coming up ${whole(total(ahead))}`}</strong> : null}>
             {lines.length === 0 ? (
               <p>{ahead.length ? "Nothing is due now. Coming up, which you can pay now:" : "Nothing is due now. Thank you."}</p>
             ) : (
-              <Lines lines={lines} pay={payFor(lines)} />
+              <>
+                <Lines lines={lines} pay={payFor(lines)} />
+                <Checked rows={lines} />
+              </>
             )}
             {ahead.length ? (
               <>
                 {lines.length ? (
                   <p className={`${VALUE} border-t border-[var(--line)] pt-[var(--space-2)] font-semibold`}>
                     <span>Coming up, which you can pay now</span>
-                    <span className="num">{whole(later)}</span>
+                    <span className="num">{whole(total(ahead))}</span>
                   </p>
                 ) : null}
-                <Lines lines={ahead} coming pay={lines.length ? undefined : payFor(ahead)} />
+                <Lines lines={ahead} coming pay={dueNow > 0 ? undefined : payFor(ahead)} />
+                <Checked rows={ahead} />
                 {laterLink ? (
                   <ActionAnchor kind="pay" href={laterLink} className="justify-self-start md:hidden">
                     {`Pay ${whole(later)} by UPI`}

@@ -18,7 +18,7 @@ import { dayIn, schoolZone } from "@/lib/school-clock";
 import { subjectLooks } from "@/lib/subject-looks";
 import { parentForm, stillToFill } from "@/lib/joining-form";
 import { FeesBlock } from "./year-fees";
-import { parentCareStatus, parentDays, parentHome, parentNotices, parentFees, parentWeek, type CareStatus, type SentRequest, type WeekLesson } from "./data";
+import { parentCareStatus, parentDays, parentHome, parentNotices, parentMoney, parentWeek, type CareStatus, type SentRequest, type WeekLesson } from "./data";
 
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
 
@@ -51,7 +51,7 @@ const SEND = [
 export default async function ParentHomePage({ searchParams }: Props) {
   const q = await searchParams;
   const me = await parentPage();
-  const [{ children, account, sent, family }, fees, off] = await Promise.all([parentHome(me.id), parentFees(me.id), pagesOff()]);
+  const [{ children, sent, family }, { account, fees, toPay: dueNow, checking }, off] = await Promise.all([parentHome(me.id), parentMoney(me.id), pagesOff()]);
   // the shown child: ?child=<id> when it is one of the family's, else the first
   const shown = children.find((c) => c.child_id === q.child) ?? children[0];
   const zone = await schoolZone();
@@ -71,7 +71,6 @@ export default async function ParentHomePage({ searchParams }: Props) {
   const familyBooks = [...thisCare.values(), ...nextCare.values()].some(live);
   const closes = [...nextCare.values()].find((c) => c.open)?.closes_on;
   const PAID = { paid: ["approved", "Paid"], checking: ["waiting", "Checking"], not_paid: ["feeOverdue", "Not paid"] } as const;
-  const dueNow = Number(account?.due_now ?? 0);
   const balance = Number(account?.balance ?? 0);
   const owed = Number(account?.owed ?? 0);
 
@@ -93,7 +92,9 @@ export default async function ParentHomePage({ searchParams }: Props) {
   const firstLine = account
     ? dueNow > 0
       ? "A fee payment is due now."
-      : "Nothing is due now. Thank you."
+      : checking > 0
+        ? "The office is checking your payment."
+        : "Nothing is due now. Thank you."
     : shown
       ? `${shown.first_name}${grade ? `, ${grade}` : ""}: ${news}.`
       : `Your family's ${news}.`;
@@ -206,6 +207,10 @@ export default async function ParentHomePage({ searchParams }: Props) {
               {dueNow > 0 ? (
                 <>
                   <span className="num">{rs(dueNow)}</span> to pay now
+                </>
+              ) : checking > 0 ? (
+                <>
+                  <span className="num">{rs(checking)}</span> is being checked
                 </>
               ) : balance < 0 ? (
                 "You have paid ahead. Thank you."

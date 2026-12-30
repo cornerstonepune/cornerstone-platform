@@ -98,3 +98,18 @@ Left, with the reason:
 - 169, windows mark the fields that may be left empty, not the ones that must be filled: one rule, kept.
 - 48, 87, 126, 134, 188: kept on purpose, as said before.
 - 50, 77, 94, 96, 100, 101, 103, 105, 149, 154: looks only, nothing cut or wrong; for a later pass on those pages.
+
+## Ninth pull request (30 Dec): what saving and sending showed (198 to 213)
+Parents:
+- 198: a payment being checked leaves the amount to pay on Home, Fees, the UPI links and the pay link, all from `lib/parent-due.ts` (`u333`). The fees themselves keep their amounts, with what is being checked and what is left said under them. No balance moves: only the office's Accept does that.
+- 206: a payment waiting to be checked is said on the family's page, and is a row under Waiting on you for whoever checks payments (`paymentsToCheck`, `lib/day-counts.ts`).
+- 207, 208: on paper every table takes the page's width (`components/blocks.css`, `@media print`); a report's table breaks between rows and nothing prints over the foot line; the skill map is not cut.
+Staff:
+- 199: My jobs has one count, `waitingOnMe`. 200: adding a person says when no email could be sent (`sendFirstLink` answers whether mail is set up).
+- 201: a person never reads a model's or a key's error; `NO_ANSWER` in `adapters/llm.py`, the reason stays in the run's row.
+- 202: a leave request has its own button. 203: a claim's Approve wakes a second after the claim opens, so a double press cannot approve the next one.
+- 204: a move says classes through `classSaid`, and a first class is "No class" to the new one. 205: Copy link copies as it makes the link.
+- 209: `components/keep-typed.tsx` puts back what was typed when a form is refused (leave, a payment); it is kept in that tab alone. A file must be chosen again: a browser allows no other way.
+- 210, 211, 212: typed marks are called typed; a child's tile is never narrower than a name; a 1:1 has the path every page has.
+Left, with the reason:
+- 213: `app_engine` may not read `internal.whatsapp_left`. It is a change to the live database, so it waits for Nimish. The live engine uses another role and works.

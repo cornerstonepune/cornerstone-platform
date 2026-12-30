@@ -28,8 +28,8 @@ function History({ rows, total, g, staff }: { rows: MoveRow[]; total: number; g:
           <li key={m.id} className="border-l-4 border-l-monsoon pl-3">
             <span className="fact">{dateWords(m.day)}</span> · {staff[m.moved_by] ?? m.moved_by} ·{" "}
             {m.from_section === m.to_section && m.from_roll_no === m.to_roll_no
-              ? `${g.name(m.from_band)} → ${g.name(m.to_band)} in ${m.to_section}, roll ${m.to_roll_no}`
-              : `${m.from_section} roll ${m.from_roll_no} → ${m.to_section} roll ${m.to_roll_no}${m.from_band === m.to_band ? "" : `, ${g.name(m.from_band)} → ${g.name(m.to_band)}`}`}
+              ? `${g.name(m.from_band)} → ${g.name(m.to_band)} in ${classSaid(m.to_section)}, roll ${m.to_roll_no}`
+              : `${m.from_section ? `${classSaid(m.from_section)} roll ${m.from_roll_no}` : "No class"} → ${classSaid(m.to_section)} roll ${m.to_roll_no}${m.from_band === m.to_band ? "" : `, ${g.name(m.from_band)} → ${g.name(m.to_band)}`}`}
             {m.reason ? <div className="text-label text-basalt/62">{m.reason}</div> : null}
           </li>
         ))}

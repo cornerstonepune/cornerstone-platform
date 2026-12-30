@@ -22,7 +22,7 @@ export async function addPersonHere(formData: FormData): Promise<void> {
   const done = await addStaff(formData);
   if (!done.added) redirect(`/setup/staff?refused=${done.why}`);
   revalidatePath("/", "layout");
-  redirect("/setup/staff?added=1");
+  redirect(`/setup/staff?added=${done.mailed ? "1" : "nomail"}`);
 }
 
 const NOT_YOURS = "Only the coordinators can change who holds a class.";

@@ -26,13 +26,8 @@ from psycopg.types.json import Json
 from engine.adapters import llm_budget
 from engine.core import db, prompt_sheet, settings
 
-WAITS = (
-    5,
-    10,
-    20,
-    40,
-    60,
-)  # seconds between attempts on one model; a fill is a background job, patience is free
+# seconds between attempts on one model; a fill is a background job, patience is free
+WAITS = (5, 10, 20, 40, 60)
 RETRIES = len(WAITS)
 TRANSIENT = (404, 429, 503)  # 404 is returned spuriously by this API under load (STATE.md)
 TIMEOUT_S = 180
@@ -43,6 +38,10 @@ EFFORTS: tuple[Effort, ...] = get_args(Effort)
 PERSON_WAITS_S = 20  # all a person on a page waits for models (`generate(within_s=…)`)
 RATE_LIMIT_WAIT_S = 60  # a 429 without Retry-After: the free tier's limits are per minute
 ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+
+
+# what a person reads when no model answered: never a model's name, a key's or a file's (the reason stands in the run's own row)
+NO_ANSWER = "The AI could not answer just now. Write it yourself, or try again in a few minutes."
 
 
 class LLMError(RuntimeError):

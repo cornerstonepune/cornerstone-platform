@@ -1,3 +1,4 @@
+import { Crumbs } from "@/components/crumbs";
 import { notFound } from "next/navigation";
 import Link from "@/components/link";
 import { Screen } from "@/components/app-frame";
@@ -18,6 +19,11 @@ import { Tick } from "../tick";
 // of the talk, folded. Seen only by the person, who held it, coordinators, heads and founders: anyone else gets "not found".
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+const words = (t: string) => {
+  const n = t.trim().split(/\s+/).length;
+  return `${n} ${n === 1 ? "word" : "words"}`;
+};
+
 export default async function OneToOne({ params }: { params: Promise<{ id: string }> }) {
   await requireStaff();
   if (!(await requireRight("leave"))) return <NotYours what="1:1s" right />;
@@ -32,7 +38,7 @@ export default async function OneToOne({ params }: { params: Promise<{ id: strin
       title={`1:1 · ${t.with_name ?? ""} · ${DAY(t.held_on)}`}
       heading={<EntityLink kind="staff" id={t.with_staff}>{t.with_name ?? ""}</EntityLink>}
       purpose=""
-      trail={<Link href="/staff/one-to-one" className="text-[var(--link)] underline">‹ 1:1s</Link>}
+      trail={<Crumbs parts={[{ label: "1:1s", href: "/staff/one-to-one" }]} here={t.with_name ?? "One 1:1"} />}
       action={holds ? <ActionLink kind="make" icon="record" primary href={`/staff/one-to-one/new?with=${t.with_staff}`}>Next 1:1</ActionLink> : undefined}
       next={null}
     >
@@ -73,7 +79,7 @@ export default async function OneToOne({ params }: { params: Promise<{ id: strin
       <Section title="The talk" label="The words of the talk">
         {t.words ? (
           <details className="max-w-prose">
-            <summary className="min-h-[var(--tap)] cursor-pointer text-[var(--link)] underline">Show the words ({t.words.split(/\s+/).length} words)</summary>
+            <summary className="min-h-[var(--tap)] cursor-pointer text-[var(--link)] underline">Show the words ({words(t.words)})</summary>
             <p className="whitespace-pre-line text-[var(--ink-muted)]" data-talk-words>{t.words}</p>
           </details>
         ) : (

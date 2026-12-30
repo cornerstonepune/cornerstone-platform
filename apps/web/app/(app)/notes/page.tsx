@@ -130,7 +130,7 @@ export default async function Notes({ searchParams }: { searchParams: Promise<Q>
                 { id: "to_confirm", n: count("to_confirm"), line: "to confirm", tone: "wait" },
                 { id: "unconfirmed", n: count("unconfirmed"), line: "left unconfirmed", tone: "act" },
                 { id: "confirmed", n: count("confirmed"), line: "confirmed", tone: "ok" },
-                { id: "typed", n: all.filter((n) => n.typed).length, line: "typed by form", tone: "quiet" },
+                { id: "typed", n: all.filter((n) => n.typed).length, line: "typed", tone: "quiet" },
               ],
               after: (
                 <>
@@ -178,7 +178,7 @@ export default async function Notes({ searchParams }: { searchParams: Promise<Q>
               { key: "when", label: "When", value: when },
               { key: "activity", label: "Activity", value: title, cell: (n) => <span className="font-semibold">{title(n)}</span> },
               { key: "class", label: "Class", width: "10rem", value: (n) => n.klass },
-              { key: "by", label: "By", width: "6rem", value: (n) => (n.typed ? "form" : "voice") },
+              { key: "by", label: "By", width: "6rem", value: (n) => (n.typed ? "Typed" : "Voice") },
               { key: "state", label: "State", width: "10rem", status: true, value: (n) => chipOf(n).words, cell: (n) => <StatusChip state={chipOf(n).state} words={chipOf(n).words} round /> },
               {
                 key: "children",

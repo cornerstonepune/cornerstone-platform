@@ -17,7 +17,7 @@ import { firstOpenClash } from "@/lib/timetable-ui";
 import { dayWords } from "@/lib/today";
 import { myLessons, schoolCounts, schoolVersion, todayBadge, type MyLesson } from "@/lib/today-data";
 import { DOORS, open as door, type Door } from "@/lib/today-doors";
-import { waiting, type Wait } from "@/lib/today-school";
+import { paymentsWaiting, waiting, type Wait } from "@/lib/today-school";
 import { anyFilter, myWork, narrowTasks, waitingRows, workFilters, WORK_GROUPS } from "@/lib/today-waiting";
 import { MyBoard } from "./my-day-board";
 import { DaySwitch } from "./my-day-switch";
@@ -31,7 +31,7 @@ import { moneyAccess } from "@/lib/money-access";
 import { observationAreas } from "@/lib/observations";
 import { roleWords } from "../children/parents/ticket-block";
 import { myCheckIn, schoolDayToday } from "@/lib/checkin";
-import { dayCounts } from "@/lib/day-counts";
+import { dayCounts, paymentsToCheck } from "@/lib/day-counts";
 import { myOpenTickets, myRegisters, ticketNames } from "@/lib/day-flow";
 import { nowAtSchool, schoolToday, schoolZone } from "@/lib/school-clock";
 import { subjectLabels } from "@/lib/timetable-grid";
@@ -48,7 +48,7 @@ import { AskOnMe } from "./ask-on-me";
 // One table per view (ADR 0213, P6; Nimish 10 Dec): tabs choose my lessons for the chosen day (each subject in its colour, a lesson opening
 // on the right to what to prepare) or what waits on me (`?show=work`: one grid grouped by urgency, with Done for the period chosen); Notes is
 // the third tab. The day, the view, the period and every filter are in the address, so a link says what it shows.
-const DOOR: Record<Wait["key"], () => Door> = { clash: DOORS.moves, draft: () => DOORS.draft(), late: DOORS.notes, undone: DOORS.staff, materials: DOORS.materials };
+const DOOR: Record<Wait["key"], () => Door> = { clash: DOORS.moves, draft: () => DOORS.draft(), late: DOORS.notes, undone: DOORS.staff, materials: DOORS.materials, pay: DOORS.payments };
 
 export default async function MyDay({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const me = await requireStaff();
@@ -90,7 +90,7 @@ export default async function MyDay({ searchParams }: { searchParams: Promise<Re
   const { f, classes } = workFilters(q, tasks ?? [], work?.subjects ?? []);
   const kinds = f.kind ? [f.kind] : f.group ? WORK_GROUPS.find((g) => g.key === f.group)!.kinds : null;
   // the school's own counts show with no filter chosen, as every class's
-  const schoolRows = anyFilter(f) || !counts?.ok ? [] : waiting(counts.value);
+  const schoolRows = anyFilter(f) ? [] : [...(counts?.ok ? waiting(counts.value) : []), ...paymentsWaiting(await paymentsToCheck())];
   // the clash card opens the timetable on the class and fortnight of the first clash, read only when there is one
   const clashAt = schoolRows.some((w) => w.key === "clash" && w.n > 0) ? await firstOpenClash(today).catch(() => null) : null;
   const draftAt = counts?.ok ? counts.value.drafts.rows[0]?.fortnight : undefined;

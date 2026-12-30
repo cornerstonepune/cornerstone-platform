@@ -93,12 +93,11 @@ export function SkillMap({ nodes, band, states }: { nodes: MapNode[]; band: stri
         role="img"
         aria-label="Skill map"
         viewBox={`0 0 ${width} ${height}`}
-        className="h-auto"
+        className="b-skillmap h-auto"
         // fits the panel on a laptop and on paper; on a phone it keeps its words readable and scrolls in its panel
         style={{
           fontFamily: "inherit",
           width: "100%",
-          minWidth: 760,
           maxWidth: width,
         }}
       >

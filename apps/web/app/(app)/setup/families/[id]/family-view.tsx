@@ -1,3 +1,4 @@
+import Link from "@/components/link";
 import { Suspense } from "react";
 import { FamilyCharges, FamilyPayments, FamilyYears, RecordHere, familyAccounts, feeFigures } from "@/app/(app)/fees/family-pay";
 import { nextMonth } from "@/app/(app)/fees/care/data";
@@ -244,6 +245,13 @@ export async function FamilyView({ id, family, next, tab, me, refused, raised }:
               </div>
             ) : null}
           </div>
+          {/* a payment the parent says they made is no payment until the office has checked it: said here, where they are asked about it */}
+          {money && line?.claims ? (
+            <p className="m-0" data-claims-waiting>
+              {line.claims === 1 ? "One payment this family sent" : `${line.claims} payments this family sent`} {line.claims === 1 ? "waits" : "wait"} to be checked against the bank, and is not counted above until then.{" "}
+              {rights.includes("care") ? <Link href="/fees/care?show=claims" className="text-[var(--link)] underline">Check the payments</Link> : null}
+            </p>
+          ) : null}
           <FamilyYears accounts={accounts} next={next?.label} today={today} soon={plan?.soon ?? 0} />
           {money ? <FamilyPayments id={id} /> : null}
           {money ? (

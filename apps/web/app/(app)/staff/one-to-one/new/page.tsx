@@ -1,5 +1,5 @@
+import { Crumbs } from "@/components/crumbs";
 import { notFound, redirect } from "next/navigation";
-import Link from "@/components/link";
 import { Screen } from "@/components/app-frame";
 import { EmptyState } from "@/components/empty-state";
 import { NotYours } from "@/components/not-yours";
@@ -15,7 +15,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export default async function NewOneToOne({ searchParams }: { searchParams: Promise<{ with?: string }> }) {
   const me = await requireStaff();
   if (!(await requireRight("leave"))) return <NotYours what="1:1s" right />;
-  const back = <Link href="/staff/one-to-one" className="text-[var(--link)] underline">‹ 1:1s</Link>;
+  const back = <Crumbs parts={[{ label: "1:1s", href: "/staff/one-to-one" }]} here="New 1:1" />;
   if (!(await mayHold()))
     return (
       <Screen stage="" title="New 1:1" purpose="A coordinator, head or founder records a 1:1 with a member of staff." trail={back} next={null}>

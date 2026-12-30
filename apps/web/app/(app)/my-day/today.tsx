@@ -17,6 +17,7 @@ import type { MyLesson } from "@/lib/today-data";
 import type { OnMeKind, OnMeRow } from "@/lib/work";
 import { dateWords } from "@/lib/my-day";
 import { CheckInButton } from "./checkin";
+import { waitingOnMe } from "./on-me";
 import { doneTask } from "./on-me-actions";
 
 // Today (ADR 0263, the "Console by role" map Nimish OK'd 19 Dec 2026): one scroll in the order of the teaching day. Now and next period
@@ -335,7 +336,8 @@ export function MyJobs({ mine, today }: { mine: readonly OnMeRow[] | null; today
       id="today-jobs"
       label="My jobs"
       title="My jobs"
-      count={more || undefined}
+      // the tab's own count, late or on today: one number for My jobs wherever it is said
+      count={mine ? waitingOnMe(mine) || undefined : undefined}
       aside={more > shown.length ? <Link href="/my-day?show=onme">All my jobs</Link> : null}
     >
       {/* no task here: one line, not a box as tall as the list beside it (page check 10, 179) */}

@@ -50,6 +50,9 @@
 
 @media print {
   .ar-sheet { border: 0; border-radius: 0; }
+  /* a grid does not break well across pages: its last row was printed under the foot line and a table left half a page blank */
+  .ar-sheet, .ar-body, .ar-part { display: block; }
+  .ar-body.ar-body > * + *, .ar-part.ar-part > * + * { margin-top: var(--space-3); }
   .ar-band, .ar-sq, .ar-box { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   .ar-box, .ar-facts > div, tr { break-inside: avoid; }
   [data-child-report] { break-before: page; }

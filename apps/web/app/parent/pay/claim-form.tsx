@@ -18,7 +18,7 @@ const MOST = 5 * 2 ** 20; // a photo the browser makes smaller may start this la
  *  `waiting`: the words for a payment already sent that the office has not checked yet. */
 export function ClaimForm({ due, parts, today, token, waiting }: { due: number; parts: { covers: Covers; amount: number }[]; today: string; token?: string; waiting?: string }) {
   const router = useRouter();
-  const [amount, setAmount] = useState(String(due));
+  const [amount, setAmount] = useState(due > 0 ? String(due) : "");
   const [covers, setCovers] = useState<Covers | "all" | null>(null);
   const mixed = parts.length > 1;
   const of = (k: Covers | "all" | null) => parts.find((p) => p.covers === k)?.amount ?? due;
@@ -41,7 +41,7 @@ export function ClaimForm({ due, parts, today, token, waiting }: { due: number; 
     setFile(next);
     bill.current = null;
     // clear what the last reading filled in (not what the parent typed), and hide the note
-    if (filledBy.current.amount) setAmount(String(asked));
+    if (filledBy.current.amount) setAmount(asked > 0 ? String(asked) : "");
     if (filledBy.current.paid_on) setPaidOn(today);
     if (filledBy.current.reference) setReference("");
     filledBy.current = { amount: false, paid_on: false, reference: false };

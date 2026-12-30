@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { requireStaff, startSession } from "./auth";
 import { siteUrl } from "./site-url";
-import { sendMail } from "./mail";
+import { mailConfigured, sendMail } from "./mail";
 import { passwordProblem, setPassword } from "./password";
 import { askedTooOften, emailFor, LINK_COOKIE, makeLink, recordAsk, sayMail, spend, tokenHash } from "./password-links";
 import { staffList } from "./queries";
@@ -87,12 +87,14 @@ export async function askForLink(formData: FormData): Promise<void> {
 }
 
 /** The link emailed to a new member of staff, sent as the Staff page adds them. Every function a "use server" module
- *  exports is a door of its own, so this one checks who is asking even though the Staff page already has. */
-export async function sendFirstLink(email: string): Promise<void> {
+ *  exports is a door of its own, so this one checks who is asking even though the Staff page already has. Answers false when
+ *  this site has no email set up: the sending is after the answer, so only that much is known in time to be said. */
+export async function sendFirstLink(email: string): Promise<boolean> {
   await requireStaff();
   const head = await headers();
   const token = await makeLink(email, "first");
   sendAfterAnswering(email, token, "first", from(head), "seven days");
+  return mailConfigured();
 }
 
 export async function setNewPassword(formData: FormData): Promise<void> {

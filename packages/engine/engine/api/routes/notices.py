@@ -52,6 +52,6 @@ def notice_draft_ask(body: NoticeAsk, conn=Depends(get_conn, scope="function")) 
         conn.commit()  # the flow_run row of a call that was made
         if str(e).startswith("no "):  # no active prompt row yet: v1 waits for its eval (ADR 0257)
             raise HTTPException(409, "Drafting with AI is not switched on yet.") from None
-        raise HTTPException(424, f"The AI could not answer just now: {e}") from None
+        raise HTTPException(424, llm.NO_ANSWER) from None
     conn.commit()
     return got

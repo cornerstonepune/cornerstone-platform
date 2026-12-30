@@ -14,7 +14,7 @@ export const NOT_ADDED: Record<string, string> = {
   already: "that email is already on the staff list",
 };
 
-export type Added = { added: true } | { added: false; why: keyof typeof NOT_ADDED };
+export type Added = { added: true; mailed: boolean } | { added: false; why: keyof typeof NOT_ADDED };
 
 export async function addStaff(form: FormData): Promise<Added> {
   const email = String(form.get("email") ?? "").trim().toLowerCase();
@@ -26,6 +26,5 @@ export async function addStaff(form: FormData): Promise<Added> {
   // person over the other (`staff_add`; someone taken off before is put back, with their own id)
   const [done] = await sql<{ added: boolean }[]>`select public.staff_add(${TENANT_SLUG}, ${email}, ${name}, ${role}) as added`;
   if (!done?.added) return { added: false, why: "already" };
-  await sendFirstLink(email);
-  return { added: true };
+  return { added: true, mailed: await sendFirstLink(email) };
 }

@@ -1,3 +1,4 @@
+import { classSaid } from "@/lib/grade-said";
 import { EntityLink } from "@/components/entity-link";
 import { DataTable } from "@/components/data-table";
 import type { Opened } from "@/components/detail-panel";
@@ -22,7 +23,7 @@ export function classOpened(
 ): Opened {
   const kid: Column<ChildLine>[] = [
     { key: "roll", label: "Sr. No. and name", keep: true, value: (k) => `${k.roll} ${k.name}`, cell: (k) => <><strong>{k.roll}</strong> <EntityLink kind="child" id={k.id}>{k.name}</EntityLink></> },
-    { key: "since", label: "Since", width: "7rem", keep: true, value: (k) => k.since },
+    { key: "since", label: "Since", width: "7rem", keep: true, value: (k) => shortDate(k.since) },
     { key: "from", label: "Moved from", width: "7rem", value: (k) => k.movedFrom },
     {
       key: "move",
@@ -42,7 +43,7 @@ export function classOpened(
     <ul className="grid gap-[var(--space-1)] text-[length:var(--text-label)]" data-moves aria-label={`${c.label}: moves`}>
       {o.log.map((l) => (
         <li key={l.id}>
-          Sr. No. {l.roll} moved from {l.from} to {l.to}. By {l.by || "the school"} · {shortDate(l.at)}.
+          Sr. No. {l.roll} {l.from ? `moved from ${classSaid(l.from)}` : "joined, going"} to {classSaid(l.to)}. By {l.by || "the school"} · {shortDate(l.at)}.
         </li>
       ))}
     </ul>

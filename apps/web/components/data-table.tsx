@@ -1,3 +1,4 @@
+import { classSaid } from "@/lib/grade-said";
 import Link from "@/components/link";
 import { type Column, TABLE_ROW_LIMIT, alignOf, groupRows, pageOf, visibleColumns } from "@/lib/ux-rules";
 import { Card } from "@/components/cards";
@@ -102,7 +103,7 @@ export function DataTable<T>({
   const shown = visibleColumns(columns, rows);
   const { cols: differ, once } = more && "of" in more ? { cols: shown, once: [] } : saidOnce(shown, every);
   const cols = sized(differ, every);
-  const alike = once.length ? <p className="b-muted mb-2 text-[length:var(--text-label)]" data-same>On every row: {once.map((o) => (o.words.toLowerCase().includes(o.label.toLowerCase()) ? o.words : `${o.label}: ${o.words}`)).join(" · ")}</p> : null;
+  const alike = once.length ? <p className="b-muted mb-2 text-[length:var(--text-label)]" data-same>On every row: {once.map((o) => (o.words.toLowerCase().includes(o.label.toLowerCase()) ? classSaid(o.words) : `${o.label}: ${classSaid(o.words)}`)).join(" · ")}</p> : null;
   // without a `tone`, a row takes the tone of its state column's StatusChip (every table with a status column, on every screen); grey is no edge
   tone ??= autoTone(cols);
   if (more && "by" in more) {

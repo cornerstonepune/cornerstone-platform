@@ -81,7 +81,7 @@ def rewrite(child_id: str, key: str, note_id: str, body: Rewrite, conn=Depends(g
     except ValueError as e:
         raise HTTPException(422, str(e))
     except llm.LLMError as e:
-        raise HTTPException(503, f"the writer is unavailable: {e}")
+        raise HTTPException(503, llm.NO_ANSWER) from e
     return {**out, **N.latest(conn, child_id, key)}
 
 

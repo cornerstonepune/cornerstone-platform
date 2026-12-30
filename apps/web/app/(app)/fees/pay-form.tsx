@@ -1,3 +1,4 @@
+import { KeepTyped } from "@/components/keep-typed";
 import { forOptions } from "@/lib/fee-services";
 import { ActionButton } from "@/components/ui/action";
 import { recordPayment } from "./actions";
@@ -23,9 +24,10 @@ export const PAY_REFUSED: Record<string, string> = {
 
 /** The one payment form: the Fees page's window and the family's own page show the same one. `family` is a family, or "new" to choose one.
  *  `to` "family": saved from the family's page, and it answers there. `twin`: the reference was refused as another family's, so the form offers the box that says one transfer paid both. */
-export function PayForm({ family, families, years, day, keep, to, twin }: { family: string; families: Option[]; years: string[]; day: string; keep?: Partial<Record<(typeof KEPT)[number], string>>; to?: "family"; twin?: boolean }) {
+export function PayForm({ family, families, years, day, keep, to, twin, refused = false }: { family: string; families: Option[]; years: string[]; day: string; keep?: Partial<Record<(typeof KEPT)[number], string>>; to?: "family"; twin?: boolean; refused?: boolean }) {
   return (
     <form action={recordPayment} className="grid gap-[var(--space-2)]">
+      <KeepTyped name={`payment:${family}`} refused={refused} />
       {family === "new" ? (
         <label className="b-field">
           Family

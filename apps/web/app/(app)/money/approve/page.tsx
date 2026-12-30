@@ -32,7 +32,7 @@ export default async function ToApprove({ searchParams }: { searchParams: Promis
             <form action={approve}>
               <input type="hidden" name="id" value={c.id} />
               <input type="hidden" name="next" value={next} />
-              <SubmitOnce main busy="Approving…">
+              <SubmitOnce key={c.id} main busy="Approving…">
                 Approve
               </SubmitOnce>
             </form>
@@ -46,7 +46,7 @@ export default async function ToApprove({ searchParams }: { searchParams: Promis
                 </label>
                 <textarea id={`why-${c.id}`} name="reason" required rows={3} maxLength={500} className="textarea" />
                 <div>
-                  <SubmitOnce busy="Sending back…">Send it back</SubmitOnce>
+                  <SubmitOnce key={c.id} busy="Sending back…">Send it back</SubmitOnce>
                 </div>
               </form>
             </details>
