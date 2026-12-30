@@ -8,10 +8,12 @@ const FIELD = "w-full rounded-[var(--radius-control)] border border-[var(--line-
 
 export type Earlier = { at: string; who: string; was: string | null; now: string | null; reason: string | null };
 
-export function LevelWords({ code, set, level, words, earlier, canChange }: { code: string; set: string; level: string; words: string; earlier: Earlier[]; canChange: boolean }) {
+export function LevelWords({ code, set, level, words, group, earlier, canChange }: { code: string; set: string; level: string; words: string; group?: string; earlier: Earlier[]; canChange: boolean }) {
   return (
     <li data-level-words={level}>
       <b>{level}</b> · {words}
+      {/* the same sentence can stand in two groups of the skill, each changed on its own: which one it is, or they read as the same line twice */}
+      {group ? <span className="b-caption"> · {group}</span> : null}
       {earlier.length ? (
         <details data-fold="level-history" className="mt-[var(--space-1)]">
           <summary className="cursor-pointer text-[length:var(--text-label)] text-[var(--ink-muted)]">Earlier sentences ({earlier.length})</summary>

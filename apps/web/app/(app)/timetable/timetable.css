@@ -10,7 +10,7 @@
 .tt-row:first-of-type { border-top: 0; }
 .tt-card.tt-row { padding-block: var(--space-3); border-top: 1px solid var(--line); }
 .tt label, .tt-form label, .tt-row label { min-width: 0; display: grid; gap: var(--space-1); font-size: var(--text-label); font-weight: 600; }
-.tt input, .tt select, .tt-form input, .tt-form select, .tt-row input, .tt-row select { width: 100%; min-width: 0; min-height: var(--tap); border: 1px solid var(--line-control); border-radius: var(--radius-control); padding-inline: var(--space-2); background: var(--panel); color: var(--action); font: inherit; }
+.tt input, .tt select:not([data-filter]), .tt-form input, .tt-form select, .tt-row input, .tt-row select { width: 100%; min-width: 0; min-height: var(--tap); border: 1px solid var(--line-control); border-radius: var(--radius-control); padding-inline: var(--space-2); background: var(--panel); color: var(--action); font: inherit; }
 .tt :focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
 .tt-chip { display: inline-flex; align-items: center; gap: var(--space-1); border: 1px solid; border-radius: var(--radius-pill); padding: 0 var(--space-2); font-size: var(--text-label); font-weight: 600; white-space: nowrap; }
 .tt-chip.done { color: var(--state-ok); background: var(--state-ok-bg); border-color: var(--state-ok); }
@@ -33,6 +33,8 @@
 .tt-form { display: grid; gap: var(--space-3); justify-items: start; max-width: 32rem; margin-block: var(--space-3); }
 .tt-form label { display: grid; gap: var(--space-1); width: 100%; font-weight: 600; }
 .tt-clash { display: grid !important; gap: var(--space-2); justify-items: start; }
+/* the page's own gap stands above its table */
+.tt > .tt-block { margin-block: 0; }
 .tt-block { display: grid; gap: var(--space-2); margin-block: var(--space-3); }
 .tt-count { display: inline-block; min-width: 1.6em; padding: 0 var(--space-1); border-radius: var(--radius-pill); background: var(--surface); color: var(--ink-muted); font-family: var(--font-sans); font-size: var(--text-label); text-align: center; vertical-align: middle; }
 

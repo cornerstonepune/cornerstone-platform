@@ -21,7 +21,9 @@ export function ClaimForm({ due, parts, today, token, waiting }: { due: number; 
   const [amount, setAmount] = useState(due > 0 ? String(due) : "");
   const [covers, setCovers] = useState<Covers | "all" | null>(null);
   const mixed = parts.length > 1;
-  const of = (k: Covers | "all" | null) => parts.find((p) => p.covers === k)?.amount ?? due;
+  // "all of it" is the choices above it added up: daycare can be what is coming while school fees are what is due (30 Dec: it read less than its parts)
+  const all = Math.round(parts.reduce((sum, p) => sum + p.amount * 100, 0)) / 100;
+  const of = (k: Covers | "all" | null) => parts.find((p) => p.covers === k)?.amount ?? (k === "all" ? all : due);
   const asked = of(covers); // the amount shown until the parent or the screenshot says another
   const [paidOn, setPaidOn] = useState(today);
   const [reference, setReference] = useState("");
@@ -124,7 +126,7 @@ export function ClaimForm({ due, parts, today, token, waiting }: { due: number; 
         {mixed ? (
           <fieldset className="grid gap-[var(--space-1)]">
             <legend>What is this payment for?</legend>
-            {[...parts.map((p) => [p.covers, `${COVERS_WORDS[p.covers]}, ${rs(p.amount)}`] as const), ["all", `All of it, ${rs(due)}`] as const].map(([k, words]) => (
+            {[...parts.map((p) => [p.covers, `${COVERS_WORDS[p.covers]}, ${rs(p.amount)}`] as const), ["all", `All of it, ${rs(all)}`] as const].map(([k, words]) => (
               <label key={k} className="flex min-h-11 items-center gap-[var(--space-2)]">
                 <input
                   type="radio"

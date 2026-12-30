@@ -21,8 +21,8 @@ import { AddJob } from "./on-me-form";
 // On me (ADR 0260, 0267): ONE list of what is on the person, from the school's records, grouped Late / Today / Tomorrow (the next school day).
 // Seven kinds, each with its own drawing, each opening its own home; only a hand-made task has Done, the rest are gone when done where they
 // live. The tags are in the address (`?show=onme&tag=late`), so a link says what it shows.
-export type Tag = "all" | "late" | "today" | "tomorrow" | "asked";
-export const TAGS: readonly Tag[] = ["all", "late", "today", "tomorrow", "asked"];
+export type Tag = "all" | "late" | "today" | "tomorrow" | "later" | "asked";
+export const TAGS: readonly Tag[] = ["all", "late", "today", "tomorrow", "later", "asked"];
 
 const ORDER: Record<OnMeKind, number> = { task: 0, ticket: 1, notes: 2, upload: 3, cover: 4, lesson: 5, duty: 6 };
 const HOME: Record<OnMeBucket, string> = { late: "Late", today: "Today", tomorrow: "Tomorrow", later: "Later" };
@@ -181,7 +181,7 @@ export function OnMe({ rows, asked, tag, type, today, me, people, events, ticket
     },
     { key: "due", label: "When", keep: true, status: true, width: "10rem", value: (i) => i.on, cell: (i) => <When i={i} today={today} now={now} types={types} /> },
   ];
-  const label = (t: Tag) => ({ all: "All", late: "Late", today: "Today", tomorrow: "Tomorrow", asked: "Asked by me" })[t];
+  const label = (t: Tag) => ({ all: "All", late: "Late", today: "Today", tomorrow: "Tomorrow", later: "Later", asked: "Asked by me" })[t];
   const count = (t: Tag) => (t === "asked" ? (asked ? asked.length : undefined) : narrow(all, t).length);
   const href = (to: { tag?: Tag; type?: Type | null }) => {
     const p = new URLSearchParams({ show: "onme" });
