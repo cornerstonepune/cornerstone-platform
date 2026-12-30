@@ -384,8 +384,10 @@
   .b-copyrow [data-says] { margin-left: auto; font-size: var(--text-label); color: var(--ink-muted); }
   .b-copyrow [data-says="judge"] { color: var(--ink); font-weight: 600; }
   /* Checking a paper in one flow (CP-62): the picture with zoom, a strip of numbered questions coloured by where each stands, four large marks. */
-  .b-zoomwrap { display: grid; gap: var(--space-1); }
+  .b-zoomwrap { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-1); }
   .b-zoombar { display: flex; flex-wrap: nowrap; align-items: center; gap: var(--space-0); font-size: var(--text-caption); }
+  /* beside the answers the page numbers of a paper of five pages or more have a line of their own, so no tool is cut (page check 218); a phone scrolls the numbers */
+  @media (min-width: 64rem) and (max-width: 109.99rem) { .b-zoombar { flex-wrap: wrap; } .b-zoombar > .b-zoomseg:has(> :nth-child(5)) { flex: 0 0 100%; } }
   .b-tool { display: inline-flex; align-items: center; justify-content: center; min-width: calc(var(--space-3) + var(--space-1)); min-height: calc(var(--space-3) + var(--space-1)); padding: 0 var(--space-0); border: 1px solid var(--line-control); border-radius: var(--radius-control); background: var(--panel); color: var(--ink); font: inherit; line-height: 1; text-decoration: none; cursor: pointer; flex-shrink: 0; }
   @media (max-width: 63.99rem) { .b-tool { min-width: var(--tap); min-height: var(--tap); } }
   .b-zoomgrp, .b-zoomseg { display: inline-flex; align-items: center; }
@@ -473,8 +475,7 @@
   .b-stat[data-state="ok"] .b-stat-n { color: var(--state-ok); }
   .b-stat[data-state="wait"] .b-stat-n { color: var(--state-wait); }
   .b-stat[data-state="late"] .b-stat-n { color: var(--state-late); }
-  .b-stat-v { margin-left: var(--space-1); font-family: var(--font-sans); font-size: var(--text-secondary); font-weight: 400; letter-spacing: 0; color: var(--ink-muted); }
-  .b-stat-n > .b-stat-v:only-child { margin-left: 0; font: inherit; letter-spacing: inherit; color: inherit; } /* a figure given as text ("89.4%", "21 · 3 · 1"): drawn as the figure, not as the small suffix */
+  .b-stat-v { font-family: var(--font-sans); font-size: var(--text-secondary); font-weight: 400; letter-spacing: 0; color: var(--ink-muted); }
   .b-stat-d { display: inline-flex; align-items: center; gap: calc(var(--space-0) / 2); font-size: var(--text-label); color: var(--ink-faint); white-space: nowrap; }
   .b-stat-d[data-dir] { height: 20px; padding: 0 var(--space-1); border-radius: var(--radius-pill); font-family: var(--font-num); font-weight: 500; }
   .b-stat-d[data-dir="up"] { background: var(--state-ok-bg); color: var(--state-ok); }

@@ -141,3 +141,10 @@ Left, with the reason:
   without a `staff_role_grant`, `my_reach('staff')` counts grants only, so the list of accounts was empty. A database the browser tests have used adds the grant by itself
   (`test_fixture.on_staff`), which hid it. The test now gives the grant. On live all three coordinators have theirs.
 - To judge an engine test that fails only at night, build a fresh database first (`bin/testdb`).
+
+## Thirteenth pull request (30 Dec): what the live re-check of the eleventh found
+- **217**: a long step of the path is cut inside its link (`crumbs.tsx`); cutting the link itself had taken away the shape that keeps the steps on one line.
+- **218**: beside the answers, the page numbers of a paper of five pages or more have a line of their own, so no tool is cut; on a phone many numbers scroll inside the page.
+- **15**: on Assessments the Topic asks for 15.5rem, given by Progress and Next, which had room; Skills shows three lines before it is cut. At 1440 px with the menu open
+  a name of 60 letters stands on two lines; one of 72 on three.
+- **219**: "91of 97". `:only-child` does not see a bare number beside an element, so the words took the figure's own size with no space. `stat-tile.tsx` now says which it is. u335 holds 217 and 219.

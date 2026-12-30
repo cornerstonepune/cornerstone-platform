@@ -28,8 +28,9 @@ export function StatTile({ n, line, value, tone, href, id, icon, change, marks }
       <span className="b-stat-t">
         <span className="b-stat-l">{line}</span>
         <b className="b-stat-n">
-          {n !== undefined ? n.toLocaleString("en-IN") : value ? null : "—"}
-          {value ? <span className="b-stat-v">{value}</span> : null}
+          {/* the words beside a count are small and stand a space off it ("91 of 97"); alone they are the figure ("89.4%") */}
+          {n === undefined ? (value ?? "—") : n.toLocaleString("en-IN")}
+          {n !== undefined && value ? <> <span className="b-stat-v">{value}</span></> : null}
         </b>
       </span>
       {change ? (

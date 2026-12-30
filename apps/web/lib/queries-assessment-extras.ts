@@ -28,7 +28,8 @@ export async function chosenNames(keys: string[]): Promise<Map<string, string>> 
     where table_name = 'assessment' and op = 'name' and row_id = any(${keys})
       and tenant_id = (select id from tenant where slug = ${TENANT_SLUG})
     order by row_id, at desc, id desc`;
-  return new Map(rows.map((r) => [r.key, r.name]));
+  // a name set back to nothing is no name: the paper is called what it was made as (ADR 0333)
+  return new Map(rows.filter((r) => r.name).map((r) => [r.key, r.name]));
 }
 
 /** The last files read, each listed against the assessment its codes belong to (`rows`: key and the codes of its

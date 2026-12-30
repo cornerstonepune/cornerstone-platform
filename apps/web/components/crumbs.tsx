@@ -16,8 +16,8 @@ export function Crumbs({ parts, here }: { parts: Crumb[]; here: ReactNode }) {
         {parts.map((c, i) => (
           <li key={`${c.label}-${i}`} className={`inline-flex min-w-0 items-center gap-[var(--space-1)] ${i > 0 && i < parent ? "max-sm:hidden" : ""}`}>
             {/* a step whose name is a sentence is cut, so the path stays a path; its words are whole on its own page (page check 96, 103) */}
-            <Link href={c.href ?? "#"} data-trail-door={i === 0 ? "" : undefined} data-crumb title={c.label.length > 32 ? classSaid(c.label) : undefined} className="block max-w-56 truncate">
-              {classSaid(c.label)}
+            <Link href={c.href ?? "#"} data-trail-door={i === 0 ? "" : undefined} data-crumb title={c.label.length > 32 ? classSaid(c.label) : undefined} className="max-w-56">
+              <span className="min-w-0 truncate">{classSaid(c.label)}</span>
             </Link>
             <span aria-hidden="true">›</span>
           </li>
