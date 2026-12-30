@@ -1,3 +1,4 @@
+import { classSaid } from "./grade-said";
 import { sql, TENANT_SLUG } from "./db";
 import { staffList } from "./queries";
 
@@ -67,7 +68,7 @@ export const ROLL = /^[A-Za-z0-9-]{1,8}$/;
 /** What the database said when it refused, in words. Nothing was changed. */
 export function refusedWords(code: string, to: { section: string; roll: string }): string {
   const said: Record<string, string> = {
-    roll_taken: `Roll ${to.roll} in ${to.section} is taken by another child.`,
+    roll_taken: `Roll ${to.roll} in ${classSaid(to.section)} is taken by another child.`,
     no_such_grade: "That is not a grade the school has.",
     no_such_class: "That is not a class with children in it.",
     bad_roll: "A roll number is letters or numbers, up to 8 of them.",

@@ -59,7 +59,9 @@ def _answered(conn, actor: str, text: str, via: str) -> dict:
         conn.commit()  # the flow_run row of a call that was made
         if str(e).startswith("no "):
             raise HTTPException(503, OFF) from None
-        raise HTTPException(424, f"The assistant could not answer just now: {e}") from None
+        raise HTTPException(
+            424, "The assistant could not answer just now. Try again in a few minutes."
+        ) from None
     conn.commit()
     return got
 

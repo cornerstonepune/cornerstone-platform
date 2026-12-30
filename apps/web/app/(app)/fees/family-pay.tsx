@@ -31,7 +31,7 @@ export async function RecordHere({ id, name, day, refused }: { id: string; name:
   return (
     <PayWindow key={said ?? ""} title={`Payment from the ${name}`} open={Boolean(said)}>
       {said ? <Notice tone="terracotta" alert>{said} Nothing was recorded.</Notice> : null}
-      <PayForm family={id} families={[]} years={await planYears()} day={day} to="family" twin={refused === "twin"} />
+      <PayForm family={id} families={[]} years={await planYears()} day={day} to="family" twin={refused === "twin"} refused={Boolean(said)} />
     </PayWindow>
   );
 }

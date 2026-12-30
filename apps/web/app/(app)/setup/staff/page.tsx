@@ -140,9 +140,15 @@ export default async function StaffPage({ searchParams }: Props) {
       }
     >
       {q.added ? (
-        <Notice tone="neem">
-          The new member of staff is on the staff list, and a link to set their own password is on its way to their email. It works once and lasts seven days. Their classes and subjects come from their grants.
-        </Notice>
+        q.added === "nomail" ? (
+          <Notice tone="terracotta">
+            The new member of staff is on the staff list, but no link was emailed: this site cannot send email yet. They cannot sign in with a password until it can. Their classes and subjects come from their grants.
+          </Notice>
+        ) : (
+          <Notice tone="neem">
+            The new member of staff is on the staff list, and a link to set their own password is on its way to their email. It works once and lasts seven days. Their classes and subjects come from their grants.
+          </Notice>
+        )
       ) : null}
       {q.refused ? <Notice tone="terracotta">Nobody was added: {NOT_ADDED[q.refused] ?? "that cannot be saved"}.</Notice> : null}
       {q.denied ? <Notice tone="terracotta">Nothing changed: only the coordinators can change the staff list.</Notice> : null}

@@ -39,7 +39,7 @@ export function heat(cells: readonly Cell[], href?: (c: Cell) => string | null, 
   return { days: days.map(word), rows: order.map((label) => ({ label, cells: days.map((d) => CELL[by.get(label)!.get(d)?.state ?? "holiday"]), ...(href ? { hrefs: days.map((d) => { const c = by.get(label)!.get(d); return c ? href(c) : null; }) } : {}) })) };
 }
 
-export type Wait = { key: "clash" | "draft" | "late" | "undone" | "materials"; state: State; what: string; n: number; many: string; go: string };
+export type Wait = { key: "clash" | "draft" | "late" | "undone" | "materials" | "pay"; state: State; what: string; n: number; many: string; go: string };
 
 const plural = (n: number, one: string, more = `${one}s`) => `${n} ${n === 1 ? one : more}`;
 
@@ -55,6 +55,9 @@ export function waiting(s: School): Wait[] {
     { key: "materials" as const, go: "Open the materials", state: "waiting" as const, what: "Materials lines with no quantity next week", n: s.materials_no_quantity.count, many: plural(s.materials_no_quantity.count, "line") },
   ].filter((w) => w.n > 0);
 }
+
+/** Payments parents say they have made, waiting for the office's check: one row, for whoever may check them. */
+export const paymentsWaiting = (n: number): Wait[] => (n > 0 ? [{ key: "pay", go: "Check the payments", state: "toConfirm", what: "Payments parents have sent, to check", n, many: plural(n, "payment") }] : []);
 
 /** The three tiles: do now = clashes and late notes; this week = drafts and materials lines; done = lessons done of planned last week. */
 export function tiles(s: School): { doNow: number; soon: number; done: number; planned: number } {

@@ -2,6 +2,7 @@
 // and sees their requests (phone first); a person who decides leave (the rule `leave_decide` checks) also sees To decide,
 // with one request open beside the list (`?r=`), and Cover: the next 10 school days (`?on=`) and each day's gaps. Built from
 // the kit only (docs/frontend/DESIGN.md §0). What it shows: names of staff (through `staffList()`), their notes.
+import { KeepTyped } from "@/components/keep-typed";
 import { EntityLink } from "@/components/entity-link";
 import { NotYours } from "@/components/not-yours";
 import { requireRight } from "@/lib/rights";
@@ -68,7 +69,7 @@ export default async function Leave({ searchParams }: { searchParams: Promise<Q>
   const takeaway = decide ? decide.takeaway : last ? `Your leave on ${NOMONTH(last.from_on)} ${last.status === "waiting" ? "waits for the coordinator" : `was ${last.status}`}.` : null;
   const ask = (
     <Section key="ask" title="Ask for leave" why="It goes to the coordinator, who approves or declines it here." label="Ask for leave">
-      <AskForm />
+      <AskForm refused={Boolean(q.refused)} />
     </Section>
   );
   const yours = (
@@ -87,7 +88,7 @@ export default async function Leave({ searchParams }: { searchParams: Promise<Q>
   );
 }
 
-function AskForm() {
+function AskForm({ refused }: { refused: boolean }) {
   const select = (name: string, label: string, options: Record<string, string>) => (
     <div className="b-field">
       <label htmlFor={`ask-${name}`}>{label}</label>
@@ -102,6 +103,7 @@ function AskForm() {
   );
   return (
     <form action={askLeave} className="grid max-w-xl gap-[var(--space-2)] sm:grid-cols-2">
+      <KeepTyped name="leave" refused={refused} />
       <div className="b-field">
         <label htmlFor="ask-from">From</label>
         <input id="ask-from" name="from" type="date" required />
@@ -184,6 +186,7 @@ async function deciding(me: string, on: string | null): Promise<{ takeaway: stri
     { key: "days", label: "Days", num: true, width: "5rem", value: daysWords },
     { key: "kind", label: "Kind", width: "9rem", value: (x) => KIND[x.kind] ?? x.kind },
     { key: "note", label: "Note", value: (x) => x.note },
+    { key: "answer", label: "Answer", keep: true, width: "9rem", value: () => "Approve or decline", cell: (x) => <Link href={`${HERE}?r=${x.id}`} className="btn secondary" aria-label={`Approve or decline ${who.get(x.staff_id) ?? "this request"}'s leave`}>Approve or decline</Link> },
   ];
   const row: Column<Gap>[] = [
     { key: "class", label: "Class", keep: true, width: "9rem", value: (g) => g.class_name },
@@ -221,7 +224,7 @@ async function deciding(me: string, on: string | null): Promise<{ takeaway: stri
   ];
   const node = (
     <>
-      <Section title="To decide" count={waiting.length} why="Soonest first. Open the dates to approve or decline." label="To decide">
+      <Section title="To decide" count={waiting.length} why="Soonest first." label="To decide">
         {waiting.length ? <DataTable label="To decide" columns={people} rows={waiting} rowKey={(x) => x.id} limit={waiting.length} more={{ page: 1, href: () => HERE }} /> : <EmptyState>Nothing to decide.</EmptyState>}
       </Section>
       <Section title="Cover" why="The next 10 school days. A number on a day is classes still without an educator." label="Cover">

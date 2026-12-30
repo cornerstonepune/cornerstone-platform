@@ -59,7 +59,7 @@ def playbook_draft_ask(body: PlaybookAsk, conn=Depends(get_conn, scope="function
         conn.commit()  # the flow_run row of a call that was made
         if str(e).startswith("no "):  # no active prompt row yet: it waits for its eval
             raise HTTPException(503, "Drafting is not switched on yet.") from None
-        raise HTTPException(424, f"The AI could not answer just now: {e}") from None
+        raise HTTPException(424, llm.NO_ANSWER) from None
     conn.commit()
     return got
 
@@ -102,7 +102,7 @@ def one_to_one_draft_ask(body: OneToOneAsk, conn=Depends(get_conn, scope="functi
             raise HTTPException(
                 503, "Writing the summary is not switched on yet. Write it yourself for now."
             ) from None
-        raise HTTPException(424, f"The AI could not answer just now: {e}") from None
+        raise HTTPException(424, llm.NO_ANSWER) from None
     conn.commit()
     return got
 

@@ -64,9 +64,11 @@ export async function claimPayment(input: ClaimInput, token?: string): Promise<C
 
   // what the money is for (ADR 0296): the parent says when more than one is owed; when only one is, it is for that; "all" is shared out by the database
   const owed = [...(pay?.lines ?? []), ...(pay?.coming ?? [])];
-  const kinds = COVERS.filter((k) => owed.some((l) => l.covers === k));
+  // what is already being checked is not asked about again, as the form shows it (lib/parent-due.ts)
+  const still = owed.filter((l) => l.left > 0);
+  const kinds = COVERS.filter((k) => (still.length ? still : owed).some((l) => l.covers === k));
   const said = kinds.find((k) => k === input.covers);
-  if (kinds.length > 1 && !said && input.covers !== "all") return { error: "Not sent. Choose what this payment is for." };
+  if (still.length && kinds.length > 1 && !said && input.covers !== "all") return { error: "Not sent. Choose what this payment is for." };
   const covers = kinds.length > 1 ? (said ?? null) : (kinds[0] ?? null);
   const [made] = await sql<{ id: string }[]>`select pii.parent_claim_payment(${parent}, ${amount}, ${paid_on}, ${reference}, ${randomUUID()}, ${covers}) as id`;
   let kept = false;

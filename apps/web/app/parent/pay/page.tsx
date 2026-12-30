@@ -2,7 +2,7 @@ import { ParentFrame, ParentHead } from "@/components/parent-frame";
 import { Notice } from "@/components/parts";
 import { rs } from "@/lib/money-format";
 import { parentPage } from "@/lib/parent-session";
-import { parentAccount, parentFeeTerms, parentPay, parentFees } from "../data";
+import { parentFeeTerms, parentMoney } from "../data";
 import { PayCards } from "./pay-cards";
 import { StatementTable, parentStatement, statementSoFar } from "../receipts/payments";
 import { schoolToday } from "@/lib/school-clock";
@@ -14,7 +14,7 @@ const whole = (n: number | string) => rs(n);
 
 export default async function ParentPayPage() {
   const me = await parentPage();
-  const [pay, account, everything, terms, fees] = await Promise.all([parentPay(me.id), parentAccount(me.id), parentStatement(me.id), parentFeeTerms(me.id), parentFees(me.id)]);
+  const [{ pay, account, fees }, everything, terms] = await Promise.all([parentMoney(me.id), parentStatement(me.id), parentFeeTerms(me.id)]);
   const statement = statementSoFar(everything);
   const lines = pay?.lines ?? [];
   const newest = pay?.claims[0];
@@ -25,7 +25,7 @@ export default async function ParentPayPage() {
       <ParentHead title="Fees" cue="fees" />
       {newest?.status === "rejected" ? (
         <Notice tone="terracotta">
-          The office could not accept your payment of {whole(newest.amount)}. “{newest.reason}” {lines.length > 0 ? "Send it again with the right reference, or message" : "Message"} the school on WhatsApp.
+          The office could not accept your payment of {whole(newest.amount)}. “{newest.reason}” {lines.some((l) => l.left > 0) ? "Send it again with the right reference, or message" : "Message"} the school on WhatsApp.
         </Notice>
       ) : null}
 

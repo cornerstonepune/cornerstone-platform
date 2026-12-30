@@ -17,6 +17,8 @@ export function SignInLink({ family, parent, first, live }: { family: string; pa
   // the link is not left on the page: it is cleared 60 seconds after it appears, and when the page is left
   useEffect(() => {
     if (!made?.ok) return;
+    // the button says Copy, so it copies; where the browser wants a press of its own, the Copy beside the link does it
+    navigator.clipboard?.writeText(made.link).then(() => setCopy({ of: made, ok: true }), () => undefined);
     const t = setTimeout(() => setGone(made), 60_000);
     return () => clearTimeout(t);
   }, [made]);

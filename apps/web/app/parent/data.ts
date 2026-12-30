@@ -1,5 +1,6 @@
 import type { Covers, FeeService } from "@/lib/fee-services";
 import { cache } from "react";
+import { accountsChecking, lessChecking } from "@/lib/parent-due";
 import { sql } from "@/lib/db";
 import { school } from "@/lib/queries-coordinator";
 import { engineGet, EngineDown } from "@/lib/engine";
@@ -25,7 +26,7 @@ export type SentRequest = {
   answer: string | null;
   answered_at: string | null;
 };
-export type ParentHome = { children: ParentChild[]; account: ParentAccount | null; sent: SentRequest[]; family: string | null };
+export type ParentHome = { children: ParentChild[]; sent: SentRequest[]; family: string | null };
 
 /** The family's name as the school's console says it (ADR 0271, `pii.parent_family_name`): the children's surname, else the
  *  first parent's. Null when the family has none on file. */
@@ -40,36 +41,35 @@ export const parentChildren = cache(async (parent: string): Promise<ParentChild[
 });
 
 /** `pii.parent_account(parent)` alone: the Pay page's paid split. Null when the family has no account. */
-export async function parentAccount(parent: string): Promise<ParentAccount | null> {
+async function parentAccount(parent: string): Promise<ParentAccount | null> {
   const [row] = await sql<ParentAccount[]>`select owed::text, paid::text, balance::text, due_now::text, next_due::text, next_amount::text from pii.parent_account(${parent})`;
   return row ?? null;
 }
 
 /** One account of the parent's family (ADR 0296): one thing one fee year charges (school fees, transport, daycare or clubs), its share of
  *  the family's payments, what is left, what of it is due by today and its next payment. Oldest year first, school fees first in a year. */
-export type ParentFees = { year_label: string; service: FeeService; owed: number; paid: number; balance: number; due_now: number; next_due: string | null; next_amount: number };
+export type ParentFees = { year_label: string; service: FeeService; owed: number; paid: number; balance: number; due_now: number; next_due: string | null; next_amount: number; /** of `due_now`, what waits on the office's check */ checking: number };
 
 /** The family's accounts, through `pii.parent_fee_accounts(parent)`. The Fees page and Home show each on its own: two years are never
  *  added up (live review, 17-18 Dec), nor are school fees, transport, daycare and clubs (Nimish 24 Dec). */
-export async function parentFees(parent: string): Promise<ParentFees[]> {
-  const rows = await sql<Omit<ParentFees, "balance">[]>`
+async function parentFees(parent: string): Promise<Omit<ParentFees, "checking">[]> {
+  const rows = await sql<Omit<ParentFees, "balance" | "checking">[]>`
     select year_label, service, owed::float8 as owed, paid::float8 as paid, due_now::float8 as due_now, next_due::text, coalesce(next_amount, 0)::float8 as next_amount
     from pii.parent_fee_accounts(${parent})`;
   return rows.map((r) => ({ ...r, balance: Math.round((r.owed - r.paid) * 100) / 100 }));
 }
 
-/** The parent's page in three reads, side by side: `pii.parent_children`, `pii.parent_account`, `pii.parent_requests`
+/** The parent's page side by side: `pii.parent_children` and `pii.parent_requests`
  *  (newest first, as the door returns them), each passed `parent` = `requireParent()`'s id. */
 export async function parentHome(parent: string): Promise<ParentHome> {
-  const [children, accounts, sent, family] = await Promise.all([
+  const [children, sent, family] = await Promise.all([
     sql<ParentChild[]>`select child_id, first_name, last_name from pii.parent_children(${parent})`,
-    sql<ParentAccount[]>`select owed::text, paid::text, balance::text, due_now::text, next_due::text, next_amount::text from pii.parent_account(${parent})`,
     sql<SentRequest[]>`select id, kind, child_first_name, body, absent_from::text, absent_to::text, created_at::text, answer, answered_at::text from pii.parent_requests(${parent})`,
     parentFamilyName(parent),
   ]);
   const typed = sent.length ? await sql<{ id: string; type: string }[]>`select request_id as id, type_code as type from ticket where request_id = any(${sent.map((r) => r.id)}::uuid[])` : [];
   const typeOf = new Map(typed.map((t) => [t.id, t.type]));
-  return { children: [...children], account: accounts[0] ?? null, sent: sent.map((r) => ({ ...r, type: typeOf.get(r.id) ?? r.kind })), family };
+  return { children: [...children], sent: sent.map((r) => ({ ...r, type: typeOf.get(r.id) ?? r.kind })), family };
 }
 
 /** One line of what is due now on SO-care frame 6 (`pii.parent_pay`): what is still to pay on it after the family's
@@ -83,6 +83,9 @@ export type DueLine = {
   covers: Covers; // a payment can be for this alone (ADR 0296)
   due_on: string;
   amount: number;
+  /** of `amount`: sent by the parent and not checked by the office yet, and what is left to pay (lib/parent-due.ts) */
+  checking: number;
+  left: number;
   state: "checking" | "not_paid";
 };
 /** One of the family's payment claims, newest first. No screenshot id: the page never needs where the file sits (ADR 0169). */
@@ -92,6 +95,7 @@ export type PayClaim = {
   paid_on: string;
   reference: string;
   status: "submitted" | "accepted" | "rejected";
+  covers: Covers | null;
   reason: string | null;
   created_at: string;
 };
@@ -103,7 +107,20 @@ export type ParentPay = { pay_to: PayTo | null; family_ref: string; lines: DueLi
  *  names no parent. */
 export async function parentPay(parent: string): Promise<ParentPay | null> {
   const [row] = await sql<{ pay: ParentPay | null }[]>`select pii.parent_pay(${parent}) as pay`;
-  return row?.pay ?? null;
+  const pay = row?.pay;
+  if (!pay) return null;
+  // one run over what is due and what is coming, so a payment larger than what is due counts towards the next
+  const lines = lessChecking([...pay.lines, ...pay.coming], pay.claims);
+  return { ...pay, lines: lines.slice(0, pay.lines.length), coming: lines.slice(pay.lines.length) };
+}
+
+/** The family's money as every parent page says it: the one read behind Home, Fees and the pay link, so what is being checked is out of
+ *  the amount to pay on all of them. `toPay`: due now and not sent yet; `checking`: due now and sent. */
+export type ParentMoney = { pay: ParentPay | null; account: ParentAccount | null; fees: ParentFees[]; toPay: number; checking: number };
+export async function parentMoney(parent: string): Promise<ParentMoney> {
+  const [pay, account, fees] = await Promise.all([parentPay(parent), parentAccount(parent), parentFees(parent)]);
+  const checking = Math.round((pay?.lines ?? []).reduce((sum, l) => sum + l.checking * 100, 0)) / 100;
+  return { pay, account, fees: accountsChecking(fees, pay?.lines ?? []), checking, toPay: Math.max(0, Math.round((Number(account?.due_now ?? 0) - checking) * 100) / 100) };
 }
 
 /** One row of `pii.parent_care(parent, month)` (supabase/migrations/20270305090000_parent_care.sql), one per active child
