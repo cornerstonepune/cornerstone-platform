@@ -107,7 +107,7 @@ export function sized<T>(cols: readonly Column<T>[], rows: readonly T[]): Sized<
   const main = free.reduce((a, b) => (rem(b.fit) > rem(a.fit) ? b : a));
   return all.map((c, i) => {
     if (tight && !c.width && c.fit && c !== main && rem(cols[i].width)) return { ...c, width: cols[i].width, fit: undefined };
-    const need = rem(c.width) ? needs(cols[i], rows, tight) : null;
+    const need = rem(c.width) && !(still && c.status) ? needs(cols[i], rows, tight) : null;
     if (!need) return c;
     const words = tight && !c.guessed && !c.num && !c.status && !cols[i].width && need > TWO && !rows.some((r) => isName(c.cell?.(r)));
     const width = Math.min(rem(c.width), words ? Math.max(TWO, need / 2 + SIDES) : need);
@@ -126,7 +126,7 @@ function needs<T>(c: Column<T>, rows: readonly T[], tight: boolean): number | nu
   if (!rows.length || rows.some((r) => c.value(r) == null)) return null;
   const letters = cells.flatMap((x, i) => [...linesOf(x), ...(wordsOf(x).length < String(c.value(rows[i])).length ? [String(c.value(rows[i]))] : [])].map((l) => l.length));
   const parts = cells.every(plain) ? 0 : FACE + (cells.some((x) => !wordsOf(x)) ? ICON : 0);
-  return Math.max(...letters, c.label.length) * (tight ? 0.47 : LETTER) + SIDES + (c.tip || parts ? Math.max(parts, FACE) : 0);
+  return Math.max(Math.max(0, ...letters) * (tight ? 0.47 : LETTER) + SIDES, c.label.length * (tight ? HEAD : LETTER) + (tight ? TIGHT : SIDES)) + (c.tip || parts ? Math.max(parts, FACE) : 0);
 }
 
 function measure<T>(c: Column<T>, rows: readonly T[], still: boolean): Sized<T> {

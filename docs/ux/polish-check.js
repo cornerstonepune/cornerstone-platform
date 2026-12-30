@@ -89,6 +89,8 @@
         const give = room.filter((o) => o !== c).reduce((t, o) => t + o.spare - 12, 0);
         const long = give > 60 && c.cells.find((x) => [...x.querySelectorAll("*"), x].some((e) => shown(e) && [...e.childNodes].some((n) => {
           if (n.nodeType !== 3 || !n.textContent.trim()) return false;
+          // words cut on purpose at two lines, whole on hover, stand on two
+          if (/^\d/.test(css(e).webkitLineClamp)) return false;
           range.selectNodeContents(n);
           const at = [...range.getClientRects()].filter((q) => q.width > 1);
           const lines = new Set(at.map((q) => Math.round(q.top / 6))).size;

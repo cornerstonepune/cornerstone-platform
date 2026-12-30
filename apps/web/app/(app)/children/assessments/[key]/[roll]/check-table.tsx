@@ -141,7 +141,7 @@ export function CheckTable({ items, rows, at, focus, off, leave, shapes, onShape
     ) : null;
   const columns: Column<Q>[] = [
     { key: "q", label: "Q", num: true, width: "3rem", keep: true, value: (q) => q.label, cell: (q) => <span className="whitespace-nowrap">{q.label}</span> },
-    // Question (7.5 to 5 rem), Result (10.25 to 9.5) and Action (8 to 7.25) narrowed so the eight columns fit a 1280 laptop without a sideways scroll (u137)
+    // Question (7.5 to 5 rem), Result (10.25 to 8.5) and Action (8 to 7.25) narrowed so the eight columns fit a 1280 laptop without a sideways scroll (u137)
     { key: "asks", label: "Question", width: "5rem", keep: true, value: (q) => q.asks },
     {
       // left, not right: the answer finishes the question's sentence, so it sits next to the question's last word
@@ -188,7 +188,7 @@ export function CheckTable({ items, rows, at, focus, off, leave, shapes, onShape
     },
     {
       // the engine's mark of the reading against the correct answer: shown, never pressed, and never worked out here
-      key: "result", label: "Result", status: true, width: "9.5rem", keep: true, value: (q) => rows[q.id].mark,
+      key: "result", label: "Result", status: true, width: "8.5rem", keep: true, value: (q) => rows[q.id].mark,
       cell: (q) => {
         const row = rows[q.id];
         // what a person did of the row, said in full: a fix says what the system had read
