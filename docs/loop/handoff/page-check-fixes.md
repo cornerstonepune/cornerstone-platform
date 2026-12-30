@@ -133,5 +133,11 @@ Left, with the reason:
 - **70**: the practice test report is closed, not erased: the database never removes a staff report (ADR 0242), and its GitHub issue is closed.
 - Left on purpose: **154** (Clubs is sentences, held to a reading width; Receipts is a table, as wide as its columns), **50, 77, 94, 149** (looks only).
 - **Nightly of 30 Dec** (52657015999): 17 browser tests still described the pages as they were before the night. Each was read: every one asked for something changed on purpose
-  (a date as 1-Dec, a list no longer cut at ten, a column said once above its table). They now ask for what is there. `test_finance_bank::test_only_an_owner_reads_or_explains_money_out`
-  failed once in engine shard 1 and passes here on its own: not explained. If the next nightly fails on it, look for a test that leaves the coordinator's reach changed.
+  (a date as 1-Dec, a list no longer cut at ten, a column said once above its table). They now ask for what is there.
+  `test_finance_bank::test_only_an_owner_reads_or_explains_money_out` failed too: see the twelfth pull request.
+
+## Twelfth pull request (30 Dec): the bank test
+- `test_only_an_owner_reads_or_explains_money_out` failed 8 of 8 on a fresh database and passed on an old one. The test was wrong, not the bank: `rows.a_person` makes a coordinator
+  without a `staff_role_grant`, `my_reach('staff')` counts grants only, so the list of accounts was empty. A database the browser tests have used adds the grant by itself
+  (`test_fixture.on_staff`), which hid it. The test now gives the grant. On live all three coordinators have theirs.
+- To judge an engine test that fails only at night, build a fresh database first (`bin/testdb`).

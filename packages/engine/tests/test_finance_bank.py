@@ -328,7 +328,14 @@ def test_an_account_with_statements_keeps_its_number_and_company(c, s):
 def test_only_an_owner_reads_or_explains_money_out(c, s):
     load(c, s, statement(*DEC))
     out = mine(c, s, "out")[0]["id"]
-    rows.asking_as(c, rows.a_person(c, "bank-office@cornerstone.test", role="coordinator"))
+    office = rows.a_person(c, "bank-office@cornerstone.test", role="coordinator")
+    c.execute(  # a role reaches the accounts only once it is granted, as every live sign-in's is
+        "insert into staff_role_grant (tenant_id, staff_id, role_code, valid_from, granted_by)"
+        " select tenant_id, id, role_code, '2026-01-01', 'test' from staff s where id = %s"
+        " and not exists (select from staff_role_grant g where g.staff_id = s.id and g.role_code = s.role_code)",
+        (office["ask_as"],),
+    )
+    rows.asking_as(c, office)
     assert one(c, "select count(*) from public.fee_bank_accounts() where id = %s", s["account"]) == 1
     for sql, args in (
         ("select public.finance_bank_get()", ()),
