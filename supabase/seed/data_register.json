@@ -23,7 +23,7 @@
       "why": "So the school office knows whom to contact for each child and can plan next year's classes. Names, phone numbers and emails are kept apart from everything else.",
       "how_long": "While a child of the family is at the school. How long after they leave is for the school to decide.",
       "who_sees": "The school's coordinator and office, never a child's educators.",
-      "tables": ["public.family_child", "public.year_programme", "pii.family_exception", "public.family", "public.parent", "pii.parent"]
+      "tables": ["public.family_child", "public.year_programme", "pii.family_exception", "public.family", "public.parent", "pii.parent", "pii.parent_merge"]
     },
     {
       "code": "fees",

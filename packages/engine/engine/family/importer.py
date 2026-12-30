@@ -242,6 +242,14 @@ class _Run:
                         "update pii.parent set phone = %s where parent_id = %s", (fill, found["parent_id"])
                     )
                 continue
+            merged = self.conn.execute(  # the same person under another spelling, already made one entry (ADR 0331)
+                "select 1 from pii.parent_merge m join parent k on k.id = m.kept_id"
+                " where k.family_id = %s and m.undone_at is null and lower(btrim(m.gone #>> '{names,first_name}')) = %s"
+                " and lower(btrim(m.gone #>> '{names,last_name}')) = %s",
+                (fam, first.lower(), last.lower()),
+            )
+            if merged.fetchone():
+                continue
             email = c[f"{p} Email"].lower()
             pid = db.one(
                 self.conn,
