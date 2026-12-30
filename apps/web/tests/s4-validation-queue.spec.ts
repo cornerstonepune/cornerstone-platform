@@ -23,6 +23,7 @@ test.afterAll(async () => sql.end());
 // Fix reading says "the child wrote this", B says nothing written, and the engine marks it. The reader's sentence is under the row (`says`/`focused`).
 const row = (page: Page, answer: string) => page.locator(`tr[data-q="${answer}"]`);
 const box = (page: Page, answer: string) => row(page, answer).locator("input[data-fix]");
+const press = (page: Page, answer: string) => page.locator(`tr[data-q="${answer}"] + tr.under button[data-mark-btn]`);
 const read = (page: Page, answer: string) => row(page, answer).locator("[data-system-read]");
 const tag = (page: Page, answer: string) => row(page, answer).locator("[data-why]");
 const says = (page: Page, answer: string) => page.locator(`tr[data-q="${answer}"] [data-sentence]`);
@@ -167,10 +168,10 @@ test("judging one answer settles that answer only — nothing else on the paper 
     await onPaper(page, a.id);
     // a number waiting for a person has no button at all (ADR 0160): no Reading correct, no Blank, never Right or Wrong; what the child wrote
     // is fixed in its box, and code marks it
-    await expect(row(page, digits.id).locator("button[data-accept], button[data-mark-btn]")).toHaveCount(0);
+    await expect(press(page, digits.id)).toHaveCount(0);
     await expect(box(page, digits.id)).toBeEnabled();
     await box(page, a.id).fill("the tens place");
-    await row(page, a.id).locator("button[data-mark-btn=wrong]").click();
+    await press(page, a.id).and(page.locator("[data-mark-btn=wrong]")).click();
     await expect.poll(async () => (await keep(a.id)).status, { timeout: 15_000 }).toBe("wrong");
     expect((await keep(a.id)).state).toBe("candidate");
     expect(await confirmed()).toBe(signedBefore);
@@ -203,7 +204,7 @@ for (const held of [
       expect(await sql`select 1 from read_correction where item_result_id = ${a.id}`).toHaveLength(0);
       await expect(read(page, a.id)).toHaveText(held.kind === "blank" ? "blank" : a.guess);
       await expect(box(page, a.id)).toHaveValue("");
-      await expect(row(page, a.id).locator("button[data-accept], button[data-mark-btn]")).toHaveCount(0);
+      await expect(press(page, a.id)).toHaveCount(0);
       // B says the child wrote nothing; what the reader read, typed, says the child wrote that
       if (held.kind === "blank") await box(page, a.id).press("b");
       else {
@@ -230,13 +231,12 @@ test("an explanation held as blank takes the child's words, then asks for Right 
   const before = await keep(a.id);
   try {
     await onPaper(page, a.id);
-    const card = row(page, a.id);
     await box(page, a.id).fill("because the number is big");
     await box(page, a.id).press("Enter");
     // the words are kept beside the reading, and the row asks for a person's Right or Wrong: code cannot mark a sentence
-    await expect(card.getByText("Code cannot mark these words: say Right or Wrong.")).toBeVisible();
+    await expect(row(page, a.id).getByText("Code cannot mark these words: say Right or Wrong.")).toBeVisible();
     expect((await sql`select human_read from read_correction where item_result_id = ${a.id} and judged is null`)[0].human_read).toBe("because the number is big");
-    await card.locator("button[data-mark-btn=right]").click();
+    await press(page, a.id).and(page.locator("[data-mark-btn=right]")).click();
     await expect.poll(async () => (await keep(a.id)).status, { timeout: 15_000 }).toBe("correct");
   } finally {
     await putBack(before);

@@ -79,7 +79,7 @@ export const UNSURE = "The system was unsure: glance at the picture, fix it only
 export const NEEDS = "The system could not read this box. Type what the child wrote, or B for blank.";
 /** The row's mark in words, as a screen reader is told it; and one of its buttons (Right, Wrong, Blank, Wrong with working: a tick or a sentence only), which is filled (`aria-pressed`) when it is the row's mark. */
 export const chip = (page: Page, id: string) => row(page, id).locator("[data-chip]");
-export const mark = (page: Page, id: string, m: "right" | "wrong" | "blank" | "working") => row(page, id).locator(`button[data-mark-btn=${m}]`);
+export const mark = (page: Page, id: string, m: "right" | "wrong" | "blank" | "working") => page.locator(`tr[data-q="${id}"] + tr.under button[data-mark-btn=${m}]`);
 export const note = (page: Page, id: string) => row(page, id).locator("[data-note]");
 export const signOff = (page: Page) => page.getByRole("button", { name: /^Sign off/ });
 export const bar = (page: Page) => page.locator("[data-part=sign-off]");

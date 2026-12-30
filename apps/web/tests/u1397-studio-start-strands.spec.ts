@@ -74,7 +74,7 @@ test("2. Start makes the curriculum from the strands ticked, without pressing Pr
   const { c, page } = await as(browser, LEAD.email);
   await page.goto(`${HERE}?subject=NUM&grade=${GRADE}&source=framework&framework=${FWS[0]}`);
   await page.getByRole("checkbox", { name: `Take ${STRANDS[1]}` }).uncheck();
-  await page.getByRole("button", { name: "Start · stops at gate 1" }).click();
+  await page.getByRole("button", { name: "Start · stops for your signature" }).click();
   await expect(page).toHaveURL(/\/setup\/curriculum\/studio\/[0-9a-f-]{36}/);
   const [build] = await sql<{ strands: string[] }[]>`select strands from curriculum_build where grade = ${GRADE} and source_ref = ${FWS[0]}`;
   expect(build.strands).toEqual([STRANDS[0]]);

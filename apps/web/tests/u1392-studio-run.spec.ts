@@ -175,7 +175,7 @@ test("6. an AI step's Prompt tab names its step and version, not a raw key; a co
 test("7. the chain marks each step code, AI, person or gate, and the chosen step stands out", async ({ browser }) => {
   const { c, page } = await as(browser, LEAD.email);
   await page.goto(`${here}?step=link`);
-  for (const [step, kind] of [["read", "code"], ["strands", "you"], ["objectives", "AI"], ["questions", "AI"], ["g1", "gate"]])
+  for (const [step, kind] of [["read", "automatic"], ["strands", "you"], ["objectives", "AI"], ["questions", "AI"], ["g1", "sign-off"]])
     await expect(page.locator(`[data-step="${step}"] [data-kind]`)).toHaveText(kind);
   await expect(page.locator('[data-step="units"] [data-kept]')).toHaveCount(0);
   await expect(page.locator('[data-step="link"]')).toHaveAttribute("aria-current", "step");
