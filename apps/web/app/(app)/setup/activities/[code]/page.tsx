@@ -80,7 +80,7 @@ export default async function ActivityScreen({ params, searchParams }: { params:
       purpose="One activity: what it is for, its levels, its materials and how to run it."
       lead={objective}
       action={waiting ? <StatusBar code={page.code} name={page.name} parts={waitsParts} links={waitsLinks} reviews={reviews} here={at()} next={after ? { ...after, href: nextHref } : null} /> : undefined}
-      next={q.back?.startsWith("/timetable?") ? { href: q.back, label: "Back to the day" } : lo ? { href: objectiveHref(lo.code), label: "Back to the objective" } : { href: "/setup/curriculum", label: "Curriculum" }}
+      next={q.back?.startsWith("/timetable?") ? { href: q.back, label: "Back to the day" } : null}
     >
       {sibs.length > 1 ? (
         <nav aria-label="Activities beside this one" className="flex items-center gap-[var(--space-2)] lg:hidden" data-siblings>

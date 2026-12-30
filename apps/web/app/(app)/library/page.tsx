@@ -80,7 +80,7 @@ export default async function LibraryPage({ searchParams }: Props) {
   const proposals = await proposalsRead;
   return (
     <>
-      <CurriculumTabs counts={false} />
+      <CurriculumTabs last />
       <Screen
         stage=""
         title="Question bank"

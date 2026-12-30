@@ -235,7 +235,7 @@ export function FilterBar({
         {filters.length > shown ? (
           // closed: one button, as tall as the row's dropdowns (stretched to the line). Open (as it stands while one of its filters is on):
           // a line of its own under the row, its dropdowns beside the button, in the page's flow, so it never lies over the list below
-          <details data-more-filters className="flex flex-wrap items-center gap-[var(--space-2)] [&[open]]:basis-full" open={moreOn > 0 || undefined}>
+          <details data-more-filters className="flex flex-wrap items-center gap-[var(--space-2)] max-md:order-last [&[open]]:basis-full" open={moreOn > 0 || undefined}>
             <summary className="inline-flex min-h-[var(--tap)] cursor-pointer items-center gap-[var(--space-1)] whitespace-nowrap rounded-[var(--radius-pill)] px-[var(--space-3)] text-[length:var(--text-label)] font-semibold text-[var(--ink)] hover:bg-[var(--surface)]">
               More filters{moreOn ? ` (${moreOn} on)` : ""}
             </summary>
@@ -246,8 +246,9 @@ export function FilterBar({
         ) : null}
         {segs.length < 2 || inline ? searchBox : null}
         {(inline ? [] : segs.slice(1)).map((sg, i) => (
-          <div key={sg.name} data-row data-on={sg.value ? "" : undefined} className="flex min-w-0 max-w-full basis-full flex-wrap items-center gap-[var(--space-2)]">
-            <span className="text-[length:var(--text-secondary)] text-[var(--ink-muted)]">{sg.label}</span>
+          <div key={sg.name} data-row data-on={sg.value ? "" : undefined} className="flex min-w-0 max-w-full basis-full flex-wrap items-center gap-[var(--space-2)] max-md:contents">
+            {/* on a phone the choices say it, the row is named for a screen reader, and the search and More filters share its last line */}
+            <span className="text-[length:var(--text-secondary)] text-[var(--ink-muted)] max-md:sr-only">{sg.label}</span>
             {seg(sg)}
             {i === 0 ? searchBox : null}
           </div>

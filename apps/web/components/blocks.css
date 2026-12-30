@@ -457,6 +457,10 @@
   .b-stats > li:only-child > .b-stat { min-width: 0; padding: 0 var(--space-1); border-color: transparent; background: none; box-shadow: none; align-items: center; }
   .b-stats > li:only-child .b-stat-t { display: inline-flex; flex-direction: row-reverse; align-items: baseline; gap: var(--space-1); }
   .b-stats > li:only-child .b-stat-n { font-size: var(--text-body); line-height: var(--lh-body); }
+  /* a lone figure that opens its list is still a thing to press: it keeps its edge (page check 11) */
+  .b-stats > li:only-child > a.b-stat { padding: var(--space-0) var(--space-2); border-color: var(--line); background: var(--panel); }
+  /* a column's title is a title whether or not it opens something: a table's heading is never link blue (page check 105) */
+  thead th a { color: inherit; }
   /* figures on one line with the page's buttons stand as tall as a button, number beside word (page check 25: a tile twice the height of the button next to it) */
   @media (min-width: 768px) {
     .b-actionrow:has(> :is(.btn, .b-btn, form, button)) .b-stats > li:not(:only-child) > .b-stat { min-width: 0; min-height: var(--control); padding: 0 var(--space-2); align-items: center; }
@@ -1186,7 +1190,12 @@
 
   /* a child's skill map keeps its words readable on a phone and scrolls; on paper it is as wide as the page */
   .b-skillmap { min-width: 47.5rem; }
+  /* Check the answers: the scan beside its answers. On a wide screen the scan takes the room the answers do not need (page check 99) */
+  @media (min-width: 64rem) { .b-scanpair { grid-template-columns: minmax(0, 2fr) minmax(0, 7fr); } }
+  @media (min-width: 110rem) { .b-scanpair { grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); } }
+
   @media print {
+    .card { box-shadow: none; }
     /* whole on the page its heading is on */
     .b-skillmap { min-width: 0; max-height: 65vh; }
     :is(h1, h2, h3) { break-after: avoid; }

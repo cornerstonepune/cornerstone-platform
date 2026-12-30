@@ -47,8 +47,11 @@ function stateOf(v: SheetVersion): { state: State; words: string } {
   if (v.score.state === "error" || v.score.state === "stalled") return { state: "fixThis", words: "score stopped" };
   return v.score.short?.length ? { state: "fixThis", words: "below the bar" } : { state: "done", words: "met the bar" };
 }
+/** What a score measures, in the school's words (skills/evals.py and stmt_match name them for the machine). */
+const MEASURED: Record<string, string> = { gold: "Right answers", clean: "Good work passed", catch: "Mistakes caught", smoke: "Every grade answered", not_worse: "No worse than before", agree: "Agrees with the links", shortlist_recall: "Right one on the list", refused_at_most: "Refused, at most" };
+const measured = (m: string) => MEASURED[m] ?? m[0].toUpperCase() + m.slice(1).replace(/_/g, " ");
 const met = (v: SheetVersion) => !v.active && v.score?.state === "done" && !v.score.short?.length;
-const score = (v: SheetVersion, m: string) => (v.score?.scores?.[m] == null ? "–" : v.score.scores[m].toFixed(2));
+const score = (v: SheetVersion, m: string) => (v.score?.scores?.[m] == null ? "–" : percent(v.score.scores[m]));
 
 export default async function PromptPageView({ params }: { params: Promise<{ id: string; step: string }> }) {
   await needRight("curriculum");
@@ -71,7 +74,7 @@ export default async function PromptPageView({ params }: { params: Promise<{ id:
   const base = { build: p.build, step: p.step.key, back: here };
   const columns: Column<SheetVersion>[] = [
     { key: "version", label: "Version", width: "6rem", value: (v) => `v${v.version}` },
-    ...measures.map((m): Column<SheetVersion> => ({ key: m, label: m[0].toUpperCase() + m.slice(1).replace("_", " "), num: true, width: "6rem", value: (v) => score(v, m), cell: (v) => <span data-score={m}>{score(v, m)}</span> })),
+    ...measures.map((m): Column<SheetVersion> => ({ key: m, label: measured(m), num: true, width: "6rem", value: (v) => score(v, m), cell: (v) => <span data-score={m}>{score(v, m)}</span> })),
     {
       key: "edited",
       label: "Edited by educators",
@@ -102,6 +105,29 @@ export default async function PromptPageView({ params }: { params: Promise<{ id:
       purpose="Every subject shares the core; change this subject's sheet. A new version goes live only once it scores at or above the bar."
     >
       {going ? <Refresh everyMs={3000} /> : null}
+      {/* the versions and their scores across the page: beside the prompt the table was cut at the right (page check 107) */}
+      <div className="mb-[var(--space-4)]">
+      <Card>
+        <div className="grid gap-[var(--space-2)]">
+          <h2 className="font-semibold">Versions</h2>
+          <DataTable
+            label="Sheet versions"
+            columns={columns}
+            rows={p.versions}
+            rowKey={(v) => String(v.version)}
+            more={{ page: 1, href: () => here }}
+            extras={{ attrs: (v) => ({ "data-version": String(v.version) }) }}
+            actionsWidth="8rem"
+            actions={(v) => (met(v) ? <Send action={makeSheetLive} label="Make live" fields={{ ...base, version: String(v.version), was: live ? String(live.version) : "" }} /> : null)}
+          />
+          <p className="text-[length:var(--text-label)] text-[var(--ink-muted)]" data-bars>
+            {measures.length
+              ? `To go live a version must reach: ${measures.map((m) => `${measured(m).toLowerCase()} ${percent(p.bars[m])}`).join(", ")}. A score counts only on today's core. "Edited by educators" is how much of the work made under a version they changed; work that names no version is counted under the one live when it was made.`
+              : "This step's sheet has no test cases the Studio can run yet, so no version can go live from here."}
+          </p>
+        </div>
+      </Card>
+      </div>
       <div className="grid items-start gap-[var(--space-4)] lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="grid min-w-0 gap-[var(--space-3)]">
           <Card>
@@ -178,26 +204,6 @@ export default async function PromptPageView({ params }: { params: Promise<{ id:
           ) : null}
         </div>
         <div className="grid min-w-0 gap-[var(--space-3)]">
-          <Card>
-            <div className="grid gap-[var(--space-2)]">
-              <h2 className="font-semibold">Versions</h2>
-              <DataTable
-                label="Sheet versions"
-                columns={columns}
-                rows={p.versions}
-                rowKey={(v) => String(v.version)}
-                more={{ page: 1, href: () => here }}
-                extras={{ attrs: (v) => ({ "data-version": String(v.version) }) }}
-                actionsWidth="8rem"
-                actions={(v) => (met(v) ? <Send action={makeSheetLive} label="Make live" fields={{ ...base, version: String(v.version), was: live ? String(live.version) : "" }} /> : null)}
-              />
-              <p className="text-[length:var(--text-label)] text-[var(--ink-muted)]" data-bars>
-                {measures.length
-                  ? `To go live a version must reach: ${measures.map((m) => `${m.replace("_", " ")} ${p.bars[m]}`).join(", ")}. A score counts only on today's core. "Edited by educators" is how much of the work made under a version they changed; work that names no version is counted under the one live when it was made.`
-                  : "This step's sheet has no test cases the Studio can run yet, so no version can go live from here."}
-              </p>
-            </div>
-          </Card>
           {p.cases ? (
             <Card>
               <div data-cases className="grid gap-[var(--space-1)]">

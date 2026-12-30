@@ -65,7 +65,7 @@ export default async function ObjectiveScreen({ params, searchParams }: { params
           {reviews && !editing ? <Link href={`${here}?edit=1`} className="btn secondary" scroll={false} data-edit="objective">Edit</Link> : null}
         </div>
       }
-      next={{ href: place.crumbs[place.crumbs.length - 1]?.href ?? "/setup/curriculum", label: "Back to the unit" }}
+      next={null}
     >
       {edit ? (
         <section className="card grid gap-[var(--space-2)]" data-card aria-label="Edit the objective">

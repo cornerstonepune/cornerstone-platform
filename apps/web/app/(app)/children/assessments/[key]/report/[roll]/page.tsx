@@ -63,7 +63,7 @@ export default async function ChildReportPage({ params, searchParams }: { params
   return (
     <Screen
       stage={`Report · ${report.title}`}
-      title={`Sr. No. ${roll}${copy.name ? ` · ${copy.name}` : ""}`}
+      title={copy.name || `Sr. No. ${roll}`}
       purpose="One child's paper: the summary, what the answers tell us, then every question with the likely mistake."
       next={null}
       action={copy.settled ? <PrintButton /> : undefined}

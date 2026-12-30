@@ -51,30 +51,40 @@ export async function myOpenTickets(): Promise<Ticket[] | null> {
   }
 }
 
-/** Who wrote each waiting chat, "Parent · child", by chat number: read through the same door as /children/parents (the engine's desk
- *  list, kept to the person's classes, plus chats seen only through their ticket's type). A ticket holds no name (ADR 0232), so
- *  without this My day said only "Admissions" (17 Dec audit). Any failure leaves the names out; the rows still show. */
-export async function ticketNames(tickets: readonly Ticket[] | null): Promise<Map<number, string>> {
-  const chats = new Set((tickets ?? []).flatMap((t) => (t.conversation == null ? [] : [t.conversation])));
-  if (!chats.size) return new Map();
-  try {
-    const [desk, all] = await Promise.all([myDesk(), myTickets()]);
-    const typed = byType(all, desk);
-    const asks = [...(desk.every || desk.classes.length ? [`labels=${desk.classes.map((c) => c.label).join(",")}&every=${desk.every}`] : []), ...(typed.size ? ["labels=&every=true"] : [])];
-    const got = await Promise.all(asks.map(async (w) => {
-      const res = await engineGetWithin(`/desk/chats?${w}&show=all`, 2500); // My day must not wait on the chat server
-      return res.ok ? ((await res.json()) as DeskRow[]) : [];
-    }));
-    const names = new Map<number, string>();
-    for (const [i, rows] of got.entries())
-      for (const r of rows) {
-        const own = desk.every || desk.classes.length ? i === 0 : false;
-        if (chats.has(r.id) && (own || typed.has(r.id)) && !names.has(r.id)) names.set(r.id, [r.who, r.child].filter(Boolean).join(" · "));
-      }
-    return names;
-  } catch {
-    return new Map();
-  }
+/** Who asked each open question, "Parent · child", by ticket: a chat through the same door as /children/parents (the engine's desk list, kept
+ *  to the person's classes, plus chats seen only through their ticket's type), a parent's form through its own (`pii.ticket_form`). A ticket
+ *  holds no name (ADR 0232), so without this My day said only "Admissions" (17 Dec audit). What cannot be read leaves its names out. */
+export async function ticketNames(tickets: readonly Ticket[] | null): Promise<Map<string, string>> {
+  const [chats, forms] = await Promise.all([chatNames(tickets ?? []).catch(() => new Map<number, string>()), formNames(tickets ?? []).catch(() => new Map<string, string>())]);
+  for (const t of tickets ?? []) if (t.conversation != null && chats.has(t.conversation)) forms.set(t.id, chats.get(t.conversation)!);
+  return forms;
+}
+
+const both = (who?: string | null, child?: string | null) => [who, child].filter(Boolean).join(" · ");
+
+async function formNames(tickets: readonly Ticket[]): Promise<Map<string, string>> {
+  const ids = tickets.filter((t) => t.conversation == null).map((t) => t.id);
+  if (!ids.length) return new Map();
+  const rows = await sql<{ id: string; child_name: string | null; parent_first_name: string | null }[]>`
+    select t.id::text, f.child_name, f.parent_first_name from unnest(${ids}::uuid[]) t(id) cross join lateral pii.ticket_form(t.id) f`;
+  return new Map(rows.flatMap((r) => (both(r.parent_first_name, r.child_name) ? [[r.id, both(r.parent_first_name, r.child_name)] as const] : [])));
+}
+
+async function chatNames(tickets: readonly Ticket[]): Promise<Map<number, string>> {
+  const names = new Map<number, string>();
+  const chats = new Set(tickets.flatMap((t) => (t.conversation == null ? [] : [t.conversation])));
+  if (!chats.size) return names;
+  const [desk, all] = await Promise.all([myDesk(), myTickets()]);
+  const typed = byType(all, desk);
+  const own = desk.every || desk.classes.length > 0;
+  const asks = [...(own ? [`labels=${desk.classes.map((c) => c.label).join(",")}&every=${desk.every}`] : []), ...(typed.size ? ["labels=&every=true"] : [])];
+  const got = await Promise.all(asks.map(async (w) => {
+    const res = await engineGetWithin(`/desk/chats?${w}&show=all`, 2500); // My day must not wait on the chat server
+    return res.ok ? ((await res.json()) as DeskRow[]) : [];
+  }));
+  for (const [i, rows] of got.entries())
+    for (const r of rows) if (chats.has(r.id) && ((own && i === 0) || typed.has(r.id)) && !names.has(r.id)) names.set(r.id, both(r.who, r.child));
+  return names;
 }
 
 /** The labels of classes by id (the /make pages' address of a class is its label). */

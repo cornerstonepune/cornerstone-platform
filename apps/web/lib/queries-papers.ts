@@ -1,12 +1,13 @@
 import { sql } from "./db";
 import { seesSheet, type Who } from "./reach";
-import { paperRows, setKeyExpr, weekExpr, weekLabelOf, type PaperScope } from "./papers-cte";
+import { paperNameExpr, paperRows, setKeyExpr, weekExpr, weekLabelOf, type PaperScope } from "./papers-cte";
 
 // The papers themselves and the expressions they share, written in lib/papers-cte.ts (this file is at its size ceiling)
 export const papersCte = paperRows;
 export const weekSql = weekExpr;
 export const weekOf = weekLabelOf;
 export const setKeySql = setKeyExpr;
+export const paperName = paperNameExpr;
 
 // Papers (goals/u9-papers.yaml): every paper, made to signed off, in one list. Nimish, 2026-09-30: "one list of papers
 // with the right filtration and all, and a good view". Where each answer stands is the engine's (item_result, and the
@@ -26,16 +27,6 @@ export const STAGE_WORDS: Record<Stage, string> = {
   "signed off": "done",
   replaced: "replaced by a newer one",
 };
-
-/** A paper as a person names it, as the list below names it: the skill and level it tests, else the school's own title;
- *  a home assessment, each area at its own level, by its kind; a worksheet's code only where nothing else names it
- *  (goals/ux8b-papers-named.yaml). `t` is the query's alias for the paper's `sheet_template`. */
-export const paperName = (t: string) => sql`
-  coalesce((select s.name || ' · ' || ${sql(t)}.difficulty from skill s
-             where s.tenant_id = ${sql(t)}.tenant_id and s.code = ${sql(t)}.skill_set_code),
-           ${sql(t)}.key ->> 'title',
-           case when ${sql(t)}.source = 'focus' then 'Home assessment' end,
-           ${sql(t)}.code)`;
 
 /** A paper's kind in the school's words; `earlier` is a paper sat before our QR sheets, which has no kind. */
 export const KIND_WORDS: Record<string, string> = {

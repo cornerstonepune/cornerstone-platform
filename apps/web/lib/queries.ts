@@ -311,7 +311,7 @@ export type PendingResult = {
 /** The child's answers still waiting, of the papers this person sees (`staff_sees`, goals/own_who_sees_answers.yaml). */
 export async function pendingResults(id: string, me: Who): Promise<PendingResult[]> {
   return sql<PendingResult[]>`
-    select r.id, ${paperName("t")} as paper, coalesce(t.key ->> 'date', c.created_at::date::text) as date,
+    select r.id, ${paperName("t", "si")} as paper, coalesce(t.key ->> 'date', c.created_at::date::text) as date,
            i.item_key, result_slot(i.item_key, r.raw_read::jsonb) as slot, coalesce(i.spec ->> 'question', i.stem) as question, result_response(i.responses, r.rid) ->> 'answer' as answer,
            r.capture_id, si.id as paper_id,
            coalesce((r.raw_read::jsonb ->> 'page')::int, (i.spec ->> 'page')::int, 1) as page,
@@ -359,7 +359,7 @@ export type Evidence = {
 // opened up to the work it rests on.
 export async function childEvidence(id: string): Promise<Evidence[]> {
   return sql<Evidence[]>`
-    select r.id, coalesce(i.rung_code, e.rung_code) as rung_code, e.skill_code, t.key ->> 'date' as date, ${paperName("t")} as paper, i.item_key,
+    select r.id, coalesce(i.rung_code, e.rung_code) as rung_code, e.skill_code, t.key ->> 'date' as date, ${paperName("t", "si")} as paper, i.item_key,
            result_slot(i.item_key, r.raw_read::jsonb) as slot,
            coalesce(i.spec ->> 'question', i.stem) as question,
            coalesce(i.spec ->> 'answer', result_response(i.responses, r.rid) ->> 'answer') as answer,
@@ -385,7 +385,7 @@ export type Paper = { id: string; sheet: string; title: string; date: string | n
 
 export async function childPapers(id: string, me: Who): Promise<Paper[]> {
   return sql<Paper[]>`
-    select c.id, si.id as sheet, coalesce(t.key ->> 'title', t.code) as title, t.key ->> 'date' as date, c.pages, c.status,
+    select c.id, si.id as sheet, ${paperName("t", "si")} as title, t.key ->> 'date' as date, c.pages, c.status,
            (select count(*)::int from item_result r where r.capture_id = c.id) as n_results,
            (select count(*)::int from item_result r where r.capture_id = c.id and r.state = 'confirmed') as n_confirmed
     from capture c

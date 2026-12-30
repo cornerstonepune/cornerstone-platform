@@ -142,7 +142,7 @@ export default async function QuestionBank({ searchParams }: { searchParams: Pro
 
   return (
     <>
-    <CurriculumTabs counts={false} />
+    <CurriculumTabs last />
     <Screen
       stage={`Grades 1 to 4 · ${n(totals.active)} ready`}
       title="Question bank"

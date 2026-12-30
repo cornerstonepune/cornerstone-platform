@@ -54,8 +54,8 @@ export default async function PaperPage({ params }: Props) {
   return (
     <>
       <PageHeader
-        stage="Assessments · a printed paper"
-        title={paperTitle(p)}
+        stage={p.kind ? `Assessments · ${KIND_WORDS[p.kind] ?? "a printed paper"}` : "Assessments · a printed paper"}
+        title={p.name}
         sub="The printed page, how it was made, and its answer key."
         lead={`Printed code ${p.qr_code}`}
       />
@@ -137,13 +137,6 @@ export default async function PaperPage({ params }: Props) {
   );
 }
 
-// A paper by what it tests, never by its printed code (goals/ux8b-papers-named.yaml): a home assessment drawn for one
-// child, each area at its own level, by its kind.
-function paperTitle(p: PrintedPaper): string {
-  if (p.difficulty) return `${p.skill_set_name} · ${p.difficulty}`;
-  return p.areas ? "Home assessment" : p.skill_set_name;
-}
-
 // A paper's facts, in the order they happened, one line each.
 function facts(p: PrintedPaper): [string, ReactNode][] {
   const pool = p.pool.toLocaleString("en-IN");
@@ -194,8 +187,8 @@ function facts(p: PrintedPaper): [string, ReactNode][] {
     [
       "QR code",
       p.roll_no
-        ? `${p.qr_code} on every page. It points to this record: the child, the questions and their answers.`
-        : `${p.qr_code} on every page. It points to this record: the questions and their answers. The child writes their name.`,
+        ? "On every page. It points to this record: the child, the questions and their answers."
+        : "On every page. It points to this record: the questions and their answers. The child writes their name.",
     ],
     [
       "Status",
