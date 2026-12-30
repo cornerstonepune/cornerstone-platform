@@ -127,9 +127,11 @@ async function breaks(page: Page): Promise<string[]> {
         const p = new URL((a as HTMLAnchorElement).href).pathname;
         return location.pathname === p || location.pathname.startsWith(p === "/" ? "/\u0000" : `${p}/`);
       });
+      // A page under one of those has its way back above its title, or the menu's own line lit beside it (page check 155): a button at its foot said it twice
+      const way = !!document.querySelector("[data-trail] a[href], nav[data-rail] a[aria-current=page]");
       // My day's board of what waits: every row there is its own action, and the day is chosen on the Today tab alone (ADR 0295)
       const board = document.querySelector("[data-my-tasks]");
-      if ((!document.querySelector("[data-ux=action]") && !board) || (!document.querySelector("[data-ux=next]") && !lit && !board && !document.querySelector("[data-today-block]"))) out.add("shell");
+      if ((!document.querySelector("[data-ux=action]") && !board) || (!document.querySelector("[data-ux=next]") && !lit && !way && !board && !document.querySelector("[data-today-block]"))) out.add("shell");
       const purpose = document.querySelector("main header p");
       if (purpose && (purpose.textContent ?? "").length > max) out.add("line");
       return [...out];
@@ -245,8 +247,9 @@ test("the top bar: the menu button is full-size, the student search is a compact
     expect(box.height).toBeGreaterThanOrEqual(TOP_BAR_MIN_PX);
     expect(Math.round(box.width), `${url}: the search is a field, about ${SEARCH_PX} px`).toBeLessThanOrEqual(SEARCH_PX + 20);
     expect(Math.round(box.width)).toBeGreaterThanOrEqual(SEARCH_PX - 20);
+    // pressing it moves nothing beside it (page check, 29 Dec 2026): what it finds opens in a list under it
     await search.focus();
-    await expect.poll(async () => Math.round((await search.boundingBox())!.width)).toBeGreaterThan(SEARCH_PX + 40);
+    await expect(search).toHaveAttribute("aria-expanded", "true");
   }
   await page.context().close();
 });

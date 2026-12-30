@@ -2,14 +2,14 @@
    checked); 2 what the answers tell us (the signed note's three parts); 3 one table of every question. Tokens only, never a value. */
 
 .ar-sheet { gap: 0; }
-.ar-band { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-3); padding: var(--space-4) var(--space-5); background: var(--brand-sand); border-bottom: var(--space-1) solid var(--brand-olive); color: var(--brand-basalt); }
+.ar-band { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-3); padding: var(--space-4) var(--space-5); background: var(--surface); border-bottom: 1px solid var(--line); color: var(--ink); }
 .ar-who { display: flex; align-items: center; gap: var(--space-3); }
-.ar-av { width: var(--space-7); height: var(--space-7); flex: none; display: grid; place-items: center; border-radius: var(--radius-pill); background: var(--brand-olive); color: var(--ground); font-weight: var(--weight-title-section); font-size: var(--text-lead); }
+.ar-av { width: var(--space-7); height: var(--space-7); flex: none; display: grid; place-items: center; border-radius: var(--radius-pill); background: var(--action-soft); color: var(--action-soft-ink); font-weight: var(--weight-title-section); font-size: var(--text-lead); }
 .ar-name { font-size: var(--text-title-page); font-weight: var(--weight-title-section); line-height: var(--lh-title-page); }
-.ar-meta { font-size: var(--text-caption); color: var(--brand-bark); }
+.ar-meta { font-size: var(--text-caption); color: var(--ink-muted); }
 .ar-score { display: grid; justify-items: end; gap: var(--space-1); }
 .ar-big { font-family: var(--font-num); font-size: var(--text-figure); font-weight: var(--weight-figure); line-height: 1; }
-.ar-big small { font-size: var(--text-label); font-weight: var(--weight-body); color: var(--brand-bark); margin-left: var(--space-1); }
+.ar-big small { font-size: var(--text-label); font-weight: var(--weight-body); color: var(--ink-muted); margin-left: var(--space-1); }
 .ar-strip { display: flex; flex-wrap: wrap; gap: var(--space-1); justify-content: flex-end; }
 .ar-sq { width: var(--space-5); height: var(--space-5); display: grid; place-items: center; border-radius: var(--radius-small); font-size: var(--text-caption); font-weight: var(--weight-title-section); color: var(--ground); background: var(--state-ok); }
 .ar-sq[data-mark="working"], .ar-sq[data-mark="wrong"] { background: var(--state-wait-fill); }
@@ -32,7 +32,7 @@
 .ar-try b { color: var(--state-ok); }
 .ar-part { display: grid; gap: var(--space-3); }
 .ar-h { margin: 0; display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-lead); font-weight: var(--weight-title-section); }
-.ar-h > span { width: var(--space-5); height: var(--space-5); display: grid; place-items: center; border-radius: var(--radius-pill); background: var(--brand-olive); color: var(--ground); font-size: var(--text-caption); }
+.ar-h > span { width: var(--space-5); height: var(--space-5); display: grid; place-items: center; border-radius: var(--radius-pill); background: var(--action-soft); color: var(--action-soft-ink); font-size: var(--text-caption); }
 .ar-facts { margin: 0; display: grid; gap: var(--space-2); grid-template-columns: minmax(12rem, 2fr) repeat(3, minmax(6rem, 1fr)); }
 .ar-facts > div { border: 1px solid var(--line); border-radius: var(--radius-control); padding: var(--space-2) var(--space-3); display: grid; gap: var(--space-0); align-content: start; }
 .ar-facts > div[data-tone="ok"] { border-top: var(--space-1) solid var(--state-ok); }

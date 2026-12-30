@@ -3,7 +3,6 @@ import { myRights, requireRight } from "@/lib/rights";
 import { homeFor } from "@/lib/page-rights";
 import { DetailPanel, parseOpen } from "@/components/detail-panel";
 import Link from "@/components/link";
-import { Icon } from "@/lib/icons";
 import { EmptyState } from "@/components/empty-state";
 import { Screen } from "@/components/app-frame";
 import { TaughtNotice } from "@/components/taught-notice";
@@ -23,7 +22,8 @@ import { MyBoard } from "./my-day-board";
 import { DaySwitch } from "./my-day-switch";
 import { lessonPanel } from "./my-day-lessons";
 import { Timeline } from "./day-flow";
-import { CheckInRow, DueToday, MyClass, MyJobs, NowCard, nowAndNext } from "./today";
+import { CheckInRow, DueToday, MyClass, NowCard, nowAndNext } from "./today";
+import { MyJobs, WaitingOnYou } from "./my-jobs";
 import { SchoolFigures } from "./school-figures";
 import { NoteButton } from "./note-button";
 import { inToday, periodNumbers, reachable, supportOf } from "@/lib/today-educator";
@@ -152,17 +152,22 @@ export default async function MyDay({ searchParams }: { searchParams: Promise<Re
                 </div>
               ) : null}
               <div className="b-today-grid">
-                {flow.figures && classesOn > 3 ? null : <NowCard words={lessonWords} nn={nowAndNext(list, flow.now)} periods={flow.periods} looks={looks} subjectOf={subjectOf} classOf={classOf} planHref={planHref} />}
-                <DueToday leader={!!flow.figures} today={today} zone={flow.zone} check={flow.check} checkIn={flow.check ? <CheckInRow check={flow.check} zone={flow.zone} mayNameWifi={flow.setup} firstName={me.name.split(" ")[0] ?? ""} /> : null} registers={flow.open ? flow.registers : flow.registers && []} tickets={flow.tickets} claims={flow.claims} names={flow.names} roles={flow.roles} now={flow.at} />
-                <MyClass registers={flow.registers} support={flow.support} open={flow.open} />
-                {workOn ? <MyJobs mine={mine} today={today} /> : null}
+                <div className="b-today-col">
+                  {flow.figures && lessons.ok && (classesOn > 3 || !list.length) ? null : <NowCard words={lessonWords} nn={nowAndNext(list, flow.now)} periods={flow.periods} looks={looks} subjectOf={subjectOf} classOf={classOf} planHref={planHref} />}
+                  {workOn ? <MyJobs mine={mine} today={today} /> : null}
+                  <WaitingOnYou cards={cards} count={waitingCount} />
+                </div>
+                <div className="b-today-col">
+                  <DueToday leader={!!flow.figures} today={today} zone={flow.zone} check={flow.check} checkIn={flow.check ? <CheckInRow check={flow.check} zone={flow.zone} mayNameWifi={flow.setup} firstName={me.name.split(" ")[0] ?? ""} /> : null} registers={flow.open ? flow.registers : flow.registers && []} tickets={flow.tickets} claims={flow.claims} names={flow.names} roles={flow.roles} now={flow.at} />
+                  <MyClass registers={flow.registers} support={flow.support} open={flow.open} />
+                </div>
               </div>
             </div>
           ) : null}
           {lessonWords && !flow ? <EmptyState>{lessonWords}</EmptyState> : null}
           {lessons.ok ? (
           <div className="b-day" data-day-layout="lessons">
-          <Section id="step-day" title={classesOn > 3 ? "Every class today" : flow ? "Your lessons today" : "Lessons"} count={list.length} why={list.length || !lessons.value.note ? undefined : <>{lessons.value.note}</>} aside={<Link href="/timetable" className="inline-flex items-center gap-[var(--space-1)]" data-whole-week><Icon name="fortnight" size={16} />Whole week</Link>} label={`Lessons on ${dayWords(day)}`}>
+          <Section id="step-day" title={classesOn > 3 ? "Every class today" : flow ? "Your lessons today" : "Lessons"} count={list.length} why={list.length || !lessons.value.note ? undefined : <>{lessons.value.note}</>} aside={<Link href="/timetable" data-whole-week>Whole week</Link>} label={`Lessons on ${dayWords(day)}`}>
             <Timeline lessons={list} open={lessonOpen} openHref={(l) => todayAt({ ...q, day }, { open: l.session_id === lessonOpen ? undefined : `lesson:${l.session_id}` })} looks={looks} subjectOf={subjectOf} classOf={classOf} now={flow?.now ?? null} periods={flow?.periods} />
           </Section>
           </div>

@@ -94,7 +94,7 @@ export async function objectiveOverTime(child: string, lo: string): Promise<Obje
     ), g as materialized (
       select * from graph_answer where child_id = ${child}::uuid and id in (select evidence_id from o)
     )
-    select to_char(min(g.day), 'FMDD-Mon') as day, ${paperName("t")} as paper, g.difficulty, count(distinct g.answer)::int as n,
+    select to_char(min(g.day), 'FMDD-Mon') as day, ${paperName("t", "si")} as paper, g.difficulty, count(distinct g.answer)::int as n,
            count(distinct g.answer) filter (where g.correct)::int as right,
            coalesce(array_agg(distinct m) filter (where m is not null), '{}') as mistakes
     from g

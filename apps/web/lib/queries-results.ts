@@ -213,7 +213,7 @@ export async function childTopicPapers(id: string, me: Who): Promise<TopicPaper[
     -- (staff_sees_sheet) on every paper of the school before keeping this child's: past the 7 s statement limit in CI
     -- for a person whose reach is per paper (22 Dec 2026, u2-children after m1-09 in one shard)
     with a as materialized (${answers(sql`a.child_id = ${id}::uuid`)})
-    select a.capture_id, si.qr_code, si.kind, ${paperName("t")} as title, max(a.observed_at)::date::text as date,
+    select a.capture_id, si.qr_code, si.kind, ${paperName("t", "si")} as title, max(a.observed_at)::date::text as date,
            ss.topic_code, ${signals()},
            (select array_agg(distinct coalesce((r.raw_read::jsonb ->> 'file_page')::int, (r.raw_read::jsonb ->> 'page')::int, 1))
               from item_result r where r.capture_id = a.capture_id) as pages
@@ -223,7 +223,7 @@ export async function childTopicPapers(id: string, me: Who): Promise<TopicPaper[
     join sheet_instance si on si.id = c.sheet_instance_id
     join sheet_template t on t.id = si.sheet_template_id
     where ${seesSheet(me, sql`si.id`)}
-    group by a.capture_id, si.qr_code, si.kind, t.id, ss.topic_code
+    group by a.capture_id, si.id, t.id, ss.topic_code
     order by max(a.observed_at) desc, si.qr_code`;
 }
 

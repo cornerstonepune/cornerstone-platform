@@ -35,7 +35,7 @@ import { assessmentKey } from "../assessment-key";
 import { assessmentPanel } from "../assessment-panel";
 import { approveThisPack, givenOnThis } from "./actions";
 import { copyColumns, mayEdit } from "./copy-columns";
-import { changedLine, madeLine } from "./made-line";
+import { changedLine, madeLine, rollsSaid } from "./made-line";
 import { childNames } from "@/lib/queries-children";
 import { Extras } from "./extras";
 import { RenameForm } from "../rename-form";
@@ -52,7 +52,8 @@ const safeDecode = (v: string) => {
 
 type Props = { params: Promise<{ key: string }>; searchParams: Promise<Record<string, string | undefined>> };
 
-const PAGE = 10;
+/** A class is one list (page check 9: lists up to 50 are never split); more copies than this wait behind "Later". */
+const PAGE = 50;
 
 /** What one tap approves, the children's papers and the spares apart. */
 const approvesWords = (papers: number, spares: number) =>
@@ -92,7 +93,6 @@ export default async function AssessmentPage({ params, searchParams }: Props) {
   const spares = planned?.[2] ?? [];
   const sparesWaiting = spares.filter((x) => x.print_status === "new").length;
   const where = standing(card);
-  const rollsSaid = (cs: { roll_no: string | null; qr: string }[]) => cs.map((c) => (c.roll_no ? `roll ${c.roll_no}` : c.qr)).join(", ");
   const retake = card.copies.filter((c) => c.retake.length);
   const a = found.find((r) => assessmentKey(r) === key);
   if (!a) notFound();
@@ -155,7 +155,7 @@ export default async function AssessmentPage({ params, searchParams }: Props) {
   const shown = ordered.slice((page - 1) * PAGE, page * PAGE);
   const later = ordered.length > page * PAGE;
   // the title is what the paper is about: its own name, else its skill; the rest is chips under it (ADR 0279)
-  const title = chosen.get(key) ?? (a.skills.join(", ") || named.name);
+  const title = chosen.get(key) ?? a.ownTitle ?? (a.skills.join(", ") || named.name);
   const levelsOn = order.order.filter((l) => live.some((p) => p.level === l));
   const mainId = toApprove ? "approve" : printed && qrs.length ? "print" : shown.find((s) => s.grp.key === "judge" || s.grp.key === "check" || s.grp.key === "signoff")?.p.id;
 
@@ -170,7 +170,7 @@ export default async function AssessmentPage({ params, searchParams }: Props) {
   const firstPaper = shown.find((x) => x.p.roll_no && x.grp.key !== "replaced");
   // the pack's own acts (approve, print, the day it was given) and the pages it leads to: the panel's actions, above its tabs
   const actions = (
-    <div className="grid basis-full gap-[var(--space-2)]">
+    <div className="grid basis-full gap-[var(--space-2)] print:hidden">
       {toApprove || printed ? (
         <Card as="section" className="b-card" data-kind="assessment" aria-label="This pack">
           <h2 className="b-card-h"><KindTile kind="assessment" /> {second?.words === "waits for you" ? `The ${second.name.toLowerCase()}: ${second.rolls.length} new ${second.rolls.length === 1 ? "copy" : "copies"}` : toApprove ? "This pack" : "The pack"}</h2>
@@ -233,7 +233,7 @@ export default async function AssessmentPage({ params, searchParams }: Props) {
   // Copies, as the full page says it: the steps, the papers and what it asks, the children with no paper, the extra and spare copies, and
   // each child's copy as its own row with its own action
   const copiesMore = (
-    <div className="grid gap-[var(--space-3)]">
+    <div className="grid gap-[var(--space-3)] print:block print:[&>*+*]:mt-3">
       <Stepper
         label={`The steps, with how many of the ${total} copies have reached each`}
         steps={cells.map((c) => ({ state: c.state, words: `${STEP_WORDS[c.step]} ${c.reached} of ${c.total}` }))}
@@ -279,7 +279,7 @@ export default async function AssessmentPage({ params, searchParams }: Props) {
         <EmptyState>No copies yet. The copies appear here, one row each, when the pack is made.</EmptyState>
       ) : (
         // one column that never grows past the page's (minmax(0, 1fr)): a wide table scrolls in its own box
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4 print:block print:[&>*+*]:mt-4">
           {GROUPS.map((grp) => {
             const rows = shown.filter((s) => s.grp.key === grp.key).map((s) => s.p);
             if (!rows.length) return null;

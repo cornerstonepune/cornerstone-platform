@@ -5,7 +5,6 @@
  * Rows are the test's own (a pair of classes with a random label, children named from tests/fake-names.ts), made once per run.
  */
 import { expect, test, type Page } from "@playwright/test";
-import { you } from "./menu";
 import postgres from "postgres";
 import { FAKE_CHILDREN, FAKE_STAFF } from "./fake-names";
 import { EDUCATOR, inventoryRows, signedInAs } from "./inventory-fixtures";
@@ -131,9 +130,9 @@ test("10 and 11. each child row shows the name beside the Sr. No.; the address a
 });
 
 test("12. every setup page is two clicks from the menu", async ({ page }) => {
-  // Setup is in the person's menu (CP-66, lib/menu.ts BAR_KEYS); the Setup page's own cards lead to Staff and Classes
+  // School setup is in the foot of the menu (ADR 0321); the Setup page's own cards lead to Staff and Classes
   await page.goto("/my-day", { waitUntil: "networkidle" });
-  await (await you(page)).getByRole("link", { name: /^Setup/ }).first().click();
+  await page.locator("nav[data-rail]").getByRole("link", { name: "School setup" }).first().click();
   await expect(page.locator("h1")).toHaveText("School setup");
   for (const [card, title] of [["Open Staff", "Staff"], ["Open Classes", "Classes and children"]] as const) {
     await page.locator("main").getByRole("link", { name: card, exact: true }).click();

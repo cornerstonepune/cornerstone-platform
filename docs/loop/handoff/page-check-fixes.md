@@ -119,3 +119,19 @@ Left, with the reason:
 - 109: a sentence that stands in more than one group of a skill says which group it is; 214: Subject is said once over the table when every row has the same.
 - 199: My jobs has a Later tag, so its tags add up to All. 216: on the parent's form "All of it" is the choices above it added up.
 - 207, 208: on paper the skill map stays on its heading's page, no heading ends a page alone, and a sum keeps to one line.
+
+## Eleventh pull request (30 Dec): the points Nimish gave his go-ahead on, and the rest of the list
+- **213**: the engine may send a parent message as its own role (ADR 0332, migration 20270629090000). Two rights were missing, not one: counting the WhatsApp chats left, and marking
+  a message sent. `internal.apply_conventions()` takes update away from any table whose statement trigger calls `internal.forbid_change`; a table kept only from TRUNCATE uses
+  `internal.forbid_truncate`. Proved by `test_messages_as_the_engine.py`, which sends as the role itself.
+- **10, 11**: My day is two halves: his jobs, counted by kind, and what waits on him; beside them what is due now. A question says whose it is, or the day it was asked.
+- **91, 93, 106**: a paper has one name (ADR 0333, `paperNameExpr`): the educator's, else the title printed on it, else what it tests. Its kind is said beside it. u334 holds it.
+- **69**: the question bank's tabs keep their counts, from the last ten minutes. **96, 100, 103, 105, 107**: AI draft said once, the console's own colours, plain words, percents.
+- **99**: the scan takes the room beside the answers on a wide screen. **101, 207**: on paper a sum stays on one line, a heading never lies over a row, no shadows.
+- **132**: on a phone the first paper starts at 365 px (400 before): the search and More filters share a line. **151**: one card before the daycare form, no amber box.
+- **155**: a page with a way back above its title has no button at its foot; u51's rule says so. A class's copies are one list, not pages of ten.
+- **70**: the practice test report is closed, not erased: the database never removes a staff report (ADR 0242), and its GitHub issue is closed.
+- Left on purpose: **154** (Clubs is sentences, held to a reading width; Receipts is a table, as wide as its columns), **50, 77, 94, 149** (looks only).
+- **Nightly of 30 Dec** (52657015999): 17 browser tests still described the pages as they were before the night. Each was read: every one asked for something changed on purpose
+  (a date as 1-Dec, a list no longer cut at ten, a column said once above its table). They now ask for what is there. `test_finance_bank::test_only_an_owner_reads_or_explains_money_out`
+  failed once in engine shard 1 and passes here on its own: not explained. If the next nightly fails on it, look for a test that leaves the coordinator's reach changed.

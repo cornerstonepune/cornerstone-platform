@@ -123,6 +123,22 @@ export default async function BookCarePage({ params, searchParams }: Props) {
         {live ? <span className="b-head-fee">₹{num(Number(row.fee))}</span> : null}
       </div>
       {live && row.open ? <p className="b-muted">{campusName}, {say(Number(row.hours_a_day))} h a day</p> : null}
+      {row.open && usual ? (
+        // said in the month's own card, with its one other answer beside it: a box of its own came on top of two more before the form
+        <>
+          <p className="mt-2">
+            These are {kid.first_name}&apos;s hours from {monthOf(prev)}. Nothing is booked or charged until you press Book {name}. Change anything you need first, by {on(row.closes_on)}.
+          </p>
+          <form action={notContinuing} className="mt-2">
+            <input type="hidden" name="month" value={month} />
+            <input type="hidden" name="child" value={child} />
+            <input type="hidden" name="campus" value={row.campus_id ?? last?.campusId ?? ""} />
+            <Button type="submit" variant="outline">
+              Not continuing in {name}
+            </Button>
+          </form>
+        </>
+      ) : null}
     </Card>
   );
 
@@ -142,21 +158,6 @@ export default async function BookCarePage({ params, searchParams }: Props) {
         <Notice tone="neem">
           Not continuing in {name}. You can still book until {on(row.closes_on)}.
         </Notice>
-      ) : null}
-      {row.open && usual ? (
-        <>
-          <Notice tone="bamboo">
-            These are {kid.first_name}&apos;s hours from {monthOf(prev)}. Nothing is booked or charged until you press Book {name}. Change anything you need first, by {on(row.closes_on)}.
-          </Notice>
-          <form action={notContinuing} className="mb-4">
-            <input type="hidden" name="month" value={month} />
-            <input type="hidden" name="child" value={child} />
-            <input type="hidden" name="campus" value={row.campus_id ?? last?.campusId ?? ""} />
-            <Button type="submit" variant="outline">
-              Not continuing in {name}
-            </Button>
-          </form>
-        </>
       ) : null}
       {row.open && officeSet ? (
         <p>This month&apos;s booking was set up by the office. To change it, message the school on WhatsApp.</p>

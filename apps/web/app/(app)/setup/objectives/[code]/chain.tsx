@@ -4,7 +4,7 @@ import { GradeChip } from "@/components/grade-chip";
 import type { Column } from "@/lib/ux-rules";
 import { MachineIf, MachineMark } from "@/components/origin";
 import type { Chain, Statement } from "@/lib/objective-chain";
-import { ORIGIN_WORDS } from "@/lib/origin";
+import type { Origin } from "@/lib/origin";
 
 // Where an objective sits (CP-64): its grade, subject, topic, capability and the framework statements it is held against. What it builds
 // and what builds toward it are the page's two lists, not drawn twice (Nimish, 19 Nov 2026). Words only where the school holds them: a framework whose
@@ -74,6 +74,9 @@ export function ObjectiveChain({ c, unit }: { c: Chain; unit?: { label: string; 
   );
 }
 
+/** How a statement came to be held against the objective, as a sentence would say it ("Person" said nothing: page check 103). */
+const HOW_LINKED: Record<Origin, string> = { sheet: "Planning sheet", machine: "By AI", person: "By staff" };
+
 function Statements({ rows }: { rows: Statement[] }) {
   const columns: Column<Statement>[] = [
     { key: "framework", label: "Framework", keep: true, width: "14.5rem", value: (s) => s.frameworkName, cell: (s) => <span className="b-tagc" data-tone="frame" title={s.frameworkName}>{shortName(s.frameworkName)}</span> },
@@ -83,7 +86,7 @@ function Statements({ rows }: { rows: Statement[] }) {
       cell: (s) => (s.text && s.text !== (s.printed ?? s.code) ? s.text : <span className="b-muted">{s.text ? "only its code is loaded" : "words held privately"}</span>),
     },
     { key: "fit", label: "Fit", keep: true, width: "7.5rem", value: (s) => s.relation, cell: (s) => <span className="b-fit" data-fit={FIT[s.relation] ?? "quiet"}>{s.relation.replace(/_/g, " ")}</span> },
-    { key: "by", label: "Linked by", width: "7rem", value: (s) => (s.origin ? ORIGIN_WORDS[s.origin] : null), cell: (s) => (s.origin === "machine" ? <MachineMark /> : <span className="b-muted">{s.origin ? ORIGIN_WORDS[s.origin] : "—"}</span>) },
+    { key: "by", label: "How linked", width: "7rem", value: (s) => (s.origin ? HOW_LINKED[s.origin] : null), cell: (s) => (s.origin === "machine" ? <MachineMark /> : <span className="b-muted">{s.origin ? HOW_LINKED[s.origin] : "—"}</span>) },
   ];
   return (
     <div data-chain-statements aria-label="Held against" role="group">

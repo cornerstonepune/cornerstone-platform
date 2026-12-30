@@ -35,3 +35,17 @@ export async function reviewCount(email: string): Promise<number | undefined> {
 export async function studioCount(email: string): Promise<number | undefined> {
   return quietly(home(email).then((h) => h.builds.filter((b) => waitsOn(h.me, b, whereIs(b.steps).waiting)).length));
 }
+
+const KEEP_MS = 10 * 60_000;
+const said = new Map<string, { at: number; counts: Promise<[number | undefined, number | undefined]> }>();
+
+/** Both counts as they stood in the last ten minutes. The question bank reads the whole bank, so it does not count again on every open, and
+ *  its tabs still say what the other tabs say (page check 69: they lost their numbers there). */
+export function lastCounts(email: string) {
+  const had = said.get(email);
+  if (had && Date.now() - had.at < KEEP_MS) return had.counts;
+  const counts = Promise.all([reviewCount(email), studioCount(email)]);
+  said.set(email, { at: Date.now(), counts });
+  void counts.then((c) => c.includes(undefined) && said.delete(email)); // one that could not be read is asked again
+  return counts;
+}

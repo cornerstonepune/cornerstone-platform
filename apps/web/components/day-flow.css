@@ -1,11 +1,18 @@
 /* My day (ADR 0239, Today ADR 0263): the Today scroll, the timeline of lessons and the boxes. Tokens only. */
 @layer components {
   /* Today (ADR 0263): one scroll in the order of the day. A phone: one column, Now first, the Note button kept in reach at the bottom.
-     From a laptop's width: Now and Due today on the left, My class and My jobs on the right, the day's lessons full width under them. */
+     From a laptop's width two columns, each as long as it is: Now and My jobs on the left, Due now and My class on the right (page check 10),
+     the day's lessons full width under them. */
   .b-today { display: grid; gap: var(--space-3); margin: var(--space-2) 0 var(--space-4); }
   .b-today-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); align-items: start; }
-  .b-today-grid > .b-sec + .b-sec { margin-top: 0; }
-  @media (min-width: 64rem) { .b-today-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-5); } }
+  .b-today-grid .b-sec + .b-sec { margin-top: 0; }
+  .b-today-col { display: contents; }
+  .b-today-col > #today-now { order: 1; }
+  .b-today-col > #today-due { order: 2; }
+  .b-today-col > #today-class { order: 3; }
+  .b-today-col > #today-jobs { order: 4; }
+  .b-today-col > #today-waiting { order: 5; }
+  @media (min-width: 64rem) { .b-today-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-5); } .b-today-col { display: grid; gap: var(--space-4); align-content: start; } }
   /* the leader's figures and the Note button share one row; the button keeps to the right, first thing on a phone */
   .b-today-top { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-3); align-items: center; }
   .b-today-top > [data-school-figures] { flex: 1 1 auto; min-width: 0; }

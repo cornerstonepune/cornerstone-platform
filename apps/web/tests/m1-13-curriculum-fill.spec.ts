@@ -72,11 +72,9 @@ test("open to head with the switch off (to look, or to review), and to staff onc
   }
 });
 
-test("a section lists ten rows a page, is searchable, and a row opens its activity on the right, then full page", async ({ page }) => {
+test("a section is one list, is searchable, and a row opens its activity on the right, then full page", async ({ page }) => {
   await page.goto(`/setup/curriculum?view=appendix&topic=${encodeURIComponent(RED)}`);
-  await expect(page.locator(`${LIST} [data-row]`)).toHaveCount(10);
-  await page.getByRole("navigation", { name: "Activities and skills pages" }).getByRole("link", { name: /Later/ }).click();
-  await expect(page.locator(`${LIST} [data-row]`)).toHaveCount(3);
+  await expect(page.locator(`${LIST} [data-row]`)).toHaveCount(13); // up to 50 rows are never split into pages
   await page.goto(`/setup/curriculum?view=appendix&topic=${encodeURIComponent(RED)}&q=activity 13`);
   await expect(page.locator(`${LIST} [data-row]`)).toHaveCount(1);
   await page.goto(`/setup/curriculum?view=appendix&q=${code(2)}`);

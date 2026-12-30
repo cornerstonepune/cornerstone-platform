@@ -18,6 +18,26 @@ export const setKeyExpr = (si: string, t: string) => sql`
        when ${sql(t)}.skill_set_code is null and ${sql(si)}.key ? 'areas' then 'areas:' || (${sql(si)}.key -> 'areas')::text
        else coalesce(${sql(t)}.skill_set_code, ${sql(t)}.id::text) end`;
 
+/** A paper's one name (ADR 0333), the same on every page and at the top of the printed sheet: the name an educator gave it; else the
+ *  title printed on it; else the skill and level it tests; else its worksheet's title; else the skills it was drawn on, two said and the
+ *  rest counted. Its kind (Home assessment, Evaluation...) is never its name: it is said beside it. A worksheet's code only where nothing
+ *  else names it (goals/ux8b-papers-named.yaml). `t` and `si` are the query's aliases for its template and its copy. */
+export const paperNameExpr = (t: string, si: string) => sql`
+  coalesce((select nullif(n.after ->> 'name', '') from change_log n
+             where n.tenant_id = ${sql(si)}.tenant_id and n.table_name = 'assessment' and n.op = 'name'
+               and n.row_id = concat_ws('~', coalesce(${sql(si)}.kind, 'earlier'), coalesce(${sql(si)}.section, (select k.section from child_now k where k.id = ${sql(si)}.child_id), ''),
+                                        coalesce(${weekExpr(si, t)}, ''), coalesce(${setKeyExpr(si, t)}, ''))
+             order by n.at desc, n.id desc limit 1),
+           ${sql(si)}.key ->> 'title',
+           (select s.name || ' · ' || ${sql(t)}.difficulty from skill s
+             where s.tenant_id = ${sql(t)}.tenant_id and s.code = ${sql(t)}.skill_set_code),
+           ${sql(t)}.key ->> 'title',
+           (select string_agg(x.area ->> 'name', ' + ' order by x.n) filter (where x.n <= 2)
+                   || case when count(*) > 2 then ' + ' || (count(*) - 2) || ' more' else '' end
+              from jsonb_array_elements(${sql(si)}.key -> 'areas') with ordinality x(area, n)),
+           case when ${sql(t)}.source = 'focus' then 'Home assessment' end,
+           ${sql(t)}.code)`;
+
 /** Where a reader asks for one class, week, kind or child, only those papers are worked out (live, 17 Dec 2026: every
  *  paper of the school, 586, was built with its counts, title and topics for each page, 1.8 s of CPU on a calm database,
  *  even for one assessment's dozen copies). The same four facts, said the same way, as `narrowed` (lib/queries-papers.ts)

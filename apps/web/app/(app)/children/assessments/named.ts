@@ -35,7 +35,7 @@ export function namedRows(
     const key = assessmentKey(a);
     return {
       ...a,
-      name: nameOf(ctx.chosen.get(key), built),
+      name: nameOf(ctx.chosen.get(key) ?? a.ownTitle, built),
       files: ctx.files.get(key) ?? [],
     };
   });

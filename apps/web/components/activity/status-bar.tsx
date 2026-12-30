@@ -1,5 +1,5 @@
 import { approveLinks } from "@/app/(app)/setup/curriculum/actions";
-import { MachineMark } from "@/components/origin";
+import { Icon } from "@/lib/icons";
 
 // The slim bar under an activity's title: one line that says what the machine drafted and waits for a person, with Approve, and Approve
 // & next where another activity of the grade waits. It is the one place the page says "machine-made"; the sections carry only a dot.
@@ -23,7 +23,7 @@ export function StatusBar({ code, name, parts, links, reviews, here, next }: { c
   return (
     <div className="flex flex-wrap items-center gap-x-[var(--space-3)] gap-y-[var(--space-2)]" data-status-bar>
       <p className="flex items-center gap-[var(--space-1)]" data-machine-line>
-        <MachineMark />
+        <Icon name="from-draft" size={16} />
         <span>Drafted by AI: {said}. Read it, then approve.</span>
       </p>
       {reviews ? (

@@ -151,9 +151,9 @@ function Lessons({ list, looks }: { list: readonly Item[]; looks: ReadonlyMap<st
 
 const GROUP_ICON: Record<OnMeBucket, { icon: IconName; state: string }> = { late: { icon: "late", state: "late" }, today: { icon: "today", state: "wait" }, tomorrow: { icon: "week", state: "quiet" }, later: { icon: "fortnight", state: "quiet" } };
 
-export function OnMe({ rows, asked, tag, type, today, me, people, events, tickets, names, looks, now }: { rows: readonly OnMeRow[]; asked: readonly TaskLine[] | null; tag: Tag; type: Type | null; today: string; me: string; people: readonly { id: string; name: string }[]; events: readonly EventLine[]; tickets: readonly Ticket[]; names: ReadonlyMap<number, string>; looks: ReadonlyMap<string, Look>; now: number }) {
+export function OnMe({ rows, asked, tag, type, today, me, people, events, tickets, names, looks, now }: { rows: readonly OnMeRow[]; asked: readonly TaskLine[] | null; tag: Tag; type: Type | null; today: string; me: string; people: readonly { id: string; name: string }[]; events: readonly EventLine[]; tickets: readonly Ticket[]; names: ReadonlyMap<string, string>; looks: ReadonlyMap<string, Look>; now: number }) {
   const types = new Map(tickets.map((t) => [t.id, t]));
-  const wrote = (i: Item) => (i.kind === "ticket" ? names.get(types.get(i.ref)?.conversation ?? -1) : undefined);
+  const wrote = (i: Item) => (i.kind === "ticket" ? names.get(i.ref) : undefined);
   const every = items(rows);
   const all = every.filter((i) => i.kind !== "lesson");
   const lessons = every.filter((i) => i.kind === "lesson");

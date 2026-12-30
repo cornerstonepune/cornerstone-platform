@@ -92,8 +92,8 @@ export function ChildReport({ copy, title, note }: { copy: ReportCopy; title?: s
           <dl className="ar-facts" data-facts>
             <div><dt>Topic</dt><dd data-fact="topic">{topic || "Not linked to a topic yet"}</dd></div>
             <div><dt>Questions</dt><dd data-fact="questions">{t.scored}</dd></div>
-            <div data-tone="ok"><dt>Right</dt><dd data-fact="right">{t.right}</dd></div>
-            <div data-tone="wait"><dt>Not right</dt><dd data-fact="not-right">{t.scored - t.right}{t.blank ? <small> ({t.blank} left blank)</small> : null}</dd></div>
+            <div data-tone={t.right ? "ok" : undefined}><dt>Right</dt><dd data-fact="right">{t.right}</dd></div>
+            <div data-tone={t.scored > t.right ? "wait" : undefined}><dt>Not right</dt><dd data-fact="not-right">{t.scored - t.right}{t.blank ? <small> ({t.blank} left blank)</small> : null}</dd></div>
           </dl>
           {copy.thresholded && copy.parts.length ? <p className="ar-lead" data-summary>{childSummary(copy)}</p> : null}
           {!copy.thresholded ? <p data-no-thresholds className="b-caption">The report&apos;s thresholds are not loaded yet.</p> : null}
@@ -269,7 +269,7 @@ function Questions({ copy }: { copy: ReportCopy }) {
       extras={{ attrs: (r) => ({ "data-answer": "", "data-q": r.label }) }}
       columns={[
         { key: "q", label: "Q", width: "3.5rem", value: (r) => `Q${r.label}` },
-        { key: "asks", label: "Question", value: (r) => r.asks, line: true },
+        { key: "asks", label: "Question", value: (r) => r.asks, line: true, cell: (r) => (/[a-z]{2,}/i.test(r.asks) ? r.asks : <span className="whitespace-nowrap">{r.asks}</span>) },
         { key: "right", label: "Right answer", width: "8rem", value: (r) => r.right },
         {
           key: "wrote", label: "Wrote", width: "9rem", value: (r) => r.wrote || r.mark,

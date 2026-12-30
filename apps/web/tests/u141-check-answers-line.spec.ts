@@ -61,7 +61,7 @@ test("one answer waits: the line says it in the singular, and fixing its reading
 test("no Why column: why a row waits is the second line under its Result", async ({ page }) => {
   await open(page, ravi);
   const head = page.locator("[data-block=PaperChecker] table thead");
-  await expect(head).toContainText(/Q\s*Question\s*Correct\s+answer\s*Child\s+wrote\s*System\s+read\s*Fix\s+reading\s*only\s+if\s+it\s+is\s+wrong\s*Result/);
+  await expect(head).toContainText(/Q\s*Question\s*Correct\s+answer\s*Child\s+wrote\s*System\s+read\s*Fix\s+reading\s*Result/);
   await expect(head).not.toContainText("Why");
   const id = ravi.results[1];
   // the reason sits in the same cell as the result's chip, under it, and keeps the id the box is described by

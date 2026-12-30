@@ -108,6 +108,7 @@ test("the assessment's own screen takes the name as its title, and a new name re
   await expect(page.locator("h1")).toContainText(addName);
   const names = [`Week 12 addition ${Date.now()}`, `Week 12 addition, again ${Date.now()}`];
   for (const name of names) {
+    await page.getByText("Rename", { exact: true }).click();
     await page.getByLabel("Name this assessment").fill(name);
     await page.getByRole("button", { name: "Save the name" }).click();
     await expect(page.locator("h1")).toHaveText(name);
@@ -120,6 +121,7 @@ test("the assessment's own screen takes the name as its title, and a new name re
   expect(rows.map((x) => x.name).slice(-2)).toEqual(names);
   // an empty name changes nothing
   await page.goto(assessmentHref(key));
+  await page.getByText("Rename", { exact: true }).click();
   await page.getByLabel("Name this assessment").fill("   ");
   await page.getByRole("button", { name: "Save the name" }).click();
   await expect(page.locator("h1")).toHaveText(names[1]);

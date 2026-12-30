@@ -49,7 +49,7 @@ const LABELS = ["5a", "5b", "5c", "5d"];
 const rowOf = (page: Page, label: string) =>
   page.getByRole("row").filter({ has: page.getByLabel(`More for question ${label}`, { exact: true }) });
 /** What a left-out row says under its Result, in full: who, when, why, and Put back. */
-const BY = /By End-to-end test, \d{1,2} [A-Z][a-z]{2,3}: the format confused the children\.\s*Put back/i;
+const BY = /By End-to-end test, \d{1,2}-[A-Z][a-z]{2,3}: the format confused the children\.\s*Put back/i;
 const summary = (page: Page) => page.getByText(/^\d+ read: /);
 const four = (page: Page) => page.getByRole("region", { name: "By skill, then sign off" });
 const outNow = async (key: string) =>

@@ -131,16 +131,17 @@ test("4. a coordinator sees the school figures that ask for something, each with
   await expect(job.locator("a").first()).toHaveAttribute("href", /^\/work\/tasks\/[0-9a-f-]{36}$/);
 });
 
-test("5. My jobs says where the jobs are when none of them is a task", async ({ browser }) => {
+test("5. My jobs counts the jobs that are not tasks, each kind a line that opens its list, beside Due now", async ({ browser }) => {
   const [t] = await sql<{ id: string }[]>`insert into ticket (tenant_id, source, conversation, class_label, type_code, level, opened_at, reply_due)
     select c.tenant_id, 'whatsapp', ${263000000 + Math.floor(Math.random() * 1e6)}, internal.class_label(c.grade_code, c.section), 'belongings', 2, now() - interval '1 hour', now() + interval '1 day' from school_class c where c.id = ${klass} returning id::text`;
   try {
     const page = await as(browser, EDUCATOR.email);
     await page.goto("/my-day");
     const box = page.locator("[data-today-jobs]");
-    await expect(box).toContainText(/No task for you\. \d+ other jobs? (is|are) under All my jobs\./);
-    await page.getByRole("link", { name: "All my jobs" }).click();
-    await expect(page).toHaveURL(/show=onme/);
+    await expect(box.locator('[data-jobs-kind="ticket"]')).toContainText(/\d+ parent questions?/);
+    await expect(page.locator("[data-today-due]")).toBeVisible();
+    await box.locator('[data-jobs-kind="ticket"] a').first().click();
+    await expect(page).toHaveURL(/show=onme.*type=parents/);
   } finally {
     await sql`delete from ticket where id = ${t.id}`;
   }

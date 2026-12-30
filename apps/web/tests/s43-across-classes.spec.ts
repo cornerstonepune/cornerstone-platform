@@ -98,14 +98,14 @@ test("papers given over 3 days ago and not back are listed", async ({ page }) =>
 test("a child who needs help in two subjects is named, and one subject alone is not enough", async ({ page }) => {
   const [maths] = await sql<{ rung: string; skill: string }[]>`
     select ss.rung_code as rung, ss.registry_codes[1] as skill from skill ss
-    where ss.grade = 'G3' and cardinality(ss.registry_codes) > 0 order by ss.ladder_order, ss.code limit 1`;
+    where ss.grade = 'G3' and ss.taught and cardinality(ss.registry_codes) > 0 order by ss.ladder_order, ss.code limit 1`;
   await sql.begin(async (tx) => {
     await tx`insert into subject (tenant_id, code, name, label) values (${tenant}, 'S43SUB', 'Test subject', 'Test subject')`;
     await tx`insert into topic (tenant_id, code, subject_code, name, ord) values (${tenant}, 'S43TOPIC', 'S43SUB', 'Test topic', 99)`;
     // a skill's grade and description are its own (goals/b4-the-rung-folded-in.yaml); its second code names it in evidence
     await tx`
-      insert into skill (tenant_id, code, rung_code, name, learning_objective, difficulty, topic_code, grade, descriptor)
-      values (${tenant}, 'S43.SET', 'S43R', 'A test skill', 'a test', '{}'::jsonb, 'S43TOPIC', 'G3', 'a test skill')`;
+      insert into skill (tenant_id, code, rung_code, name, learning_objective, difficulty, topic_code, grade, descriptor, taught, registry_codes)
+      values (${tenant}, 'S43.SET', 'S43R', 'A test skill', 'a test', '{}'::jsonb, 'S43TOPIC', 'G3', 'a test skill', true, array[${maths.skill}])`;
   });
   // where each child stands is rebuilt from the evidence any time (ring B): a red state in Maths for both, and in the
   // test subject for Asha alone

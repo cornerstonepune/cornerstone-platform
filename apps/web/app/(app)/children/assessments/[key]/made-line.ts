@@ -31,3 +31,17 @@ export function changedLine(kind: string, live: readonly PaperListRow[], edited:
   const who = after.length <= 2 ? `${after.map(name).join(" and ")} ${s(after.length, "copy", "copies")}` : `${after.length} copies`;
   return `${who} ${s(after.length, "was", "were")} changed: ${s(after.length, "it stays", "they stay")} in this class ${kind} and ${s(after.length, "waits", "wait")} for your approval.`;
 }
+
+/** Roll numbers as a person says them: "roll 2, rolls 5 to 12". Four or more in a row are said by their ends (page check 93: twelve numbers
+ *  stood as one line); a copy with no roll number is said by its code. */
+export function rollsSaid(cs: readonly { roll_no: string | null; qr: string }[]): string {
+  const said: string[] = [];
+  for (let i = 0; i < cs.length; ) {
+    let j = i;
+    while (j + 1 < cs.length && cs[j].roll_no && Number(cs[j + 1].roll_no) === Number(cs[j].roll_no) + 1) j++;
+    if (j - i >= 3) said.push(`rolls ${cs[i].roll_no} to ${cs[j].roll_no}`);
+    else for (let k = i; k <= j; k++) said.push(cs[k].roll_no ? `roll ${cs[k].roll_no}` : cs[k].qr);
+    i = j + 1;
+  }
+  return said.join(", ");
+}

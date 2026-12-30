@@ -1,7 +1,7 @@
 import { SectionTabs, type SectionTab } from "@/components/section-tabs";
 import { ActionLink } from "@/components/ui/action";
 import { requireStaff } from "@/lib/auth";
-import { reviewCount, studioCount } from "@/lib/curriculum-tab-counts";
+import { lastCounts, reviewCount, studioCount } from "@/lib/curriculum-tab-counts";
 import { requireRight } from "@/lib/rights";
 import { Suspense } from "react";
 
@@ -33,27 +33,22 @@ const UPLOAD = (
 
 const row = (tabs: readonly SectionTab[]) => <SectionTabs part="curriculum" label="Curriculum" tabs={tabs} extra={UPLOAD} />;
 
-async function Counted() {
+async function Counted({ last }: { last: boolean }) {
   const me = await requireStaff();
   if (!(await requireRight("curriculum"))) return row(TABS);
-  const [review, studio] = await Promise.all([reviewCount(me.email), studioCount(me.email)]);
+  const [review, studio] = last ? await lastCounts(me.email) : await Promise.all([reviewCount(me.email), studioCount(me.email)]);
   const count: Record<string, number | undefined> = { "/setup/curriculum/sign-off": review, "/setup/curriculum/studio": studio };
   return row(TABS.map((t) => ({ ...t, count: count[t.href] })));
 }
 
-/** Curriculum's one row of tabs, its numbers streaming in after the page. `counts={false}` leaves the numbers out: the question bank
- *  (/library) already reads the whole bank four times, and the tabs' counts (offers, lessons, the Studio's builds) ran beside them on
- *  every open, which made the bank 4–15 s on live (17 Dec 2026). */
-export function CurriculumTabs({ counts = true }: { counts?: boolean } = {}) {
+/** Curriculum's one row of tabs, its numbers streaming in after the page. `last`: the counts of the last ten minutes are enough. The question
+ *  bank (/library) already reads the whole bank four times, and counting beside it on every open made it 4 to 15 s on live (17 Dec 2026). */
+export function CurriculumTabs({ last = false }: { last?: boolean } = {}) {
   return (
     <div className="px-[var(--space-3)] pt-[var(--space-2)] md:px-[var(--space-4)]">
-      {counts ? (
-        <Suspense fallback={row(TABS)}>
-          <Counted />
-        </Suspense>
-      ) : (
-        row(TABS)
-      )}
+      <Suspense fallback={row(TABS)}>
+        <Counted last={last} />
+      </Suspense>
     </div>
   );
 }

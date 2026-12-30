@@ -6,7 +6,7 @@ import { sql } from "./db";
 import type { Difficulty } from "./queries";
 import type { Approval } from "./origin";
 import { type Scope } from "./scope";
-import { weekSql } from "./queries-papers";
+import { paperName, weekSql } from "./queries-papers";
 
 // A question's own numbers, by kind: `a op b` for most, `addends` for a long column, `base` for a
 // number wall, `left`/`right` for a balance (null is the box the child fills), `planted` for the
@@ -201,6 +201,8 @@ export async function bankTotals(): Promise<{ active: number; bank: number; reti
 
 export type PrintedPaper = {
   qr_code: string;
+  /** Its one name (ADR 0333, lib/papers-cte.ts). */
+  name: string;
   print_status: string;
   approved_by: string | null;
   rendered: boolean;
@@ -231,7 +233,7 @@ export type PrintedPaper = {
 // the exposure window `assemble` honoured. A spare has no child and no prescription.
 export async function printedPaper(qr: string): Promise<PrintedPaper | undefined> {
   const rows = await sql<PrintedPaper[]>`
-    select si.qr_code, si.print_status, si.approved_by, si.pdf_path is not null as rendered,
+    select si.qr_code, ${paperName("st", "si")} as name, si.print_status, si.approved_by, si.pdf_path is not null as rendered,
            coalesce((si.key ->> 'pages')::int, (st.key ->> 'pages')::int, 1) as pages,
            ${weekSql("si", "st")} as week, st.difficulty, st.source, si.key ->> 'how' as how, si.key -> 'areas' as areas,
            coalesce(s.name, (select string_agg(distinct s2.name, ' · ') from item i2
