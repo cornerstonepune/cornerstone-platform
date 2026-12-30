@@ -153,7 +153,7 @@ async function Builds({ email, searchParams }: { email: string; searchParams: Pr
         />
       ) : all.length ? (
         <EmptyState next={{ href: HERE, label: "Show all" }}>
-          {show === "running" ? "No step is running now. Open a curriculum and press Start on a step to run it." : "Nothing waits on you: every wait is the machine's or another person's."}
+          {show === "running" ? "No step is running now. Open a curriculum and press Start on a step to run it." : "Nothing waits on you: every wait is the system's or another person's."}
         </EmptyState>
       ) : (
         <EmptyState>

@@ -53,7 +53,7 @@ export default async function StudioRunPage({ params, searchParams }: { params: 
       stage=""
       title={title}
       trail={<Crumbs parts={[{ label: "Curriculum", href: "/setup/curriculum" }, { label: "Studio", href: STUDIO }]} here={title} />}
-      purpose={`The machine does every step first; you fix what it made. Source: ${said.source.get(found.source_ref) ?? found.source_ref}.`}
+      purpose={`AI and the system do every step first; you fix what they made. Source: ${said.source.get(found.source_ref) ?? found.source_ref}.`}
     >
       <div className="grid items-start gap-[var(--space-4)] lg:grid-cols-[minmax(0,1fr)_minmax(0,3fr)]">
         <Card>
@@ -71,7 +71,7 @@ export default async function StudioRunPage({ params, searchParams }: { params: 
                     </span>
                   </span>
                   <span className="text-[length:var(--text-label)] text-[var(--ink-muted)]">
-                    {s.count == null ? "makes no rows" : <><span data-count>{n(s.count)}</span> {s.kind === "gate" ? "signed" : "made"}</>}
+                    {s.count == null ? "nothing to count" : <><span data-count>{n(s.count)}</span> {s.kind === "gate" ? "signed" : "made"}</>}
                   </span>
                   {kept(s) ? <span data-kept className="text-[length:var(--text-label)] font-semibold text-[var(--state-ok)]">{kept(s)}</span> : null}
                 </span>
@@ -172,13 +172,13 @@ function Mappings({ run, step, back, page, href }: View) {
     { key: "statement", label: "Statement", width: "7rem", value: (r) => text(r.statement), cell: (r) => statement(r.statement) },
     { key: "statement_text", label: "Statement says", value: (r) => text(r.statement_text) },
     { key: "fit", label: "Fit", status: true, width: "8rem", value: (r) => text(r.fit), cell: (r) => <StatusChip state={FIT[text(r.fit)]?.state ?? "notYet"} words={FIT[text(r.fit)]?.words ?? text(r.fit)} /> },
-    { key: "by", label: "Made by", width: "7rem", value: (r) => (r.source === "machine" ? "Machine" : "A person") },
+    { key: "by", label: "Made by", width: "7rem", value: (r) => (r.source === "machine" ? "AI" : "A person") },
   ];
   return (
     <>
       {objectives.length && statements.length ? (
         <div>
-          <FixButton label="Add a link" title="Add a framework link" intro="The machine missed this link; it is kept as a person's." action={saveFix} hidden={{ ...base, key: "new", action: "add" }}
+          <FixButton label="Add a link" title="Add a framework link" intro="AI missed this link; it is kept as a person's." action={saveFix} hidden={{ ...base, key: "new", action: "add" }}
             fields={[{ name: "lo", label: "Objective", options: objectives }, { name: "statement", label: "Statement", options: statements }, { name: "fit", label: "Fit", options: FITS }]} />
         </div>
       ) : null}
@@ -187,7 +187,7 @@ function Mappings({ run, step, back, page, href }: View) {
           actionsWidth="16rem"
           actions={(r) => (
             <span className="flex flex-wrap gap-[var(--space-1)]">
-              <FixButton label="Keep" title={`Keep ${text(r.lo)} → ${text(r.statement)}`} intro="The machine got this link right; it stays as it is." action={saveFix} hidden={{ ...base, key: text(r.key), action: "keep" }} />
+              <FixButton label="Keep" title={`Keep ${text(r.lo)} → ${text(r.statement)}`} intro="AI got this link right; it stays as it is." action={saveFix} hidden={{ ...base, key: text(r.key), action: "keep" }} />
               {statements.length ? (
                 <FixButton label="Change" title={`Change ${text(r.lo)} → ${text(r.statement)}`} intro="The link points at the statement you choose, as a person's link." action={saveFix} hidden={{ ...base, key: text(r.key), action: "change" }}
                   fields={[{ name: "statement", label: "Statement", value: text(r.statement), options: statements }, { name: "fit", label: "Fit", value: text(r.fit), options: FITS }]} />
@@ -197,7 +197,7 @@ function Mappings({ run, step, back, page, href }: View) {
           )}
         />
       ) : (
-        <EmptyState>The machine made no links for this grade yet. Press Start on this step to link each objective to the framework.</EmptyState>
+        <EmptyState>AI made no links for this grade yet. Press Start on this step to link each objective to the framework.</EmptyState>
       )}
     </>
   );
@@ -208,7 +208,7 @@ function Mappings({ run, step, back, page, href }: View) {
  *  scored and made live. */
 function Prompt({ step, edit }: { step: RunStep; edit: string | null }) {
   const p = step.prompt;
-  if (!p) return <EmptyState>{step.name} runs on no prompt: code or a person does this step. Its answers and mappings are fixed on their own tabs.</EmptyState>;
+  if (!p) return <EmptyState>{step.name} runs on no prompt: the system or a person does this step. Its answers and mappings are fixed on their own tabs.</EmptyState>;
   return (
     <Card>
       <div data-prompt className="grid gap-[var(--space-3)]">

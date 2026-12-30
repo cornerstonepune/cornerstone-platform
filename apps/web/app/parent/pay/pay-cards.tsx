@@ -182,7 +182,7 @@ export async function PayCards({ pay, account, today, token, terms = [], fees = 
                     <dl className={ROW}>
                       <dt className={KEY}>UPI</dt>
                       <dd className={VALUE}>
-                        <span className="font-semibold break-all">{to.upi}</span>
+                        <span className="min-w-0 flex-1 font-semibold break-all">{to.upi}</span>
                         <CopyButton value={to.upi} what="UPI ID" />
                       </dd>
                     </dl>

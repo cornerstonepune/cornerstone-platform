@@ -52,7 +52,7 @@ type Props = { params: Promise<{ month: string; child: string }>; searchParams: 
 const on = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }).replace("Sept", "Sep");
 const monthOf = (ym: string, year = false) => new Date(`${ym}-01T00:00:00Z`).toLocaleDateString("en-GB", { month: "long", ...(year ? { year: "numeric" } : {}), timeZone: "UTC" });
 const num = (n: number) => n.toLocaleString("en-IN");
-const say = (n: number) => String(Math.round(n * 10) / 10);
+const say = (n: number) => String(Math.round(n * 100) / 100);
 
 export default async function BookCarePage({ params, searchParams }: Props) {
   const me = await parentPage();
@@ -129,7 +129,7 @@ export default async function BookCarePage({ params, searchParams }: Props) {
   return (
     <ParentFrame me={me} child={child} trail={[["Fees", "/parent/pay"], [`Daycare, ${name}`]]}>
       <ParentHead title={`${kid.first_name} ${kid.last_name}`} cue="daycare" line={`Daycare, ${monthOf(month, true)}`} />
-      {at ? <Notice tone="bamboo">{careCampusWords(at, today)}</Notice> : null}
+      {at ? <p className="mb-2">{careCampusWords(at, today)}</p> : null}
       {head}
       {refused ? (
         <Notice tone="terracotta" alert>

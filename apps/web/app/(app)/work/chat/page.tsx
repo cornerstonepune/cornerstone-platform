@@ -214,11 +214,12 @@ export default async function ChatPage({ searchParams }: { searchParams: Promise
                 earlier={earlier}
               />
             </>
-          ) : (
+          ) : all.length ? (
+            // with no chat at all the list says so, once
             <div className="max-md:hidden">
-              <EmptyState>{all.length ? "Choose a chat to read it." : "Nothing here yet. Start a chat with New chat."}</EmptyState>
+              <EmptyState>Choose a chat to read it.</EmptyState>
             </div>
-          )}
+          ) : null}
         </section>
       </div>
     </Screen>

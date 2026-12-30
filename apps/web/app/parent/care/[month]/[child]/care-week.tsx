@@ -30,12 +30,9 @@ const weekOf = (slots: WeekSlot[]): Range[][] =>
     const day = slots.filter((s) => s.weekday === i + 1).map((s) => ({ from: s.starts_at, to: s.ends_at }));
     return day.length ? day : [{ from: "", to: "" }];
   });
-/** at most one decimal: 3.6, 3 */
-const say = (n: number) => String(Math.round(n * 10) / 10);
-
-/** up to two decimals, so the fee's factor reads true: 3.55, 3.6 */
 const ord = (n: number) => `${n + 1}${["th", "st", "nd", "rd"][n + 1] ?? "th"}`;
-const say2 = (n: number) => String(Math.round(n * 100) / 100);
+/** Up to two decimals, so the hours a parent reads are the hours the fee is worked out on: 2.75, 3.6 */
+const say = (n: number) => String(Math.round(n * 100) / 100);
 
 /** The week of SO-care frame 4: campus, Monday to Friday, the hours and the fee as typed, Book / Cancel. */
 export function CareWeek(p: Props) {
@@ -114,7 +111,7 @@ export function CareWeek(p: Props) {
           </p>
           {p.rate !== null ? (
             <p>
-              ₹{Math.round(((Math.round(daily * 100) / 100) * p.rate * (100 - off)) / 100).toLocaleString("en-IN")} = {say2(daily)} × ₹{p.rate.toLocaleString("en-IN")}
+              ₹{Math.round(((Math.round(daily * 100) / 100) * p.rate * (100 - off)) / 100).toLocaleString("en-IN")} = {say(daily)} × ₹{p.rate.toLocaleString("en-IN")}
               {off ? ` less ${off}% for a full day` : ""}
             </p>
           ) : null}

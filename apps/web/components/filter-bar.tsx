@@ -50,7 +50,10 @@ export const FILTERS_IN_ROW = 3;
 
 /** As many choices as are still read at a glance; an educator's two or three classes stay tags. */
 export const PICK_FROM = 4;
-const isPick = (s: Segments) => !!s.pick && s.options.length > PICK_FROM;
+/** The most letters a line of tags holds on a laptop beside the open menu: past it the strip was cut at the page's edge (page check 85). */
+const LINE_OF_TAGS = 150;
+const letters = (s: Segments) => [...(s.all ? [s.all] : []), ...s.options].reduce((n, o) => n + o.label.length + 6, 0);
+const isPick = (s: Segments) => s.options.length > PICK_FROM && (!!s.pick || letters(s) > LINE_OF_TAGS);
 const COUNTED = / · [\d,]+$/;
 const counted = (s: Segment) => (s.count == null ? s.label : `${s.label} · ${s.count.toLocaleString("en-IN")}`);
 /** A set of tags as a dropdown (`pick`): each choice still says how many rows it holds. */

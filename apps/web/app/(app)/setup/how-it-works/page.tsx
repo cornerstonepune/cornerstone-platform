@@ -33,7 +33,7 @@ export default async function HowItWorks({ searchParams }: { searchParams: Promi
           name: "w",
           label: "Workflow",
           all: { value: "", label: "Every step", count: STEPS.length },
-          options: WORKFLOWS.map((x) => ({ value: x.code, label: `${x.code} ${x.name}`, count: STEPS.filter((s) => s.workflow === x.code).length })),
+          options: WORKFLOWS.map((x) => ({ value: x.code, label: x.name, count: STEPS.filter((s) => s.workflow === x.code).length })),
           value: workflow,
         }}
       />

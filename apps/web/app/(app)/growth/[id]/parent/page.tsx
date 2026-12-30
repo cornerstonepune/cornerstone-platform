@@ -102,10 +102,6 @@ export default async function ParentReport({ params, searchParams }: Props) {
         />
       </div>
       <Body>
-        <div className="mb-4 print:hidden">
-          <ChildTabs id={id} current="parent" />{/* the report's state is said on this page itself, once */}
-        </div>
-        {bar.banner ? <div className="mb-4">{bar.banner}</div> : null}
         <div className="mb-4 flex flex-wrap items-center gap-2 print:hidden">
           {typeof got !== "string" && got.ready ? (
             <form action={writeParentReport}>
@@ -134,14 +130,18 @@ export default async function ParentReport({ params, searchParams }: Props) {
           {bar.note}
           {bar.links}
         </div>
+        {/* the buttons, then the tabs: the order of every other tab, so changing tabs moves nothing */}
+        <div className="mb-4 print:hidden">
+          <ChildTabs id={id} current="parent" />{/* the report's state is said on this page itself, once */}
+        </div>
+        {bar.banner ? <div className="mb-4">{bar.banner}</div> : null}
         <div className="print:hidden">
           {typeof got === "string" ? (
             <Notice tone="terracotta">{got}</Notice>
           ) : null}
           {typeof got !== "string" && !got.ready ? (
             <Notice tone="terracotta">
-              The report&apos;s writer has not passed its check yet (engine eval
-              parent_report), so nothing can be written until it does.
+              The report&apos;s writer has not passed its check yet, so nothing can be written until it does.
             </Notice>
           ) : null}
           {q.error ? (

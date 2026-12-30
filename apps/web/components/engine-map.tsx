@@ -32,13 +32,13 @@ export function EngineMap({ counts, idPrefix = "", builders = false, workflow, b
   const columns: Column<Step>[] = [
     {
       key: "workflow", label: "Workflow", width: "11rem", value: (s) => s.workflow,
-      cell: (s) => <span data-workflow={s.workflow}><b>{s.workflow}</b> <span className="text-[var(--ink-muted)]">{wf.get(s.workflow)?.name}</span></span>,
+      cell: (s) => <span data-workflow={s.workflow}>{wf.get(s.workflow)?.name}</span>,
     },
     {
       key: "step", label: "Step", keep: true, value: (s) => s.name,
       cell: (s) => (
         <div className="grid gap-[var(--space-0)]">
-          <span id={`${idPrefix}${s.code}`} className="scroll-mt-6"><b>{s.code} {s.name}</b></span>
+          <span id={`${idPrefix}${s.code}`} className="scroll-mt-6"><b>{s.name}</b></span>
           <span className="text-[length:var(--text-label)] text-[var(--ink-muted)] max-md:hidden">{firstLine(s.does)}</span>
         </div>
       ),
@@ -67,7 +67,7 @@ export function EngineMap({ counts, idPrefix = "", builders = false, workflow, b
         <div className="grid gap-[var(--space-0)]">
           {handsOnTo(s).map((n) => (
             <a key={n.code} href={`#${idPrefix}${n.code}`} data-handon>
-              {n.code} {n.name}
+              {n.name}
             </a>
           ))}
         </div>

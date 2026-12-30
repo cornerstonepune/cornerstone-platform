@@ -1,3 +1,4 @@
+import { classSaid } from "@/lib/grade-said";
 import { sql } from "./db";
 import type { Session } from "./auth";
 import { seesClass, seesSheet } from "./reach";
@@ -48,7 +49,8 @@ export async function suggest(me: Session, typed: string, rights: readonly strin
   if (!q) return [];
   if (AWAY.test(q)) return awayToday(me);
   const g = await grades();
-  const said = (band: string, section: string) => `${g.name(band)} · ${section}`;
+  // "Grade 1 Gurukul" names its grade itself; a class with a name of its own has the grade before it
+  const said = (band: string, section: string) => (classSaid(section).startsWith(g.name(band)) ? classSaid(section) : `${g.name(band)} · ${section}`);
   const [papers, children, assessments, families] = await Promise.all([
     // a paper by its printed code (CS and six hex), as the page it is printed on
     /^cs[0-9a-f]{6}$/i.test(q)

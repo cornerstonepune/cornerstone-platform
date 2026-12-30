@@ -106,7 +106,7 @@ export default async function StartPage({ searchParams }: { searchParams: Promis
       num: true,
       keep: true,
       width: "9rem",
-      tip: <Tip term="Ours already">Objectives the school already has for this strand at this grade. The machine writes only the ones still missing.</Tip>,
+      tip: <Tip term="Ours already">Objectives the school already has for this strand at this grade. AI writes only the ones still missing.</Tip>,
       value: (s) => s.objectives,
       cell: (s) => <span data-objectives>{s.objectives}</span>,
     },
@@ -155,7 +155,7 @@ export default async function StartPage({ searchParams }: { searchParams: Promis
     <Screen
       stage=""
       title="Start a curriculum"
-      purpose="Pick a subject, grade and source. The machine writes objectives, links them and orders units, then stops at gate 1."
+      purpose="Pick a subject, grade and source. AI writes objectives, links them and orders units, then stops for your first signature."
     >
       <Panel title="1 · Subject, grade and source" label="Subject, grade and source">
         <FilterBar
@@ -247,13 +247,13 @@ export default async function StartPage({ searchParams }: { searchParams: Promis
               <>
                 <div className="flex flex-wrap items-center gap-[var(--space-2)]">
                   <Button type="submit" data-ux="action">
-                    Start · stops at gate 1
+                    Start · stops for your signature
                   </Button>
                   <span>
-                    Code&apos;s estimate for steps 3 to 5: {rupees(cost.rupees)}
+                    The estimate for steps 3 to 5: {rupees(cost.rupees)}
                     {source === "framework" ? ` (${cost.statements.toLocaleString("en-IN")} statements)` : ""}, at worst {rupees(cost.worst_rupees)}. Lessons
-                    and questions are priced separately after gate 1{" "}
-                    <Tip term="gate 1">The first time a person signs: you read the objectives, links and units the machine made before lessons are written.</Tip>.
+                    and questions are priced separately after the first signature{" "}
+                    <Tip term="the first signature">The first time a person signs: you read the objectives, links and units AI made before lessons are written.</Tip>.
                   </span>
                 </div>
                 {cost.caps.map((c) => (

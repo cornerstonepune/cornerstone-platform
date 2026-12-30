@@ -225,14 +225,14 @@ export function DueToday({
   return (
     <Section
       id="today-due"
-      label="Due today"
-      title="Due today"
+      label="Due now"
+      title="Due now"
       count={rows.length || undefined}
       aside={more > 0 ? <Link href="/children/parents">{`${more} more parent ${more === 1 ? "question" : "questions"}`}</Link> : null}
     >
       <Card className="b-daystep" data-today-due="">
         {check ? <div data-step-part="checkin">{checkIn}</div> : null}
-        {rows.length ? <Rows rows={rows} label="Due today" /> : null}
+        {rows.length ? <Rows rows={rows} label="Due now" /> : null}
         {registers === null ? <p className="b-muted">The register could not be read just now.</p> : null}
         {tickets === null ? <p className="b-muted">Parent questions could not be read just now.</p> : null}
         {nothing ? (

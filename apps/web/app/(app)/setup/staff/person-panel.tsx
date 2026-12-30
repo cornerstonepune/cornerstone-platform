@@ -19,6 +19,9 @@ import { PhoneForm } from "./phone-form";
 // the database stands behind, never ranked) · Leave (for whoever decides it) · WhatsApp. Above them, what is done with a person (ADR 0292):
 // message them, give them a job, start a 1:1, their timetable, their pay; each only for whoever may. The name is the staff list's, which the page reads only for a viewer who may see names.
 
+/** Who gave a role that was loaded with the school, not by a person: nobody to name. */
+export const SETUP = "the school's setup";
+
 export function personOpened(
   p: StaffLine,
   o: {
@@ -42,7 +45,7 @@ export function personOpened(
         <ul className="grid gap-[var(--space-1)]" aria-label={`${p.name}'s grants`}>
           {o.grants.map((g) => (
             <li key={g.id} data-grant={g.id} className="border-b border-[var(--line)] py-[var(--space-1)] text-[length:var(--text-label)]">
-              {g.roleLabel} · {g.className ?? "every class"} · {g.subject ?? "every subject"} · {g.to ? `${dateWords(g.from)} to ${dateWords(g.to)}` : `since ${dateWords(g.from)}`} · given by {o.byName(g.by)}
+              {g.roleLabel} · {g.className ?? "every class"} · {g.subject ?? "every subject"} · {g.to ? `${dateWords(g.from)} to ${dateWords(g.to)}` : `since ${dateWords(g.from)}`}{o.byName(g.by) === SETUP ? "" : ` · given by ${o.byName(g.by)}`}
               {g.open ? null : " · Ended"}
               {g.open && endable.has(g.roleCode) ? (
                 <>

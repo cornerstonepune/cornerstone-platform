@@ -15,7 +15,7 @@ import { Notice } from "@/components/parts";
 import { AddPerson } from "./add-person";
 import { LoadNumbers } from "./load-numbers";
 import { reachable, staffReach, type Reach } from "@/lib/work-reach";
-import { personOpened } from "./person-panel";
+import { SETUP, personOpened } from "./person-panel";
 import type { Column } from "@/lib/ux-rules";
 import { mayDecide, myRequests } from "@/app/(app)/staff/leave/data";
 import { mayHold } from "@/app/(app)/staff/one-to-one/data";
@@ -69,7 +69,7 @@ export default async function StaffPage({ searchParams }: Props) {
   const leave = open && decides ? await myRequests(open.id) : null;
   // a grant is signed with the coordinator's staff id (the engine's give), older ones with a word: the name when the list knows the id
   const names = new Map(all.map((p) => [p.id, p.name]));
-  const byName = (by: string) => names.get(by) ?? (/^[0-9a-f]{8}-/i.test(by) ? "a former member of staff" : /^\p{Ll}/u.test(by) ? "the school's setup" : by);
+  const byName = (by: string) => names.get(by) ?? (/^[0-9a-f]{8}-/i.test(by) ? "a former member of staff" : /^\p{Ll}/u.test(by) ? SETUP : by);
   const roles = [...new Set(all.map((p) => p.roleLabel))];
   // this address with the filters kept and the panel as asked: the row links and the panel's close keep what the list shows
   const here = (over: { open?: string } = {}) => {
@@ -106,7 +106,7 @@ export default async function StaffPage({ searchParams }: Props) {
         const r = reach.get(p.id);
         return (
           <span className="flex flex-wrap gap-[var(--space-1)]">
-            <StatusChip state={r?.phone_saved && r.phone_ok ? "done" : "waiting"} words={r?.phone_saved ? (r.phone_ok ? "WhatsApp yes" : "WhatsApp not confirmed") : "No WhatsApp number"} compact />
+            <StatusChip state={!r?.phone_saved ? "waiting" : r.phone_ok ? "done" : "notYet"} words={r?.phone_saved ? (r.phone_ok ? "WhatsApp yes" : "WhatsApp not confirmed") : "No WhatsApp number"} compact />
             {r?.devices ? <StatusChip state={r.confirmed ? "done" : "waiting"} words={`${r.devices} ${r.devices === 1 ? "phone" : "phones"} on, ${r.confirmed ? "test confirmed" : "test not confirmed"}`} compact /> : null}
           </span>
         );

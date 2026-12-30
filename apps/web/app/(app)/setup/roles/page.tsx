@@ -136,8 +136,7 @@ function PeopleTab({ there, open }: { there: Person[]; open?: string }) {
           {p.roles.length ? (
             p.codes.map((c, i) => (
               <span key={c}>
-                <span className="b-gchip">{p.roles[i]}</span>
-                {c === p.main && !p.granted.includes(c) ? <span className={MUTED}> main role · screens only </span> : null}
+                <span className="b-gchip" title={c === p.main && !p.granted.includes(c) ? "The main role on the staff list: it opens screens only" : undefined}>{p.roles[i]}</span>{" "}
               </span>
             ))
           ) : (

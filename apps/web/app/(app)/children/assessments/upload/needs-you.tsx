@@ -37,11 +37,11 @@ export function NeedsYou({ waiting, offers, from, place, why, page = 1, at }: {
             the child, and it is marked with the rest of their paper.
           </p>
           <ul aria-label="Pages to name" className="grid gap-[var(--space-3)]">
-            {shown.map((w) => (
+            {shown.map((w, i) => (
               <li key={keyOf(w)} data-waiting={keyOf(w)} className="grid gap-[var(--space-2)] border-b border-line pb-[var(--space-3)] sm:grid-cols-[auto_minmax(0,1fr)] sm:gap-[var(--space-3)]">
                 <a href={`/api/scan-run/${w.run}/${w.page}`} target="_blank" rel="noreferrer" aria-label={`Open page ${w.page} bigger`}>
                   {/* eslint-disable-next-line @next/next/no-img-element -- a scan the engine draws, never a static asset */}
-                  <img src={`/api/scan-run/${w.run}/${w.page}`} alt={`Page ${w.page} of ${w.file}`} loading="lazy" className="max-h-80 w-auto max-w-full" />
+                  <img src={`/api/scan-run/${w.run}/${w.page}`} alt={`Page ${w.page} of ${w.file}`} loading="lazy" className="max-h-60 w-auto max-w-full" />
                 </a>
                 <div className="grid min-w-0 content-start gap-[var(--space-2)]">
                   <h3>
@@ -87,7 +87,7 @@ export function NeedsYou({ waiting, offers, from, place, why, page = 1, at }: {
                             ))}
                           </select>
                         </label>
-                        <button type="submit" className="btn">
+                        <button type="submit" className={i ? "btn secondary" : "btn"}>
                           Save
                         </button>
                       </form>

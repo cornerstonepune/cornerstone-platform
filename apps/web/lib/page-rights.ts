@@ -41,6 +41,7 @@ const OWN: readonly (readonly [string, string])[] = [
   // a person's 1:1s (ADR 0277): every member of staff opens their own (Leave's right, which every role holds); the database's doors decide
   // whose 1:1s they see and who holds one
   ["/staff/one-to-one", "leave"],
+  ["/work/ask", "work"], // the assistant stands with My day, where its box is (page check 82); who may open it has not changed
   ["/work/chat", "work"], // Staff chat, a tab of Messages on the menu (ADR 0266), still opened by Work's right
 ];
 

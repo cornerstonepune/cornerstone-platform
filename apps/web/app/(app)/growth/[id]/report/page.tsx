@@ -85,13 +85,13 @@ export default async function ReportCard({ params }: Props) {
       />
       <Body>
         <div className="mb-4 grid gap-3 print:hidden">
-          <ChildTabs id={id} current="report" says={{ parent: reportWords(await deadline(reportOf(id))).short }} />
-          {waiting > 0 ? null : bar.banner}
           <div className="flex flex-wrap items-center gap-[var(--space-2)]">
             {bar.note}
             <PrintButton />
             {bar.links}
           </div>
+          <ChildTabs id={id} current="report" says={{ parent: reportWords(await deadline(reportOf(id))).short }} />
+          {waiting > 0 ? null : bar.banner}
         </div>
         {/* the card's own line is its "to check" banner: one notice, with Check when an answer waits for this reader */}
         {waiting > 0 ? (
