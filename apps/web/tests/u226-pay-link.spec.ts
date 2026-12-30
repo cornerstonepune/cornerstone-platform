@@ -98,13 +98,15 @@ test("3. above ₹1,00,000 the page says UPI stops there and to pay by bank tran
   const [{ plan }] = await sql<{ plan: string }[]>`select id as plan from fee_plan where tenant_id = ${d.tenant} and year_label = '2027-28'`;
   await sql`
     insert into fee_charge (tenant_id, plan_id, family_id, child_id, kind, instalment_seq, label, amount, due_on, recorded_by)
-    values (${d.tenant}, ${plan}, ${d.other.family}, ${d.other.arjun}, 'instalment', 2, '1st instalment', 95000,
+    values (${d.tenant}, ${plan}, ${d.other.family}, ${d.other.arjun}, 'instalment', 2, '1st instalment', 125000,
             ${await dayFrom(sql, d.tenant, -3)}::date, 'a browser test')`;
   const context = await parentSignedIn(browser, d.otherMother, d.other.phone);
   const page = await context.newPage();
   await page.goto("/parent/pay");
   const main = page.getByRole("main");
-  await expect(main.getByText(/Due now\s*₹1,25,000/)).toBeVisible();
+  // the fixture's ₹30,000 is already being checked, so ₹1,25,000 of the ₹1,55,000 is left to pay, and that is what UPI would be asked for
+  await expect(main.getByText(/Due now\s*₹1,55,000/)).toBeVisible();
+  await expect(main.getByText(/₹1,25,000 is left to pay/)).toBeVisible();
   await expect(main.getByText("UPI apps usually stop at ₹1,00,000 a day. For this amount, pay by bank transfer.")).toBeVisible();
   await expect(main.getByText(refOf(d.other.family)).first()).toBeVisible();
   await context.close();
