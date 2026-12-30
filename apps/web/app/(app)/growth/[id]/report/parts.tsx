@@ -4,7 +4,8 @@
 import { Card } from "@/components/cards";
 import { EntityLink } from "@/components/entity-link";
 import type { ColourRules } from "@/lib/colours";
-import type { MapNode } from "@/lib/queries-report";
+import { figure } from "@/lib/figures";
+import type { Coverage, MapNode } from "@/lib/queries-report";
 import { strongWords, type States } from "@/lib/states";
 
 export type Example = {
@@ -40,17 +41,17 @@ export type Report = {
 const plural = (n: number, one: string, many = `${one}s`) =>
   `${n} ${n === 1 ? one : many}`;
 
-export function Signals({ nodes }: { nodes: MapNode[] }) {
-  const sum = (k: "right" | "wrong" | "wrong_working" | "blank") =>
-    nodes.reduce((s, n) => s + n[k], 0);
+/** Every signed-off answer in the three signals, and how many of them are on skills the class has not been taught, which the map leaves out. */
+export function Signals({ cov, nodes, id }: { cov: Coverage; nodes: MapNode[]; id: string }) {
   const parts = [
-    ["right", sum("right"), "bg-neem"],
-    ["wrong, with working", sum("wrong_working"), "bg-bamboo"],
-    ["wrong", sum("wrong"), "bg-terracotta"],
-    ["left blank", sum("blank"), "bg-monsoon"],
+    ["right", cov.right, "bg-neem"],
+    ["wrong, with working", cov.wrong_working, "bg-bamboo"],
+    ["wrong", cov.wrong, "bg-terracotta"],
+    ["left blank", cov.blank, "bg-monsoon"],
   ] as const;
   const total = parts.reduce((s, p) => s + p[1], 0);
   if (!total) return null;
+  const untaught = total - nodes.reduce((s, n) => s + n.right + n.wrong + n.wrong_working + n.blank, 0);
   return (
     <section aria-label="Every answer" className="mb-5">
       <div className="flex h-4 w-full overflow-hidden rounded-full bg-basalt/10">
@@ -71,7 +72,7 @@ export function Signals({ nodes }: { nodes: MapNode[] }) {
             <b>{n}</b> {w}
           </li>
         ))}
-        <li className="text-basalt/60">of {total} answers</li>
+        <li className="text-basalt/60" {...figure("answers.signed", total - cov.in_class, id)}>of {total} answers{untaught > 0 ? `, ${untaught} on skills not taught yet` : ""}</li>
       </ul>
     </section>
   );

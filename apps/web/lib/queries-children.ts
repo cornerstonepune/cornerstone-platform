@@ -89,7 +89,7 @@ export type Step = {
   skill_set: string;
   levels: string[];
 };
-export type GridChild = { id: string; roll_no: string; first_name: string; states: Record<string, { state: string; n_events: number; n_correct: number }> };
+export type GridChild = { id: string; roll_no: string; first_name: string; states: Record<string, { state: string; n_events: number; n_correct: number }>; /** Where each skill set they have answered stands (`child_set_state`, ADR 0330), by its code: what a count of skills counts. */ sets: Record<string, string> };
 
 export const stepKey = (s: { skill_code: string; rung_code: string }) => `${s.skill_code}|${s.rung_code}`;
 
@@ -122,7 +122,7 @@ export async function classGrid(
   section: string,
   actor: string,
 ): Promise<{ steps: Step[]; children: GridChild[]; notYet: Unanswered[]; band: string }> {
-  const [steps, children, states, notYet, [grade]] = await Promise.all([
+  const [steps, children, states, sets, notYet, [grade]] = await Promise.all([
     sql<Step[]>`
       select distinct s.skill_code, ss.name as skill_name, ss.rung_code, ss.name as descriptor, t.code as topic_code, t.name as topic_name,
              ss.code as skill_set, ${levelsUsedBy(sql`class_band(ss.tenant_id, ${section})`)} as levels, t.ord, ss.ladder_order
@@ -136,6 +136,9 @@ export async function classGrid(
       select s.child_id, s.skill_code, s.rung_code, s.state, s.n_events, s.n_correct
       from child_skill_state s join child_now c on c.id = s.child_id
       where s.kind = 'written' and c.section = ${section} and c.active`,
+    sql<{ child_id: string; set_code: string; state: string }[]>`
+      select w.child_id, w.set_code, w.state from child_set_state w join child_now c on c.id = w.child_id
+      where w.taught and c.section = ${section} and c.active`,
     sql<Unanswered[]>`
       select ss.code, ss.name, ${levelsUsedBy(sql`class_band(ss.tenant_id, ${section})`)} as levels, t.code as topic_code from skill ss
       join topic t on t.tenant_id = ss.tenant_id and t.code = ss.topic_code and ${skillTaughtIn(sql`ss.tenant_id`, sql`ss.code`, section)}
@@ -153,6 +156,7 @@ export async function classGrid(
     children: children.map((c) => ({
       ...c,
       states: Object.fromEntries(states.filter((s) => s.child_id === c.id).map((s) => [stepKey(s), s])),
+      sets: Object.fromEntries(sets.filter((s) => s.child_id === c.id).map((s) => [s.set_code, s.state])),
     })),
     notYet,
     band: grade?.band ?? "",
