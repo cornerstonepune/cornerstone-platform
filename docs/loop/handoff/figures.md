@@ -14,3 +14,8 @@ compares the two. Classes on Attendance and Timetable now run in the school's gr
 Transport counts children on a route in a month; Fees counts every transport fee of the year. Both were right and read as a clash: eight children of 2026-27
 hold one transport fee for the year, loaded from the fee sheet, and were never put on a route. Transport now says how many there are, what the fees come to,
 and links to them in Fees. Putting them on a route is the office's: it would charge them by the month.
+
+## Skills and answers of one child (30 Dec)
+The class's topics counted a skill of two parts twice (one child read 5 secure there and 4 on their page): the class now counts each skill set once, from
+`child_set_state`. The report card's bar left out answers on skills the class has not been taught (64 under a line of 69): it is now every signed-off answer,
+says how many are on skills not taught yet, and both carry the `answers.signed` mark. Test: `u309-one-count-of-a-childs-skills.spec.ts`.

@@ -70,20 +70,41 @@ export type Coverage = {
   signed: number;
   first: string | null;
   last: string | null;
+  /** every signed-off answer in the three signals: the `signed` on papers and `in_class`, those given with no paper */
+  right: number;
+  wrong: number;
+  wrong_working: number;
+  blank: number;
+  in_class: number;
 };
 
-/** What the card rests on: the child's papers read and not superseded, their answers, how many a person signed off,
- *  and the dates of the signed-off answers. */
+/** What the card rests on: the child's papers read and not superseded, their answers, how many a person signed off, how those went,
+ *  and the dates of the signed-off answers. A question left out of its assessment's marks is no answer here (ADR 0168). The one home of
+ *  a card's count of answers (ADR 0330): the map's own counts leave out a skill the class has not been taught. */
 export async function coverage(id: string): Promise<Coverage> {
   const [c] = await sql<Coverage[]>`
-    select count(distinct c.id)::int as papers, count(ir.id)::int as answers,
-           count(ir.id) filter (where ir.state = 'confirmed')::int as signed,
-           (select min(observed_at)::text from evidence_placed where child_id = ${id}::uuid and confirmed_by is not null) as first,
-           (select max(observed_at)::text from evidence_placed where child_id = ${id}::uuid and confirmed_by is not null) as last
-    from capture c
-    join sheet_instance si on si.id = c.sheet_instance_id
-    join item_result ir on ir.capture_id = c.id
-    where si.child_id = ${id}::uuid and c.superseded_by is null`;
+    with read as (
+      select count(distinct c.id)::int as papers, count(ir.id)::int as answers,
+             count(ir.id) filter (where ir.state = 'confirmed')::int as signed
+      from capture c
+      join sheet_instance si on si.id = c.sheet_instance_id
+      join item_result ir on ir.capture_id = c.id
+      where si.child_id = ${id}::uuid and c.superseded_by is null
+        and not exists (select 1 from answer_left_out x where x.item_result_id = ir.id)),
+    went as (
+      -- each signed-off answer once, whatever its question tests (answer_placed); a note with no skill set is no answer
+      select min(a.observed_at)::text as first, max(a.observed_at)::text as last,
+             count(*) filter (where a.correct)::int as right,
+             count(*) filter (where a.correct = false and coalesce(ir.working_shown, 'none') = 'none')::int as wrong,
+             count(*) filter (where a.correct = false and coalesce(ir.working_shown, 'none') <> 'none')::int as wrong_working,
+             count(*) filter (where a.correct is null)::int as blank,
+             count(*) filter (where a.item_result_id is null)::int as in_class
+      from answer_placed a
+      left join item_result ir on ir.id = a.item_result_id
+      left join capture c on c.id = ir.capture_id
+      where a.child_id = ${id}::uuid and a.confirmed_by is not null and (c.id is null or c.superseded_by is null)
+        and (a.item_result_id is not null or a.placed_rung is not null))
+    select * from read, went`;
   return c;
 }
 

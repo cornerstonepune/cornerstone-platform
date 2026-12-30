@@ -116,7 +116,7 @@ export default async function ReportCard({ params }: Props) {
         ) : cov.signed ? (
           <Notice tone="neem">
             Every answer on this card was checked and signed off by an educator:{" "}
-            {cov.signed} answers on {cov.papers} paper
+            <span {...figure("answers.signed", cov.signed, id)}>{cov.signed} answers</span> on {cov.papers} paper
             {cov.papers === 1 ? "" : "s"}.
           </Notice>
         ) : null}
@@ -133,7 +133,7 @@ export default async function ReportCard({ params }: Props) {
             }))}
           />
         </div>
-        <Signals nodes={nodes} />
+        <Signals cov={cov} nodes={nodes} id={id} />
 
         <div className="mb-5">
           <Panel

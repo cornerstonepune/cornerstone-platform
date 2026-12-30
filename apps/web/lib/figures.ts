@@ -15,6 +15,7 @@ export const FIGURES = [
   "day.jobs",
   "attendance.child-year",
   "skills.needs-help",
+  "answers.signed",
   "objectives.taught",
 ] as const;
 export type FigureId = (typeof FIGURES)[number];

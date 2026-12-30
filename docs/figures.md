@@ -20,6 +20,7 @@ again. When two pages differ, look the figure up here: the page that does not re
 | `day.jobs` | the person's own jobs late or due today | `waitingOnMe` in `apps/web/app/(app)/my-day/on-me.tsx` | My day, Notes |
 | `attendance.child-year` | days here out of the days marked this school year, one decimal | `child_attendance` | the child's page and its Attendance tab |
 | `skills.needs-help` | skill sets taught in the child's class where the child stands red | `child_set_state` | the child's page, the report card |
+| `answers.signed` | a child's answers a person signed off, on papers not replaced; a question left out of the marks does not count | `coverage` in `apps/web/lib/queries-report.ts` | the report card's line and its bar |
 | `objectives.taught` | objectives taught in a subject and grade; events and retired ones left out | `taught_objective` | the curriculum Map |
 
 Homes that many figures stand on, in the database (`supabase/migrations/20270628090000_one_home_for_each_figure.sql`):

@@ -2,7 +2,7 @@ import Link from "@/components/link";
 import { Card } from "@/components/cards";
 import { Swatch } from "@/components/colour-key";
 import { NEED } from "@/lib/profile";
-import { stepKey, type GridChild, type Step } from "@/lib/queries-children";
+import type { GridChild, Step } from "@/lib/queries-children";
 import type { Rag } from "@/lib/rag";
 import type { States } from "@/lib/states";
 
@@ -73,12 +73,10 @@ export function TopicGrid({ section, steps, kids, states, topicHref, childHref }
   );
 }
 
-/** A child's skills in a topic counted by colour: those they have answered, each where its state puts it. */
+/** A child's skills in a topic counted by colour: those they have answered, each skill set once, where it stands (ADR 0330: a skill of two
+ *  parts has a column for each and is one skill in a count). */
 function count(c: GridChild, steps: Step[], states: States): Record<Rag, number> {
   const n: Record<Rag, number> = { red: 0, amber: 0, green: 0, grey: 0 };
-  for (const s of steps) {
-    const got = c.states[stepKey(s)];
-    if (got?.n_events) n[states.of(got.state).colour] += 1;
-  }
+  for (const set of new Set(steps.map((s) => s.skill_set))) if (c.sets[set]) n[states.of(c.sets[set]).colour] += 1;
   return n;
 }
