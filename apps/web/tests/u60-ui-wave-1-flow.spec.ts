@@ -268,12 +268,9 @@ test("Curriculum, Maths then English, and Staff and School", async ({ page }) =>
   // the filter row says the subject too: its rows are that subject's alone
   await page.locator("[data-filterbar] select[name=subject]").selectOption("English");
   await expect(page).toHaveURL(/subject=English/);
-  await expect(page.getByRole("columnheader", { name: "Subject" })).toBeVisible();
-  const column = (await page.locator(".data-table thead th").allInnerTexts()).findIndex((h) => h.trim().toLowerCase() === "subject");
-  expect(column, "the table has a Subject column").toBeGreaterThanOrEqual(0);
-  const cells = await page.locator(`.data-table tbody tr:not(.under) td:nth-child(${column + 1})`).allInnerTexts();
-  expect(cells.length).toBeGreaterThan(0);
-  for (const cell of cells) expect(cell.trim()).toBe("English");
+  // every row is English, so the table says it once above itself and gives the column's room to the rest (lib/same-on-every.ts)
+  await expect(page.locator("[data-same]").first()).toContainText("English");
+  expect(await page.locator(".data-table tbody tr").count()).toBeGreaterThan(0);
   await expect(page.getByRole("heading", { level: 1 }).first()).toHaveText(/Not taught yet/);
   await expect(page.getByText("This page could not load")).toHaveCount(0);
   await tablesRead(page, "/ (English)");

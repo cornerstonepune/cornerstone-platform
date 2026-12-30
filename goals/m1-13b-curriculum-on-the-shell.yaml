@@ -8,7 +8,7 @@ goal: >
 # from the decision that the educator's screens show to the staff preview, D-076); the original is not in this repository.
 says:
   - words: "Re-point /curriculum/* onto the shell, replace Chrome's breadcrumb/tabs"
-    proved_by: "apps/web/tests/m1-13-curriculum-fill.spec.ts::a section lists ten rows a page, is searchable, and a row opens its activity on the right, then full page"
+    proved_by: "apps/web/tests/m1-13-curriculum-fill.spec.ts::a section is one list, is searchable, and a row opens its activity on the right, then full page"
   - words: "drop curriculum.screens_enabled in favour of the educator preview gate (educator.preview_roles / educator_gate.open_to)"
     proved_by: "packages/engine/tests/api/test_curriculum_gate.py::test_switched_off_every_route_is_refused_to_staff_with_no_preview_role_and_nothing_changes"
   - words: "the educator preview gate: open to the staff preview while the switch is off (to look)"

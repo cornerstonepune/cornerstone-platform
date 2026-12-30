@@ -39,7 +39,7 @@ test("every step of the map is drawn in its workflow, with what it is doing now 
       await expect(row.getByText(s.built === "live" ? "working" : s.built === "partly" ? "partly built" : "not built yet")).toBeVisible();
       // where this step's output goes: every step that takes something it gives
       for (const next of MAP.steps.filter((x) => x.code !== s.code && x.takes.some((t) => s.gives.includes(t)))) {
-        await expect(row.getByRole("link", { name: `${next.code} ${next.name}` }), `${s.code} hands on to ${next.code}`).toBeVisible();
+        await expect(row.getByRole("link", { name: next.name, exact: true }), `${s.code} hands on to ${next.code}`).toBeVisible();
       }
     }
   }

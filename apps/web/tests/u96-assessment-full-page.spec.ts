@@ -63,7 +63,7 @@ test("every action the full page had is kept: the pack's day given, each copy's 
   await expect(panel(page).locator('[data-block="Stepper"]')).toBeVisible();
   await expect(panel(page).getByRole("link", { name: "Check this paper" }).first()).toBeVisible();
   await expect(panel(page).getByRole("button", { name: /Away: hold it for later/ }).first()).toBeVisible();
-  await expect(panel(page).getByRole("button", { name: "Save the name" })).toBeVisible();
+  await expect(panel(page).getByText("Rename", { exact: true })).toBeVisible();
   // Upload, as on the board
   await panel(page).getByRole("tab", { name: "Upload" }).click();
   await expect(page).toHaveURL(/tab=upload/);

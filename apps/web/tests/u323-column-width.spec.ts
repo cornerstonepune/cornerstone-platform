@@ -11,7 +11,8 @@ test("short words ask for their own room, sentences take what is left, and a num
   const [fee, note, n] = sized([col("fee"), col("note"), col("n", { num: true, width: "7rem" })], rows);
   expect(fee.width).toMatch(/rem$/);
   expect(note.width).toBeUndefined();
-  expect(n).toMatchObject({ width: "7rem", least: "min(7rem, 5rem)" });
+  // beside a column of sentences a short one shrinks to its words, whatever the page asked for
+  expect(n).toMatchObject({ width: "5.5rem", least: "min(min(7rem, 5rem), 5.5rem)" });
 });
 
 test("a few words that need more room than the page asked for get it, and give it back first when the table is short of room", () => {

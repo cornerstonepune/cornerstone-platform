@@ -45,7 +45,7 @@ test("the lines are grouped by the day each is needed, on the left, and there is
   expect(await days.count()).toBeGreaterThan(1);
   // every line sits under its day's heading, and the days are the list's own
   for (const d of await days.all()) {
-    await expect(d.locator("h3")).toHaveText((await d.getAttribute("data-day"))!);
+    await expect(d.locator("h3")).toHaveText((await d.getAttribute("data-day"))!.replace(/ (?=[A-Z][a-z]+$)/, "-")); // "Tue 1-Dec", as every date is said
     expect(await d.locator("li[data-line]").count()).toBeGreaterThan(0);
   }
   expect(await page.locator("li[data-line]").count()).toBe(await page.locator("#lines [data-day] li[data-line]").count());

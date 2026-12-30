@@ -85,7 +85,7 @@ test("1. the lead opens step 6's prompt: the locked core, the subject's sheet v1
   await expect(page.locator("[data-sheet-name]")).toHaveText("Prompt test subject sheet · live v1");
   await expect(page.getByLabel("This subject's words, rules and examples")).toHaveValue(LIVE_WORDS);
   await expect(page.locator('[data-version="1"]')).toContainText("live");
-  await expect(page.locator("[data-bars]")).toContainText("catch 0.9");
+  await expect(page.locator("[data-bars]")).toContainText("mistakes caught 90%");
   await expect(page.locator("[data-cases]")).toContainText("6 good answers written by hand, 21 with a planted fault");
   core = JSON.parse((await page.locator("[data-core]").getAttribute("data-core-mark")) ?? "{}");
   expect(Object.keys(core)).toContain("skill.lesson");
@@ -122,7 +122,7 @@ test("4. a draft scored below its bar says so and cannot be made live", async ({
   await page.goto(here);
   const v2 = page.locator('[data-version="2"]');
   await expect(v2).toContainText("below the bar");
-  await expect(v2.locator('[data-score="catch"]')).toHaveText("0.50");
+  await expect(v2.locator('[data-score="catch"]')).toHaveText("50%");
   await expect(v2.getByRole("button", { name: "Make live" })).toHaveCount(0);
   await c.close();
 });
