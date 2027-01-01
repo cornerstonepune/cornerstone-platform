@@ -33,8 +33,9 @@ const withoutReport = (text: string) => text.split("\n").filter((l) => !l.includ
 export async function inviteCard(month: string): Promise<InviteCard | null> {
   const [{ window }, [row]] = await Promise.all([
     rates(),
-    sql<{ words: InviteWords | null; campus: string | null; from: string | null }[]>`
-      select (select value from config where tenant_id = ${school()} and key = 'care.invite') as words, c.name as campus, g.value ->> 'from' as "from"
+    sql<{ words: InviteWords | null; campus: string | null; from: string | null; late: string | null }[]>`
+      select (select value from config where tenant_id = ${school()} and key = 'care.invite') as words, c.name as campus, g.value ->> 'from' as "from",
+        (select value ->> ${month} from config where tenant_id = ${school()} and key = 'care.late_close') as late
       from (select 1) one left join config g on g.tenant_id = ${school()} and g.key = 'care.campus' left join campus c on c.id = (g.value ->> 'campus_id')::uuid`,
   ]);
   if (!row?.words || !window) return null;
@@ -42,8 +43,10 @@ export async function inviteCard(month: string): Promise<InviteCard | null> {
   const helps = !(await pagesOff()).has("messages");
   const words = helps ? row.words : { ...row.words, waiting: withoutReport(row.words.waiting), new: withoutReport(row.words.new) };
   const last = before(month, 0);
-  const closes = before(month, window.closes_on_day);
-  return { words, opens: before(month, window.opens_on_day), closes: closes > last ? last : closes, campus: row.campus && row.from ? { name: row.campus, from: row.from } : null };
+  const usual = before(month, window.closes_on_day);
+  // a month the school keeps open longer closes on its own day, which may be after it began (config `care.late_close`)
+  const closes = row.late ?? (usual > last ? last : usual);
+  return { words, opens: before(month, window.opens_on_day), closes, campus: row.campus && row.from ? { name: row.campus, from: row.from } : null };
 }
 
 /** The message one parent gets: `waiting` for a family with last month's places still to book, else `new`. */
@@ -55,7 +58,7 @@ export function inviteText(card: InviteCard, month: string, parent: string, kids
     month: monthOf(`${month}-01`),
     last: monthOf(before(month, 1)),
     closes: day(card.closes),
-    due: day(before(month, 0)),
+    due: day(card.closes > before(month, 0) ? card.closes : before(month, 0)),
     waiting: list(waiting.map((k) => k.first), "and"),
     kids: list(kids.map((k) => k.first), "or"),
     campus,
