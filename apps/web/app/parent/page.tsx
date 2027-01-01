@@ -57,7 +57,8 @@ export default async function ParentHomePage({ searchParams }: Props) {
   const zone = await schoolZone();
   const hour = Number(new Date().toLocaleString("en-GB", { hour: "numeric", hour12: false, timeZone: zone })) % 24;
   const hello = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
-  // next month's booking link: the school's today is on the school's clock; the window is the database's
+  // the booking links: next month's, and this month's while the school keeps it open (config `care.late_close`): the school's today is on the
+  // school's clock; the windows are the database's
   const today = dayIn(zone, new Date());
   const [y, m] = today.split("-").map(Number);
   const next = new Date(Date.UTC(y, m, 1));
@@ -69,7 +70,10 @@ export default async function ParentHomePage({ searchParams }: Props) {
   const [thisCare, nextCare] = [byChild(await parentCareStatus(me.id, `${thisYm}-01`)), byChild(await parentCareStatus(me.id, `${nextYm}-01`))];
   const live = (c?: CareStatus) => c?.status === "booked";
   const familyBooks = [...thisCare.values(), ...nextCare.values()].some(live);
-  const closes = [...nextCare.values()].find((c) => c.open)?.closes_on;
+  const openMonths = ([[thisName, thisCare], [nextName, nextCare]] as const).flatMap(([name, care]) => {
+    const closes = [...care.values()].find((c) => c.open)?.closes_on;
+    return closes ? [{ name, closes }] : [];
+  });
   const PAID = { paid: ["approved", "Paid"], checking: ["waiting", "Checking"], not_paid: ["feeOverdue", "Not paid"] } as const;
   const balance = Number(account?.balance ?? 0);
   const owed = Number(account?.owed ?? 0);
@@ -109,7 +113,8 @@ export default async function ParentHomePage({ searchParams }: Props) {
           const [t, n] = [thisCare.get(c.child_id), nextCare.get(c.child_id)];
           // last month's week waits for the parent's yes (ADR 0284)
           const waits = Boolean(n?.open && (n.status === "proposed" || (n.status === null && live(t))));
-          const books = live(t) || live(n) || waits;
+          const waitsNow = Boolean(t?.open && t.status === "proposed");
+          const books = live(t) || live(n) || waits || waitsNow;
           const notPaid = [t, n].some((x) => live(x) && x?.paid === "not_paid");
           const isShown = shown?.child_id === c.child_id;
           return (
@@ -135,7 +140,7 @@ export default async function ParentHomePage({ searchParams }: Props) {
                       [nextName, n],
                     ] as const
                   ).map(([name, x]) => {
-                    const [state, words] = live(x) && x?.paid ? PAID[x.paid] : x === n && waits ? (["waiting", "Not booked yet"] as const) : (["notYet", "Not booked"] as const);
+                    const [state, words] = live(x) && x?.paid ? PAID[x.paid] : (x === n && waits) || (x === t && waitsNow) ? (["waiting", "Not booked yet"] as const) : (["notYet", "Not booked"] as const);
                     return (
                       <li key={name} className="flex flex-wrap items-center gap-x-[var(--space-2)] gap-y-[var(--space-1)]">
                         <ServiceChip service="daycare" />
@@ -156,11 +161,18 @@ export default async function ParentHomePage({ searchParams }: Props) {
                     Pay
                   </ParentGo>
                 ) : null}
-                {n?.open ? (
-                  <ParentGo cue="daycare" href={`/parent/care/${nextYm}/${c.child_id}`}>
-                    {`${live(n) ? "Change" : "Book"} ${nextName}`}
-                  </ParentGo>
-                ) : null}
+                {(
+                  [
+                    [thisYm, thisName, t],
+                    [nextYm, nextName, n],
+                  ] as const
+                ).map(([ym, name, x]) =>
+                  x?.open ? (
+                    <ParentGo key={ym} cue="daycare" href={`/parent/care/${ym}/${c.child_id}`}>
+                      {`${live(x) ? "Change" : "Book"} ${name}`}
+                    </ParentGo>
+                  ) : null,
+                )}
                 <ParentGo cue="club" href="/parent/care/clubs">
                   Clubs
                 </ParentGo>
@@ -169,8 +181,12 @@ export default async function ParentHomePage({ searchParams }: Props) {
           );
         })}
         {/* said once for the family, not under every child (17 Dec audit) */}
-        {!familyBooks && children.some((c) => nextCare.get(c.child_id)?.open) ? <p className="text-[var(--ink-muted)]">Daycare and after-school clubs are open for {nextName}.</p> : null}
-        {closes ? <p className="text-[length:var(--text-secondary)] text-[var(--ink-muted)]">{nextName} bookings close on {plain(closes)}.</p> : null}
+        {!familyBooks && openMonths.length ? <p className="text-[var(--ink-muted)]">Daycare and after-school clubs are open for {openMonths.map((o) => o.name).join(" and ")}.</p> : null}
+        {openMonths.map((o) => (
+          <p key={o.name} className="text-[length:var(--text-secondary)] text-[var(--ink-muted)]">
+            {o.name} bookings close on {plain(o.closes)}.
+          </p>
+        ))}
       </div>
     </ParentCard>
   );
