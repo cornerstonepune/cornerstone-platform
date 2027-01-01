@@ -4,7 +4,9 @@ import { sql } from "@/lib/db";
 import { school, today } from "@/lib/queries-coordinator";
 
 export type Choice = { id: string; name: string; families: number; grade: string };
-export type Choices = { grades: Choice[]; campuses: Choice[]; classes: Choice[]; /** months with a daycare list, this one on: id "2027-01", name "January" */ care: Omit<Choice, "grade">[]; total: number };
+/** `waiting`: the families of the month who have not yet confirmed its daycare or clubs. */
+export type CareMonth = Omit<Choice, "grade"> & { waiting: number };
+export type Choices = { grades: Choice[]; campuses: Choice[]; classes: Choice[]; /** months with a daycare list, this one on: id "2027-01", name "January" */ care: CareMonth[]; total: number };
 
 export async function choices(): Promise<Choices> {
   const fam = sql`
@@ -18,7 +20,8 @@ export async function choices(): Promise<Choices> {
       from campus cp join f on f.campus_id = cp.id where cp.tenant_id = ${school()} group by cp.id, cp.name order by cp.name`,
     sql<Choice[]>`with f as (${fam}) select sc.id::text as id, sc.label as name, sc.grade_code as grade, count(distinct f.family_id)::int as families
       from school_class sc join f on f.class_id = sc.id where sc.tenant_id = ${school()} group by sc.id, sc.grade_code, sc.label order by 3, 2`,
-    sql<Omit<Choice, "grade">[]>`select to_char(b.month, 'YYYY-MM') as id, to_char(b.month, 'FMMonth') as name, count(distinct fc.family_id)::int as families
+    sql<CareMonth[]>`select to_char(b.month, 'YYYY-MM') as id, to_char(b.month, 'FMMonth') as name, count(distinct fc.family_id)::int as families,
+        (select r.families from public.message_reach(jsonb_build_object('care', to_char(b.month, 'YYYY-MM'), 'care_waits', true)) r) as waiting
       from care_booking b join child_now c on c.id = b.child_id and c.active join family_child fc on fc.child_id = b.child_id
       where b.tenant_id = ${school()} and b.status <> 'cancelled' and b.month >= date_trunc('month', ${today()})::date
         and not exists (select 1 from care_booking n where n.supersedes = b.id)

@@ -94,7 +94,7 @@ export default async function Notices({ searchParams }: { searchParams: Promise<
       cell: (r) => (
         <CueRow lead={<DayTile date={r.day} />} title={r.title}>
           {r.grades ? r.grades.map((c) => <GradeChip key={c} grade={c} label={g.name(c)} />) : r.care ? null : <Fact icon="service-school">Whole school</Fact>}
-          {r.care ? <Fact icon="filter">{`${careMonth(r.care)} daycare families`}</Fact> : null}
+          {r.care ? <Fact icon="filter">{r.careWaits ? `${careMonth(r.care)} not booked yet` : `${careMonth(r.care)} daycare families`}</Fact> : null}
           {r.narrowed ? <Fact icon="filter">narrowed</Fact> : null}
           <span className="inline-flex flex-wrap gap-[var(--space-1)]" data-ways={r.ways.join(" ")}>
             {r.ways.map((w) => (
@@ -134,7 +134,7 @@ export default async function Notices({ searchParams }: { searchParams: Promise<
         <span className="inline-flex flex-wrap gap-[var(--space-1)]">
           {m.template_state !== "rejected" && !m.tested_at ? <TestStep id={m.id} email={me.email} ways={m.channels} /> : null}
           {owner && m.tested_at && (!m.channels.includes("whatsapp") || m.template_state === "approved") ? (
-            <ApproveStep id={m.id} said={`"${m.title}" goes by ${m.channels.map((c) => WAY[c]).join(", ")} to ${r.care ? `the families on ${careMonth(r.care)}’s daycare list, nobody else` : "the families picked when it was written"}.`} />
+            <ApproveStep id={m.id} said={`"${m.title}" goes by ${m.channels.map((c) => WAY[c]).join(", ")} to ${r.care && r.careWaits ? `the families who have not yet booked ${careMonth(r.care)}’s daycare or clubs, nobody else` : r.care ? `the families on ${careMonth(r.care)}’s daycare list, nobody else` : "the families picked when it was written"}.`} />
           ) : null}
           <StopStep id={m.id} />
         </span>

@@ -8,7 +8,7 @@
 // - anything else: kept as a draft, tested on the writer's own phone and email, then a founder approves (ADR 0243).
 import { FileDrop } from "@/components/drop-zone";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { Fragment, useEffect, useRef, useState, useTransition } from "react";
 import { Card } from "@/components/cards";
 import { Fact } from "@/components/cue";
 import { Dialog } from "@/components/dialog";
@@ -218,9 +218,12 @@ export function Composer({ choices, number, forClass }: { choices: Choices; numb
                 </Row>
                 {choices.care.length ? (
                   <Row label="Daycare">
-                    <Pick radio on={!a.care} toggle={() => setA((x) => ({ ...x, care: null }))} label="Anyone" />
+                    <Pick radio on={!a.care} toggle={() => setA((x) => ({ ...x, care: null, care_waits: false }))} label="Anyone" />
                     {choices.care.map((m) => (
-                      <Pick key={m.id} radio on={a.care === m.id} toggle={() => setA((x) => ({ ...x, care: m.id }))} label={`On ${m.name}’s list`} n={m.families} />
+                      <Fragment key={m.id}>
+                        <Pick radio on={a.care === m.id && !a.care_waits} toggle={() => setA((x) => ({ ...x, care: m.id, care_waits: false }))} label={`On ${m.name}’s list`} n={m.families} />
+                        {m.waiting ? <Pick radio on={a.care === m.id && !!a.care_waits} toggle={() => setA((x) => ({ ...x, care: m.id, care_waits: true }))} label={`${m.name} not booked yet`} n={m.waiting} /> : null}
+                      </Fragment>
                     ))}
                   </Row>
                 ) : null}
