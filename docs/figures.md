@@ -15,9 +15,6 @@ again. When two pages differ, look the figure up here: the page that does not re
 | `fees.children` | children with a standing fee line in a fee year; a line taken back does not count | `apps/web/lib/roll.ts` | Families, Fees |
 | `fees.families` | families of those children; a family whose every fee was taken back, with nothing paid, is not in the year | `apps/web/lib/roll.ts`; the list and tiles of Fees by the same rule in `apps/web/app/(app)/fees/data.ts` | Families, Fees |
 | `fees.past-due` | rupees past their date and unpaid in one fee year | `fee_due_step`, through `feeSummary` in `apps/web/app/(app)/fees/data.ts` | Fees of that year, and the tile on every other year's Fees |
-| `day.waiting` | cards that wait on the person, with no filter on | `apps/web/lib/day-counts.ts` | My day, Notes |
-| `day.notes` | notes that wait for the person's yes | `apps/web/lib/day-counts.ts` | My day, Notes, the menu |
-| `day.jobs` | the person's own jobs late or due today | `waitingOnMe` in `apps/web/app/(app)/my-day/on-me.tsx` | My day, Notes |
 | `attendance.child-year` | days here out of the days marked this school year, one decimal | `child_attendance` | the child's page and its Attendance tab |
 | `skills.needs-help` | skill sets taught in the child's class where the child stands red | `child_set_state` | the child's page, the report card |
 | `answers.signed` | a child's answers a person signed off, on papers not replaced; a question left out of the marks does not count | `coverage` in `apps/web/lib/queries-report.ts` | the report card's line and its bar |

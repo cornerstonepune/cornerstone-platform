@@ -19,8 +19,10 @@ says:
 # The search box stays at the top, below.
   - words: "a search box that finds a child, an assessment or a paper code"
     proved_by: "apps/web/tests/s41-subject-class-and-today.spec.ts::the search finds a child, an assessment and a paper by its code"
-  - words: "Today with the next actions and the weekly five-line note"
-    proved_by: "apps/web/tests/s41-subject-class-and-today.spec.ts::Today opens on five lines of what the system knows this week, then the next actions"
+# 3 Jan 2027 (ADR 0339): My day is one list of what needs a person. The weekly five-line note asked nothing of anyone and is retired with its test;
+# where a class stands is on Children and on Assessments.
+  - words: "Today with the next actions"
+    proved_by: "apps/web/tests/s41-subject-class-and-today.spec.ts::a paper waiting to be checked is on My day, and its class's own panel has the one next action"
   - words: "a full dashboard for educators, on a phone too"
     proved_by: "apps/web/tests/s41-subject-class-and-today.spec.ts::on a phone the bar and the heading are at the top and every tap is big enough"
 manual:

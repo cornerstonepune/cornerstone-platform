@@ -67,11 +67,11 @@ test("1. Today shows check in, the lesson in the timeline with its plan and reco
   const page = await as(browser, ON_DATA.email, "198.51.100.7");
   await page.goto("/my-day");
   await expect(page.locator("[data-day-flow]")).toHaveCount(0);
-  await expect(page.locator("[data-today-due] [data-checkin-press]")).toBeVisible();
+  await expect(page.locator("[data-today] [data-checkin-press]")).toBeVisible();
   const lesson = page.locator("[data-my-lessons] [data-lesson]");
   await expect(lesson.first()).toBeVisible();
   await expect(lesson.first().locator("[data-lesson-page]")).toHaveAttribute("href", /^\/period\//);
-  await expect(page.locator("[data-today-due] [data-take-register]")).toBeVisible();
+  await expect(page.locator("[data-my-tasks] [data-take-register]")).toBeVisible();
 });
 
 test("2. on the school's Wi-Fi the page asks at once, and one tap checks in as wifi", async ({ browser }) => {
@@ -103,7 +103,7 @@ test("4. on a day the school is closed nobody is asked to check in (ADR 0271: no
   try {
     const page = await as(browser, ON_WIFI.email, SCHOOL_IP);
     await page.goto("/my-day");
-    await expect(page.locator("[data-today-due]").or(page.locator("main")).first()).toBeVisible();
+    await expect(page.locator("[data-my-tasks]")).toBeVisible();
     await expect(page.getByRole("dialog", { name: /You're at school\?/ })).toHaveCount(0);
     await expect(page.locator("[data-checkin-press]")).toHaveCount(0);
   } finally {

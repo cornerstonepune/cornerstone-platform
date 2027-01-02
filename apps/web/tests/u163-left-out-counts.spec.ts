@@ -2,7 +2,7 @@
  * U163 — a question left out of an assessment's marks is left out of every mark and count the website shows (ADR 0168, S22 R9; ticket 9b).
  * Nimish, 7 Dec 2026: "there should be an option also for a question to be not considered in the final marking" (the lattice boxes 5a to 5d,
  * left blank because the format confused the children, while the product 5e is right). The child's mark, the paper's counts and stage, the
- * assessment's score, the child's page and peek, the question bank's outcomes, the mistakes named on the week note and the child's own: each
+ * assessment's score, the child's page and peek, the question bank's outcomes, the child's own mistakes named: each
  * leaves the left-out answers out, and each answer the Check page reads says whether it is left out, by whom, when and why.
  *
  * The papers are the test's own (tests/left-out-rows.ts): a class of three on one worksheet, four sums and a lattice of five boxes; an educator
@@ -18,7 +18,6 @@ import { paperAnswers, paperHeader, type CaptureAnswer } from "../lib/queries-re
 import { childTable } from "../lib/queries-children";
 import { historyOf } from "../lib/children-peek";
 import { outcomesOf } from "../lib/question-review";
-import { weekNote } from "../lib/queries-week-note";
 import { misconceptionNames } from "../lib/queries";
 import { assessmentHref } from "../lib/assessment-ui";
 import { BOXES, COORDINATOR, FOUR, ME, ON_A_SUM, ON_LEFT_OUT, WORDS, aLatticeClass, keyOf, word, type Copy, type Lattice } from "./left-out-rows";
@@ -129,10 +128,7 @@ test("the question bank's outcomes of the lattice count only its answer box: no 
   expect(await outcomesOf(item_key)).toEqual({ right: n, wrong: 0, wrongWithWorking: 0, blank: 0, topCode: null, topTimes: 0 });
 });
 
-test("the mistakes named: the week note's is the one on a sum that counts, and a child's own leave out a mistake made only on boxes left out", async () => {
-  const [{ name }] = await sql<{ name: string }[]>`select min(name) as name from misconception where code = ${ON_A_SUM}`;
-  // the mistake on 5c and 5d was seen in two children's papers, the one on sum 1 in one: only the second counts
-  expect((await weekNote(SCOPE, "NUM")).mistake).toMatchObject({ name, children: 1 });
+test("the mistakes named: a child's own leave out a mistake made only on boxes left out, and keep the one on a sum that counts", async () => {
   const named = (names: Record<string, string>, code: string) => Object.keys(names).some((k) => k === code || k.startsWith(`${code}@`) || k.startsWith(`${code}|`));
   // Asha's one mistake was on 5d, left out: her page names none of it. Bina's sum 1 still counts.
   expect(named(await misconceptionNames(asha.child), ON_LEFT_OUT)).toBe(false);

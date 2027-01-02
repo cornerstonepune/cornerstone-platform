@@ -106,7 +106,7 @@ test("an educator with one class and one subject: top menu, only hers, no Class 
   const nav = await menu(page);
   for (const name of SECTIONS.educator) await expect(nav.getByRole("link", { name: new RegExp(`^${name}`) }), name).toBeVisible();
   // Today's waiting on you (What needs doing, merged in): a row per kind of work, opening a table of red/amber/green tasks, one action on each
-  await page.goto("/my-day?show=work&all=1");
+  await page.goto("/my-day");
   const firstRow = workCards(page).first();
   await page.goto((await firstRow.getAttribute("href"))!);
   const rows = page.locator("[data-block=DetailPanel] .data-table tbody tr[data-kind]");

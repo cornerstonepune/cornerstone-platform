@@ -167,6 +167,9 @@ test.describe("an educator reaches every page and every action the coordinator d
       // Staff in the menu is for whoever has `families` (the staff list is that right's), and New's Message to staff opens chat, which is Work's (ADR 0293)
       for (const k of ["link: /setup/staff", "link: /work/chat"]) KEPT_BY_ACCESS_RULE.add(k);
       if (at === "/") KEPT_BY_ACCESS_RULE.add("button: This is the school's Wi-Fi");
+      // the same switch on My day itself since its tabs went (ADR 0339): adding a job is Work's (work.on), the assistant's box its own pilot's (work.ask). A family's page
+      // behind a line of the one list is the `families` right's, as its menu line above
+      if (at === "/") for (const k of ["button: Add a job", "button: Ask", "button: Ask by voice", "field: question", "link: /work/ask", ...theirs.actions.filter((a) => a.startsWith("link: /setup/families/"))]) KEPT_BY_ACCESS_RULE.add(k);
       // Today's day table is the person's own lessons (My day): a coordinator who teaches today has periods, the educator made here
       // none, so its columns, its Prepare and its period links are their day, not an offer kept from an educator
       const ownDay = (a: string) =>

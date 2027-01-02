@@ -54,7 +54,7 @@
  {"id": "objective", "who": ["coordinator", "founder"], "area": "Curriculum", "often": 3, "max": 3, "say": "See what Grade 2 should learn in maths this year.", "done": [["^/setup/curriculum$", "^Grade"]]},
  {"id": "unit-sign", "who": ["founder", "coordinator"], "area": "Curriculum", "often": 2, "max": 3, "say": "Approve a unit of lessons so teachers can use it.", "done": [["^/setup/curriculum/sign-off", ""]]},
  {"id": "question-find", "who": ["coordinator", "educator"], "area": "Curriculum", "often": 3, "max": 3, "say": "Find questions on telling the time.", "done": [["^/library|^/setup/question-bank", ""]]},
- {"id": "my-jobs", "who": ["founder", "coordinator", "educator"], "area": "My work", "often": 5, "max": 1, "say": "See everything you still have to do.", "done": [["^/my-day\\?show=onme", ""]]},
+ {"id": "my-jobs", "who": ["founder", "coordinator", "educator"], "area": "My work", "often": 5, "max": 1, "say": "See everything you still have to do.", "done": [["^/my-day$", "^All\\b"]]},
  {"id": "job-give", "who": ["founder", "coordinator"], "area": "My work", "often": 4, "max": 2, "say": "Give a colleague a job to do by Friday.", "done": [["> Add a job", ""], ["^/new/job", ""]]},
  {"id": "event-new", "who": ["founder", "coordinator"], "area": "My work", "often": 2, "max": 2, "say": "Start planning a new event, the Science Fair.", "done": [["^/work.*> New event", ""]]},
  {"id": "leave-ask", "who": ["educator", "coordinator"], "area": "Staff", "often": 2, "max": 2, "say": "Ask for a day off next week.", "done": [["^/staff/leave", ""]]},

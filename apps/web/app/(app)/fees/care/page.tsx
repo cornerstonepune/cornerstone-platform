@@ -93,7 +93,7 @@ export default async function CarePage({ searchParams }: Props) {
   // what waits with each family, as its own page says it (ADR 0336)
   const [next, plans] = await Promise.all([nextYear(), feePlans()]);
   const lines = await familyList("", next, plans, [], me.email, [...new Set(places.map((p) => p.family))]);
-  const waits = await waitsOf(lines, { me: me.email, rights, today, forms: new Map() });
+  const waits = await waitsOf(lines, { rights, today, forms: new Map() });
   const phoned = new Set(lines.filter((f) => f.parents.some((p) => p.phone)).map((f) => f.id));
   const first = new Map(lines.map((f) => [f.id, f.parents.find((p) => mobile(p.phone))?.id])); // who a booking link goes to
   const open = card && today >= card.opens && today <= card.closes;

@@ -311,7 +311,7 @@ export const tabsOf = (key: SectionKey, rights: readonly string[]): MenuPage[] =
 export type NewThing = { key: string; label: string; icon: IconName; href: string; needs: readonly string[] };
 export const NEW: readonly NewThing[] = [
   { key: "note", label: "Note about a child", icon: "note", href: "/new/note", needs: ["children"] },
-  { key: "job", label: "Job for someone", icon: "checklist", href: "/my-day?show=onme&new=job", needs: ["today", "work"] },
+  { key: "job", label: "Job for someone", icon: "checklist", href: "/my-day?new=job", needs: ["today", "work"] },
   { key: "chat", label: "Message to staff", icon: "chat", href: "/work/chat?new=chat", needs: ["work"] },
   { key: "notice", label: "Notice to parents", icon: "notices", href: "/notices", needs: ["notices"] },
   { key: "payment", label: "Payment from a parent", icon: "money", href: "/fees?new=payment", needs: ["fees"] },

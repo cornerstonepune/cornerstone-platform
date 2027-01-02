@@ -74,33 +74,31 @@ test("the top bar has no Viewing, Class or Subject control, for a coordinator or
   await context.close();
 });
 
-test("what waits is one grid grouped by urgency, most urgent group first, each row opening into its own table with no approve-all", async ({ page }) => {
-  await open(page, "/my-day?show=work&all=1");
+test("what waits is one list, late first, each line of class work opening into its own table with no approve-all", async ({ page }) => {
+  await open(page, "/my-day");
   const cards = workCards(page);
-  const got = await cards.evaluateAll((els) => els.map((e) => ({ kind: e.getAttribute("data-card-kind")!, lane: e.closest("[data-lane]")!.getAttribute("data-lane")! })));
-  expect(got.length, "a short list of kinds of work").toBeGreaterThanOrEqual(3);
-  const lanes = ["now", "week", "ready"];
-  const order = got.map((g) => lanes.indexOf(g.lane));
-  expect(order, "most urgent group first").toEqual([...order].sort((a, b) => a - b));
+  await expect(cards.first()).toBeVisible();
+  expect(await cards.count(), "a short list of kinds of work").toBeGreaterThanOrEqual(3);
+  const order = await page.locator("[data-my-tasks] tr[data-need]").evaluateAll((els) => els.map((e) => Number(e.getAttribute("data-rank"))));
+  expect(order, "late first, then today, this week, later").toEqual([...order].sort((a, b) => a - b));
   for (const card of await cards.all()) {
     const row = card.locator("xpath=ancestor::tr[1]");
-    await expect(row.locator(".b-progress"), "a count").toHaveCount(1);
-    await expect(row.locator("a.b-kact"), "the one next action").toHaveCount(1);
+    expect(Number(await card.getAttribute("data-n")), "a count").toBeGreaterThan(0);
+    await expect(row.locator("[data-need-step]"), "the one next action").toHaveCount(1);
   }
   // the clash card opens the timetable on the first clash's class and fortnight, not on whichever class has lessons first
-  // (a school row's kind is `school-clash`; `clash` is a finished one, in Done, which has no next action)
   const [clash] = await sql<{ fn: number; class: string }[]>`select f.number as fn, t.places -> 0 ->> 'class' as class from timetable_clash t
     join fortnight f on f.id = t.fortnight_id where not t.accepted and f.ends_on >= current_date and jsonb_array_length(t.places) > 0
     order by f.starts_on, t.kind, t.detail limit 1`;
   const clashCard = page.locator('[data-card-kind="school-clash"]');
   if (clash && (await clashCard.count())) {
-    const href = await clashCard.locator("xpath=ancestor::tr[1]").locator("a.b-kact").getAttribute("href");
+    const href = await clashCard.locator("xpath=ancestor::tr[1]").locator("[data-need-step]").getAttribute("href");
     expect(href, "the clash's own class").toContain(`class=${clash.class}`);
     expect(href, "the clash's own fortnight").toContain(`fn=${clash.fn}`);
   }
   await expect(page.locator("main tbody tr[data-kind]:visible"), "no task shows until a row is opened").toHaveCount(0);
   // a school row (clashes, drafts) is one count and its page; the rows of a class's work open into their tasks
-  await cards.and(page.locator(':not([data-card-kind^="school-"])')).first().click();
+  await cards.first().click();
   await expect(panel(page).locator("table")).toBeVisible();
   for (const row of await panel(page).locator("tbody tr[data-kind]").all()) {
     await expect(row.locator("[data-status]"), "a priority chip").toHaveCount(1);
@@ -114,12 +112,12 @@ test("every row's page and every task opens a page that exists and shows that it
   // one page after another, each about 1 s: 212 of them on 20 Dec 2026 (every class the other tests make adds its rows), 231 s
   // locally, so 240 s ran out on a runner; the pages are not slow, the sum is
   test.setTimeout(480_000);
-  await open(page, "/my-day?show=work&all=1");
+  await open(page, "/my-day");
   const keys = await workCards(page).evaluateAll((els) => els.map((e) => ({ key: `${e.getAttribute("data-card-kind")}|${e.getAttribute("data-card-class")}`, href: e.getAttribute("href")! })));
   const links: { href: string; shows: string | null; what: string }[] = [];
   for (const { key, href } of keys) {
     await open(page, href);
-    const card = page.locator(`tr:has([data-kcard][href="${href}"]) a.b-kact`);
+    const card = page.locator(`tr:has([data-kcard][href="${href}"]) a[data-need-step]`);
     for (const a of [card, panel(page).locator("a[data-panel-full]")]) if (await a.count()) links.push({ href: (await a.getAttribute("href"))!, shows: null, what: `${key} next` });
     for (const a of await panel(page).locator("tbody tr[data-kind] a[data-action]").all())
       links.push({ href: (await a.getAttribute("href"))!, shows: await a.evaluate((el) => el.closest("tr")!.getAttribute("data-shows")), what: `${key} row` });

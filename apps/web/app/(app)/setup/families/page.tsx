@@ -25,7 +25,7 @@ import "./families.css";
 import { markDealtWith } from "./actions";
 import { KeepRun } from "./next-family";
 import { StepButton } from "./step-button";
-import { bookingWords, waitsOf, type Kind, type Wait } from "./waits";
+import { bookingWords, WAIT_TAGS, waitsOf, type Kind, type Wait } from "./waits";
 import { familyList, feePlans, nextYear, openExceptions, openTickets, type Exception, type FamilyLine, type Next } from "./data";
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
@@ -67,8 +67,7 @@ const standing = (f: FamilyLine, next: Next | null, today: string, waits: Wait[]
     ],
   };
 };
-// the tags over the list: what waits, by kind, in the order a family's own page has it
-const KINDS: Record<string, readonly Kind[]> = { claims: ["claim", "cheque", "check"], late: ["late"], receipts: ["receipt"], book: ["book"], tickets: ["ask"], joining: ["form"] };
+const KINDS: Record<string, readonly Kind[]> = Object.fromEntries(Object.entries(WAIT_TAGS).map(([tag, t]) => [tag, t.kinds]));
 const ORDER: readonly Kind[] = ["claim", "receipt", "cheque", "check", "late", "invoice", "book", "ask", "form"];
 
 // Families (SO-families, ADR 0187): one table of every family. Office only: the 'families' right.
@@ -84,7 +83,7 @@ export default async function FamiliesPage({ searchParams }: Props) {
   if (old?.kind === "family") redirect(`${HERE}/${encodeURIComponent(old.id)}${one(raw.tab) ? `?tab=${encodeURIComponent(one(raw.tab)!)}` : ""}`);
   const [rights, next, plans, forms, tickets, today] = await Promise.all([myRights(), nextYear(), feePlans(), formStatus(), openTickets(me.email), schoolToday()]);
   const [open, lines] = await Promise.all([openExceptions(), familyList(q.q ?? "", next, plans, tickets, me.email)]);
-  const [waits, month] = await Promise.all([waitsOf(lines, { me: me.email, rights, today, forms }), bookingWords()]);
+  const [waits, month] = await Promise.all([waitsOf(lines, { rights, today, forms }), bookingWords()]);
   const all = lines.map((f) => standing(f, next, today, waits.get(f.id) ?? []));
   const asked = q.show === "record" ? "missing" : q.show; // the address of the old "Child not in record" tag
   const show = asked && (asked in KINDS || asked === "missing") ? asked : "";
@@ -189,12 +188,7 @@ export default async function FamiliesPage({ searchParams }: Props) {
     .sort((a, b) => rank1(a.f) - rank1(b.f) || b.f.days - a.f.days || b.f.late - a.f.late || a.i - b.i)
     .map(({ f }) => f);
   const tags = [
-    { value: "claims", label: "Payment to check", state: "act" as const },
-    { value: "late", label: "Late", state: "act" as const },
-    { value: "receipts", label: "Receipt to send", state: "wait" as const },
-    { value: "book", label: `${month} not booked`, state: "wait" as const },
-    { value: "tickets", label: "Ticket open", state: "wait" as const },
-    { value: "joining", label: "Form not back", state: "wait" as const },
+    ...Object.entries(WAIT_TAGS).map(([value, t]) => ({ value, label: value === "book" ? `${month} ${t.label}` : t.label, state: t.state })),
     { value: "missing", label: "Detail missing", state: undefined },
   ].map((t) => ({ ...t, count: count(t.value) }));
   const said = [tags.find((t) => t.value === show)?.label, cls, q.q ? `“${q.q}”` : ""].filter(Boolean).join(", ");

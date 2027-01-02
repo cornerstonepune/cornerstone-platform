@@ -1,12 +1,12 @@
 /**
- * U260 — On me, My day's first tab (ADR 0260). Checks, never layout:
- *   1 a task made for the signed-in coordinator shows under On me with its event, and the tab counts what is late or due today
- *   2 a late task is under "Late", a task for later under "Later", and a done one is not listed
+ * U260 — a person's own jobs on My day (ADR 0260; one list since ADR 0339). Checks, never layout:
+ *   1 a task made for the signed-in coordinator is a line with its event, and so is the event they are planning; My jobs holds both
+ *   2 a late task says how late and stands over one for later, and a done one is not listed; Late keeps the late one
  *   3 the quick add line makes a task in the database, for the person chosen
- *   4 with the pilot switch `work.on` naming only owners, the coordinator has no On me tab
+ *   4 with the pilot switch `work.on` naming only owners, the coordinator has no job among their lines
  * Made-up names only, rows tagged per run and taken out after; the switch is put back.
  */
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import postgres from "postgres";
 import { aSetting } from "./rows";
 import { TEST_STAFF } from "./global-setup";
@@ -45,35 +45,35 @@ test.afterAll(async () => {
   await sql.end();
 });
 
-test("1. a task made for the coordinator shows under On me with its event, and the tab counts what is late", async ({ page }) => {
-  await page.goto("/my-day?show=onme");
-  const tab = page.getByRole("link", { name: /^My jobs/ }); // On me reads My jobs (ADR 0263)
-  await expect(tab).toBeVisible();
-  const table = page.getByRole("table", { name: "Late", exact: true });
-  const row = table.getByRole("row", { name: new RegExp(`${TAG} Send Grade 2 race list`) });
-  await expect(row).toContainText(`${TAG} Sports Day`);
+const line = (page: Page, title: string) => page.locator("[data-my-tasks] tr[data-need]").filter({ hasText: `${TAG} ${title}` });
+
+test("1. a task made for the coordinator is a line with its event, and so is the event they are planning", async ({ page }) => {
+  await page.goto("/my-day?show=onme"); // the address a phone alert opens
+  const row = line(page, "Send Grade 2 race list");
+  await expect(row).toContainText("2 days late");
   await expect(row.getByRole("link", { name: `${TAG} Sports Day` })).toHaveAttribute("href", `/work/events/${event}`);
   await expect(row.getByRole("link", { name: `${TAG} Send Grade 2 race list` })).toHaveAttribute("href", /\/work\/tasks\//);
-  // My events: the coordinator owns this one
-  await expect(page.locator("[data-my-events]")).toContainText(`${TAG} Sports Day`);
+  await page.locator("[data-filterbar]").getByRole("link", { name: /^My jobs/ }).click();
+  await expect(page).toHaveURL(/tag=jobs/);
+  await expect(line(page, "Send Grade 2 race list")).toBeVisible();
+  await expect(page.locator(`[data-my-event="${event}"]`)).toHaveText(`${TAG} Sports Day`);
 });
 
-test("2. a late task is under Late, a later one under Later, and a done one is not listed", async ({ page }) => {
-  await page.goto("/my-day?show=onme");
-  const first = page.locator("[data-group=late]");
-  await expect(first).toBeVisible();
-  // each group is its own list (ADR 0279)
-  await expect(page.getByRole("table", { name: "Late", exact: true }).getByText(`${TAG} Send Grade 2 race list`)).toBeVisible();
-  await expect(page.getByRole("table", { name: "Later", exact: true }).getByText(`${TAG} Draft stall plan`)).toBeVisible();
+test("2. a late task stands over a later one, and a done one is not listed", async ({ page }) => {
+  await page.goto("/my-day?tag=jobs");
+  await expect(line(page, "Draft stall plan")).toBeVisible();
+  const order = await page.locator("[data-my-tasks] tr[data-need]").allInnerTexts();
+  const at = (title: string) => order.findIndex((t) => t.includes(`${TAG} ${title}`));
+  expect(at("Send Grade 2 race list")).toBeLessThan(at("Draft stall plan"));
   await expect(page.getByText(`${TAG} Already finished`)).toHaveCount(0);
   // the Late tag keeps the late one only
-  await page.goto("/my-day?show=onme&tag=late");
-  await expect(page.getByText(`${TAG} Send Grade 2 race list`)).toBeVisible();
-  await expect(page.getByText(`${TAG} Draft stall plan`)).toHaveCount(0);
+  await page.goto("/my-day?tag=late");
+  await expect(line(page, "Send Grade 2 race list")).toBeVisible();
+  await expect(line(page, "Draft stall plan")).toHaveCount(0);
 });
 
 test("3. the quick add line makes a task in the database", async ({ page }) => {
-  await page.goto("/my-day?show=onme");
+  await page.goto("/my-day");
   await page.getByRole("button", { name: "Add a job" }).click();
   const form = page.getByRole("form", { name: "Add a task" });
   await form.getByLabel("Add a task").fill(`${TAG} Share Neev photo list`);
@@ -89,11 +89,12 @@ test("3. the quick add line makes a task in the database", async ({ page }) => {
   await expect(form.getByRole("status")).toContainText("Say what needs doing");
 });
 
-test("4. with Work open to owners only, the coordinator has no On me tab", async ({ page }) => {
+test("4. with Work open to owners only, the coordinator has no job among their lines", async ({ page }) => {
   restore = await aSetting(sql, "work.on", { roles: ["owner"] });
   await page.goto("/my-day");
-  await expect(page.getByRole("link", { name: /^My jobs/ })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Today" }).first()).toBeVisible(); // the first tab reads Today (ADR 0263)
+  await expect(page.locator("[data-my-tasks]")).toBeVisible();
+  await expect(page.locator("[data-job], [data-my-event], [data-duty]")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Add a job" })).toHaveCount(0);
   await restore();
   restore = null;
 });

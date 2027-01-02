@@ -124,6 +124,37 @@ export async function familyAsked(family: string, actor: string): Promise<Asked[
     where r.family_id = ${family} order by r.created_at desc, r.id`;
 }
 
+/** What each family owes, has paid and is late with, for each thing a year charges (ADR 0296). */
+async function serviceMoney(ids: readonly string[], plans: readonly string[]): Promise<(ServiceMoney & { family: string })[]> {
+  if (!ids.length || !plans.length) return [];
+  return sql<(ServiceMoney & { family: string })[]>`
+    select s.family_id::text as family, s.plan_id::text as plan, s.service, sum(s.amount)::float8 as owed, sum(s.paid)::float8 as paid, sum(s.amount - s.paid)::float8 as balance,
+           coalesce(sum(s.amount - s.paid) filter (where s.due_on <= ${today()} and s.amount > s.paid), 0)::float8 as late,
+           (min(s.due_on) filter (where s.due_on <= ${today()} and s.amount > s.paid))::text as "lateSince"
+    from fee_service_step s where s.family_id in ${sql(ids)} and s.plan_id in ${sql(plans)}
+    group by s.family_id, s.plan_id, s.service having sum(s.amount) <> 0 or sum(s.paid) <> 0`;
+}
+
+/** School fees first, as every page lists them. */
+const inOrder = (money: readonly ServiceMoney[] = []) => FEE_SERVICES.flatMap((service) => money.filter((s) => s.service === service));
+
+/** A family as far as what waits with it goes (`waitsOf`). */
+export type Asking = { id: string; parents: { id?: string | null; phone: string | null }[]; kids: Pick<Kid, "id" | "intake">[]; services: ServiceMoney[]; tickets: Record<string, number> };
+/** Every family so, for My day: its own name and no child's, so opening My day leaves no line in the access log. Questions are not read here. */
+export async function familiesAsking(): Promise<(Asking & { name: string | null })[]> {
+  const plans = (await feePlans()).map((p) => p.id);
+  const lines = await sql<(Omit<Asking, "services" | "tickets"> & { name: string | null })[]>`
+    select f.id::text, nullif(pii.family_name(f.id), '') as name,
+           coalesce((select jsonb_agg(jsonb_build_object('id', p.id, 'phone', pp.phone) order by p.created_at, p.id) from parent p join pii.parent pp on pp.parent_id = p.id
+                     where p.family_id = f.id and nullif(concat(pp.first_name, pp.last_name), '') is not null), '[]'::jsonb) as parents,
+           coalesce((select jsonb_agg(jsonb_build_object('id', fc.child_id, 'intake', y.intake) order by fc.child_id) from family_child fc
+                     left join year_programme y on y.child_id = fc.child_id and y.academic_year_id = (select id from academic_year where tenant_id = ${school()} and starts_on <= ${today()} order by starts_on desc limit 1)
+                     where fc.family_id = f.id), '[]'::jsonb) as kids
+    from family f where f.tenant_id = ${school()} order by 2, 1`;
+  const money = Map.groupBy(await serviceMoney(lines.map((f) => f.id), plans), (r) => r.family);
+  return lines.map((f) => ({ ...f, services: inOrder(money.get(f.id)), tickets: {} }));
+}
+
 /** Every family, sorted by the first parent's name: one query for each concern, joined here by family. A search matches a parent's name, a phone number (only when the query is one) or a child. A daycare-only child is read whether or not its exception is resolved. */
 export async function familyList(q: string, next: Next | null, plans: Plan[], tickets: Ticket[], actor: string, one?: string | readonly string[]): Promise<FamilyLine[]> {
   const want = q.trim();
@@ -178,14 +209,7 @@ export async function familyList(q: string, next: Next | null, plans: Plan[], ti
           ) l on true
           where a.family_id in ${sql(ids)} and a.plan_id in ${sql(planIds)}`
       : Promise.resolve([]),
-    planIds.length
-      ? sql<(ServiceMoney & { family: string })[]>`
-          select s.family_id::text as family, s.plan_id::text as plan, s.service, sum(s.amount)::float8 as owed, sum(s.paid)::float8 as paid, sum(s.amount - s.paid)::float8 as balance,
-                 coalesce(sum(s.amount - s.paid) filter (where s.due_on <= ${today()} and s.amount > s.paid), 0)::float8 as late,
-                 (min(s.due_on) filter (where s.due_on <= ${today()} and s.amount > s.paid))::text as "lateSince"
-          from fee_service_step s where s.family_id in ${sql(ids)} and s.plan_id in ${sql(planIds)}
-          group by s.family_id, s.plan_id, s.service having sum(s.amount) <> 0 or sum(s.paid) <> 0`
-      : Promise.resolve([]),
+    serviceMoney(ids, planIds),
     sql<{ family: string; first: string; hours: string }[]>`
       select fc.family_id::text as family, n.first_name as first, b.hours_a_day::text as hours
       from care_booking b join family_child fc on fc.child_id = b.child_id cross join lateral pii.read_child(fc.child_id, ${actor}) n
@@ -217,7 +241,7 @@ export async function familyList(q: string, next: Next | null, plans: Plan[], ti
         return { kids, only: (O.get(id) ?? []).map((o) => o.first).filter((n) => !held.has(n.trim().toLowerCase())) };
       })(),
       money: Object.fromEntries(money.filter((m) => m.family === id).map((m) => [m.plan, { owed: Number(m.owed), paid: Number(m.paid), balance: Number(m.balance), late: Number(m.late), lateSince: m.lateSince }])),
-      services: FEE_SERVICES.flatMap((service) => (S.get(id) ?? []).filter((s) => s.service === service)),
+      services: inOrder(S.get(id)),
       daycare: (D.get(id) ?? []).map((d) => ({ first: d.first, hours: Number(d.hours) })),
       clubs: (C.get(id) ?? []).map((c) => ({ first: c.first, name: c.name })),
       tickets: Object.fromEntries((T.get(id) ?? []).map((t) => [t.kind, t.n])),

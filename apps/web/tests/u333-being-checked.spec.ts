@@ -1,6 +1,5 @@
 import { expect, test } from "@playwright/test";
 import { accountsChecking, lessChecking } from "../lib/parent-due";
-import { paymentsWaiting } from "../lib/today-school";
 
 // U333: a payment a parent has sent and the office has not checked leaves the amount to pay, everywhere, from one place (lib/parent-due.ts).
 const line = (key: string, covers: "school" | "care", amount: number, due_on: string) => ({ key, covers, amount, due_on, state: "not_paid" as const });
@@ -29,9 +28,4 @@ test("a payment already accepted or refused changes nothing here: the account it
 test("an account says no more is being checked than it owes", () => {
   const got = accountsChecking([{ service: "school", due_now: 40 }, { service: "school", due_now: 100 }], [{ account: "school", checking: 60 }]);
   expect(got.map((a) => a.checking)).toEqual([40, 20]);
-});
-
-test("payments to check are one row for the office, and no row when there are none", () => {
-  expect(paymentsWaiting(0)).toEqual([]);
-  expect(paymentsWaiting(2)).toMatchObject([{ key: "pay", n: 2, many: "2 payments" }]);
 });

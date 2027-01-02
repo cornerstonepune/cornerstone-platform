@@ -1,12 +1,11 @@
 // Today for an educator (ADR 0263, the "Console by role" map Nimish OK'd 19 Dec 2026): the reads the one scroll needs beyond My day's own.
 // A period's number as the school says it (P1, P2: the lessons of a grade's day counted in order, fixed slots like Circle Time or Lunch
 // not counted); which children of her classes have notes to support or a red note still open (counts only, through the child page's
-// door, ADR 0240); and children in today for a leader's figures. Each read may fail alone: the page says so.
+// door, ADR 0240). Each read may fail alone: the page says so.
 import { inSchoolOrder } from "@/lib/class-grades";
 import type { Me } from "@/lib/children-reads";
 import { sql } from "@/lib/db";
 import { seesClass } from "@/lib/reach";
-import { school } from "@/lib/queries-coordinator";
 
 /** P-numbers by period id: the period's place among the grade's non-fixed periods of the same version, in time order. */
 export async function periodNumbers(ids: readonly string[]): Promise<Map<string, number>> {
@@ -69,18 +68,6 @@ export async function supportOf(children: readonly string[], today: string): Pro
       ) s
       where s.red > 0 or s.amber > 0`;
     return new Map(rows.map((r) => [r.child, { red: r.red, amber: r.amber }]));
-  } catch {
-    return null;
-  }
-}
-
-/** Children in today (`child_day`: the register's mark, else the attendance report's), for a leader's figures. Null with no mark for the day. */
-export async function inToday(on: string): Promise<{ here: number; of: number } | null> {
-  try {
-    const [r] = await sql<{ here: number; of: number }[]>`
-      select count(*) filter (where a.mark = 'present')::int as here, count(*)::int as of
-      from child_day a where a.on_date = ${on}::date and a.tenant_id = ${school()}`;
-    return r && r.of > 0 ? r : null;
   } catch {
     return null;
   }

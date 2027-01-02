@@ -49,8 +49,8 @@ test.afterAll(async () => {
   await sql.end();
 });
 
-test("1. the Ask box is on My day under On me and a question about what is pending links to its task", async ({ page }) => {
-  await page.goto("/my-day?show=onme");
+test("1. the Ask box is on My day and a question about what is pending links to its task", async ({ page }) => {
+  await page.goto("/my-day");
   const box = page.locator("[data-ask-box]");
   await expect(box).toBeVisible();
   await box.getByLabel(/^Ask about your day/).fill("What is pending on me?");
@@ -61,7 +61,7 @@ test("1. the Ask box is on My day under On me and a question about what is pendi
 });
 
 test("2. the thumbs mark the answer helpful, then not helpful, and take it back", async ({ page }) => {
-  await page.goto("/my-day?show=onme");
+  await page.goto("/my-day");
   const box = page.locator("[data-ask-box]");
   await box.getByLabel(/^Ask about your day/).fill("What is pending on me?");
   await box.locator("[data-ask-send]").click();
@@ -117,7 +117,7 @@ test("5. a leader reads everyone's questions at /work/ask/log, by role and with 
 test("6. with the pilot switch naming only owners the coordinator has no box and the page says it is not open", async ({ page }) => {
   const back = await aSetting(sql, "work.ask", { roles: ["owner"] });
   try {
-    await page.goto("/my-day?show=onme");
+    await page.goto("/my-day");
     await expect(page.locator("[data-ask-box]")).toHaveCount(0);
     await page.goto("/work/ask");
     await expect(page.getByText("The assistant is not open to you yet")).toBeVisible();

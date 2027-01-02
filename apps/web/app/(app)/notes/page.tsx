@@ -1,8 +1,6 @@
 import { DAY_MONTH, dashed } from "@/lib/week";
 import Link from "@/components/link";
 import { ActionLink } from "@/components/ui/action";
-import { DayTabs } from "../my-day/day-tabs";
-import { waitingOnMe } from "../my-day/on-me";
 import { DataTable } from "@/components/data-table";
 import { DetailPanel, parseOpen } from "@/components/detail-panel";
 import { EmptyState } from "@/components/empty-state";
@@ -11,7 +9,6 @@ import { PeekChip, PeekHost } from "@/components/peek-names";
 import { Screen } from "@/components/app-frame";
 import { StatusChip, type State } from "@/components/status-chip";
 import { requireStaff } from "@/lib/auth";
-import { dayCounts } from "@/lib/day-counts";
 import { activityNames, childrenByIds, classNotes, coordinatorNotes, lessonActivities, type ClassNote } from "@/lib/notes-loop";
 import { schoolToday, schoolZone } from "@/lib/school-clock";
 import { notFound } from "next/navigation";
@@ -56,7 +53,6 @@ export default async function Notes({ searchParams }: { searchParams: Promise<Q>
   const classes = q.class ? my.classes.filter((c) => c.id === q.class) : my.classes;
   const [today, zone, mine] = await Promise.all([schoolToday(), schoolZone(), workOpen().then((open) => (open ? onMe() : null)).catch(() => null)]);
   // the notes that go to parents after a test are signed on their own page: people look for them here, among their notes (ADR 0293, 24 Dec)
-  const tabs = await dayCounts(me);
   const toParents = coord || !mine ? 0 : mine.reduce((n, r) => n + (r.kind === "notes" ? (r.n ?? 0) : 0), 0);
   const [span, skip] = [WEEKS[week][1], week === "last" ? 7 : 0];
   const days = Array.from({ length: span }, (_, i) => day(today, i + skip));
@@ -92,11 +88,10 @@ export default async function Notes({ searchParams }: { searchParams: Promise<Q>
     <PeekHost>
       <Screen
         stage={`${everyClass.length === 1 ? everyClass[0][1] : coord ? "Every class" : "Your classes"} · ${WEEKS[week][0].toLowerCase()}`}
-        title="My day"
+        title="Notes"
         purpose="Your notes, late first. Open one to confirm its marks, or correct a confirmed one."
         action={
-          // a coordinator reads here from My day's own tab row: a "Back to My day" button beside that row said the same thing twice (ADR 0270);
-          // their job on this page is chasing the notes left unconfirmed, so that is the one action (u51: every page leads with one)
+          // a coordinator's job on this page is chasing the notes left unconfirmed, so that is the one action (u51: every page leads with one)
           coord ? count("unconfirmed") ? (
             <Link href={href({ state: "unconfirmed" })} className="btn secondary">
               Show the late notes
@@ -150,7 +145,6 @@ export default async function Notes({ searchParams }: { searchParams: Promise<Q>
           />
         }
       >
-        <DayTabs waiting={tabs.waiting} notes={tabs.notes} onMe={mine ? { count: waitingOnMe(mine) } : undefined} />
         <FilterBar
           action="/notes"
           segments={{

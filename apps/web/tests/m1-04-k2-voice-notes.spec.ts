@@ -78,17 +78,15 @@ test("while voice notes are switched off no K2 group shows and every K2 address 
   expect((await page.request.get(`/api/voice/${note}`)).status()).toBe(404);
 });
 
-test("Today's waiting on you carries Record a note and Notes to confirm, and a task opens its note", async ({ page }) => {
+test("My day carries Notes to confirm, and a task opens its note", async ({ page }) => {
   await noNotesWaiting(sql, { klass, staff });
   const note = await aK2Note(sql, { klass, staff }, "Activity 904. Above 3, 7. Below 5. Absent 9. The rest did as expected.");
-  await page.goto("/my-day?show=work&all=1");
-  const record = workRow(page, "record").first().locator("xpath=..");
-  await expect(record.getByRole("link", { name: "Record a note" })).toBeVisible();
+  await page.goto("/my-day");
+  // recording is on each lesson, so it is no line of the list (ADR 0339)
+  await expect(workRow(page, "record")).toHaveCount(0);
   const notes = workRow(page, "notes").first();
-  // My day's waiting work is a lane table (components/lane-table.tsx): the card is the row's link, its count and state are in the row
-  const notesRow = notes.locator("xpath=ancestor::tr[1]");
-  await expect(notesRow.locator(".b-progress")).toHaveText("1 to confirm");
-  await expect(notesRow.locator("[data-status=toConfirm]").first()).toBeVisible();
+  await expect(notes).toHaveAttribute("data-n", "1");
+  await expect(notes.locator("xpath=ancestor::tr[1]").locator("td[data-label=About]")).toContainText("1 note");
   await notes.click();
   await panel(page).locator(`a[data-action=note][href="/notes/${note}"]`).click();
   await expect(page).toHaveURL(new RegExp(`/notes/${note}$`));

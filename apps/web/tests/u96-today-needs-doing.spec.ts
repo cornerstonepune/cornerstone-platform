@@ -1,8 +1,8 @@
 /**
  * U96 — "What needs doing: merge into Today (coordinator); it is the waiting-on-you list" (page charter Part C). One test per line: the old
  * address answers 308 to Today and leaves the menu; Today carries the old page's filters and its count; a row opens its tasks on the right,
- * each with its own action, ten to a page; a topic is marked taught from Today's panel, for the class chosen; an educator's Today carries her
- * own waiting list; and what the system now knows is folded under the list. The class is the spec's own (U96T), its children from
+ * each with its own action, ten to a page; a topic is marked taught from Today's panel, for the class chosen; and an educator's Today carries
+ * her own waiting list. The class is the spec's own (U96T), its children from
  * tests/fake-names.ts; the educator is mapped to it alone. The walk of every row and task is u65's (tests/u65-what-needs-doing-walk.spec.ts).
  */
 import { createHmac } from "node:crypto";
@@ -79,12 +79,12 @@ test("merge into Today: the old address answers 308 to Today, its filters carrie
   await expect(nav.locator("a[href='/setup/needs-doing']")).toHaveCount(0);
 });
 
-test("it is the waiting-on-you board: one filter row (Subject, Class, What) narrows the cards", async ({ page }) => {
-  await page.goto("/my-day?show=work&all=1");
+test("it is one list: a class narrows it, and an older address's kind of work still does, said beside the tags", async ({ page }) => {
+  await page.goto("/my-day");
   await expect(page.locator("[data-filterbar]")).toBeVisible();
-  for (const name of ["Class", "What"]) await expect(page.locator("[data-filterbar]").getByRole("combobox", { name, exact: true })).toBeVisible();
+  await expect(page.locator("[data-filterbar]").getByRole("combobox", { name: "Class", exact: true })).toBeVisible();
   const all = await workCards(page).count();
-  await page.goto("/my-day?group=taught&all=1");
+  await page.goto("/my-day?group=taught");
   await expect(page.locator("[data-active-filters]")).toContainText("What: Topics to mark as taught");
   await expect(workRow(page, "taught").first()).toBeVisible();
   const kinds = await workCards(page).evaluateAll((cs) => [...new Set(cs.map((c) => c.getAttribute("data-card-kind")))]);
@@ -95,7 +95,7 @@ test("it is the waiting-on-you board: one filter row (Subject, Class, What) narr
 });
 
 test("a row opens its tasks on the right, each with its own action, and the page that does that work full page", async ({ page }) => {
-  await page.goto("/my-day?show=work&all=1");
+  await page.goto("/my-day");
   await workRow(page, "taught").first().click();
   await expect(page).toHaveURL(/open=wait(:|%3A)taught/);
   const rows = panel(page).locator("tr[data-kind=taught]");
@@ -123,9 +123,9 @@ test("a topic is marked taught from Today's panel, for the class chosen in the f
 test("an educator's Today carries her own waiting list under her day, opened on the right as the coordinator's is", async ({ browser }) => {
   const { context, page } = await asEducator(browser);
   try {
-    await page.goto("/my-day?show=work&all=1");
+    await page.goto("/my-day");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("My day");
-    await expect(page.getByRole("heading", { name: /^Waiting on you/ })).toBeVisible(); // My day's work tab (B1): "Waiting on you"
+    await expect(page.getByRole("heading", { name: "What needs you" })).toBeVisible();
     const taught = workRow(page, "taught");
     await expect(taught.first()).toBeVisible();
     await taught.first().click();
@@ -138,18 +138,10 @@ test("an educator's Today carries her own waiting list under her day, opened on 
   }
 });
 
-test("what the system now knows this week is folded under the list, for the class chosen", async ({ page }) => {
-  await page.goto(`/my-day?class=${SECTION}`);
-  const note = page.locator("details[data-know]");
-  await expect(note).not.toHaveAttribute("open", "");
-  await note.locator("summary").click();
-  await expect(note.getByRole("listitem")).toHaveCount(5);
-});
-
 test("Today opens, and still shows the work waiting, with a child who is in no class", async ({ page }) => {
-  await page.goto("/my-day?show=work&all=1");
+  await page.goto("/my-day");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("My day");
   await expect(page.getByText("This page could not load")).toHaveCount(0);
-  await expect(workCards(page).first(), "the board of what waits still draws").toBeVisible();
+  await expect(workCards(page).first(), "the list of what waits still draws").toBeVisible();
   expect(unplaced, "the unplaced child was made").not.toBe("");
 });

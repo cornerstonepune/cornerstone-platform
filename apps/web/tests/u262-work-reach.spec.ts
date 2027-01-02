@@ -53,7 +53,7 @@ test.afterAll(async () => {
 
 test("1. the card walks Allow alerts, then a test alert; a test no phone took shows plain fixes", async ({ page }) => {
   await aPhone(page, false);
-  await page.goto("/my-day?show=onme");
+  await page.goto("/my-day");
   const card = page.getByRole("region", { name: "Get alerts on this phone" });
   await expect(card).toBeVisible();
   await card.getByRole("button", { name: "Allow alerts" }).click();
@@ -71,14 +71,14 @@ test("2. an iPhone not on the Home Screen is told how; a proved device shows no 
   const iphone = await browser.newContext({ storageState: await page.context().storageState(), userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148" });
   const p = await iphone.newPage();
   await p.addInitScript(() => delete (window as unknown as { PushManager?: unknown }).PushManager);
-  await p.goto("/my-day?show=onme");
+  await p.goto("/my-day");
   await expect(p.getByRole("region", { name: "Get alerts on this phone" })).toContainText("Share › Add to Home Screen");
   await iphone.close();
 
   await sql`update staff_push set alert_ok_at = now() where endpoint = ${ENDPOINT}`;
   await aPhone(page, true);
-  await page.goto("/my-day?show=onme");
-  await expect(page.locator("[data-on-me]")).toBeVisible();
+  await page.goto("/my-day");
+  await expect(page.locator("[data-my-tasks]")).toBeVisible();
   await page.waitForLoadState("networkidle");
   await expect(page.getByRole("region", { name: "Get alerts on this phone" })).toHaveCount(0);
 });
