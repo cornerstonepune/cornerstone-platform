@@ -269,8 +269,10 @@ export async function rates(): Promise<{ rates: Rate[]; window: BookingWindow | 
   return { rates: list, window: w?.value ?? null };
 }
 
-/** The month after the school's today, as YYYY-MM: the month the office books next. */
-export async function nextMonth(): Promise<string> {
-  const [r] = await sql<{ m: string }[]>`select to_char(date_trunc('month', now() at time zone ${ZONE()}) + interval '1 month', 'YYYY-MM') as m`;
+/** The month being booked, as YYYY-MM: this month while the school keeps it open after it has begun (config `care.late_close`), else the next one. */
+export async function bookingMonth(): Promise<string> {
+  const [r] = await sql<{ m: string }[]>`
+    select to_char(case when (l.value ->> to_char(d.today, 'YYYY-MM'))::date >= d.today then d.today else (date_trunc('month', d.today) + interval '1 month')::date end, 'YYYY-MM') as m
+    from (select (now() at time zone ${ZONE()})::date as today) d left join config l on l.tenant_id = ${school()} and l.key = 'care.late_close'`;
   return r.m;
 }

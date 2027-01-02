@@ -5,7 +5,7 @@ import { lastingLink } from "@/lib/page-link";
 import { namesMayShow, school } from "@/lib/queries-coordinator";
 import { requireRight } from "@/lib/rights";
 import { onSite, siteUrl } from "@/lib/site-url";
-import { nextMonth } from "../../data";
+import { bookingMonth } from "../../data";
 import { inviteCard, inviteText, tellFamilies } from "../../tell";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -19,7 +19,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ parent: 
   const { parent } = await params;
   if (!UUID.test(parent)) return new NextResponse(null, { status: 404 });
   const asked = new URL(req.url).searchParams.get("month") ?? "";
-  const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(asked) ? asked : await nextMonth();
+  const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(asked) ? asked : await bookingMonth();
   const back = NextResponse.redirect(onSite(`/fees/care?show=tell&month=${month}&refused=nolink`, req), 307);
   const card = await inviteCard(month);
   const [who] = await sql<{ first: string; phone: string | null }[]>`

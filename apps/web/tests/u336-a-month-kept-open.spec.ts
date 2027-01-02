@@ -1,11 +1,13 @@
 /**
  * U336 — the school keeps a month's daycare and clubs open to parents after the month has begun (config `care.late_close`; Nimish, 1 Jan 2027).
  * Never layout. While it is open the parent's home offers it beside next month, its page books it, clubs are joined from it, and the WhatsApp
- * message names its own last day; once that day has passed the home offers next month only and the page says it has closed.
+ * message names its own last day; once that day has passed the home offers next month only and the page says it has closed. The office's own
+ * doors, the family's Message window and the daycare desk, go to the month that is open (Nimish, 2 Jan 2027: the window sent February's invitation).
  */
 import { expect, test } from "@playwright/test";
 import postgres from "postgres";
 import { aCare, forgetCare, liveBooking, monthName, ym, type CareRows } from "./care-rows";
+import { messageAbout } from "./family-page";
 import { parentSignedIn } from "./parent-desk-rows";
 
 test.describe.configure({ mode: "serial" });
@@ -69,4 +71,16 @@ test("2. after its last day only next month is offered", async ({ browser }) => 
   await expect(page.getByText(`${now} bookings closed on`)).toBeVisible();
   await expect(page.getByRole("button", { name: `Book ${now}`, exact: true })).toHaveCount(0);
   await context.close();
+});
+
+test("3. the office sends and opens the month that is open, and next month once it has closed", async ({ page }) => {
+  for (const [days, month] of [[0, d.thisMonth], [-1, d.nextMonth]] as const) {
+    await closesIn(days);
+    const card = await sql<{ open: boolean }[]>`select open from pii.parent_care(${d.mother}, ${month}::date) limit 1`;
+    await page.goto("/fees/care?show=bookings");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(monthName(month));
+    if (!card[0]?.open) continue; // next month's booking opens on a day of its own
+    const box = await messageAbout(page, d.family, "Daycare booking", `Priya${TAG}`);
+    await expect(box.getByRole("link", { name: /^Send daycare booking link/ })).toHaveAttribute("href", `/fees/care/invite/${d.mother}?month=${ym(month)}`);
+  }
 });

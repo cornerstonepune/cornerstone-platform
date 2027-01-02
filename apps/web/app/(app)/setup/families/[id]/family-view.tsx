@@ -1,7 +1,7 @@
 import Link from "@/components/link";
 import { Suspense } from "react";
 import { FamilyCharges, FamilyPayments, FamilyYears, RecordHere, familyAccounts, feeFigures } from "@/app/(app)/fees/family-pay";
-import { nextMonth } from "@/app/(app)/fees/care/data";
+import { bookingMonth } from "@/app/(app)/fees/care/data";
 import { inviteCard } from "@/app/(app)/fees/care/tell";
 import { newestPlan, reminder, waHref, type Reminder } from "@/app/(app)/fees/data";
 import { messagesOfFamily } from "@/app/(app)/messages/data";
@@ -75,8 +75,8 @@ export async function FamilyView({ id, family, next, tab, me, refused, raised }:
   // the same line as the family's row on Families: daycare and clubs, read once; and each year's account
   const [[line], accounts] = await Promise.all([familyList("", next, plans, [], me, id), familyAccounts(id, me, plans.map((p) => p.label))]);
   const live = new Set(links.map((l) => l.parent));
-  // the parent's daycare and clubs message in one press, while next month's booking is open (ADR 0280)
-  const month = rights.includes("care") ? await nextMonth() : null;
+  // the parent's daycare and clubs message in one press, while that month's booking is open (ADR 0280)
+  const month = rights.includes("care") ? await bookingMonth() : null;
   const card = month ? await inviteCard(month) : null;
   const booking = card && today >= card.opens && today <= card.closes ? month : null;
   const money = rights.includes("fees");
