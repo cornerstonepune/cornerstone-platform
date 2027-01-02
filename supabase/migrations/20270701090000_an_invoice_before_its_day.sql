@@ -3,7 +3,8 @@
 -- Until now a pay link could be sent only once something was already due. The office now raises an invoice on the family's page: what it is for
 -- (everything, or school fees, transport, or daycare and clubs alone) and up to which day.
 --   * `parent_pay_link` gains `upto` and `covers`: what the link asks for. Both empty is a reminder, as before: what is due the day it is opened.
---   * `pii.office_pay_link` takes them and keeps them; `pii.pay_link_asks(token_hash)` gives them back to the pay page while the link stands.
+--   * `pii.office_invoice_link` makes a link (through `pii.office_pay_link`, unchanged) and keeps them on it; `pii.pay_link_asks(token_hash)` gives
+--     them back to the pay page while the link stands.
 --   * `pii.parent_pay` takes them too: the lines due by `upto` are what is asked, and with `upto` nothing else is offered. Called with the parent
 --     alone it answers exactly as before (the signed-in Pay page).
 --   * `fee_add_charge` knows `other`: something else with a name of its own (a picnic, a kit), as often as it happens. A one-time line, school fees.
@@ -14,34 +15,12 @@ alter table parent_pay_link add column if not exists covers text;
 alter table parent_pay_link drop constraint if exists parent_pay_link_covers_check;
 alter table parent_pay_link add constraint parent_pay_link_covers_check check (covers in ('school', 'transport', 'care'));
 
-drop function if exists pii.office_pay_link(uuid, uuid, text, text);
-create or replace function pii.office_pay_link(p_tenant uuid, p_parent uuid, p_token_hash text, p_actor text,
-                                                p_upto date default null, p_covers text default null) returns timestamptz
+-- an invoice's link: made by the one door that makes a pay link (its switch, its parent and its number checked there), then told what it asks for
+create or replace function pii.office_invoice_link(p_tenant uuid, p_parent uuid, p_token_hash text, p_actor text, p_upto date, p_covers text) returns timestamptz
 language plpgsql volatile security definer set search_path = pii, public, pg_temp as $$
-declare days int; ends timestamptz;
+declare ends timestamptz := pii.office_pay_link(p_tenant, p_parent, p_token_hash, p_actor);
 begin
-  if btrim(coalesce(p_actor, '')) = '' or coalesce(p_token_hash, '') = '' then
-    raise exception 'a pay link names who made it and holds its token''s hash';
-  end if;
-  if not internal.pay_link_on(p_tenant) then
-    raise exception 'pay links are switched off' using errcode = '42501';
-  end if;
-  if not exists (
-    select 1 from pii.parent pp
-    where pp.tenant_id = p_tenant and pp.parent_id = p_parent and pp.phone is not null
-      and pii.parent_by_phone(p_tenant, pp.phone) = p_parent
-  ) then
-    raise exception 'this parent has no number the school can send a link to';
-  end if;
-  select least(greatest(case when jsonb_typeof(c.value->'days') = 'number' then floor((c.value->>'days')::numeric)::int end, 1), 14) into days
-  from public.config c where c.tenant_id = p_tenant and c.key = 'fees.pay_link';
-  ends := now() + make_interval(days => coalesce(days, 14));
-  -- one live pay link a parent: the older ones end now (two presses at once wait for each other)
-  perform pg_advisory_xact_lock(hashtext('office_pay_link:' || p_parent::text));
-  update public.parent_pay_link set expires_at = now(), updated_at = now()
-  where tenant_id = p_tenant and parent_id = p_parent and expires_at > now();
-  insert into public.parent_pay_link (tenant_id, parent_id, token_hash, made_by, expires_at, upto, covers)
-  values (p_tenant, p_parent, p_token_hash, btrim(p_actor), ends, p_upto, p_covers);
+  update public.parent_pay_link set upto = p_upto, covers = p_covers where tenant_id = p_tenant and token_hash = p_token_hash;
   return ends;
 end $$;
 
@@ -89,14 +68,14 @@ language sql stable security definer set search_path = pii, public, pg_temp as $
   from me
 $$;
 
-revoke all on function pii.office_pay_link(uuid, uuid, text, text, date, text), pii.pay_link_asks(text), pii.parent_pay(uuid, date, text) from public;
+revoke all on function pii.office_invoice_link(uuid, uuid, text, text, date, text), pii.pay_link_asks(text), pii.parent_pay(uuid, date, text) from public;
 do $$ begin
   if exists (select from pg_roles where rolname = 'app_web') then
     grant execute on function pii.parent_pay(uuid, date, text), pii.pay_link_asks(text) to app_web;
-    revoke execute on function pii.office_pay_link(uuid, uuid, text, text, date, text) from app_web;
+    revoke execute on function pii.office_invoice_link(uuid, uuid, text, text, date, text) from app_web;
   end if;
   if exists (select from pg_roles where rolname = 'app_engine') then
-    grant execute on function pii.office_pay_link(uuid, uuid, text, text, date, text) to app_engine;
+    grant execute on function pii.office_invoice_link(uuid, uuid, text, text, date, text) to app_engine;
   end if;
 end $$;
 

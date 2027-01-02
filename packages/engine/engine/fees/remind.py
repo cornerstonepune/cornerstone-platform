@@ -248,8 +248,9 @@ def family(
     is open, one message per parent with a phone). A family that is not of this school raises LookupError.
 
     `pay_links` says whether config `fees.pay_link.on` is true. When it is, `pay_link_for` (the position of one reminder)
-    and an https `site` make that parent's pay link (`pii.office_pay_link`; only the token's sha-256 is kept) and that
-    parent's text and wa_link carry `<site>/pay/<token>`. The token is never logged or returned apart from the message.
+    and an https `site` make that parent's pay link (`pii.office_pay_link`, or `pii.office_invoice_link` for an invoice;
+    only the token's sha-256 is kept) and that parent's text and wa_link carry `<site>/pay/<token>`. The token is never
+    logged or returned apart from the message.
 
     `upto` makes it an invoice (ADR 0335): what is left of every line due by that day, due yet or not, of one of school,
     transport and care alone when `covers` says so. The link keeps both, so the pay page asks for the same lines."""
@@ -300,11 +301,14 @@ def _family_reminders(
         link = None
         if site and i == link_for:
             token = secrets.token_urlsafe(32)
-            conn.execute(
-                "select pii.office_pay_link(%s, %s, %s, %s, %s, %s)",
-                (p["tenant_id"], p["id"], hashlib.sha256(token.encode()).hexdigest(), by)
-                + ((asked.upto, asked.covers) if asked else (None, None)),
-            )
+            made_for = (p["tenant_id"], p["id"], hashlib.sha256(token.encode()).hexdigest(), by)
+            if asked:
+                conn.execute(
+                    "select pii.office_invoice_link(%s, %s, %s, %s, %s, %s)",
+                    (*made_for, asked.upto, asked.covers),
+                )
+            else:
+                conn.execute("select pii.office_pay_link(%s, %s, %s, %s)", made_for)
             link = f"{site}/pay/{token}"
         text = message(p["first_name"], children, lines, due, link, words, invoice=asked is not None)
         link = f"https://wa.me/{COUNTRY}{p['phone']}?text={quote(text, safe='')}"

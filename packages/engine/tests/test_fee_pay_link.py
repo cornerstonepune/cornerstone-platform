@@ -189,6 +189,14 @@ def test_an_invoice_asks_for_what_falls_due_by_its_day_and_the_link_remembers_it
     ).fetchone()
     assert [x["label"] for x in page["invoice"]["lines"]] == ["1st instalment", "2nd instalment"]
     assert page["invoice"]["coming"] == [] and page["care"]["lines"] == []
+    # only the engine makes one
+    door = "pii.office_invoice_link(uuid, uuid, text, text, date, text)"
+    may = "select has_function_privilege(%s, %s, 'execute') as ok"
+    assert [c.execute(may, (r, door)).fetchone()["ok"] for r in ("public", "app_web", "app_engine")] == [
+        False,
+        False,
+        True,
+    ]
 
 
 def test_an_invoice_for_one_of_the_three_leaves_the_others_out(school):
