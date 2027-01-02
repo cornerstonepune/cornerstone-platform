@@ -26,7 +26,7 @@ const cents = (n: number) => Math.round(n * 100) / 100;
 const sum = (ns: readonly number[]) => cents(ns.reduce((t, n) => t + n, 0));
 const days = (from: string, to: string) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
 /** Where a form on the family's page answers: the same page, on the same year. */
-export const familyAt = (family: string, year?: string) => `/setup/families/${family}?year=${year ?? ""}`;
+export const familyAt = (family: string, year?: string) => `/setup/families/${family}?year=${encodeURIComponent(year ?? "")}`;
 
 /** Record a payment, on the family's own page: the same form as Money's, answered here. A refusal that is not the payment form's is said by the page. */
 export async function RecordHere({ id, name, day, refused, next }: { id: string; name: string; day: string; refused?: string; /** the next step of an open thing: its card's main button */ next?: boolean }) {
@@ -61,6 +61,14 @@ export function lateNow(money: FamilyMoney): Late | null {
   if (!parts.length || !since) return null;
   return { amount: sum(parts.map((p) => p.amount)), since, parts: [...Map.groupBy(parts, (p) => p.service)].map(([service, of]) => ({ service, amount: sum(of.map((p) => p.amount)) })) };
 }
+
+/** A charge with something left to pay, due or not, oldest first: what an invoice can ask for. */
+export type Owing = { id: string; service: FeeService; child: string; label: string; due: string; left: number };
+export const owingOf = (money: FamilyMoney): Owing[] =>
+  money.years
+    .flatMap((a) => a.charges.filter(stands).map((l) => ({ id: l.id, service: l.service, child: l.child, label: l.label, due: l.dueOn, left: money.left.get(l.id) ?? 0 })))
+    .filter((l) => l.left > 0)
+    .sort((x, y) => x.due.localeCompare(y.due) || x.label.localeCompare(y.label, "en", { numeric: true }));
 
 /** One fee of one child: everything a year charges for one thing. */
 type Fee = { key: string; service: FeeService; childId: string | null; child: string; amount: number; left: number; paid: number; next: { amount: number; on: string; late: boolean } | null; lines: Line[] };

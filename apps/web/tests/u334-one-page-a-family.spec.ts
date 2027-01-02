@@ -6,10 +6,13 @@
  *     thing, and once the parent's WhatsApp was opened it is in What happened and no longer waits
  *   3 a cheque is marked cleared, and a fee somebody reverses stays in What happened with why
  *   4 what the family asked is answered, and the ticket closes
+ *   5 an invoice goes out before its day, with something new on it by its own name; the link behind it asks for the same lines, and until it is
+ *     paid it waits under Open now (ADR 0335)
  * Made-up rows only (tests/care-rows.ts). Nothing is sent to anyone.
  */
 import { expect, test, type Page } from "@playwright/test";
 import postgres from "postgres";
+import { signedOut } from "./parent-desk-rows";
 import { aCare, forgetCare, liveBooking, monthName, ym, type CareRows } from "./care-rows";
 
 test.describe.configure({ mode: "serial" });
@@ -134,4 +137,42 @@ test("4. what the family asked is answered there, and the ticket closes", async 
   await expect(story(page, body)).toContainText("The side gate");
   const [kept] = await sql<{ answer: string; state: string }[]>`select r.answer, t.state from pii.parent_request r join ticket t on t.request_id = r.id where r.parent_id in (select id from parent where family_id = ${d.family}) and r.body = ${body}`;
   expect(kept).toEqual({ answer: "The side gate", state: "resolved" });
+});
+
+test("5. an invoice is raised before its day, with something new on it", async ({ page, browser }) => {
+  const [{ on: linkOn }] = await sql<{ on: unknown }[]>`select (select value from config where tenant_id = ${d.tenant} and key = 'fees.pay_link') as on`;
+  await sql`insert into config (tenant_id, key, value, description) values (${d.tenant}, 'fees.pay_link', ${sql.json({ on: true, days: 14 })}, 'a browser test') on conflict (tenant_id, key) do update set value = excluded.value`;
+  try {
+    // five days after the first fee still to come: money paid ahead clears the older one first, never this
+    const [{ day, words }] = await sql<{ day: string; words: string }[]>`
+      select (min(c.due_on) + 5)::text as day, to_char(min(c.due_on) + 5, 'DD-Mon-YYYY') as words from fee_lines_left('infinity', ${d.family}::uuid) l join fee_charge c on c.id = l.charge_id
+      where l.left_to_pay > 0 and c.due_on > internal.school_day(${d.tenant}, now())`;
+    await page.goto(home());
+    await page.getByRole("button", { name: "Raise an invoice" }).click();
+    const form = page.getByRole("dialog");
+    if (await form.getByRole("button", { name: "Add something new" }).isVisible()) await form.getByRole("button", { name: "Add something new" }).click();
+    const child = form.getByRole("combobox", { name: "For" });
+    if (await child.isVisible()) await child.selectOption(d.riya);
+    await form.getByLabel("What it is for").fill(`Picnic ${TAG}`);
+    await form.getByLabel("Amount (₹)").fill("650");
+    await form.getByLabel("Pay by").fill(day);
+    await form.getByRole("button", { name: "Add it to the invoice" }).click();
+    // the window opens again on that day, with it on the list
+    await expect(page.getByText("Charge added.")).toBeVisible();
+    await expect(form.getByRole("radio", { name: new RegExp(words) })).toBeChecked();
+    await expect(form.getByRole("region", { name: "On the invoice" }).getByRole("listitem").filter({ hasText: `Picnic ${TAG}` })).toContainText("₹650");
+    const send = await form.getByRole("link", { name: `Send invoice to Priya${TAG}` }).getAttribute("href");
+    const sent = decodeURIComponent((await page.request.get(send!, { maxRedirects: 0 })).headers()["location"]);
+    expect(sent).toMatch(new RegExp(`Here is the invoice for .*Riya${TAG}[\\s\\S]*Picnic ${TAG} ₹650, due `));
+    const parent = await (await signedOut(browser)).newPage();
+    await parent.goto(/http:\/\/localhost:3100(\/pay\/\S+)/.exec(sent)![1]);
+    const asked = parent.getByRole("listitem").filter({ hasText: `Picnic ${TAG}` });
+    await expect(asked).toContainText("₹650");
+    await expect(asked).toContainText("Due by");
+    await parent.context().close();
+    await page.goto(home());
+    await expect(open(page, `Picnic ${TAG}`).or(open(page, /asked for, \d+ fees/)).first()).toContainText(`Sent to Priya${TAG}`);
+  } finally {
+    await sql`update config set value = ${sql.json((linkOn ?? { on: false, days: 14 }) as postgres.JSONValue)} where tenant_id = ${d.tenant} and key = 'fees.pay_link'`;
+  }
 });

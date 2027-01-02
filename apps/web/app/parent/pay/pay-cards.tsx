@@ -37,7 +37,7 @@ const VALUE = "flex flex-wrap items-center justify-between gap-x-[var(--space-2)
 
 /** The lines of one list, school fees, transport, daycare and clubs apart (ADR 0296): each has its name and its own total once there is
  *  more than one. `coming`: not due yet, so a line says its day. `pay`: the UPI press for one of the three alone, under its last lines. */
-function Lines({ lines, coming, pay }: { lines: readonly DueLine[]; coming?: boolean; pay?: (covers: Covers) => { href: string; words: string } | null }) {
+function Lines({ lines, today, coming, pay }: { lines: readonly DueLine[]; today: string; coming?: boolean; pay?: (covers: Covers) => { href: string; words: string } | null }) {
   const groups = FEE_SERVICES.map((service) => ({ service, rows: lines.filter((l) => l.account === service).toSorted((a, b) => a.due_on.localeCompare(b.due_on) || a.label.localeCompare(b.label, "en", { numeric: true })) })).filter((g) => g.rows.length);
   return (
     <div className="grid gap-[var(--space-2)]">
@@ -62,9 +62,9 @@ function Lines({ lines, coming, pay }: { lines: readonly DueLine[]; coming?: boo
                       {l.label}
                       {l.child_first_name ? ` · ${l.child_first_name}` : ""}
                     </span>
-                    {coming ? <span className={KEY}>Due by {on(l.due_on)}</span> : null}
+                    {coming || l.due_on > today ? <span className={KEY}>Due by {on(l.due_on)}</span> : null}
                     {l.checking > 0 && l.left > 0 ? <span className={KEY}>{whole(l.checking)} is being checked</span> : null}
-                    {l.state === "checking" ? <StatusChip state="waiting" words="Checking" compact /> : coming ? null : <StatusChip state="feeOverdue" words="Not paid" compact />}
+                    {l.state === "checking" ? <StatusChip state="waiting" words="Checking" compact /> : coming ? null : <StatusChip state={l.due_on > today ? "feeSoon" : "feeOverdue"} words="Not paid" compact />}
                   </span>
                   <span className="num text-right font-semibold">{whole(l.amount)}</span>
                 </li>
@@ -84,8 +84,8 @@ function Lines({ lines, coming, pay }: { lines: readonly DueLine[]; coming?: boo
 
 /** `token`: set on the pay link, so a claim sent from here is that link's parent's. `pay.coming`: charges not due yet that may be
  *  paid ahead (ADR 0248 item 3): always listed with their total (ADR 0280). How to pay is for what is due now, else for what is coming up; when both stand,
- *  the coming-up total has its own UPI link. */
-export async function PayCards({ pay, account, today, token, terms = [], fees = [] }: { pay: ParentPay | null; account: ParentAccount | null; today: string; token?: string; terms?: FeeTerms[]; fees?: ParentFees[] }) {
+ *  the coming-up total has its own UPI link. `invoice`: the lines are what an invoice asks for, some of them not due yet (ADR 0335). */
+export async function PayCards({ pay, account, today, token, terms = [], fees = [], invoice }: { pay: ParentPay | null; account: ParentAccount | null; today: string; token?: string; terms?: FeeTerms[]; fees?: ParentFees[]; invoice?: boolean }) {
   const lines = pay?.lines ?? [];
   const ahead = pay?.coming ?? [];
   const payable = lines.length > 0 || ahead.length > 0;
@@ -252,12 +252,12 @@ export async function PayCards({ pay, account, today, token, terms = [], fees = 
               </ParentCard>
             </div>
           ) : null}
-          <ParentCard title="What is due" cue="fees" aside={lines.length ? <strong className="num">{`Due now ${whole(total(lines))}`}</strong> : ahead.length ? <strong className="num">{`Coming up ${whole(total(ahead))}`}</strong> : null}>
+          <ParentCard title={invoice ? "What to pay" : "What is due"} cue="fees" aside={lines.length ? <strong className="num">{`${invoice ? "To pay" : "Due now"} ${whole(total(lines))}`}</strong> : ahead.length ? <strong className="num">{`Coming up ${whole(total(ahead))}`}</strong> : null}>
             {lines.length === 0 ? (
-              <p>{ahead.length ? "Nothing is due now. Coming up, which you can pay now:" : "Nothing is due now. Thank you."}</p>
+              <p>{ahead.length ? "Nothing is due now. Coming up, which you can pay now:" : invoice ? "This is all paid. Thank you." : "Nothing is due now. Thank you."}</p>
             ) : (
               <>
-                <Lines lines={lines} pay={payFor(lines)} />
+                <Lines lines={lines} today={today} pay={payFor(lines)} />
                 <Checked rows={lines} />
               </>
             )}
@@ -269,7 +269,7 @@ export async function PayCards({ pay, account, today, token, terms = [], fees = 
                     <span className="num">{whole(total(ahead))}</span>
                   </p>
                 ) : null}
-                <Lines lines={ahead} coming pay={dueNow > 0 ? undefined : payFor(ahead)} />
+                <Lines lines={ahead} today={today} coming pay={dueNow > 0 ? undefined : payFor(ahead)} />
                 <Checked rows={ahead} />
                 {laterLink ? (
                   <ActionAnchor kind="pay" href={laterLink} className="justify-self-start md:hidden">
@@ -278,7 +278,7 @@ export async function PayCards({ pay, account, today, token, terms = [], fees = 
                 ) : null}
               </>
             ) : null}
-            {fees.length && !ahead.length && account?.next_due && balance > 0 ? (
+            {!invoice && fees.length && !ahead.length && account?.next_due && balance > 0 ? (
               <p className="border-t border-[var(--line)] pt-[var(--space-2)] text-[var(--ink-muted)]">
                 Next payment <span className="num font-semibold text-[var(--ink)]">{whole(account.next_amount ?? 0)}</span> on {on(account.next_due)}
               </p>

@@ -1,5 +1,5 @@
 import { Suspense, type ReactNode } from "react";
-import { FamilyFees, RecordHere, familyAt, familyMoney, lateNow } from "@/app/(app)/fees/family-fees";
+import { FamilyFees, RecordHere, familyAt, familyMoney, lateNow, owingOf } from "@/app/(app)/fees/family-fees";
 import { joinClub } from "@/app/(app)/fees/care/actions";
 import { BookingForms } from "@/app/(app)/fees/care/booking-parts";
 import { bookingMonth, claimsToCheck, rates, waitingForParents } from "@/app/(app)/fees/care/data";
@@ -33,6 +33,7 @@ import { seeAsParent } from "./actions";
 import { AddBirthday } from "./add-birthday";
 import { Correct } from "./correct";
 import { Happened } from "./happened";
+import { InvoiceWindow } from "./invoice-window";
 import { MessageWindow, type Remind } from "./message-window";
 import { OpenNow } from "./open-now";
 import { RaiseWindow, type RaiseGroup } from "./raise-window";
@@ -94,8 +95,8 @@ function CareWindow({ child: c, weeks, desk }: { child: Child; weeks: readonly W
 
 /** One family's page (ADR 0334; Nimish, 2 Jan: "all of that should be there in like one simple place, one page"): who they are, what is open now with its
  *  one next step, their fees, what happened, and their details, under each other with no tabs. `year`: the fee year the address names; `refused`: a
- *  payment that was not recorded; `twin`: a payment to check whose reference is another family's; `raised`: the ticket just raised. */
-export async function FamilyView({ id, family, next, me, year, refused, twin, raised }: { id: string; family: FamilyRead; next: Awaited<ReturnType<typeof nextYear>>; me: string; year?: string; refused?: string; twin?: string; raised?: string }) {
+ *  payment that was not recorded; `twin`: a payment to check whose reference is another family's; `raised`: the ticket just raised; `invoice`: the day of a line just added to an invoice. */
+export async function FamilyView({ id, family, next, me, year, refused, twin, raised, invoice }: { id: string; family: FamilyRead; next: Awaited<ReturnType<typeof nextYear>>; me: string; year?: string; refused?: string; twin?: string; raised?: string; invoice?: string }) {
   const [rights, today, plans, years, plan] = await Promise.all([myRights(), schoolToday(), feePlans(), planYears(), newestPlan()]);
   const [fees, care, receipts, tickets] = [rights.includes("fees"), rights.includes("care"), rights.includes("receipts"), rights.includes("tickets")];
   const month = care ? await bookingMonth() : null;
@@ -112,6 +113,9 @@ export async function FamilyView({ id, family, next, me, year, refused, twin, ra
   const step = (card_rates?.window?.step_minutes ?? 15) * 60;
   const pays = fees ? (money.years[0]?.payments ?? []) : [];
   const checks = fees ? (money.years[0]?.checks ?? []) : [];
+  const owing = fees ? owingOf(money) : [];
+  // something new is charged to the year that runs now, never to the one still to come
+  const thisYear = money.years.filter((a) => a.year !== next?.label).at(-1)?.year ?? plan?.label ?? "";
   const desk: Desk | null = month ? { month, step, day: today, from, clubs: running, campus: card?.campus && `${month}-01` >= card.campus.from ? card.campus.name : null } : null;
 
   // the two windows: what the school sends this family, and what the family said
@@ -202,6 +206,10 @@ export async function FamilyView({ id, family, next, me, year, refused, twin, ra
         <div className="flex flex-wrap gap-[var(--space-2)]">
           {/* Nimish 23 Dec: "there is no place to record" */}
           {fees ? <RecordHere id={id} name={family.heading} day={today} refused={refused} /> : null}
+          {fees ? (
+            <InvoiceWindow key={`${invoice ?? ""}${owing.length}`} family={id} title={family.heading} owing={owing} today={today} to={family.parents.filter((p) => p.phone).map((p) => ({ id: p.id, first: p.first }))} held={checks.length > 0}
+              kids={family.children.map((c) => ({ id: c.id, first: c.first }))} year={thisYear} from={familyAt(id, thisYear)} at={invoice} />
+          ) : null}
           <Suspense fallback={<MessageWindow {...window} remind={null} />}><Message {...window} due={fees ? reminder(id, me) : null} /></Suspense>
           {groups.length ? <RaiseWindow key={raised ?? ""} family={id} title={family.heading} parents={family.parents.map((p) => ({ id: p.id, first: p.first }))} kids={family.children.map((c) => ({ id: c.id, first: c.first }))} groups={groups} day={today} /> : null}
         </div>
@@ -209,7 +217,7 @@ export async function FamilyView({ id, family, next, me, year, refused, twin, ra
       <div className="grid gap-[var(--space-5)]">
         <OpenNow
           family={id} name={family.heading} year={year} day={today} parents={family.parents} kids={family.children} told={told} rights={{ money: fees, receipts, care, tickets }}
-          claims={claims} unsent={unsent} emailable={to.emailable} checks={checks} late={fees ? lateNow(money) : null} twin={twin} asked={asked} forms={joining}
+          claims={claims} unsent={unsent} emailable={to.emailable} checks={checks} late={fees ? lateNow(money) : null} owing={owing} twin={twin} asked={asked} forms={joining}
           cheques={pays.filter((p) => p.route === "cheque" && !p.event && !p.reverses && !p.reversedBy && !p.part)}
           booking={month && card && waiting.length ? { month, opens: card.opens, closes: card.closes, step, waiting } : null}
         />

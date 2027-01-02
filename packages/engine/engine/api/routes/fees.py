@@ -7,6 +7,8 @@ import base64
 import binascii
 import mimetypes
 import os
+from datetime import date
+from typing import Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Response
@@ -55,6 +57,9 @@ class Family(BaseModel):
 class Reminder(Family):
     pay_link_for: int | None = None
     site: str | None = None
+    # an invoice (ADR 0335): up to which day, and of which of the three
+    upto: date | None = None
+    covers: Literal["school", "transport", "care"] | None = None
 
 
 @keyed.post("/reminder")
@@ -65,7 +70,13 @@ def reminder(body: Reminder, conn=Depends(get_conn, scope="function")):
         raise HTTPException(status_code=403, detail="This sign-in is not on the staff list.")
     try:
         got = remind.family(
-            conn, str(body.family_id), by=body.actor, pay_link_for=body.pay_link_for, site=body.site
+            conn,
+            str(body.family_id),
+            by=body.actor,
+            pay_link_for=body.pay_link_for,
+            site=body.site,
+            upto=body.upto,
+            covers=body.covers,
         )
     except LookupError as no:
         raise HTTPException(status_code=404, detail="That family was not found.") from no

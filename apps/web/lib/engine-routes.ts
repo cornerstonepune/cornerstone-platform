@@ -118,7 +118,7 @@ export type EngineRoutes = {
   "POST /fees/receipts/preview": { receipt_no: string; first: string };
   "POST /fees/receipts/send": null;
   "POST /fees/receipts/test": { receipt_no: string; email: string };
-  "POST /fees/reminder": { actor: string; family_id: string; pay_link_for?: number | null; site?: string | null };
+  "POST /fees/reminder": { actor: string; family_id: string; pay_link_for?: number | null; site?: string | null; upto?: string | null; covers?: "school" | "transport" | "care" | null };
   "POST /fees/reprice": { actor: string; child_id: string; year_label: string; grade_code: string; campus_id: string; daycare: boolean; why: string };
   "POST /fees/statement": { actor: string; file_name: string; text: string; account_id?: string | null };
   "POST /focus/plans": { week: string; children: string[]; draws?: Record<string, number> };

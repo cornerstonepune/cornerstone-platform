@@ -3,8 +3,9 @@ import { answerForm } from "@/app/(app)/children/parents/actions";
 import { markCheque, settleCheck } from "@/app/(app)/fees/[family]/actions";
 import { ChequeMark } from "@/app/(app)/fees/[family]/confirm";
 import type { Check, Pay } from "@/app/(app)/fees/[family]/data";
-import { RecordHere, familyAt, type Late } from "@/app/(app)/fees/family-fees";
+import { RecordHere, familyAt, type Late, type Owing } from "@/app/(app)/fees/family-fees";
 import { rs } from "@/app/(app)/fees/data";
+import { invoiceHref } from "@/app/(app)/fees/invoice";
 import { decideClaim, joinClub } from "@/app/(app)/fees/care/actions";
 import { BookingForms } from "@/app/(app)/fees/care/booking-parts";
 import type { Claim, Waiting } from "@/app/(app)/fees/care/data";
@@ -18,7 +19,7 @@ import { Section } from "@/components/section";
 import type { State } from "@/components/status-chip";
 import { Stepper } from "@/components/stepper";
 import { ActionAnchor, ActionButton, ActionLink } from "@/components/ui/action";
-import { COVERS_WORDS, SERVICE_WORDS, type Covers } from "@/lib/fee-services";
+import { COVERS_WORDS, SERVICE_WORDS, coversOf, type Covers } from "@/lib/fee-services";
 import type { FormStatus } from "@/lib/joining-form";
 import { dueWords } from "@/lib/tickets";
 import { dateWords } from "@/lib/week";
@@ -38,15 +39,16 @@ const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 
 /** A parent's own WhatsApp, in one press each: the first is the card's main button. */
 function ToParents({ say, to, href, main = true }: { say: string; to: readonly { id: string; first: string }[]; href: (p: { id: string; first: string }, i: number) => string; main?: boolean }) {
+  const words = (first: string) => (say === "Remind" ? `Remind ${first}` : `${say} to ${first}`);
   return to.map((p, i) => (
-    <ActionAnchor key={p.id} kind="send" icon="whatsapp" small={i > 0 || !main} primary={main && i === 0} href={href(p, i)} target="_blank" rel="noopener" aria-label={`${say} to ${p.first}`}>{i === 0 ? `${say} to ${p.first}` : `To ${p.first}`}</ActionAnchor>
+    <ActionAnchor key={p.id} kind="send" icon="whatsapp" small={i > 0 || !main} primary={main && i === 0} href={href(p, i)} target="_blank" rel="noopener" aria-label={words(p.first)}>{i === 0 ? words(p.first) : `To ${p.first}`}</ActionAnchor>
   ));
 }
 
 export type OpenThings = {
   family: string; name: string; year?: string; day: string; parents: readonly Parent[]; kids: readonly Child[]; told: readonly Told[];
   rights: { money: boolean; receipts: boolean; care: boolean; tickets: boolean };
-  claims: readonly Claim[]; unsent: readonly Unsent[]; emailable: boolean; cheques: readonly Pay[]; checks: readonly Check[]; late: Late | null;
+  claims: readonly Claim[]; unsent: readonly Unsent[]; emailable: boolean; cheques: readonly Pay[]; checks: readonly Check[]; late: Late | null; /** every charge with something left to pay */ owing: readonly Owing[];
   booking: { month: string; opens: string; closes: string; step: number; waiting: readonly Waiting[] } | null;
   asked: readonly Asked[]; forms: ReadonlyMap<string, FormStatus>;
   /** a payment the office tried to accept whose bank reference is another family's: its window opens again, with the box that says one transfer paid both */
@@ -137,7 +139,7 @@ export function OpenNow(t: OpenThings) {
 
   if (t.late) {
     const { amount, since, parts } = t.late;
-    const sent = t.told.find((x) => x.kind === "pay" && x.at.slice(0, 10) >= since);
+    const sent = t.told.find((x) => x.kind === "pay" && x.at.slice(0, 10) >= since && (!x.covers || parts.every((p) => coversOf(p.service) === x.covers)));
     const held = t.checks.length > 0;
     open.push({
       key: "late", title: `${rs(amount)} to pay${parts.length === 1 ? `, ${lower(SERVICE_WORDS[parts[0].service])}` : ""}`, steps: PAY, at: sent ? 1 : 0, state: since < t.day ? "overdue" : "waiting",
@@ -151,6 +153,21 @@ export function OpenNow(t: OpenThings) {
       ),
     });
   }
+
+  // an invoice sent before its day (ADR 0335): what of it is still to come, until it is paid or falls due (then it is what is late)
+  const invoice = t.told.find((x) => x.kind === "pay" && x.upto);
+  const ahead = invoice ? t.owing.filter((l) => l.due > t.day && l.due <= invoice.upto! && (!invoice.covers || coversOf(l.service) === invoice.covers)) : [];
+  if (invoice && ahead.length)
+    open.push({
+      key: "invoice", title: `${rs(Math.round(ahead.reduce((n, l) => n + l.left * 100, 0)) / 100)} asked for, ${ahead.length === 1 ? ahead[0].label : `${ahead.length} fees`}`, steps: PAY, at: 1,
+      said: <>Due by {dateWords(ahead[ahead.length - 1].due)}. {sentOn(invoice)}</>,
+      next: (
+        <>
+          <RecordHere id={t.family} name={t.name} day={t.day} next />
+          {t.checks.length ? null : <ToParents say="Remind" to={numbered} main={false} href={(_, i) => invoiceHref(t.family, i, invoice.upto!, invoice.covers)} />}
+        </>
+      ),
+    });
 
   if (t.booking)
     for (const w of t.booking.waiting) {

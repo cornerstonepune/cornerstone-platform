@@ -128,6 +128,7 @@ const KINDS: (Opt & { why?: boolean; off?: boolean; label?: string })[] = [
   { value: "seat", label: "Seat booking advance" },
   { value: "annual_fee", label: "Annual fee (or the months left of it)" },
   { value: "late_fee", label: "Late payment fee", why: true },
+  { value: "other", label: "Something else, by its own name" },
   { value: "referral", label: "Referral benefit (money off)", why: true, off: true },
   { value: "switching", label: "Switching benefit (money off)", why: true, off: true },
 ];
@@ -147,7 +148,7 @@ export function AddCharge({ child, name, year, today, computed, benefits, from, 
         { name: "type", label: "What", kind: "select", options: kinds },
         { name: "amount", label: "Amount (₹)", kind: "money" },
         { name: "due_on", label: "Due on", kind: "date", value: today },
-        { name: "label", label: "Words on the bill", optional: true, hint: "Empty: the name above. E.g. “Annual fee, January to May 2027”." },
+        { name: "label", label: "Words on the bill", optional: true, hint: "Empty: the name above. Something else always needs its own words, e.g. “Picnic, 20 January”." },
         { name: "note", label: "Why", optional: true, hint: "Needed for a late fee or a benefit." },
       ]}
       action={action}

@@ -1,5 +1,6 @@
 import { ZONE } from "@/app/(app)/fees/care/data";
 import { sql } from "@/lib/db";
+import type { Covers } from "@/lib/fee-services";
 import { school, today } from "@/lib/queries-coordinator";
 
 // What happened with one family, and what waits (ADR 0334): the reads the family's page needs beside its fees, its tickets and its messages.
@@ -14,18 +15,18 @@ export const receiptsToSend = (family: string) => sql<Unsent[]>`
     and not exists (select 1 from fee_receipt_send s where s.payment_id = p.id and s.state <> 'failed')
   order by p.paid_on, p.created_at, p.receipt_seq, p.id`;
 
-export type Told = { id: string; at: string; kind: "pay" | "link" | "receipt"; parent: string; receipt: string | null; way: string; by: string };
+export type Told = { id: string; at: string; kind: "pay" | "link" | "receipt"; parent: string; receipt: string | null; way: string; by: string; /** an invoice: the day it asks up to, and for which of the three (null: all) */ upto: string | null; covers: Covers | null };
 /** Each time the office opened a parent's chat from here (a fee message, their own link, a receipt), or a receipt went by email, newest first. */
 export const toldFamily = (family: string) => sql<Told[]>`
   with of as (select id from parent where family_id = ${family} and tenant_id = ${school()})
   select * from (
-    select l.id::text, l.created_at as t, (l.created_at at time zone ${ZONE()})::text as at, 'pay' as kind, l.parent_id::text as parent, null::text as receipt, 'whatsapp' as way, l.made_by as by
+    select l.id::text, l.created_at as t, (l.created_at at time zone ${ZONE()})::text as at, 'pay' as kind, l.parent_id::text as parent, null::text as receipt, 'whatsapp' as way, l.made_by as by, l.upto::text as upto, l.covers
     from parent_pay_link l join of on of.id = l.parent_id
     union all
-    select w.id::text, x.t, (x.t at time zone ${ZONE()})::text, 'link', w.parent_id::text, null, 'whatsapp', w.made_by
+    select w.id::text, x.t, (x.t at time zone ${ZONE()})::text, 'link', w.parent_id::text, null, 'whatsapp', w.made_by, null, null
     from parent_wa_link w join of on of.id = w.parent_id cross join lateral (select coalesce(w.sent_at, w.created_at) as t) x where w.made_by is not null
     union all
-    select s.id::text, s.created_at, (s.created_at at time zone ${ZONE()})::text, 'receipt', s.parent_id::text, p.receipt_no, s.channel, s.asked_by
+    select s.id::text, s.created_at, (s.created_at at time zone ${ZONE()})::text, 'receipt', s.parent_id::text, p.receipt_no, s.channel, s.asked_by, null, null
     from fee_receipt_send s join of on of.id = s.parent_id join fee_payment p on p.id = s.payment_id where s.state <> 'failed'
   ) q order by t desc limit 60`;
 

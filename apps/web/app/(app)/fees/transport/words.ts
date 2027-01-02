@@ -17,6 +17,7 @@ export const REFUSED: Record<string, string> = {
   charge_year: "That fee year was not found.",
   charge_type: "Choose what the charge is.",
   charge_note: "Say why: a late fee or a benefit always has a reason.",
+  charge_label: "Say what it is for: the parent reads those words.",
   charge_once: "That fee is already charged for this child this year.",
   charge_computed: "This year's fee comes from the fee rules. Change it with Set agreed fee.",
   place_note: "Say why the child is placed in this year.",
