@@ -32,7 +32,7 @@ export default async function GstPage({ searchParams }: Props) {
 
   const waitCols: Column<Waiting>[] = [
     { key: "what", label: "Fee", keep: true, line: true, value: (r) => r.what, cell: (r) => <CueRow cue={BUSINESSES[r.business].cue} title={r.what}>{r.kind === "credit" ? "Credit note: the fee was reversed" : MONTH(r.for_month)}</CueRow> },
-    { key: "family", label: "Family", width: "7rem", value: () => "", cell: (r) => <Link href={`/fees/${r.family_id}`}>Open<span className="sr-only"> the family&apos;s fees</span></Link> },
+    { key: "family", label: "Family", width: "7rem", value: () => "", cell: (r) => <Link href={`/setup/families/${r.family_id}`}>Open<span className="sr-only"> the family&apos;s fees</span></Link> },
     { key: "total", label: "Amount", width: "8rem", keep: true, num: true, value: (r) => rs(r.total) },
     { key: "tax", label: "GST in it", width: "8rem", keep: true, num: true, value: (r) => (r.tax === null ? "" : rupees(r.tax)) },
     { key: "state", label: "State", width: "15rem", keep: true, value: (r) => r.problem ?? "ready", cell: (r) => <StatusChip state={r.problem ? "waiting" : "done"} words={r.problem ? PROBLEM[r.problem] : "Ready"} compact /> },

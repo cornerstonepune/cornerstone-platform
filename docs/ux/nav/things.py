@@ -11,7 +11,7 @@ import sys
 FRAME = ("menu", "bar", "frame")
 # a thing: who is asked, its own page (and the window that shows the same), a second page of the same thing, and what is done to it
 THINGS = {
-    "Family": ("founder", ["/setup/families/[id]"], ["/fees/[family]", "/fees?drawer=*"], {
+    "Family": ("founder", ["/setup/families/[id]"], [], {
         "See what they owe": r"balance|to come|overdue|due", "Record a payment": r"Save payment|Record a? ?payment", "Send a receipt": r"^Email$|^WhatsApp \w+$|Send the receipt",
         "Remind about a late fee": r"^Remind|^Send a reminder", "Change a fee or add a charge": r"Add a charge|^Change$", "Undo a wrong payment": r"^Fix$|^Reverse$",
         "Answer their question": r"^Reply|^Answer", "WhatsApp a parent": r"^Call|^WhatsApp|^Message$", "Send the sign-in link": r"^Sign-in link$", "Raise a ticket": r"^Raise a ticket$",

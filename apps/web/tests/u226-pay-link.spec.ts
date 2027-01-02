@@ -17,6 +17,7 @@
  */
 import { expect, test, type Page } from "@playwright/test";
 import postgres from "postgres";
+import { messageAbout, openNow } from "./family-page";
 import { inventoryRows, signedInAs } from "./inventory-fixtures";
 import { hashOf, parentSignedIn, signedOut } from "./parent-desk-rows";
 import { aPay, claimsOf, dayFrom, forgetPay, PNG, type PayRows } from "./pay-rows";
@@ -236,23 +237,22 @@ test("8. the office's click makes that parent's link and puts it in the WhatsApp
   await turn(true);
 });
 
-test("9. the panel and the Remind page point at the click, viewing them makes no link, and an educator is refused", async ({ page, browser }) => {
+test("9. the family's page points at the click, viewing it makes no link, and an educator is refused", async ({ page, browser }) => {
   const count = (await linksOf(d.mother)).length;
   const click = `/fees/${d.family}/whatsapp?parent=0`;
-  await page.goto(`/fees?year=2027-28&q=${TAG}&drawer=${d.family}`);
-  await expect(page.getByRole("link", { name: `WhatsApp Priya${TAG}` })).toHaveAttribute("href", click);
-  await page.goto(`/fees/remind?family=${d.family}`);
-  await expect(page.getByRole("link", { name: `WhatsApp Priya${TAG}` })).toHaveAttribute("href", click);
+  await page.goto(`/setup/families/${d.family}`);
+  await expect(openNow(page, "to pay").getByRole("link", { name: new RegExp(`^(Send invoice|Remind).*Priya${TAG}`) })).toHaveAttribute("href", click);
+  const remind = { name: `Remind Priya${TAG} on WhatsApp` };
+  await expect((await messageAbout(page, d.family, "Fee reminder")).getByRole("link", remind)).toHaveAttribute("href", click);
   expect(await linksOf(d.mother)).toHaveLength(count); // a page view makes nothing
   const context = await signedInAs(browser, "educator", WIDE);
   const refused = await context.request.get(click, { maxRedirects: 0 });
   expect(refused.status()).toBe(403);
   expect(await linksOf(d.mother)).toHaveLength(count);
   await context.close();
-  // switched off, the panel's link is the chat itself, as before
+  // switched off, the reminder's link is the chat itself, as before
   await turn(false);
-  await page.goto(`/fees?year=2027-28&q=${TAG}&drawer=${d.family}`);
-  await expect(page.getByRole("link", { name: `WhatsApp Priya${TAG}` })).toHaveAttribute("href", new RegExp(`^https://wa\\.me/91${d.phone}\\?text=`));
+  await expect((await messageAbout(page, d.family, "Fee reminder")).getByRole("link", remind)).toHaveAttribute("href", new RegExp(`^https://wa\\.me/91${d.phone}\\?text=`));
   await turn(true);
 });
 

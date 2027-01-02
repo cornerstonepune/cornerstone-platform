@@ -3,17 +3,18 @@ import { correctPayment, reversePayment } from "@/app/(app)/fees/[family]/action
 import { ReverseLine } from "@/app/(app)/fees/[family]/confirm";
 import { wholeOf } from "@/app/(app)/fees/[family]/data";
 import { familyAt, type FamilyMoney } from "@/app/(app)/fees/family-fees";
-import { ROUTE, feeFamilies, newestPlan, planYears, rs } from "@/app/(app)/fees/data";
+import { ROUTE, feeFamilies, planYears, rs } from "@/app/(app)/fees/data";
 import { FixPayment } from "@/app/(app)/fees/fix-payment";
-import { ReceiptSend } from "@/app/(app)/fees/receipts/send-icons";
+import { receiptAt } from "@/app/(app)/fees/receipts/data";
+import { sameRef } from "@/app/(app)/fees/saved";
 import { monthWords } from "@/app/(app)/fees/transport/words";
 import { DataTable } from "@/components/data-table";
 import { EmptyState } from "@/components/empty-state";
-import Link from "@/components/link";
-import { PressWindow } from "@/components/press-window";
+import PlaceLink from "@/components/place-link";
 import { Section } from "@/components/section";
 import { StatusChip, type State } from "@/components/status-chip";
 import { SwitchView } from "@/components/switch-view";
+import { Button } from "@/components/ui/button";
 import { forWords } from "@/lib/fee-services";
 import type { FormStatus } from "@/lib/joining-form";
 import type { Column } from "@/lib/ux-rules";
@@ -39,9 +40,7 @@ export async function Happened({ family, money, parents, kids, told, booked, clu
   const from = familyAt(family, year);
   const pays = money?.years[0]?.payments ?? [];
   if (pays.length) {
-    const [years, plan] = await Promise.all([planYears(), newestPlan()]);
-    const families = plan ? await feeFamilies(plan) : [];
-    const send = money!.years[0].send;
+    const [years, families] = await Promise.all([planYears(), feeFamilies()]);
     for (const p of pays) {
       const gone = Boolean(p.reverses || p.reversedBy);
       const before = p.route === "brought_forward";
@@ -49,17 +48,12 @@ export async function Happened({ family, money, parents, kids, told, booked, clu
       rows.push({
         key: p.id, at: p.reverses || ahead ? p.madeOn : p.paidOn, made: p.madeOn, tags: p.services.some((s) => s !== "school" && s !== "transport") ? ["money", "daycare"] : ["money"], amount: p.amount, who: before ? "The school" : by(p.by),
         what: p.reverses ? "Payment taken back" : before ? "Paid before this record began" : `Paid by ${(ROUTE[p.route] ?? p.route).toLowerCase()}`,
-        more: [forWords(p.services), p.reference && !before ? `reference ${p.reference}` : "", ahead && !p.reverses ? `dated ${dateWords(p.paidOn)}` : "", p.receipt ? `receipt ${p.receipt}` : "", p.reverses ? p.note : p.reversedNote].filter(Boolean).join(", "),
+        more: [forWords(p.services), p.reference && !before ? `reference ${p.reference}` : "", ahead && !p.reverses ? `dated ${dateWords(p.paidOn)}` : "", p.receipt ? `receipt ${p.receipt}` : "", p.reverses ? p.note : p.reversedNote, p.twin ? sameRef(p.twin) : ""].filter(Boolean).join(", "),
         chip: p.reversedBy ? { state: "notDone", words: "Reversed" } : p.event === "bounced" ? { state: "fixThis", words: "Bounced" } : p.event === "cleared" ? { state: "done", words: "Cleared" } : p.twin ? { state: "toCheck", words: "Same reference on another payment" } : undefined,
         act: gone ? null : (
           <span className="flex flex-wrap items-center gap-[var(--space-1)]">
             {p.receipt && rights.receipts ? (
-              <PressWindow press="Receipt" small title={`Receipt ${p.receipt}`}>
-                <div className="grid gap-[var(--space-3)]">
-                  <p className="m-0">{rs(p.amount)}, paid on {dateWords(p.paidOn)}. <Link href={`/fees/receipts?r=${encodeURIComponent(p.receipt)}`} className="text-[var(--link)] underline">See the receipt</Link></p>
-                  <ReceiptSend no={p.receipt} wa={send.parents} email={send.emailable} back="" />
-                </div>
-              </PressWindow>
+              <Button asChild variant="outline" size="sm"><PlaceLink href={`${receiptAt(family, p.receipt)}${year ? `&year=${encodeURIComponent(year)}` : ""}`}>Receipt</PlaceLink></Button>
             ) : null}
             {before ? <ReverseLine id={p.id} family={family} from={from} label={`Brought forward ${dateWords(p.paidOn)}`} amount={-p.amount} owed={money!.years[0].balance} action={reversePayment} /> : p.part ? <span className="text-[length:var(--text-label)] text-[var(--ink-muted)]">Part of {rs(p.whole)}, fixed on its first line</span> : <FixPayment p={wholeOf(p)} family={family} from={from} families={families} years={years} reverse={reversePayment} correct={correctPayment} />}
           </span>

@@ -1,6 +1,6 @@
 {
  "founder": {
-  "fee-record": [{"press": "New", "to": "/my-day> New"}, {"press": "Payment from a parent", "to": "/fees?drawer=new"}],
+  "fee-record": [{"press": "New", "to": "/my-day> New"}, {"press": "Payment from a parent", "to": "/fees?new=payment"}],
   "fee-receipt": [{"press": "Money", "to": "/fees"}],
   "fee-owed": [{"press": "Money", "to": "/fees"}],
   "fee-service-owed": [{"press": "Money", "to": "/fees"}],
@@ -20,6 +20,7 @@
   "family-next": [{"press": "Families", "to": "/setup/families"}, {"press": "Late", "to": "/setup/families?show=late"}, {"press": "a name in the list", "to": "/setup/families/[id]", "row": true}],
   "family-ahead": [{"press": "Families", "to": "/setup/families"}, {"press": "a name in the list", "to": "/setup/families/[id]", "row": true}, {"press": "Raise an invoice", "to": "/setup/families/[id]> Raise an invoice"}],
   "family-fee": [{"press": "Families", "to": "/setup/families"}, {"press": "a name in the list", "to": "/setup/families/[id]", "row": true}],
+  "family-pay-fix": [{"press": "Families", "to": "/setup/families"}, {"press": "a name in the list", "to": "/setup/families/[id]", "row": true}],
   "family-daycare": [{"press": "Families", "to": "/setup/families"}, {"press": "a name in the list", "to": "/setup/families/[id]", "row": true}],
   "ticket-raise": [{"press": "Families", "to": "/setup/families"}, {"press": "a name in the list", "to": "/setup/families/[id]", "row": true}, {"press": "Raise a ticket", "to": "/setup/families/[id]> Raise a ticket"}],
   "notice": [{"press": "New", "to": "/my-day> New"}, {"press": "Notice to parents", "to": "/notices"}],

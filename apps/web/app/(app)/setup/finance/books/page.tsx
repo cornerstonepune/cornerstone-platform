@@ -61,7 +61,7 @@ export default async function BooksPage({ searchParams }: Props) {
     { key: "day", label: "Date", width: "7rem", keep: true, value: (l) => l.day, cell: (l) => <span className="whitespace-nowrap">{DAY(l.day)}</span> },
     { key: "words", label: "What", keep: true, line: true, value: (l) => l.words },
     // whose fee it is: thirty lines that all say "Seat confirmation" are told apart by the family alone
-    { key: "family", label: "Family", width: "10rem", keep: true, line: true, value: (l) => named.get(l.family_id ?? "") ?? "", cell: (l) => (l.family_id ? <Link href={`/fees/${l.family_id}`}>{named.get(l.family_id) ?? "Unnamed"}</Link> : null) },
+    { key: "family", label: "Family", width: "10rem", keep: true, line: true, value: (l) => named.get(l.family_id ?? "") ?? "", cell: (l) => (l.family_id ? <Link href={`/setup/families/${l.family_id}`}>{named.get(l.family_id) ?? "Unnamed"}</Link> : null) },
     { key: "business", label: "Business", width: "7rem", keep: true, value: (l) => BUSINESSES[l.business].name },
     { key: "campus", label: "Campus", width: "7rem", value: (l) => l.campus ?? "" },
     ...entityCol<Line>({ key: "entity", label: "Legal entity", width: "10rem", keep: true, line: true, value: (l) => l.entity ?? "", cell: (l) => l.entity ?? unsaid }),
@@ -71,14 +71,14 @@ export default async function BooksPage({ searchParams }: Props) {
   const moneyCols: Column<Receipt>[] = [
     { key: "day", label: "Date", width: "8rem", keep: true, value: (p) => p.day, cell: (p) => (p.route === "brought_forward" ? "Not known" : <span className="whitespace-nowrap">{DAY(p.day)}</span>) },
     { key: "receipt", label: "Receipt", width: "9rem", keep: true, value: (p) => p.receipt ?? "", cell: (p) => p.receipt ?? (p.state === "stands" ? "None" : <StatusChip state="waiting" words={p.state === "reversal" ? "Reversal" : "Reversed"} compact />) },
-    { key: "family", label: "Family", width: "10rem", keep: true, value: (p) => p.family ?? "", cell: (p) => <Link href={`/fees/${p.family_id}`}>{p.family ?? "Unnamed"}</Link> },
+    { key: "family", label: "Family", width: "10rem", keep: true, value: (p) => p.family ?? "", cell: (p) => <Link href={`/setup/families/${p.family_id}`}>{p.family ?? "Unnamed"}</Link> },
     { key: "for", label: "For", keep: true, line: true, value: (p) => p.for ?? "", cell: (p) => p.for ?? "Not matched to a fee yet" },
     { key: "route", label: "How", width: "8rem", value: (p) => ROUTE[p.route] ?? p.route },
     { key: "reference", label: "Reference", width: "12rem", line: true, value: (p) => p.reference ?? "" },
     { key: "amount", label: "Amount", width: "8rem", keep: true, num: true, value: (p) => rs(p.amount) },
   ];
   const familyCols: Column<Standing>[] = [
-    { key: "family", label: "Family", keep: true, line: true, value: (f) => f.family ?? "", cell: (f) => <Link href={`/fees/${f.id}`}>{f.family ?? "Unnamed"}</Link> },
+    { key: "family", label: "Family", keep: true, line: true, value: (f) => f.family ?? "", cell: (f) => <Link href={`/setup/families/${f.id}`}>{f.family ?? "Unnamed"}</Link> },
     { key: "no", label: "No.", width: "6rem", value: (f) => familyNo(f.family_no) },
     { key: "due", label: "Fell due", width: "9rem", num: true, value: (f) => rs(f.due) },
     { key: "received", label: "Received", width: "9rem", num: true, value: (f) => rs(f.received) },

@@ -1,7 +1,6 @@
 /**
- * U180 — SO-receipt, /fees/receipts (ADR 0165, ticket #1172). Three checks, never layout:
- *   1 the office finds a payment's receipt by its number: the list row (number, family, amount, mode, "issued"), and the
- *     receipt beside it with the amount in words as the database wrote them, who paid for whom, and a WhatsApp link to the
+ * U180 — SO-receipt (ADR 0165, ticket #1172): one receipt, in a window on its family's page (ADR 0337). Three checks, never layout:
+ *   1 the office opens a payment's receipt by its number: the receipt with the amount in words as the database wrote them, who paid for whom, and a WhatsApp link to the
  *     mother that opens her chat with the receipt's number filled in (the site sends nothing)
  *   2 the print page holds the one receipt; a cheque not cleared says "subject to clearing"; a reversed payment's receipt is
  *     stamped CANCELLED
@@ -47,24 +46,28 @@ test.afterAll(async () => {
   await sql.end();
 });
 
-test("1. the office finds a receipt by its number and opens it: the words, who paid, and a WhatsApp link to the mother", async ({ page }) => {
+test("1. the office opens a receipt by its number, on its family's page: the words, who paid, and a WhatsApp link to the mother", async ({ page }) => {
   expect(transfer?.receipt_no, "the database numbered the transfer").toBeTruthy();
   // no list page of receipts (Nimish 17 Dec): any other address goes to Fees, where each family's row holds its receipt
   await page.goto(`/fees/receipts?q=${encodeURIComponent(transfer.receipt_no)}`);
   await expect(page).toHaveURL(/\/fees$/);
 
   await page.goto(`/fees/receipts?r=${encodeURIComponent(transfer.receipt_no)}`);
-  const panel = page.locator('[data-block="DetailPanel"][data-panel="open"]');
-  await expect(panel.getByText(`Receipt ${transfer.receipt_no}`)).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(`/setup/families/${f.family}\\?receipt=`));
+  const panel = page.getByRole("dialog", { name: `Receipt ${transfer.receipt_no}` });
   await expect(panel.getByText(transfer.receipt_words)).toBeVisible();
   await expect(panel).toContainText(`Priya${TAG}`);
   await expect(panel).toContainText(`Riya${TAG}`);
   await expect(panel).toContainText(`UTR${TAG}`);
-  const wa = panel.getByRole("link", { name: `Send to Priya${TAG} on WhatsApp` });
-  const href = (await wa.getAttribute("href")) ?? "";
+  // the chat opens by the site's own address, which notes who opened it and when (ADR 0252)
+  const at = await panel.getByRole("link", { name: `Send to Priya${TAG} on WhatsApp` }).getAttribute("href");
+  const href = (await page.request.get(at!, { maxRedirects: 0 })).headers()["location"] ?? "";
   expect(href.startsWith(`https://wa.me/91${f.phone}?text=`)).toBe(true);
   expect(decodeURIComponent(href.split("text=")[1])).toContain(transfer.receipt_no);
   await expect(panel.getByRole("link", { name: "Print" })).toHaveAttribute("href", `/fees/receipts/print?r=${encodeURIComponent(transfer.receipt_no)}`);
+  await panel.getByRole("button", { name: "Close" }).click();
+  await expect(panel).toBeHidden();
+  await expect(page.getByRole("heading", { level: 1, name: "Testfamily family" })).toBeVisible();
 });
 
 test("2. the print page holds the one receipt; a waiting cheque is subject to clearing; a reversed payment is CANCELLED", async ({ page }) => {
@@ -87,7 +90,7 @@ test("2. the print page holds the one receipt; a waiting cheque is subject to cl
 test("3. an educator is refused and sees no receipt @core", async ({ browser }) => {
   const context = await signedInAs(browser, "educator", { width: 1280, height: 800 });
   const page = await context.newPage();
-  for (const at of [`/fees/receipts?r=${encodeURIComponent(cheque.receipt_no)}`, `/fees/receipts/print?r=${encodeURIComponent(cheque.receipt_no)}`]) {
+  for (const at of [`/fees/receipts?r=${encodeURIComponent(cheque.receipt_no)}`, `/setup/families/${f.family}?receipt=${encodeURIComponent(cheque.receipt_no)}`, `/fees/receipts/print?r=${encodeURIComponent(cheque.receipt_no)}`]) {
     await page.goto(at);
     await expect(page.getByRole("heading", { name: "Not one of your classes" })).toBeVisible();
     await expect(page.getByText(cheque.receipt_no)).toHaveCount(0);

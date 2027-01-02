@@ -183,8 +183,8 @@ export const SECTIONS: readonly Section[] = [
     line: { label: "Money", icon: "money" },
     icon: "money",
     group: "office",
-    // a person who holds only `receipts` or `finance` still gets this line, opening on the first page they hold
-    opens: ["receipts", "finance"],
+    // a person who holds only `finance` still gets this line, opening on the first page they hold
+    opens: ["finance"],
     pages: [
       {
         label: "Money in", href: "/fees", match: ["/fees", "/setup/finance/books"], guide: false, needs: "fees",
@@ -214,8 +214,6 @@ export const SECTIONS: readonly Section[] = [
         label: "Reports", href: "/setup/finance/gst", match: ["/setup/finance/gst", "/setup/finance/tally"], guide: false, needs: "finance",
         within: [{ label: "GST invoices", href: "/setup/finance/gst" }, { label: "Tally files", href: "/setup/finance/tally" }],
       },
-      // receipts are opened from their family's fees; the page is a tab for nobody, and the way in for a person who holds only them
-      { label: "Receipts", href: "/fees/receipts", match: ["/fees/receipts"], guide: false, needs: "receipts", tab: false },
     ],
   },
   {
@@ -316,7 +314,7 @@ export const NEW: readonly NewThing[] = [
   { key: "job", label: "Job for someone", icon: "checklist", href: "/my-day?show=onme&new=job", needs: ["today", "work"] },
   { key: "chat", label: "Message to staff", icon: "chat", href: "/work/chat?new=chat", needs: ["work"] },
   { key: "notice", label: "Notice to parents", icon: "notices", href: "/notices", needs: ["notices"] },
-  { key: "payment", label: "Payment from a parent", icon: "money", href: "/fees?drawer=new", needs: ["fees"] },
+  { key: "payment", label: "Payment from a parent", icon: "money", href: "/fees?new=payment", needs: ["fees"] },
   { key: "assessment", label: "Assessment", icon: "assessment", href: "/children/assessments?new=assessment", needs: ["assessments"] },
   { key: "sheets", label: "Answer sheets to upload", icon: "upload", href: "/children/assessments/upload", needs: ["assessments"] },
   { key: "event", label: "Event", icon: "event", href: "/work?new=event", needs: ["events"] },

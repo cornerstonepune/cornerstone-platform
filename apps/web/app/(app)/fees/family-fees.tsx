@@ -148,7 +148,8 @@ function FeeLines({ fee, a, left, soon, family, terms, desk, may }: { fee: Fee; 
  *  paid, what is left and what to pay next, its instalments one press away, and the year's total. `open`: the year the address names. */
 export async function FamilyFees({ id, actor, money, soon, next, open, may: desk }: { id: string; actor: string; money: FamilyMoney; soon: number; /** the year still to come */ next?: string; open?: string; /** holds `fees`: may change what is charged */ may: boolean }) {
   const may = desk && (await requireRight("fee_terms"));
-  const shown = money.years.filter((a) => charged(a) || a.year !== next);
+  // next year shows once something is charged for it, or to whoever may charge the first thing
+  const shown = money.years.filter((a) => desk || charged(a) || a.year !== next);
   // a family charged only for next year (a child still to join) opens on it
   const first = shown.find(charged) ?? shown[0];
   const several = new Set(money.years.flatMap((a) => a.charges.filter(stands).map((l) => l.childId))).size > 1;

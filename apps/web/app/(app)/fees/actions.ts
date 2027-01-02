@@ -18,10 +18,9 @@ export async function recordPayment(form: FormData): Promise<void> {
   await mustHold("fees");
   if (!(await namesMayShow())) redirect(HERE);
   const family = String(form.get("family") ?? "");
-  const keep = (["q", "status", "year", "page", "grade", "class", "age", "service"] as const).flatMap((k) => (String(form.get(k) ?? "").trim() ? [`${k}=${encodeURIComponent(String(form.get(k)).trim())}`] : []));
-  // recorded on the family's own page: the answer, and the receipt to send, are there
-  const home = form.get("to") === "family" && UUID.test(family) ? `/setup/families/${family}?` : null;
-  const back = (what: string): never => redirect(home ? home + what : `${HERE}?${[UUID.test(family) ? `drawer=${family}` : "drawer=new", ...keep, what].join("&")}`);
+  // the answer, and the receipt to send, are on the family's page (ADR 0337); a refusal goes back to the form it came from, which still holds what was typed
+  const home = UUID.test(family) ? `/setup/families/${family}?` : null;
+  const back = (what: string): never => redirect(home && form.get("to") === "family" ? home + what : `${HERE}?new=payment&${what}`);
   const amount = String(form.get("amount") ?? "").replace(/,/g, "").trim();
   const paidOn = String(form.get("paid_on") ?? "");
   const route = String(form.get("route") ?? "");
@@ -55,5 +54,5 @@ export async function recordPayment(form: FormData): Promise<void> {
     return back("refused=other");
   }
   revalidatePath(HERE);
-  back(`done=${id}`);
+  redirect(`${home}done=${id}`);
 }

@@ -34,10 +34,11 @@ export function GradeWords({ words }: { words: string }) {
 }
 
 /** `inside`: the name sits in a card that is itself a link or button: tagged, never a second link. */
-export function EntityLink({ kind, id, inside, attrs, children }: { kind: EntityKind; id: string | null | undefined; inside?: boolean; /** more attributes for the link or span (a row a test or the panel finds by `data-open-key`) */ attrs?: Record<string, string>; children?: ReactNode }) {
+export function EntityLink({ kind, id, inside, part, attrs, children }: { kind: EntityKind; id: string | null | undefined; inside?: boolean; /** the part of its page to open, as the address says it ("year=2027-28") */ part?: string; /** more attributes for the link or span (a row a test or the panel finds by `data-open-key`) */ attrs?: Record<string, string>; children?: ReactNode }) {
   const rights = useContext(Rights);
   const grades = useContext(Grades);
-  const href = rights && !inside ? homeOf(kind, id, rights) : null;
+  const home = rights && !inside ? homeOf(kind, id, rights) : null;
+  const href = home && part ? `${home}${home.includes("?") ? "&" : "?"}${part}` : home;
   // a page does not link to itself: outside Next the hooks give null, and nothing is "here"
   const path = usePathname();
   const search = useSearchParams();

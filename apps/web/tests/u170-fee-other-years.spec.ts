@@ -1,15 +1,16 @@
 /**
- * U170 — the desk panel and row agree across fee years (ADR 0161, ticket #1197). Three checks, never layout:
- *   1 a family with only 2027-28 charges (tests/fee-rows.ts: owed 2,88,500, paid 77,500), opened in 2026-27, shows
- *     "Balance in other years" 2,11,000
- *   2 a family owing 50,000 on 2026-27 whose 77,500 of payments clear 2026-27 first: in 2026-27 the panel shows
- *     "Cleared to other years" 27,500 and "Balance in other years" 2,61,000
+ * U170 — the family's page and its row agree across fee years (ADR 0161, ticket #1197). Three checks, never layout:
+ *   1 a family with only 2027-28 charges (tests/fee-rows.ts: owed 2,88,500, paid 77,500), opened in 2026-27, says nothing is
+ *     charged for it and has the other year one press away, 2,11,000 left
+ *   2 a family owing 50,000 on 2026-27 whose 77,500 of payments clear 2026-27 first: 2026-27 shows
+ *     50,000 paid and nothing left, 2027-28 the other 27,500 and 2,61,000 left
  *   3 a family owing 1,50,000 on 2026-27 (due 30 Nov 2026), 77,500 paid: its 2026-27 desk row's Next due is that step,
  *     30-Nov-2026, 72,500 left, not "Nothing due"
  * Money is never deleted: each run leaves its tagged families behind; `forgetFees` takes the made-up children out.
  */
 import { expect, test } from "@playwright/test";
 import postgres from "postgres";
+import { feeYear } from "./family-page";
 import { aFeeAccount, forgetFees, type FeeRows } from "./fee-rows";
 import { inventoryRows } from "./inventory-fixtures";
 
@@ -24,9 +25,6 @@ const charge2627 = async (f: FeeRows, amount: number) => {
     select ${f.tenant}, p.id, ${f.family}, ${f.arjun}, 'instalment', 3, '2nd instalment', ${amount}, '2026-11-30', 'a browser test'
     from fee_plan p where p.tenant_id = ${f.tenant} and p.year_label = '2026-27'`;
 };
-const drawer = (f: FeeRows) => `/fees?year=2026-27&q=${encodeURIComponent(`Arjun${TAG}`)}&drawer=${f.family}`;
-// a row of the drawer's one table (#1610): its words and its amount
-const line = (page: import("@playwright/test").Page, words: string) => page.getByRole("row").filter({ hasText: words });
 
 test.beforeAll(async () => {
   await inventoryRows(sql);
@@ -46,15 +44,17 @@ test.afterAll(async () => {
   await sql.end();
 });
 
-test("1. a family owing only in 2027-28, opened in 2026-27, shows the other year's balance", async ({ page }) => {
-  await page.goto(drawer(only));
-  await expect(line(page, "Balance in other years")).toContainText("2,11,000");
+test("1. a family owing only in 2027-28, opened in 2026-27, still shows what the other year leaves", async ({ page }) => {
+  await page.goto(`/setup/families/${only.family}?year=2026-27`);
+  const fees = page.getByRole("region", { name: "Fees", exact: true });
+  await expect(fees).toContainText("Nothing is charged to this family for 2026-27.");
+  await fees.getByText(/, 2027-28$/).click();
+  await expect(fees.getByRole("row").filter({ hasText: "Total" })).toContainText("₹2,11,000");
 });
 
-test("2. payments that cleared another year are shown as such, and that year's balance too", async ({ page }) => {
-  await page.goto(drawer(paid));
-  await expect(line(page, "Cleared to other years")).toContainText("27,500");
-  await expect(line(page, "Balance in other years")).toContainText("2,61,000");
+test("2. payments that cleared another year show on that year, with what it leaves", async ({ page }) => {
+  await (await feeYear(page, paid.family, "2026-27")).comesTo("₹50,000", "₹50,000", "₹0");
+  await (await feeYear(page, paid.family)).comesTo("₹2,88,500", "₹27,500", "₹2,61,000");
 });
 
 test("3. an overdue family's Next due is its earliest unpaid step, not 'Nothing due'", async ({ page }) => {

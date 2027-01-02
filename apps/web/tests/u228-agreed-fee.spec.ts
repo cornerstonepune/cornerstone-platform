@@ -1,6 +1,6 @@
 /**
  * U228 — an owner sets a child's agreed fee and its instalments at admission (ADR 0228). Checks, never layout:
- *   1 an owner opens the family's Fee and instalments tab, sets Arjun's 2027-28 fee from ₹1,65,000 to ₹1,30,000: the instalments
+ *   1 an owner opens the child's fee on the family's page, sets Arjun's 2027-28 fee from ₹1,65,000 to ₹1,30,000: the instalments
  *     to come share what is left, an added one joins them, a typed amount stays ("you set"); one Save (redrawn 16 Dec, ADR 0228
  *     amendment 2): the page says so and the database holds the agreement and the lines
  *   2 the coordinator (the fees right, not "Agreed fees") sees the agreed fee but has no way to change it
@@ -11,6 +11,7 @@
 import { createHmac } from "node:crypto";
 import { expect, test, type Browser } from "@playwright/test";
 import postgres from "postgres";
+import { feeYear, happened } from "./family-page";
 import { aDesk, forgetDesk, parentSignedIn, type DeskRows } from "./parent-desk-rows";
 import { aPerson } from "./rows";
 import { OWNER_NAME } from "./owner";
@@ -29,7 +30,6 @@ async function owner(browser: Browser) {
   await context.addCookies([{ name: "cs_staff", value: `${body}.${mac}`, domain: "localhost", path: "/", httpOnly: true, secure: false, sameSite: "Lax" }]);
   return { context, page: await context.newPage() };
 }
-const drawer = () => `/fees?year=2027-28&q=${encodeURIComponent(`Arjun${TAG}`)}&drawer=${d.family}&tab=fee`;
 
 test.beforeAll(async () => {
   d = await aDesk(sql, TAG);
@@ -46,8 +46,7 @@ test.afterAll(async () => {
 
 test("1. an owner sets Arjun's agreed fee: the instalments to come share what is left, a typed one stays, one Save", async ({ browser }) => {
   const { context, page } = await owner(browser);
-  await page.goto(drawer());
-  await page.getByRole("region", { name: new RegExp(`^Arjun${TAG}.*'s agreed fee$`) }).getByRole("button", { name: "Set agreed fee" }).click();
+  await (await (await feeYear(page, d.family)).lines(`Arjun${TAG}`)).getByRole("button", { name: "Set agreed fee" }).click();
   const form = page.getByRole("form", { name: new RegExp(`^Arjun${TAG}.*'s agreed fee for 2027-28$`) });
   // the seat line (15 Dec 2026) is already due and stays; the two instalments to come share the rest of 1,30,000
   await form.getByLabel("Agreed fee for 2027-28").fill("130000");
@@ -76,10 +75,11 @@ test("1. an owner sets Arjun's agreed fee: the instalments to come share what is
   await context.close();
 });
 
-test("2. the coordinator sees the agreed fee but cannot change it", async ({ page }) => {
-  await page.goto(drawer());
-  await expect(page.getByRole("list", { name: new RegExp(`^Arjun${TAG}.*'s agreed fee history$`) })).toContainText(WHY);
+test("2. the coordinator sees the agreed fee and why, but cannot change it", async ({ page }) => {
+  const box = await (await feeYear(page, d.family)).lines(`Arjun${TAG}`);
+  await expect(box).toContainText("Agreed fee ₹1,30,000");
   await expect(page.getByRole("button", { name: /(Set|Change) agreed fee/ })).toHaveCount(0);
+  await expect(happened(page, `Fee agreed for Arjun${TAG}`)).toContainText(WHY);
 });
 
 test("3. the parent sees the school's fee, the concession and the agreed fee, never the reason", async ({ browser }) => {
@@ -96,10 +96,9 @@ test("3. the parent sees the school's fee, the concession and the agreed fee, ne
 
 test("4. instalments that don't add up to the agreed fee are refused and nothing is written", async ({ browser }) => {
   const { context, page } = await owner(browser);
-  await page.goto(`/fees?year=2027-28&q=${encodeURIComponent(`Riya${TAG}`)}&drawer=${d.family}&tab=fee`);
   const before = await sql`select count(*)::int as n from fee_agreement where family_id = ${d.family}`;
   const form = page.getByRole("form", { name: new RegExp(`^Riya${TAG}.*'s agreed fee for 2027-28$`) });
-  await page.getByRole("region", { name: new RegExp(`^Riya${TAG}.*'s agreed fee$`) }).getByRole("button", { name: "Set agreed fee" }).click();
+  await (await (await feeYear(page, d.family)).lines(`Riya${TAG}`)).getByRole("button", { name: "Set agreed fee" }).click();
   await form.getByLabel("Agreed fee for 2027-28").fill("100000");
   await form.getByLabel("Instalment 2 amount").fill("10000");
   await form.getByLabel("Instalment 3 amount").fill("10000");

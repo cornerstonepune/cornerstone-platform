@@ -1,5 +1,5 @@
 [
- {"id": "fee-record", "who": ["founder"], "area": "Money", "often": 5, "max": 2, "say": "A parent has just paid school fees by bank transfer. Record that payment against their family.", "done": [["^/fees\\?drawer=", ""], ["^/fees", "^Record payment"], ["^/setup/families", "^Record a payment"]]},
+ {"id": "fee-record", "who": ["founder"], "area": "Money", "often": 5, "max": 2, "say": "A parent has just paid school fees by bank transfer. Record that payment against their family.", "done": [["^/fees\\?new=payment", ""], ["^/fees", "^Record payment"], ["^/setup/families", "^Record a payment"]]},
  {"id": "fee-receipt", "who": ["founder"], "area": "Money", "often": 5, "max": 3, "say": "Send a parent the receipt for a fee they have paid.", "done": [["^/fees|^/setup/families", "^(Email|WhatsApp) ?\\w*$"]], "not": "Kavita Mother"},
  {"id": "fee-owed", "who": ["founder"], "area": "Money", "often": 4, "max": 2, "say": "See which families are late paying their fees.", "done": [["^/fees$", "^Overdue|^Past due"]]},
  {"id": "fee-service-owed", "who": ["founder"], "area": "Money", "often": 3, "max": 2, "say": "See which families still owe for transport or daycare.", "done": [["^/fees", "^(Transport|Daycare) \\d"]]},
@@ -19,6 +19,7 @@
  {"id": "family-next", "who": ["founder"], "area": "Families", "often": 4, "max": 3, "say": "Go through the families who are late, one after another.", "done": [["^/setup/families/\\[id\\]", "^Next family$"]]},
  {"id": "family-ahead", "who": ["founder"], "area": "Families", "often": 3, "max": 3, "say": "A parent wants to pay the next fee before its day. Send them an invoice for it.", "done": [["^/setup/families/\\[id\\]> Raise an invoice", "^Send invoice to "]]},
  {"id": "family-fee", "who": ["founder"], "area": "Families", "often": 3, "max": 3, "say": "One child's fee is wrong. Change it.", "done": [["^/setup/families/\\[id\\]", "^Change$"]]},
+ {"id": "family-pay-fix", "who": ["founder"], "area": "Families", "often": 2, "max": 3, "say": "A payment was written on a family with the wrong amount. Put it right.", "done": [["^/setup/families/\\[id\\]", "^Fix$"]]},
  {"id": "family-daycare", "who": ["founder", "coordinator"], "area": "Families", "often": 4, "max": 3, "say": "A parent has phoned to book daycare. Book it for them.", "done": [["^/setup/families/\\[id\\]", "^Book"]]},
  {"id": "ticket-raise", "who": ["founder", "coordinator"], "area": "Families", "often": 4, "max": 3, "say": "A mother has phoned about her child. Write it down so whoever should answer sees it.", "done": [["^/setup/families/\\[id\\]> Raise a ticket", "^Raise the ticket$"]]},
  {"id": "notice", "who": ["founder", "coordinator"], "area": "Messages", "often": 3, "max": 2, "say": "Tell all Grade 2 parents that tomorrow is a holiday.", "done": [["^/notices$", "^Publish"]]},

@@ -3,21 +3,19 @@
  *   1 every family that matches is in one list: no pages, no "1–10 of"
  *   2 a family's row: grade in its own column, the paid bar banded by the share paid of what is due so far (under 50% red,
  *     50–75% amber, 75% and above green; nothing due yet is green), and Next due says how far ("N days late", "in N days")
- *   3 Details opens the family in a window over the page (the page does not jump), in tabs; Close and Escape shut it at once
- *     and the address loses it (the "would not close" bug)
- *   4 a fee line is changed in place: new amount and why, a review saying old → new, then Confirm: a reversal and a new
+ *   3 a family's name opens its own page (ADR 0337: no second, smaller page in a window); going back finds the list where it was left
+ *   4 a fee line is changed in the window its fee opens on the family's page: new amount and why, a review saying old → new, then Confirm: a reversal and a new
  *     line, both with the reason and who; without a reason nothing changes
  *   5 the year switch is a segmented control (it keeps the By grade view); the by-grade % collected cell carries its band
- *   6 Payments links each receipt; Receipts says where a receipt comes from, offers Record a payment when nothing
- *     matches, and a row's Print is a word
- *   7 the office sends a receipt itself from Fees (Nimish 9 Dec): each receipt in Payments has Print and a WhatsApp link
- *     per parent with a phone (wa.me, the words filled in, nothing sent by the site); a payment just saved names its
- *     receipt and offers the same link
+ *   6 What happened, on the family's page, opens each payment's receipt there, with Print
+ *   7 the office sends a receipt itself (Nimish 9 Dec): a receipt has a WhatsApp link per parent with a phone (wa.me, the words
+ *     filled in, nothing sent by the site); a payment just saved has its receipt waiting under Open now, with the same link
  * Families are made up and charged relative to the school's today (tests/fee-rows.ts), so nothing depends on the calendar.
  * Money is never deleted; `forgetFees` takes the made-up children out.
  */
 import { expect, test, type Page } from "@playwright/test";
 import postgres from "postgres";
+import { feeYear, happened, openNow, payHere } from "./family-page";
 import { aFamilyDue, aFeeAccount, forgetFees, type FeeRows } from "./fee-rows";
 import { anOwner } from "./owner";
 import { inventoryRows } from "./inventory-fixtures";
@@ -83,56 +81,44 @@ test("2. grade has its own column, the paid bar is banded and Next due says how 
   await expect(row(page, `${TAG}M`)).toContainText(/in 5 days/);
 });
 
-test("3. Details opens a window over the page in tabs; Close and Escape shut it at once", async ({ page }) => {
+test("3. a family's name opens its own page; going back finds the list where it was left", async ({ page }) => {
   await page.goto(`/fees?year=2027-28&q=${TAG}`);
-  // read down to a family far down the list and open it: the reader is still there when it closes
-  await row(page, `${TAG}P8`).getByRole("link", { name: "Details" }).click();
-  const box = page.getByRole("dialog", { name: /Testfamily family/ });
-  await expect(box).toBeVisible();
-  await expect(page).toHaveURL(new RegExp(`drawer=${more[8].family}`));
-  for (const t of ["Overview", "Fee and instalments", "Payments"]) await expect(box.getByRole("tab", { name: t })).toBeVisible();
-
-  await box.getByRole("button", { name: "Close" }).click();
-  await expect(box).toBeHidden({ timeout: 1000 });
-  await expect(page).not.toHaveURL(/drawer=/);
+  // read down to a family far down the list and open it: the reader is still there on the way back
+  await row(page, `${TAG}P8`).getByRole("link", { name: "Testfamily", exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`/setup/families/${more[8].family}\\?year=2027-28`));
+  for (const t of ["Open now", "Fees", "What happened"]) await expect(page.getByRole("region", { name: t, exact: true })).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(new RegExp(`/fees\\?year=2027-28&q=${TAG}`));
   await expect(row(page, `${TAG}P8`)).toBeInViewport(); // the page did not jump to its top
-
-  await row(page, `${TAG}Q`).getByRole("link", { name: "Details" }).click();
-  await expect(box).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(box).toBeHidden({ timeout: 1000 });
-  await expect(page).not.toHaveURL(/drawer=/);
 });
 
-test("4. a fee line is changed in place: review, confirm, a reversal and a new line with the reason; no reason, no change", async ({ browser }) => {
+test("4. a fee line is changed in its window: review, confirm, a reversal and a new line with the reason; no reason, no change", async ({ browser }) => {
   const { context, page } = await anOwner(sql, browser, TAG); // changing a fee line is the founders' (ADR 0228 amendment)
   const lines = async () =>
     sql<{ kind: string; amount: string; note: string | null; by: string | null }[]>`
       select kind, amount::text, note, recorded_by as by from fee_charge where family_id = ${sixty.family} order by created_at, kind`;
-  await page.goto(`/fees?year=2027-28&q=${TAG}M&drawer=${sixty.family}`);
-  const box = page.getByRole("dialog");
-  await box.getByRole("tab", { name: "Fee and instalments" }).click();
-  const line = box.getByRole("row").filter({ hasText: "Seat confirmation" }).first(); // a row of the tab's one table (#1610)
+  const change = async () => {
+    await (await (await feeYear(page, sixty.family)).lines()).getByRole("row").filter({ hasText: "Seat confirmation" }).getByRole("button", { name: "Change" }).click();
+    return page.getByRole("dialog", { name: "Change Seat confirmation" });
+  };
 
   // no reason: nothing is changed
-  await line.getByRole("button", { name: "Change" }).click();
-  await line.getByLabel("New amount").fill("18000");
-  await line.getByRole("button", { name: "Review change" }).click();
-  const confirm = line.getByRole("button", { name: "Confirm change" });
+  let box = await change();
+  await box.getByLabel("New amount").fill("18000");
+  await box.getByRole("button", { name: "Review change" }).click();
+  const confirm = box.getByRole("button", { name: "Confirm change" });
   if (await confirm.isVisible()) await confirm.click();
   expect((await lines()).filter((l) => l.kind === "reversal")).toHaveLength(0);
 
-  await page.goto(`/fees?year=2027-28&q=${TAG}M&drawer=${sixty.family}&tab=fee`);
-  await box.getByRole("tab", { name: "Fee and instalments" }).click();
-  await line.getByRole("button", { name: "Change" }).click();
-  await line.getByLabel("New amount").fill("18000");
-  await line.getByLabel(/Why/).fill(`discount agreed ${TAG}`);
-  await line.getByRole("button", { name: "Review change" }).click();
-  await expect(line).toContainText(/₹20,000(\.00)?\s*→\s*₹18,000/);
+  box = await change();
+  await box.getByLabel("New amount").fill("18000");
+  await box.getByLabel(/Why/).fill(`discount agreed ${TAG}`);
+  await box.getByRole("button", { name: "Review change" }).click();
+  await expect(box).toContainText(/₹20,000(\.00)?\s*→\s*₹18,000/);
   // what the family still owes after the change counts what it has paid: 20,000 owed, 12,000 paid, 2,000 less: 6,000
-  await expect(line).toContainText(/owes ₹6,000(\.00)? after/);
-  await line.getByRole("button", { name: "Confirm change" }).click();
-  await expect(page.getByText("Corrected.")).toBeVisible();
+  await expect(box).toContainText(/owes ₹6,000(\.00)? after/);
+  await box.getByRole("button", { name: "Confirm change" }).click();
+  await expect(page.getByText("Corrected.", { exact: true })).toBeVisible();
 
   const after = await lines();
   const rev = after.filter((l) => l.kind === "reversal");
@@ -161,38 +147,34 @@ test("5. the year switch is a segmented control; % collected by grade carries it
   await expect(page.getByRole("group", { name: "Year" }).locator('[aria-current="page"]')).toHaveText("2026-27");
 });
 
-test("6. Payments links each receipt; the receipt opens on its own with Print and the way back", async ({ page }) => {
+test("6. What happened opens each payment's receipt on the same page, with Print", async ({ page }) => {
   const [r] = await sql<{ no: string }[]>`select receipt_no as no from fee_receipt where payment_id = ${acct.transfer}`;
   expect(r?.no, "the database numbered the transfer").toBeTruthy();
-  await page.goto(`/fees?year=2027-28&q=${TAG}A&drawer=${acct.family}`);
-  const box = page.getByRole("dialog");
-  await box.getByRole("tab", { name: "Payments" }).click();
-  await expect(box.getByRole("link", { name: r.no })).toHaveAttribute("href", new RegExp(`/fees/receipts\\?r=${encodeURIComponent(r.no)}`));
-
-  // the receipt opens on its own, with its way back to the family's payments; there is no list of receipts (Nimish 17 Dec)
-  await page.goto(`/fees/receipts?r=${encodeURIComponent(r.no)}`);
-  await expect(page.getByRole("link", { name: "Print" })).toHaveAttribute("href", new RegExp(`/fees/receipts/print\\?r=${encodeURIComponent(r.no)}`));
-  await expect(page.getByRole("link", { name: /Back to the family/ })).toHaveAttribute("href", new RegExp(`drawer=${acct.family}`));
+  await page.goto(`/setup/families/${acct.family}?year=2027-28`);
+  await happened(page, `receipt ${r.no}`).getByRole("link", { name: "Receipt" }).click();
+  const box = page.getByRole("dialog", { name: `Receipt ${r.no}` });
+  await expect(box.getByRole("link", { name: "Print" })).toHaveAttribute("href", new RegExp(`/fees/receipts/print\\?r=${encodeURIComponent(r.no)}`));
+  await page.keyboard.press("Escape");
+  await expect(box).toBeHidden();
+  await expect(page).toHaveURL(new RegExp(`/setup/families/${acct.family}\\?year=2027-28$`));
 });
 
-test("7. a receipt is sent by the office from Fees: Payments and a payment just saved offer WhatsApp and Print", async ({ page }) => {
+test("7. a receipt is sent by the office from the family's page: an earlier one, and a payment just saved", async ({ page }) => {
   const [r] = await sql<{ no: string }[]>`select receipt_no as no from fee_receipt where payment_id = ${acct.transfer}`;
   const [{ phone }] = await sql<{ phone: string }[]>`
     select pp.phone from parent p join pii.parent pp on pp.parent_id = p.id where p.family_id = ${acct.family} and pp.phone is not null limit 1`;
   const wa = (no: string) => new RegExp(`^https://wa\\.me/91${phone}\\?text=.*${encodeURIComponent(no).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`);
-  await page.goto(`/fees?year=2027-28&q=${TAG}A&drawer=${acct.family}`);
-  const box = page.getByRole("dialog");
-  await box.getByRole("tab", { name: "Payments" }).click();
-  const line = box.getByRole("listitem").filter({ hasText: r.no });
-  await expect(line.getByRole("link", { name: /WhatsApp/ })).toHaveAttribute("href", wa(r.no));
-  await expect(line.getByRole("link", { name: /WhatsApp/ })).toHaveAttribute("target", "_blank");
-  await expect(line.getByRole("link", { name: "Print" })).toHaveAttribute("href", new RegExp(`/fees/receipts/print\\?r=${encodeURIComponent(r.no)}`));
-  // a parent with no phone gets no link
-  await expect(line.getByRole("link", { name: new RegExp(`Nikhil${TAG}A`) })).toHaveCount(0);
+  const goesTo = async (at: string | null) => (await page.request.get(at!, { maxRedirects: 0 })).headers()["location"];
+  await page.goto(`/setup/families/${acct.family}?receipt=${encodeURIComponent(r.no)}`);
+  const box = page.getByRole("dialog", { name: `Receipt ${r.no}` });
+  const send = box.getByRole("link", { name: /WhatsApp/ });
+  await expect(send).toHaveCount(1); // a parent with no phone gets no link
+  await expect(send).toHaveAttribute("target", "_blank");
+  expect(await goesTo(await send.getAttribute("href"))).toMatch(wa(r.no));
 
-  await page.goto(`/fees?year=2027-28&q=${TAG}A&drawer=${acct.family}`);
-  const form = page.getByRole("dialog").getByRole("region", { name: "Record a payment" });
-  await form.getByLabel("Amount").fill("500");
+  await page.goto(`/setup/families/${acct.family}`);
+  const form = await payHere(page);
+  await form.getByLabel("Amount (₹)").fill("500");
   await form.getByRole("radio", { name: "Cash" }).check();
   await form.getByLabel(/^Reference/).fill(`C${TAG}`);
   await form.getByRole("button", { name: "Save payment" }).click();
@@ -200,7 +182,7 @@ test("7. a receipt is sent by the office from Fees: Payments and a payment just 
   const [made] = await sql<{ no: string }[]>`
     select r.receipt_no as no from fee_receipt r join fee_payment p on p.id = r.payment_id where p.family_id = ${acct.family} and p.reference = ${`C${TAG}`}`;
   expect(made?.no, "the database numbered the new payment").toBeTruthy();
-  const saved = page.getByRole("dialog").getByRole("status").filter({ hasText: made.no });
+  const saved = openNow(page, `Receipt ${made.no} is ready`);
   await expect(saved).toBeVisible();
-  await expect(saved.getByRole("link", { name: /WhatsApp/ })).toHaveAttribute("href", wa(made.no));
+  expect(await goesTo(await saved.getByRole("link", { name: /^Send receipt to / }).getAttribute("href"))).toMatch(wa(made.no));
 });

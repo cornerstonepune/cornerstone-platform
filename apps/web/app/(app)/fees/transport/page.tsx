@@ -29,7 +29,7 @@ const shift = (m: string, by: number) => {
 };
 
 // Fees › Transport (ADR 0272): the school's routes with a fee a month, and the children on them in a month with that month's
-// charge. A child is put on a route from the family's fee window (Fee and instalments › Transport); every number here is the
+// charge. A child is put on a route from the family's page (Add a fee); every number here is the
 // database's. The office (right `fees`) keeps it.
 export default async function TransportPage({ searchParams }: Props) {
   const me = await requireStaff();

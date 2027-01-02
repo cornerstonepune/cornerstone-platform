@@ -331,7 +331,8 @@
   /* ---------- Form, KeyValue ---------- */
   .b-form { display: grid; gap: var(--space-3); max-width: 480px; }
   .b-dialog .b-form { max-width: none; }  /* a window is already as wide as its form should be */
-  .b-field { display: grid; gap: var(--space-1); }
+  /* its one column may be narrower than a choice's longest word, so a list of long names stays inside a phone */
+  .b-field { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-1); }
   .b-field label { font-size: var(--text-label); }
   .b-field input, .b-field select, .b-field textarea { min-height: var(--tap); padding: 0 var(--space-2); border: 1px solid var(--line-control); border-radius: var(--radius-control); background: var(--ground); color: var(--ink); font: inherit; }
   .b-field textarea { padding-block: var(--space-2); }

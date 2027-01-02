@@ -7,28 +7,28 @@ import { EmptyState } from "@/components/empty-state";
 import { GradeChip } from "@/components/grade-chip";
 import { FilterBar } from "@/components/filter-bar";
 import Link from "@/components/link";
-import PlaceLink from "@/components/place-link";
 import { EntityLink } from "@/components/entity-link";
 import { NotYours } from "@/components/not-yours";
 import { ShareBar, shareTone } from "@/components/share-bar";
 import { StatTiles } from "@/components/stat-tile";
 import { StatusChip, type State } from "@/components/status-chip";
-import { ActionButton, ActionLink } from "@/components/ui/action";
 import { Button } from "@/components/ui/button";
+import { KeepRun } from "../setup/families/next-family";
+import { ActionButton, ActionLink } from "@/components/ui/action";
 import { requireStaff } from "@/lib/auth";
 import { namesMayShow } from "@/lib/queries-coordinator";
 import type { Column } from "@/lib/ux-rules";
 import { SERVICE_WORDS } from "@/lib/fee-services";
 import { figure } from "@/lib/figures";
-import { AGES, classOptions, cutOn, feeFamilies, feeLines, feeSummary, gradeTable, needCheck, newestPlan, planYears, dmy, recorded, reminder, rs, serviceCounts, todayText, type Cut, type FeeLine, type GradeRow, type Status } from "./data";
-import { oneAccount } from "./[family]/data";
-import { FeeDrawer } from "./drawer";
+import { AGES, classOptions, cutOn, feeFamilies, feeLines, feeSummary, gradeTable, needCheck, newestPlan, planYears, dmy, rs, serviceCounts, todayText, type Cut, type FeeLine, type GradeRow, type Status } from "./data";
+import { familyAt } from "./family-fees";
 import { Balance, ServiceTags } from "./service";
 import { ReceiptSend } from "./receipts/send-icons";
-import { emailOn, emailWaiting, emailWords, one } from "./receipts/data";
+import { receiptAt } from "./receipts/data";
+import { EmailWindow, PaymentWindow } from "./windows";
 import { Notice } from "@/components/parts";
 
-type Props = { searchParams: Promise<Record<string, string | undefined>> };
+type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 const HERE = "/fees";
 const MUTED = "text-[length:var(--text-label)] text-[var(--ink-muted)]";
 const STATUSES = ["overdue", "soon", "ok", "full"] as const;
@@ -58,32 +58,31 @@ const href = (p: Record<string, string | undefined>) => {
   return s.size ? `${HERE}?${s}` : HERE;
 };
 
-// Fee desk v2 (SO-fee-desk, ADR 0151): every family's fees for a year with a red / amber / green status, filtered by it, and a payment recorded from the family's drawer. Office only.
+// Fee desk v2 (SO-fee-desk, ADR 0151): every family's fees for a year with a red / amber / green status, filtered by it. A list only points: each row opens the family's own
+// page, where its fees, payments and receipts are (ADR 0337). Office only.
 export default async function FeesPage({ searchParams }: Props) {
   const me = await requireStaff();
   if (!(await namesMayShow())) return <NotYours what="Fees" />;
   if (!(await requireRight("fees"))) return <NotYours what="Fees" right />;
-  const q = await searchParams;
+  const asked = await searchParams;
+  const q = Object.fromEntries(Object.entries(asked).map(([k, v]) => [k, Array.isArray(v) ? v[0] : v]));
   const [plan, years] = await Promise.all([newestPlan(q.year), planYears()]);
   if (!plan) return <Screen stage="" title="Fees" purpose="Every family's fees, overdue first."><EmptyState>No fee plan is set up yet.</EmptyState></Screen>;
   const status = q.status === "check" ? "check" : STATUSES.find((s) => s === q.status);
   // one list per view (ADR 0213 amendment): the families, or the grades' money (ADR 0176) on its own
   const view = q.view === "grades" ? "grades" : undefined;
   const year = q.year === plan.label ? plan.label : undefined;
-  const drawer = q.drawer === "new" || UUID.test(q.drawer ?? "") ? q.drawer : undefined;
-  // the drawer's own reads start now, beside the list's, not after it (17 Dec: a cold Details open waited on both in turn)
-  const early = drawer && drawer !== "new" ? Promise.all([oneAccount(drawer, me.email, plan.label), reminder(drawer, me.email)] as const) : undefined;
-  early?.catch(() => undefined); // awaited (and its failure shown) by the drawer; this only stops an unawaited rejection if the page fails first
-  // a receipt opened in place, at its family (Nimish 18 Dec: no page of its own); /fees/receipts?r= opens the same
-  const opened = drawer && drawer !== "new" && q.receipt ? one(q.receipt.slice(0, 40), me.email) : null;
+  const fullWord = (rows: readonly FeeLine[]) => (rows.some((r) => r.status === "full" && r.otherDue.length) ? `${plan.label} paid` : "Paid in full");
+  // the two windows of the list itself: a payment whose family is still to be chosen, and the ticked families' receipts by email
+  const paying = q.new === "payment" || q.drawer === "new"; // `drawer=new`: its address before ADR 0337
+  const emailing = q.email === "receipts" && (await requireRight("receipts")) ? [asked.family ?? []].flat().filter((x) => UUID.test(x)).slice(0, 500) : [];
   const services = await serviceCounts(plan);
   const service = services.find((s) => s.service === q.service)?.service;
-  const [grades, classes, fams, day, done, checks] = await Promise.all([
+  const [grades, classes, fams, day, checks] = await Promise.all([
     gradeTable(plan, service),
     classOptions(plan),
-    drawer ? feeFamilies(plan) : [],
+    paying ? feeFamilies() : [],
     todayText(),
-    q.done && UUID.test(q.done) ? recorded(q.done) : null,
     needCheck(),
   ]);
   const cut: Cut = {
@@ -94,23 +93,20 @@ export default async function FeesPage({ searchParams }: Props) {
     service,
   };
   const [all, found, roll, feesRoll] = await Promise.all([feeSummary(plan, cut), feeLines(plan, q.q ?? "", me.email, cut), schoolRoll(), feeRoll(plan.id)]);
-  const rcpt = opened ? await opened : null;
-  // Email on a receipt shows the email as it would go before anything is queued (Nimish 18 Dec): who, subject, words, PDF
-  const check = rcpt && q.preview === "email"
-    ? await Promise.all([emailWaiting(rcpt.no), emailOn()]).then(async ([waiting, on]) => ({ waiting, on, words: await emailWords(rcpt.no, waiting[0]?.first ?? "parent") }))
-    : undefined;
-  const receipt = rcpt && rcpt.link.family === drawer ? { r: rcpt, said: q.said?.slice(0, 300), check } : undefined;
   const count = (s: Status) => found.filter((r) => r.status === s).length;
   const checked = new Set(checks.map((c) => c.id));
   const order = (r: FeeLine) => STATUSES.indexOf(r.status);
   // most pressing first; at most MOST rows unless asked (page under 2.5 screens): a long list is cut by its tags, not scrolled
   const list = (status === "check" ? found.filter((r) => checked.has(r.id)) : status ? found.filter((r) => r.status === status) : found)
     .map((r, i) => [r, i] as const).sort(([a, i], [b, j]) => order(a) - order(b) || i - j).map(([r]) => r);
-  const every = Boolean(q.rows === "all" || q.q || drawer);
+  const every = Boolean(q.rows === "all" || q.q);
   const shown = every ? list : list.slice(0, MOST);
   const hidden = list.length - shown.length;
 
   const narrowed = Boolean(cutOn(cut) || service);
+  // what the office is working through, said on each family's page beside Next family (ADR 0336)
+  const words = { check: "Needs a check", overdue: "Overdue", soon: `Due in ${plan.soon} days`, ok: "Up to date", full: fullWord(found) };
+  const run = [status && words[status], grades.rows.find((g) => g.code && g.code === cut.grade)?.name].filter(Boolean).join(", ");
   const verdict = all.late
     ? `${families(all.late)} ${all.late === 1 ? "is" : "are"} overdue: ${rs(all.lateSum)} past its date.`
     : all.soon && all.soonOn
@@ -138,7 +134,7 @@ export default async function FeesPage({ searchParams }: Props) {
   const gradeColumns: Column<GradeRow>[] = [
     // the grade the takeaway names is the line above the table; the chip opens the families of that grade
     { key: "grade", width: "7rem", label: "Grade", keep: true, status: true, value: (g) => g.name, cell: (g) => (
-      g.code ? <GradeChip grade={g.code} label={g.name} href={href({ ...keep, view: undefined, grade: g.code, drawer: undefined })} /> : <strong>{g.name}</strong>
+      g.code ? <GradeChip grade={g.code} label={g.name} href={href({ ...keep, view: undefined, grade: g.code })} /> : <strong>{g.name}</strong>
     ) },
     { key: "children", width: "5rem", label: "Children", keep: true, num: true, value: (g) => g.children },
     { key: "billed", width: "7rem", label: "Billed", keep: true, num: true, value: (g) => g.billed, cell: (g) => whole(g.billed) },
@@ -153,20 +149,19 @@ export default async function FeesPage({ searchParams }: Props) {
       key: `age${i}`, width: "6rem", label, keep: true, num: true, value: (g) => g.ages[i], cell: (g) => whole(g.ages[i]), tone: (g) => (Math.round(g.ages[i]) === 0 ? undefined : i === 0 ? "wait" : "act"),
     })),
   ];
-  const open = (id: string) => href({ ...keep, drawer: id });
+  const part = `year=${encodeURIComponent(plan.label)}`;
   const columns: Column<FeeLine>[] = [
     {
-      // the family and the parent the office knows it by, one under the other; the name opens the Details window (ADR 0185 item 9)
+      // the family and the parent the office knows it by, one under the other; the name opens the family's page, on the year shown here
       key: "family", width: "9.25rem", label: "Family", keep: true, value: (f) => person(f.first, f.last),
       cell: (f) => (
         <div>
-          {/* drawn through EntityLink without a link (inside): the name opens Details, and a screen of rows stays under 40 links (P6) */}
-          <div className="font-semibold">{f.last ? <EntityLink kind="family" id={f.id} inside>{f.last}</EntityLink> : "Unnamed"}</div>
+          <div className="font-semibold"><EntityLink kind="family" id={f.id} part={part}>{f.last || "Unnamed"}</EntityLink></div>
           <div className={MUTED}><EntityLink kind="family" id={f.id} inside>{person(f.first, f.last)}</EntityLink></div>
         </div>
       ),
     },
-    // a child's own line (one fact per column), as tall as the grade's chip beside it, so name and grade stand level; the names link from the Details window, so a screen of rows stays under 40 links (P6)
+    // a child's own line (one fact per column), as tall as the grade's chip beside it, so name and grade stand level; the names link from the family's page, so a screen of rows stays light on links (P6)
     { key: "kids", width: "6.5rem", label: "Children", keep: true, value: (f) => f.kids.map((k) => k.name).join(", "),
       cell: (f) => <div className="grid gap-[var(--space-1)]">{f.kids.map((k) => <div key={k.id} className="flex min-h-[var(--space-5)] items-center break-words" title={k.name}><EntityLink kind="child" id={k.id} inside>{k.name.split(" ")[0]}</EntityLink></div>)}</div> },
     { key: "grade", width: "6rem", label: "Grade", keep: true, status: true, value: (f) => f.kids.map((k) => k.grade).join(", "),
@@ -203,7 +198,7 @@ export default async function FeesPage({ searchParams }: Props) {
       cell: (f) => {
         // another year's late money, under this year's own: the amount, how late, and which year it is for
         const others = f.otherDue.map((o) => (
-          <span key={o.year} data-other-year={o.year} className="grid whitespace-nowrap" title={`Past its date in ${o.year}, the oldest due ${dmy(o.since)}. Open Details to see that year.`}>
+          <span key={o.year} data-other-year={o.year} className="grid whitespace-nowrap" title={`Past its date in ${o.year}, the oldest due ${dmy(o.since)}. Open the family to see that year.`}>
             <span className="num">{rs(o.amount)}</span>
             <span className="text-[length:var(--text-label)]">
               <span className="font-semibold text-[var(--state-late)]">{between(day, o.since) === 0 ? "today" : `${daysWord(between(o.since, day))} late`}</span> <span className={MUTED}>for {o.year}</span>
@@ -232,16 +227,16 @@ export default async function FeesPage({ searchParams }: Props) {
       },
     },
     {
-      // the family's newest receipt, sent from this row (Nimish 17 Dec): WhatsApp opens the chat, Email queues the PDF; older ones under Details › Payments
+      // the family's newest receipt, sent from this row (Nimish 17 Dec): WhatsApp opens the chat, Email queues the PDF; older ones on the family's page, under What happened
       // the number on its own line at label size (it is 14 characters and never wraps), then the send icons and "+n more" under it
       // (Nimish 18 Dec: the number crowded its icons and the "+1" ran past the cell)
       key: "receipt", width: "9.5rem", label: "Receipt", keep: true, value: (f) => f.receipt ?? "",
       cell: (f) => f.receipt ? (
         <div className="grid gap-[var(--space-1)]">
-          <Link href={`/fees/receipts?r=${encodeURIComponent(f.receipt)}`} className="num whitespace-nowrap text-[length:var(--text-label)]">{f.receipt}</Link>
+          <Link href={receiptAt(f.id, f.receipt)} className="num whitespace-nowrap text-[length:var(--text-label)]">{f.receipt}</Link>
           <span className="flex flex-wrap items-center gap-[var(--space-1)]">
-            <ReceiptSend icons no={f.receipt} wa={f.waTo ? [f.waTo] : []} email={f.emailable} back={href({ ...keep, rows: q.rows })} sent={f.receiptSent} />
-            {f.receipts > 1 ? <PlaceLink href={`${open(f.id)}&tab=payments`} title={`All ${f.receipts} receipts`} className="whitespace-nowrap text-[length:var(--text-label)]">+{f.receipts - 1} more</PlaceLink> : null}
+            <ReceiptSend icons family={f.id} no={f.receipt} wa={f.waTo ? [f.waTo] : []} email={f.emailable} sent={f.receiptSent} />
+            {f.receipts > 1 ? <Link href={familyAt(f.id, plan.label)} title={`All ${f.receipts} receipts, under What happened`} className="whitespace-nowrap text-[length:var(--text-label)]">+{f.receipts - 1} more</Link> : null}
           </span>
         </div>
       ) : null,
@@ -257,28 +252,29 @@ export default async function FeesPage({ searchParams }: Props) {
         <>
           {years.length > 1 ? (
             <div data-segments role="group" aria-label="Year" className="b-seg">
-              {years.map((y) => <Link key={y} href={href({ ...keep, year: y, status: undefined, drawer: undefined })} aria-current={y === plan.label ? "page" : undefined}>{y}</Link>)}
+              {years.map((y) => <Link key={y} href={href({ ...keep, year: y, status: undefined })} aria-current={y === plan.label ? "page" : undefined}>{y}</Link>)}
             </div>
           ) : null}
-          <span className="contents max-md:order-last max-md:block"><ServiceTags services={services} chosen={service} to={(one) => href({ ...keep, service: one, drawer: undefined })} /></span>
+          <span className="contents max-md:order-last max-md:block"><ServiceTags services={services} chosen={service} to={(one) => href({ ...keep, service: one })} /></span>
           <span className="ml-auto flex flex-wrap gap-[var(--space-2)]">
             {/* a sheet of payments is a desk's job: on a phone the one button is the payment */}
             <span className="contents max-md:hidden"><ActionLink kind="upload" href="/fees/upload">Upload payments</ActionLink></span>
-            <ActionLink kind="pay" primary href={open("new")}>Record a payment</ActionLink>
+            <ActionLink kind="pay" primary href={href({ ...keep, new: "payment" })}>Record a payment</ActionLink>
           </span>
         </>
       }
     >
-      {q.said && !receipt ? <Notice tone="neem">{q.said.slice(0, 300)}</Notice> : null}
-      {drawer ? <FeeDrawer receipt={receipt} id={drawer} early={early} plan={plan} families={fams} years={years} actor={me.email} keep={keep} closeHref={href(keep)} here={open(drawer)} day={day} refused={q.refused} said={q.done} done={done} tab={q.tab} /> : null}
+      {q.said ? <Notice tone="neem">{q.said.slice(0, 300)}</Notice> : null}
+      {paying ? <PaymentWindow families={fams} years={years} day={day} refused={q.refused} closeHref={href(keep)} /> : null}
+      {emailing.length ? <EmailWindow families={emailing} closeHref={href(keep)} /> : null}
       <StatTiles
         label="Fees summary"
         stats={[
           { id: "owed", line: `${service ? `${SERVICE_WORDS[service]} for the year` : "Owed for the year"} · ${families(all.families)}`, value: short(all.owed), icon: "money", tone: "quiet", marks: narrowed ? undefined : figure("fees.families", all.families, plan.label) },
           { id: "paid", line: `Collected · ${families(all.payers)}`, value: short(all.paid), icon: "done", tone: "ok" },
-          { id: "late", line: `Past due · ${families(all.late)}`, value: short(all.lateSum), icon: "late", tone: all.late ? "act" : "quiet", marks: narrowed ? undefined : figure("fees.past-due", short(all.lateSum), plan.label), href: href({ ...keep, status: "overdue", drawer: undefined }) },
-          ...(all.soon ? [{ id: "soon", line: `Due in ${plan.soon} days · ${families(all.soon)}`, value: short(all.soonSum), icon: "to-confirm" as const, tone: "wait" as const, href: href({ ...keep, status: "soon", drawer: undefined }) }] : []),
-          ...otherYears.map((o) => ({ id: `other-${o.year}`, line: `Past due for ${o.year} · ${families(o.families)}`, value: short(o.sum), icon: "late" as const, tone: "act" as const, marks: narrowed ? undefined : figure("fees.past-due", short(o.sum), o.year), href: href({ ...keep, year: o.year, status: "overdue", drawer: undefined }) })),
+          { id: "late", line: `Past due · ${families(all.late)}`, value: short(all.lateSum), icon: "late", tone: all.late ? "act" : "quiet", marks: narrowed ? undefined : figure("fees.past-due", short(all.lateSum), plan.label), href: href({ ...keep, status: "overdue" }) },
+          ...(all.soon ? [{ id: "soon", line: `Due in ${plan.soon} days · ${families(all.soon)}`, value: short(all.soonSum), icon: "to-confirm" as const, tone: "wait" as const, href: href({ ...keep, status: "soon" }) }] : []),
+          ...otherYears.map((o) => ({ id: `other-${o.year}`, line: `Past due for ${o.year} · ${families(o.families)}`, value: short(o.sum), icon: "late" as const, tone: "act" as const, marks: narrowed ? undefined : figure("fees.past-due", short(o.sum), o.year), href: href({ ...keep, year: o.year, status: "overdue" }) })),
         ]}
       />
       {view ? (
@@ -321,7 +317,7 @@ export default async function FeesPage({ searchParams }: Props) {
                   { value: "overdue", label: "Overdue", count: count("overdue"), state: "act" as const },
                   { value: "soon", label: `Due in ${plan.soon} days`, count: count("soon"), state: "wait" as const },
                   { value: "ok", label: "Up to date", count: count("ok"), state: "ok" as const },
-                  { value: "full", label: found.some((r) => r.status === "full" && r.otherDue.length) ? `${plan.label} paid` : "Paid in full", count: count("full"), state: "ok" as const },
+                  { value: "full", label: fullWord(found), count: count("full"), state: "ok" as const },
                 ],
               },
               {
@@ -336,6 +332,7 @@ export default async function FeesPage({ searchParams }: Props) {
             ]}
           />
           {status === "check" ? <p className={`${MUTED} m-0`}>The fee sheet and the school&rsquo;s record disagree for these families. Open one, compare, and mark it checked; its reminders wait until then.</p> : null}
+          <KeepRun said={run} ids={list.map((f) => f.id)} year={plan.label} />
           {shown.length ? (
             <div data-phone-cap={every ? undefined : PHONE}>
             <DataTable
@@ -345,33 +342,19 @@ export default async function FeesPage({ searchParams }: Props) {
               rowKey={(f) => f.id}
               limit={shown.length}
               more={{ page: 1, href: () => href(keep) }}
-              selected={(f) => f.id === drawer}
               tone={(f) => (f.status === "overdue" ? "act" : f.status === "soon" ? "wait" : f.status === "full" ? "ok" : undefined)}
               wide
               tableClass="words"
               select={{
-                // remind many at once: the chosen families' WhatsApp links on one page, each opened by hand (nothing is sent from the console)
+                // the ticked families' receipts by email, each parent once (ADR 0252): opens the emails as they would go, and only their Send queues them
                 form: "fees-pick", name: "family", value: (f) => f.id, label: (f) => `${f.last || "Unnamed"} family`, noun: ["family", "families"],
-                actions: (
-                  <>
-                    <ActionButton kind="send" icon="whatsapp" small formAction="/fees/remind" formMethod="get">Remind on WhatsApp</ActionButton>
-                    {/* their receipts by email, each parent once (ADR 0252): opens the emails as they would go, and only their Send queues them */}
-                    <ActionButton kind="send" icon="email" small formAction="/fees/receipts" formMethod="get">Email receipts…</ActionButton>
-                  </>
-                ),
+                actions: <ActionButton kind="send" icon="email" small formAction={HERE} formMethod="get" name="email" value="receipts">Email receipts…</ActionButton>,
               }}
-              // Details over Remind, one under the other (18 Dec: side by side they pushed the table past a 1440 screen with the menu open)
+              // one button a row: what is late is asked for, anything else is opened
               actionsWidth="6.5rem"
-              actions={(f) => (
-                <span className="grid w-full gap-[var(--space-1)] max-md:flex max-md:justify-end">
-                  <Button asChild variant="outline" size="sm">
-                    <PlaceLink href={open(f.id)}>Details</PlaceLink>
-                  </Button>
-                  {f.status === "overdue" && !f.held ? (
-                    <ActionLink kind="send" small href={`${HERE}/${f.id}/whatsapp`} target="_blank" rel="noopener">Remind</ActionLink>
-                  ) : null}
-                </span>
-              )}
+              actions={(f) => f.status === "overdue" && !f.held
+                ? <ActionLink kind="send" small href={`${HERE}/${f.id}/whatsapp`} target="_blank" rel="noopener">Remind</ActionLink>
+                : <Button asChild variant="outline" size="sm"><Link href={familyAt(f.id, plan.label)}>Open</Link></Button>}
             />
             </div>
           ) : (
@@ -379,12 +362,12 @@ export default async function FeesPage({ searchParams }: Props) {
           )}
           {hidden ? (
             <p className={`${MUTED} m-0 max-md:hidden`} data-hidden-rows={hidden}>
-              {shown.length} of {list.length} shown, most pressing first. Pick a status or a grade above, or <Link href={href({ ...keep, rows: "all", drawer: undefined })}>show all {list.length}</Link>.
+              {shown.length} of {list.length} shown, most pressing first. Pick a status or a grade above, or <Link href={href({ ...keep, rows: "all" })}>show all {list.length}</Link>.
             </p>
           ) : null}
           {!every && shown.length > PHONE ? (
             <p className={`${MUTED} m-0 md:hidden`} data-phone-hidden={list.length - PHONE}>
-              {PHONE} of {list.length} shown, most pressing first. Pick a status or a grade above, or <Link href={href({ ...keep, rows: "all", drawer: undefined })}>show all {list.length}</Link>.
+              {PHONE} of {list.length} shown, most pressing first. Pick a status or a grade above, or <Link href={href({ ...keep, rows: "all" })}>show all {list.length}</Link>.
             </p>
           ) : null}
         </section>

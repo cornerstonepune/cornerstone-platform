@@ -10,7 +10,7 @@ import { COVERS } from "@/lib/fee-services";
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** The row's WhatsApp action: staff only. Asks the engine and goes to a parent's chat (`?parent=<n>`, the first by default); if nothing can be sent now, back to the family's panel. Nothing is sent from here. */
+/** The row's WhatsApp action: staff only. Asks the engine and goes to a parent's chat (`?parent=<n>`, the first by default); if nothing can be sent now, back to the family's page. Nothing is sent from here. */
 export async function GET(req: Request, { params }: { params: Promise<{ family: string }> }) {
   // the right of its page (ADR 0198): a handler is a door like any page
   if (!(await requireRight("fees"))) return new Response("Not yours to open.", { status: 403 });
@@ -29,6 +29,6 @@ export async function GET(req: Request, { params }: { params: Promise<{ family: 
   const got = await reminder(family, me.email, { pay_link_for: n, site: siteUrl() ?? undefined, ...(DAY.test(upto) ? { upto, covers } : {}) });
   const reminders = "reminders" in got && got.state === "due" ? got.reminders : [];
   const link = (reminders[n] ?? reminders[0])?.wa_link;
-  // only WhatsApp's own address is followed; anything else goes back to the family's panel
-  return NextResponse.redirect(link?.startsWith("https://wa.me/") ? link : onSite(`/fees?drawer=${family}`, req), 307);
+  // only WhatsApp's own address is followed; anything else goes back to the family's page
+  return NextResponse.redirect(link?.startsWith("https://wa.me/") ? link : onSite(`/setup/families/${family}`, req), 307);
 }

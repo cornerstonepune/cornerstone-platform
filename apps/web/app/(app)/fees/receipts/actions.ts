@@ -8,7 +8,7 @@ import { requireStaff } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { engineSend } from "@/lib/engine";
 import { school } from "@/lib/queries-coordinator";
-import { emailOn } from "./data";
+import { emailOn, familyOf, receiptAt } from "./data";
 import { mustHold } from "@/lib/rights";
 
 const back = (to: string, said: string): never => redirect(`${to}${to.includes("?") ? "&" : "?"}said=${encodeURIComponent(said)}`);
@@ -48,12 +48,12 @@ export async function emailReceipt(f: FormData): Promise<void> {
   const me = await requireStaff();
   await mustHold("receipts");
   const no = String(f.get("r") ?? "").slice(0, 40);
-  // the Fees list and a family's Details send from where they are (Nimish 17 Dec); only a Fees address is gone back to
-  const from = String(f.get("back") ?? "");
-  const here = /^\/fees(\/|\?|$)/.test(from) && !from.startsWith("//") ? from.slice(0, 400) : `/fees/receipts?r=${encodeURIComponent(no)}`;
+  const family = await familyOf(no);
+  if (!family) redirect("/fees");
   // never sent unseen (Nimish 18 Dec): only the Send under the email's check (./view EmailCheck) carries seen
-  if (f.get("seen") !== "1") redirect(`/fees/receipts?r=${encodeURIComponent(no)}&preview=email`);
+  if (f.get("seen") !== "1") redirect(receiptAt(family, no, true));
   const n = await queue(me.email, no);
+  const here = receiptAt(family, no);
   if (!n) back(here, "Nothing to send: no parent of this family has an email, or it was already sent.");
   back(here, `${n} ${n === 1 ? "email" : "emails"} queued.${await sendNow()}`);
 }
@@ -65,7 +65,7 @@ export async function emailChosen(f: FormData): Promise<void> {
   await mustHold("receipts");
   const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   const families = f.getAll("family").map(String).filter((x) => UUID.test(x)).slice(0, 500);
-  // never sent unseen (Nimish 18 Dec): the list's Email receipts opens the check (/fees/receipts?family=…), whose Send carries seen
+  // never sent unseen (Nimish 18 Dec): the list's Email receipts opens the check (../windows EmailWindow), whose Send carries seen
   if (f.get("seen") !== "1") back("/fees", "Nothing was sent. Press Email receipts again to see the emails before they go.");
   const n = families.length ? await queue(me.email, null, families) : 0;
   back("/fees", n ? `${n} receipt ${n === 1 ? "email" : "emails"} queued.${await sendNow()}` : "Nothing to send: no receipt of those families is waiting for an email, or no parent has one.");
@@ -76,7 +76,8 @@ export async function testReceipt(f: FormData): Promise<void> {
   const me = await requireStaff();
   await mustHold("receipts");
   const no = String(f.get("r") ?? "").slice(0, 40);
-  const here = `/fees/receipts?r=${encodeURIComponent(no)}`;
+  const family = await familyOf(no);
+  if (!family) redirect("/fees");
   let said = "The engine did not answer. Try again in a minute.";
   try {
     const res = await engineSend("/fees/receipts/test", { receipt_no: no, email: me.email });
@@ -87,5 +88,5 @@ export async function testReceipt(f: FormData): Promise<void> {
   } catch {
     /* said stays */
   }
-  back(here, said);
+  back(receiptAt(family, no), said);
 }

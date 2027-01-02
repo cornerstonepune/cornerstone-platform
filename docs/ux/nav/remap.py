@@ -56,7 +56,7 @@ def remap(m: dict) -> dict:
     # 2 one New button on every page: the jobs people start most, for this person
     new = [door("Note about a child", form("/new/note", "Note about a child"), "window"), door("Leave for me", at("/staff/leave"), "window"), door("Expense claim", at("/money/new"), "window"), door("Message to a colleague", at("/work/chat"), "window")]
     if money:
-        new.insert(0, door("Payment from a parent", "/fees?drawer=new", "window"))
+        new.insert(0, door("Payment from a parent", "/fees?new=payment", "window"))
     if lead:
         new += [door("Notice to parents", at("/notices"), "window"), door("Job for a colleague", form("/new/job", "Job for a colleague"), "window")]
     new += [door("Answer sheets to upload", at("/children/assessments/upload"), "window"), door("Assessment", at("/children/assessments?make=sheet"), "window")]

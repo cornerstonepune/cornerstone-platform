@@ -54,8 +54,9 @@ test("1. the office adds a route with its fee a month", async ({ page }) => {
   await expect(page.getByRole("region", { name: "Routes" }).getByRole("row").filter({ hasText: ROUTE })).toContainText("₹6,500");
 });
 
-test("2. Transport in the family window charges the month at once; Stop reverses it", async ({ page }) => {
-  await page.goto(`/fees?drawer=${f.family}&year=${YEAR}&tab=fee`);
+test("2. Transport on the family's page charges the month at once; Stop reverses it", async ({ page }) => {
+  await page.goto(`/setup/families/${f.family}?year=${YEAR}`);
+  await page.getByRole("button", { name: "Add a fee" }).click();
   const kids = page.getByRole("region", { name: "Children" });
   const arjun = kids.getByRole("row").filter({ hasText: `Arjun${TAG}` });
   await arjun.getByRole("button", { name: "Transport" }).click();
@@ -88,7 +89,8 @@ test("2. Transport in the family window charges the month at once; Stop reverses
 });
 
 test("3. Add a charge adds one line of the fee document, with why", async ({ page }) => {
-  await page.goto(`/fees?drawer=${f.family}&year=${YEAR}&tab=fee`);
+  await page.goto(`/setup/families/${f.family}?year=${YEAR}`);
+  await page.getByRole("button", { name: "Add a fee" }).click();
   const riya = page.getByRole("region", { name: "Children" }).getByRole("row").filter({ hasText: `Riya${TAG}` });
   await riya.getByRole("button", { name: "Add a charge" }).click();
   const box = page.getByRole("dialog", { name: `Add a charge for Riya${TAG} Testfamily · ${YEAR}` });

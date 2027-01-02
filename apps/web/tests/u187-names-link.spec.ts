@@ -106,7 +106,7 @@ test.describe("1. every fixture name is drawn through EntityLink", () => {
 
   test("every name on every console page sits inside [data-entity]", async ({ playwright, browser }) => {
     test.setTimeout(900_000);
-    const famRoute = (r: string) => r.startsWith("/fees/[family]") || r.startsWith("/setup/families/[");
+    const famRoute = (r: string) => r.startsWith("/setup/families/[");
     // a worksheet's [qr] is a printed copy of a fixture child's, when the run's rows hold one
     const [sheet] = await sql<{ qr: string }[]>`select qr_code as qr from sheet_instance where child_id in ${sql(Object.values(rows.children))} order by created_at limit 1`;
     const unopened: string[] = [];
@@ -120,12 +120,12 @@ test.describe("1. every fixture name is drawn through EntityLink", () => {
     });
     const addresses = [
       ...filled,
-      // the open panels: a class's children, a family (Families panel, Fees drawer and its fee tab), a receipt, a ticket, a leave request
+      // the open panels: a class's children, a family (Families panel, its page on a fee year), a receipt on its page, a ticket, a leave request
       `/children/${rows.classId}?view=picture`,
       `/setup/families?open=${encodeURIComponent(`family:${fee.family}`)}`,
-      `/fees?drawer=${fee.family}`,
-      `/fees?drawer=${fee.family}&tab=fee`,
-      `/fees/receipts?r=${encodeURIComponent(receipt)}`,
+      `/setup/families/${fee.family}?year=2027-28`,
+      `/fees?new=payment`,
+      `/setup/families/${fee.family}?receipt=${encodeURIComponent(receipt)}`,
       `/children/parents?show=all`,
       `/children/parents?t=${MINE}`,
       `/staff/leave?r=${leave}`,

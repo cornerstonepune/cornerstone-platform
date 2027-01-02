@@ -1,14 +1,14 @@
 /**
  * U156 — the fee desk's WhatsApp reminder (ADR 0151; Nimish 7 Dec 2026: "an option to send WhatsApp directly"). Checks, never layout:
- *   1 a family with money past its date: its panel offers one "WhatsApp <parent>" link per parent with a phone, opening that
- *     parent's chat with the engine's reminder (the click-list's words, ADR 0158) for what is due now; the row's WhatsApp
- *     action leads to the same chat
- *   2 a family with an open fee check is held: the panel says so and offers no chat
+ *   1 a family with money past its date: its page offers each parent with a phone their invoice, opening that parent's chat with
+ *     the engine's reminder (the click-list's words, ADR 0158) for what is due now; the row's Remind leads to the same chat
+ *   2 a family with an open fee check is held: its page says so and offers no chat
  *   3 an educator is refused
  * Nothing is sent: the link opens WhatsApp with the message typed, and the office presses send.
  */
 import { expect, test } from "@playwright/test";
 import postgres from "postgres";
+import { messageAbout, openNow } from "./family-page";
 import { aFamilyDue, forgetFees, type FeeRows } from "./fee-rows";
 import { inventoryRows, signedInAs } from "./inventory-fixtures";
 
@@ -33,15 +33,16 @@ test.afterAll(async () => {
 
 const chat = (phone: string) => new RegExp(`^https://wa\\.me/91${phone}\\?text=`);
 
-test("1. the panel and the row open each parent's chat with the reminder for what is due now", async ({ page }) => {
-  await page.goto(`/fees?year=2027-28&q=${TAG}L&drawer=${late.family}`);
-  const panel = page; // the open panel is the only place a parent's chat is named
-  const link = panel.getByRole("link", { name: `WhatsApp Priya${TAG}L` });
-  await expect(link).toHaveAttribute("href", chat(late.phone));
-  const text = decodeURIComponent((await link.getAttribute("href"))!.split("?text=")[1]);
+test("1. the family's page and the row open each parent's chat with the reminder for what is due now", async ({ page }) => {
+  await page.goto(`/setup/families/${late.family}`);
+  const open = openNow(page, "₹15,000 to pay");
+  const at = await open.getByRole("link", { name: `Send invoice to Priya${TAG}L` }).getAttribute("href");
+  const went = await page.request.get(at!, { maxRedirects: 0 });
+  expect(went.headers()["location"]).toMatch(chat(late.phone));
+  const text = decodeURIComponent(went.headers()["location"].split("?text=")[1]);
   expect(text).toContain(`Hello Priya${TAG}L,`);
   expect(text).toContain("Balance due: ₹15,000");
-  await expect(panel.getByRole("link", { name: `WhatsApp Nikhil${TAG}L` })).toHaveCount(0); // no phone, no chat
+  await expect(open.getByRole("link", { name: new RegExp(`Nikhil${TAG}L`) })).toHaveCount(0); // no phone, no chat
 
   await page.goto(`/fees?year=2027-28&q=${TAG}L`);
   const row = page.getByRole("region", { name: "All families" }).getByRole("row").filter({ hasText: `Priya${TAG}L Testfamily` });
@@ -53,17 +54,23 @@ test("1. the panel and the row open each parent's chat with the reminder for wha
 });
 
 test("2. a family with an open fee check is held: no chat is offered", async ({ page }) => {
-  await page.goto(`/fees?year=2027-28&q=${TAG}H&drawer=${held.family}`);
-  const panel = page; // the open panel is the only place a parent's chat is named
-  await expect(panel.getByText("Reminder held: this family needs a check first.")).toBeVisible();
-  await expect(panel.getByRole("link", { name: /^WhatsApp/ })).toHaveCount(0);
+  await page.goto(`/setup/families/${held.family}`);
+  await expect(openNow(page, "need a check")).toContainText("No reminder goes to this family until it is checked.");
+  await expect(openNow(page, "₹20,000 to pay")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Open now" }).getByRole("link", { name: /^(Send invoice|Remind)/ })).toHaveCount(0);
+  const box = await messageAbout(page, held.family, "Fee reminder");
+  await expect(box.getByRole("link", { name: /WhatsApp/ })).toHaveCount(0);
 });
 
 test("3. an educator is refused and gets no chat", async ({ browser }) => {
   const context = await signedInAs(browser, "educator", { width: 1280, height: 800 });
   const page = await context.newPage();
-  await page.goto(`/fees?year=2027-28&q=${TAG}L&drawer=${late.family}`);
-  await expect(page.getByRole("heading", { name: "Not one of your classes" })).toBeVisible();
-  await expect(page.getByRole("link", { name: /^WhatsApp/ })).toHaveCount(0);
+  for (const at of [`/setup/families/${late.family}`, `/fees?year=2027-28&q=${TAG}L`]) {
+    await page.goto(at);
+    await expect(page.getByRole("heading", { name: "Not one of your classes" })).toBeVisible();
+    await expect(page.getByRole("link", { name: /^(Send invoice|Remind)|WhatsApp/ })).toHaveCount(0);
+  }
+  const went = await context.request.get(`/fees/${late.family}/whatsapp?parent=0`, { maxRedirects: 0 });
+  expect(went.headers()["location"] ?? "").not.toContain("wa.me");
   await context.close();
 });

@@ -1,13 +1,14 @@
 /**
  * U168 — a payment clears the oldest charge first, across fee years (ADR 0161, ticket #1180). Three checks, never layout:
  *   1 one family owes 50,000 on 2026-27 (due 30 Nov 2026) and the 2027-28 year of tests/fee-rows.ts (2,88,500); its 77,500 of
- *     payments clear 2026-27 first: 2027-28 reads owed 2,88,500 / paid 27,500 / balance 2,61,000, 2026-27 owed = paid = 50,000 ("Paid up.")
+ *     payments clear 2026-27 first: 2027-28 reads owed 2,88,500 / paid 27,500 / balance 2,61,000, 2026-27 owed = paid = 50,000 (nothing left)
  *   2 the desk's row for the family on 2027-28 reads the same year's paid and balance
  *   3 a corrected amount longer than 8 digits before the point is refused, and nothing changes
  * Money is never deleted: each run leaves its tagged family behind; `forgetFees` takes the made-up children out.
  */
 import { expect, test } from "@playwright/test";
 import postgres from "postgres";
+import { feeYear } from "./family-page";
 import { aFeeAccount, forgetFees, type FeeRows } from "./fee-rows";
 import { anOwner } from "./owner";
 import { inventoryRows } from "./inventory-fixtures";
@@ -36,12 +37,8 @@ test.afterAll(async () => {
 });
 
 test("1. each year shows only the payments that cleared it, the older year first @core", async ({ page }) => {
-  await page.goto(`/fees/${f.family}?year=2027-28`);
-  await expect(page.getByText("Owed ₹2,88,500.00 · paid ₹27,500.00")).toBeVisible();
-  await expect(page.getByText("Balance ₹2,61,000.00")).toBeVisible();
-  await page.goto(`/fees/${f.family}?year=2026-27`);
-  await expect(page.getByText("Owed ₹50,000.00 · paid ₹50,000.00")).toBeVisible();
-  await expect(page.getByText("Paid up.")).toBeVisible();
+  await (await feeYear(page, f.family)).comesTo("₹2,88,500", "₹27,500", "₹2,61,000");
+  await (await feeYear(page, f.family, "2026-27")).comesTo("₹50,000", "₹50,000", "₹0");
 });
 
 test("2. the desk's row for the year reads that year's paid and balance", async ({ page }) => {
@@ -53,14 +50,14 @@ test("2. the desk's row for the year reads that year's paid and balance", async 
 
 test("3. an amount longer than 8 digits is refused and nothing changes @core", async ({ browser }) => {
   const { context, page } = await anOwner(sql, browser, TAG); // changing a fee line is the founders' (ADR 0228 amendment)
-  await page.goto(`/fees/${f.family}?year=2026-27`);
-  const line = page.getByRole("region", { name: "What is owed" }).getByRole("row").filter({ hasText: "2nd instalment" });
-  await line.getByRole("button", { name: "Change" }).click();
-  await line.getByLabel("New amount").fill("123456789012");
-  await line.getByLabel(/^Why/).fill(`too long ${TAG}`);
-  await line.getByRole("button", { name: "Review change" }).click();
-  await expect(line.getByRole("alert")).toHaveText("The new amount must be a number above 0, with at most 2 decimals.");
-  await expect(line.getByRole("button", { name: "Confirm change" })).toHaveCount(0);
-  await expect(page.getByText("Owed ₹50,000.00 · paid ₹50,000.00")).toBeVisible();
+  const year = await feeYear(page, f.family, "2026-27");
+  await (await year.lines(`Arjun${TAG}`)).getByRole("row").filter({ hasText: "2nd instalment" }).getByRole("button", { name: "Change" }).click();
+  const box = page.getByRole("dialog", { name: "Change 2nd instalment" });
+  await box.getByLabel("New amount").fill("123456789012");
+  await box.getByLabel(/^Why/).fill(`too long ${TAG}`);
+  await box.getByRole("button", { name: "Review change" }).click();
+  await expect(box.getByRole("alert")).toHaveText("The new amount must be a number above 0, with at most 2 decimals.");
+  await expect(box.getByRole("button", { name: "Confirm change" })).toHaveCount(0);
+  await (await feeYear(page, f.family, "2026-27")).comesTo("₹50,000", "₹50,000", "₹0");
   await context.close();
 });

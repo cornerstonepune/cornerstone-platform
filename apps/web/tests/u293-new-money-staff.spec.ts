@@ -172,7 +172,7 @@ test("5. a person who holds one page of Money reads its own name, and it opens t
   const line = (rights: string[]) => railFor({ rights, office: true }).map((l) => [l.label, l.pages[0].href]);
   expect(line(["care", "money", "leave"])).toEqual([["Daycare and clubs", "/fees/care"]]);
   expect(line(["fees", "care"])).toEqual([["Daycare, clubs, bus", "/fees/care"], ["Money", "/fees"]]);
-  expect(line(["receipts"])).toEqual([["Receipts", "/fees/receipts"]]);
+  expect(line(["receipts"]), "a receipt opens on its family's page, not from a list of its own (ADR 0337)").toEqual([]);
   expect(newFor({ rights: ["fees"], office: false }).map((n) => n.key), "a payment is the office's").toEqual([]);
   expect(newFor({ rights: ["fees", "money"], office: true }).map((n) => n.key)).toEqual(["payment", "claim"]);
 });
