@@ -7,7 +7,7 @@
  * and a coordinator who holds no class. The page takes the day in its address, so no test needs the clock. Names are from fake-names.
  *
  * The address: `/my-day` (the old `/today` still opens it). `day=YYYY-MM-DD`; `open=lesson:<id>` opens a lesson's preparation in place;
- * `period=today|week|month` is the board's time filter; `subject`, `class`, `kind` narrow the cards.
+ * `tag` and `class` cut the list of what needs the person (ADR 0339); a day other than today is that day's lessons alone.
  */
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import postgres from "postgres";
@@ -40,10 +40,9 @@ const as = async (browser: Browser, email: string, width = 1440): Promise<Page> 
   return context.newPage();
 };
 const lessons = (page: Page) => page.locator("[data-my-lessons] [data-lesson]");
-const lane = (page: Page, key: "now" | "week" | "ready" | "done") => page.locator(`[data-my-tasks] [data-lane="${key}"]`);
+const lines = (page: Page) => page.locator("[data-my-tasks] tr[data-need]");
 const cards = (page: Page) => page.locator("[data-my-tasks] [data-kcard]");
-// what waits on her is My day's second tab (ADR 0213 P6: one table per view); `all` shows every row of every stage, as the board did
-const WORK = "/my-day?show=work&all=1";
+const notes = (page: Page) => page.locator('[data-my-tasks] [data-kcard][data-card-kind="note"][data-card-class$="U107A"]');
 const param = (page: Page, name: string) => new URL(page.url()).searchParams.get(name);
 
 test.beforeAll(async () => {
@@ -141,9 +140,10 @@ test("2. the day switcher moves to tomorrow, next week and a picked date; the da
   await switcher.locator("input[type=date]").fill(MONDAY);
   await expect.poll(() => param(page, "day")).toBe(MONDAY);
   await expect(lessons(page)).toHaveCount(2);
-  // the board keeps the chosen day in every link it draws, and its Done column is counted to that day (its tab keeps the day too)
-  await page.locator("[data-day-tabs]").getByRole("link", { name: /^Waiting on you/ }).click();
-  await expect(page.locator("[data-my-tasks]")).toHaveAttribute("data-day", MONDAY);
+  // another day is its lessons alone: what needs her now is on today (ADR 0339)
+  await expect(page.locator("[data-my-tasks]")).toHaveCount(0);
+  await switcher.getByRole("link", { name: "Today" }).click();
+  await expect(page.locator("[data-my-tasks]")).toBeVisible();
 });
 
 test("3. a day with lessons lists that educator's lessons in period order, each in its subject colour", async ({ browser }) => {
@@ -183,68 +183,65 @@ test("5. a subject educator sees only her subject's lessons, in every class; a c
   for (const id of [ids.maths, ids.englishA, ids.englishB]) await expect(school.locator(`[data-my-lessons] [data-lesson="${id}"]`)).toHaveCount(1);
 });
 
-test("6. one card per kind and class, in the column its urgency gives it; Done shows what was finished in the period", async ({ browser }) => {
+test("6. one line per kind and class, late first; Done this week shows what was finished", async ({ browser }) => {
   const page = await as(browser, TEACHER.email);
-  await page.goto(WORK);
-  // a stage with nothing in it is left out (3c9088b); the ones her work fills show once, and none shows empty
-  for (const key of ["week", "ready", "done"] as const) await expect(lane(page, key)).toHaveCount(1);
-  await expect(page.locator("[data-my-tasks] [data-lane]:not(:has([data-kcard]))")).toHaveCount(0);
-  const waiting = lane(page, "week").locator('[data-kcard][data-card-kind="note"][data-card-class$="U107A"]');
-  await expect(waiting, "her waiting notes of one class are one card").toHaveCount(1);
-  const seen = await cards(page).evaluateAll((els) => els.map((e) => `${e.getAttribute("data-card-kind")}|${e.getAttribute("data-card-class")}|${e.closest("[data-lane]")?.getAttribute("data-lane")}`));
-  expect(new Set(seen).size, "no kind and class twice in a column").toBe(seen.length);
-  await expect(lane(page, "done").locator('[data-kcard][data-card-kind="note"][data-card-class$="U107A"]')).toHaveCount(1);
-});
-
-test("7. the time filter and the subject, class and kind filters change which cards show, and are in the address", async ({ browser }) => {
-  const page = await as(browser, TEACHER.email);
-  await page.goto(WORK + "&period=month");
-  const done = lane(page, "done").locator('[data-card-kind="note"]');
-  await expect(done).toHaveCount(1);
-  // a note confirmed a week ago is done this month, not today
+  await page.goto("/my-day");
+  await expect(notes(page), "her waiting notes of one class are one line").toHaveCount(1);
+  const seen = await cards(page).evaluateAll((els) => els.map((e) => `${e.getAttribute("data-card-kind")}|${e.getAttribute("data-card-class")}`));
+  expect(new Set(seen).size, "no kind and class twice").toBe(seen.length);
+  const ranks = await lines(page).evaluateAll((els) => els.map((e) => Number(e.getAttribute("data-rank"))));
+  expect(ranks).toEqual([...ranks].sort((a, b) => a - b));
+  await page.locator("[data-filterbar]").getByRole("link", { name: /^Done this week/ }).click();
+  await expect.poll(() => param(page, "tag")).toBe("done");
+  await expect(page.locator('[data-done-kind="note"]')).toHaveCount(1);
+  // a note confirmed long ago is not this week's
   await sql`update pii.educator_note set status_at = now() - interval '8 days' where id = ${ids.done}`;
-  await page.locator("[data-time-filter]").getByRole("tab", { name: "Today" }).click();
-  await expect.poll(() => param(page, "period")).toBe("today");
-  await expect(done).toHaveCount(0);
-  await expect(lane(page, "week").locator('[data-card-kind="note"]'), "work that waits is never hidden by the time filter").toHaveCount(1);
-  await page.goto(WORK + "&kind=note");
-  expect(await cards(page).evaluateAll((els) => els.every((e) => e.getAttribute("data-card-kind") === "note"))).toBe(true);
-  // a class filter is the class as the cards say it ("Grade 9 U107A"); one she has no work in is no filter
-  await page.goto(WORK);
-  const said = (await lane(page, "week").locator('[data-card-kind="note"]').first().getAttribute("data-card-class"))!;
-  await page.goto(`${WORK}&class=${encodeURIComponent(said)}`);
-  expect(await cards(page).evaluateAll((els, c) => els.every((e) => [c, ""].includes(e.getAttribute("data-card-class") ?? "")), said)).toBe(true);
-  await page.goto(WORK + "&class=U107B");
-  expect(param(page, "class")).toBe("U107B");
-  await expect(lane(page, "week").locator('[data-card-kind="note"]'), "a class she has no work in narrows nothing").toHaveCount(1);
+  await page.reload();
+  await expect(page.locator("[data-my-tasks]")).toBeVisible();
+  await expect(page.locator('[data-done-kind="note"]')).toHaveCount(0);
   await sql`update pii.educator_note set status_at = now() where id = ${ids.done}`;
 });
 
-test("8. a row's one action opens the screen the old Today row opened", async ({ browser }) => {
+test("7. the tags and the class change which lines show, and are in the address; an older address's kind still narrows", async ({ browser }) => {
   const page = await as(browser, TEACHER.email);
-  await page.goto(WORK + "&kind=note");
-  const card = lane(page, "week").locator(".b-kitem").filter({ has: page.locator('[data-card-kind="note"]') });
-  await expect(card.locator("a.b-kact"), "one action, no more").toHaveCount(1);
-  await expect(card.locator("a.b-kact")).toHaveAttribute("href", `/notes/${ids.note}`);
-  // the row's title opens its work on the right, in place: the kind and the class are in the address
-  await card.locator('[data-kcard]').click();
+  await page.goto("/my-day?tag=classes");
+  await expect(notes(page)).toHaveCount(1);
+  expect(await lines(page).evaluateAll((els) => els.every((e) => e.getAttribute("data-need-tag") === "classes"))).toBe(true);
+  await page.goto("/my-day?show=work&kind=note");
+  await expect(notes(page)).toHaveCount(1);
+  expect(await lines(page).count(), "only the kind asked for").toBe(await page.locator('[data-my-tasks] [data-card-kind="note"]').count());
+  // a class is narrowed by its name, said in full or as the record has it; one she has no work in is no filter
+  await page.goto(`/my-day?class=${encodeURIComponent("Grade 9 U107A")}`);
+  await expect(notes(page)).toHaveCount(1);
+  expect(await cards(page).evaluateAll((els) => els.every((e) => /U107A$/.test(e.getAttribute("data-card-class") ?? "")))).toBe(true);
+  await page.goto("/my-day?class=U107B");
+  expect(param(page, "class")).toBe("U107B");
+  await expect(notes(page), "a class she has no work in narrows nothing").toHaveCount(1);
+});
+
+test("8. a line's one action opens the screen the old Today row opened", async ({ browser }) => {
+  const page = await as(browser, TEACHER.email);
+  await page.goto("/my-day");
+  const line = lines(page).filter({ has: page.locator('[data-card-kind="note"]') });
+  await expect(line.locator("td.act a"), "one action, no more").toHaveCount(1);
+  await expect(line.locator("td.act a")).toHaveAttribute("href", `/notes/${ids.note}`);
+  // the line's title opens its work on the right, in place: the kind and the class are in the address
+  await line.locator("[data-kcard]").click();
   await expect.poll(() => param(page, "open")).toMatch(/^wait:note~/);
   await expect(page.locator("[data-block=DetailPanel] table")).toBeVisible();
 });
 
 test("9. at 400 px the page does not scroll sideways, the filters wrap and the lessons stay inside the phone", async ({ browser }) => {
   const page = await as(browser, TEACHER.email, 400);
-  await page.goto(`/my-day?day=${MONDAY}&show=work`); // what waits is My day's second tab (ADR 0213 P6)
+  await page.goto("/my-day");
   await expect(page.locator("[data-my-tasks]"), "the page streams in: measure it once it is drawn").toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "no sideways scroll of the page").toBe(true);
-  // ADR 0213 (Nimish 10 Dec): what waits is one grid grouped by urgency (LaneTable), not a board of columns that swipe
-  await expect(page.locator("[data-my-tasks] [data-block=LaneTable]")).toBeVisible();
-  await page.goto(`/my-day?day=${MONDAY}`); // the lessons are the first tab
+  await page.goto(`/my-day?day=${MONDAY}`);
   await expect(lessons(page).first()).toBeVisible();
   const boxes = await lessons(page).evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).map((r) => ({ l: Math.round(r.left), r: Math.round(r.right), w: Math.round(r.width) })));
   expect(boxes.every((b) => b.l >= 0 && b.r <= 400), "every lesson card sits inside the phone").toBe(true);
   expect(new Set(boxes.map((b) => b.w)).size, "the cards are one width").toBe(1);
-  await page.goto(`/my-day?day=${MONDAY}&show=work`); // the filters are the work tab's
+  await page.goto("/my-day");
   const bar = page.locator("[data-filterbar] form");
   expect(await bar.evaluate((el) => el.scrollWidth <= el.clientWidth), "the filter bar wraps, it does not scroll sideways").toBe(true);
 });

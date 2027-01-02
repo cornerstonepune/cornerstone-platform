@@ -126,10 +126,10 @@ test.describe("the page", () => {
     await expect(p.getByRole("heading", { level: 1 })).toHaveText(h1);
     await expect(p.getByText("This page could not load")).toHaveCount(0);
   };
-  /** The bar's count is Today's notes tile (none when it is 0, or when the notes could not be read and no tile is drawn). */
+  /** The menu's count is the notes on My day's one list (ADR 0339): the school's line of notes left unconfirmed, or the educator's own to confirm, a line a class. */
   const stripAgreesWithBadge = async (p: Page) => {
-    const tile = p.locator("main [data-stat=notes] .b-stat-n");
-    const n = (await tile.count()) ? Number((await tile.innerText()).replace(/\D/g, "")) : 0;
+    const lines = await p.locator("main [data-card-kind=school-late], main [data-card-kind=note]").evaluateAll((all) => all.map((l) => Number(l.getAttribute("data-n"))));
+    const n = lines.reduce((t, x) => t + x, 0);
     const badge = (await menu(p)).getByTestId("waiting");
     if (n) await expect(badge).toHaveText(n.toLocaleString("en-IN"));
     else await expect(badge).toHaveCount(0);

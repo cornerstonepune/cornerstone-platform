@@ -1,11 +1,11 @@
 /**
  * U263 — Today follows the teaching day (ADR 0263). Checks, never layout:
  *   1 an educator on a phone sees the lesson running now with its period number (P-n), Plan opens it in place, Record goes to its page
- *   2 Due today asks her to take her class's attendance; My class says it is not taken yet
+ *   2 her class's attendance still to take is a line of what needs her, due today
  *   3 "Note about a child" saves an observation in the database for the child she picks (the ADR 0240 door), and My class then lists
  *     that child with one note to support
- *   4 a coordinator sees the four school figures, each with its noun, and a job of theirs due today under My jobs, opening its page
- *   5 someone whose only waiting jobs are parent questions is told where they are: never a count above an empty box
+ *   4 a coordinator's job due today is a line that opens its page, and no line says a nought or a dash
+ *   5 a parent's question in her class is a line with its class, under Families, and Reply opens it
  * Its own class (section U263, grade G4), one period that runs all day so "now" holds whenever the test runs. Made-up names only.
  */
 import { expect, test, type Browser } from "@playwright/test";
@@ -77,19 +77,21 @@ test.afterAll(async () => {
 test("1. the lesson running now shows with its period number; Plan opens it in place and Record goes to its page", async ({ browser }) => {
   const page = await as(browser, EDUCATOR.email);
   await page.goto("/my-day");
-  const now = page.locator(`[data-now-lesson="${lesson}"]`);
-  await expect(now).toContainText(/Now · P\d+/);
-  await expect(now.locator("[data-now-record]")).toHaveAttribute("href", `/period/${lesson}`);
-  await now.locator("[data-now-plan]").click();
+  const now = page.locator(`[data-my-lessons] [data-lesson="${lesson}"][data-now]`);
+  await expect(now.locator("[data-period-n]")).toHaveText(/^P\d+$/);
+  await expect(now).toContainText("Now");
+  await expect(now.locator("[data-lesson-page]")).toHaveAttribute("href", `/period/${lesson}`);
+  await now.locator("[data-lesson-plan]").click();
   await expect(page).toHaveURL(new RegExp(`open=lesson(%3A|:)${lesson}`));
-  await expect(page.locator(`[data-my-lessons] [data-lesson="${lesson}"] [data-period-n]`)).toHaveText(/^P\d+$/);
 });
 
-test("2. Due now asks her to take her class's attendance, and My class says it is not taken", async ({ browser }) => {
+test("2. taking her class's attendance is a line of what needs her, due today", async ({ browser }) => {
   const page = await as(browser, EDUCATOR.email);
   await page.goto("/my-day");
-  await expect(page.locator(`[data-today-due] [data-take-register="${klass}"]`)).toHaveAttribute("href", `/attendance?class=${klass}`);
-  await expect(page.locator(`[data-today-class] [data-class-away="${klass}"]`)).toContainText("Attendance not taken");
+  const line = page.locator(`[data-need="register-${klass}"]`);
+  await expect(line).toContainText("Take attendance");
+  await expect(line).toContainText("Today");
+  await expect(line.locator("[data-need-step]")).toHaveAttribute("href", `/attendance?class=${klass}`);
 });
 
 test("3. a note about a child is saved for the child she picks, and My class then lists the child to support", async ({ browser }) => {
@@ -115,33 +117,31 @@ test("3. a note about a child is saved for the child she picks, and My class the
   await expect(page.locator(`[data-today-class] [data-support="${kids[KIDS[1]]}"]`)).toContainText(`${n} ${n === 1 ? "note" : "notes"} to support`);
 });
 
-test("4. a coordinator sees the school figures that ask for something, each with its noun, and a job due today under My jobs opening its page", async ({ browser }) => {
+test("4. a coordinator's job due today is a line that opens its page, and no line says a nought or a dash", async ({ browser }) => {
   const page = await as(browser, TEST_STAFF.email, 1440);
   await page.goto("/my-day");
-  const figures = page.locator("[data-school-figures] [data-stat]");
-  // only a figure that asks for something shows (ADR 0279): never a nought, never a dash
-  await expect(page.locator("[data-today]")).toBeVisible();
-  for (const said of await figures.allInnerTexts()) {
-    expect(said).toMatch(/children in today|parent questions? late|notes? left unconfirmed|lessons? not done last week/i);
-    expect(said).toMatch(/[1-9]/);
-    expect(said).not.toContain("—");
-  }
-  const job = page.locator("[data-today-jobs] [data-job]").filter({ hasText: `${TAG} Send the class list` });
+  const lines = page.locator("[data-my-tasks] tr[data-need]");
+  await expect(lines.first()).toBeVisible();
+  for (const said of await lines.locator("td[data-label=About]").allInnerTexts()) expect(said).not.toMatch(/—|(^|\s)0 /);
+  const job = lines.filter({ hasText: `${TAG} Send the class list` });
   await expect(job).toContainText("Today");
-  await expect(job.locator("a").first()).toHaveAttribute("href", /^\/work\/tasks\/[0-9a-f-]{36}$/);
+  await expect(job.locator("[data-job]")).toHaveAttribute("href", /^\/work\/tasks\/[0-9a-f-]{36}$/);
 });
 
-test("5. My jobs counts the jobs that are not tasks, each kind a line that opens its list, beside Due now", async ({ browser }) => {
+test("5. a parent's question in her class is a line with its class, under Families, and Reply opens it", async ({ browser }) => {
   const [t] = await sql<{ id: string }[]>`insert into ticket (tenant_id, source, conversation, class_label, type_code, level, opened_at, reply_due)
     select c.tenant_id, 'whatsapp', ${263000000 + Math.floor(Math.random() * 1e6)}, internal.class_label(c.grade_code, c.section), 'belongings', 2, now() - interval '1 hour', now() + interval '1 day' from school_class c where c.id = ${klass} returning id::text`;
   try {
     const page = await as(browser, EDUCATOR.email);
     await page.goto("/my-day");
-    const box = page.locator("[data-today-jobs]");
-    await expect(box.locator('[data-jobs-kind="ticket"]')).toContainText(/\d+ parent questions?/);
-    await expect(page.locator("[data-today-due]")).toBeVisible();
-    await box.locator('[data-jobs-kind="ticket"] a').first().click();
-    await expect(page).toHaveURL(/show=onme.*type=parents/);
+    const line = page.locator(`[data-need="ticket-${t.id}"]`);
+    await expect(line).toContainText("Message: ");
+    await expect(line).toContainText("Grade 4 U263");
+    await expect(line.locator("[data-need-step]")).toHaveAttribute("href", `/children/parents?t=${t.id}`);
+    // the address a phone alert opened before the one list
+    await page.goto("/my-day?show=onme&type=parents");
+    await expect(line).toBeVisible();
+    await expect(page.locator('[data-need-tag]:not([data-need-tag="families"])')).toHaveCount(0);
   } finally {
     await sql`delete from ticket where id = ${t.id}`;
   }

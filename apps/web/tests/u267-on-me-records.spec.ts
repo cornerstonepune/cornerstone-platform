@@ -1,13 +1,13 @@
 /**
- * U267 — On me from the school's records, and the duty rota (ADR 0267). Checks, never layout:
- *   1 On me is one list grouped Late / Today / Tomorrow: a late task, a task due today, and a duty on today and on the next school day
+ * U267 — My day from the school's records, and the duty rota (ADR 0267). Checks, never layout:
+ *   1 My day is one list, late first: a late task, a task due today, and a duty on today and on the next school day, each saying its day (ADR 0339)
  *   2 only a hand-made task has Done; a duty has none; Done takes the task off the list
  *   3 at 390 px the same list reads with no sideways scrolling
- *   4 the duties page: the coordinator adds a duty (it shows on the page and on On me), then ends it (it goes)
+ *   4 the duties page: the coordinator adds a duty (it shows on the page and on My day), then ends it (it goes)
  *   5 a person without the right `events` reads the rota and has no Add or End
  * Made-up names only, rows tagged per run and taken out after.
  */
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import postgres from "postgres";
 import { TEST_STAFF } from "./global-setup";
 
@@ -39,30 +39,28 @@ test.afterAll(async () => {
   await sql.end();
 });
 
-test("1. On me is one list grouped Late, Today and Tomorrow, with the duty on both days (1440 px)", async ({ page }) => {
+const line = (page: Page, title: string) => page.locator("[data-my-tasks] tr[data-need]").filter({ hasText: `${TAG} ${title}` });
+
+test("1. one list, late first, with the duty on both days (1440 px)", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/my-day?show=onme");
-  // one table a group, named after it (ADR 0279)
-  const table = (group: string) => page.getByRole("table", { name: group, exact: true });
-  await expect(page.locator("[data-group=late]")).toContainText("Late");
-  await expect(page.locator("[data-group=today]")).toContainText("Today");
-  await expect(page.locator("[data-group=tomorrow]")).toContainText("Tomorrow");
-  await expect(table("Late").getByRole("row", { name: new RegExp(`${TAG} Collect trip forms`) })).toContainText("2 days late");
-  await expect(table("Today").getByRole("row", { name: new RegExp(`${TAG} Print rubric`) })).toBeVisible();
+  await page.goto("/my-day?tag=jobs");
+  await expect(line(page, "Collect trip forms")).toContainText("2 days late");
+  await expect(line(page, "Print rubric")).toContainText("Today");
   // the duty is on today and on the next school day, and opens the rota
-  await expect(table("Tomorrow").getByRole("link", { name: `${TAG} Gate duty` })).toHaveCount(1);
-  await expect(table("Today").getByRole("link", { name: `${TAG} Gate duty` })).toHaveAttribute("href", "/work/duties");
-  // the tags keep one group each
-  await page.goto("/my-day?show=onme&tag=late");
-  await expect(page.getByText(`${TAG} Collect trip forms`)).toBeVisible();
-  await expect(page.getByText(`${TAG} Print rubric`)).toHaveCount(0);
-  await page.goto("/my-day?show=onme&tag=tomorrow");
-  await expect(page.getByText(`${TAG} Gate duty`)).toBeVisible();
-  await expect(page.getByText(`${TAG} Collect trip forms`)).toHaveCount(0);
+  const duty = line(page, "Gate duty");
+  await expect(duty).toHaveCount(2);
+  await expect(duty.first()).toContainText("7:45");
+  await expect(duty.last()).toContainText("Tomorrow");
+  await expect(duty.first().getByRole("link", { name: `${TAG} Gate duty` })).toHaveAttribute("href", "/work/duties");
+  const ranks = await page.locator("[data-my-tasks] tr[data-need]").evaluateAll((els) => els.map((e) => Number(e.getAttribute("data-rank"))));
+  expect(ranks).toEqual([...ranks].sort((a, b) => a - b));
+  await page.goto("/my-day?tag=late");
+  await expect(line(page, "Collect trip forms")).toBeVisible();
+  await expect(line(page, "Print rubric")).toHaveCount(0);
 });
 
 test("2. only a hand-made task has Done, and Done takes it off the list", async ({ page }) => {
-  await page.goto("/my-day?show=onme");
+  await page.goto("/my-day");
   const duty = page.getByRole("row", { name: new RegExp(`${TAG} Gate duty`) }).first();
   await expect(duty.getByRole("button", { name: "Done" })).toHaveCount(0);
   const row = page.getByRole("row", { name: new RegExp(`${TAG} Print rubric`) });
@@ -72,11 +70,11 @@ test("2. only a hand-made task has Done, and Done takes it off the list", async 
   expect(t.state).toBe("done");
 });
 
-test("3. at 390 px the list shows its groups", async ({ page }) => {
+test("3. at 390 px the list fits the phone", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 800 });
-  await page.goto("/my-day?show=onme");
+  await page.goto("/my-day");
   await expect(page.getByText(`${TAG} Collect trip forms`).first()).toBeVisible();
-  await expect(page.locator("[data-group=late]").first()).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
 
 test("4. the coordinator adds a duty and ends it", async ({ page }) => {

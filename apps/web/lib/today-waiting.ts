@@ -1,7 +1,7 @@
 // What waits on a person, as Today counts and lists it (page charter B1, B1b and Part C: What needs doing merged into Today as its "waiting
 // on you" list; /setup/needs-doing answers 308 to /today). The rows are the tasks of lib/todo.ts (read by lib/queries-todo.ts) and the
 // school's counts (lib/today-school.ts); this file only narrows, counts and orders them, so the tiles, the filters and the list are one
-// reading. Pure but for `myWork` and `myTasks`.
+// reading. Pure but for `myWork`.
 import type { Session } from "./auth";
 import { choices } from "./choices";
 import { deadline } from "./deadline";
@@ -23,16 +23,13 @@ export async function myWork(me: Session): Promise<{ tasks: Task[]; subjects: { 
   }
 }
 
-/** Every task waiting on this person (`myWork`'s tasks). */
-export const myTasks = async (me: Session): Promise<Task[] | null> => (await myWork(me))?.tasks ?? null;
-
 /** The groups Today's "What" filter offers: every kind of work but the skills to approve, which Today neither counts nor lists. */
 export const WORK_GROUPS = TODO_GROUPS.filter((g) => g.key !== "skills");
 
 /** Today's filters, as the address names them: each only when it is one the person has (a subject of theirs, a class with work waiting). `kind`
  *  is the address the old What needs doing page had before it had groups (a bookmark, a link in a message): one kind of task. */
 export type WorkFilters = { subject?: string; section?: string; group?: GroupKey; kind?: Kind };
-export const SECTION_ORDER = (a: string, b: string) => a.localeCompare(b, "en", { numeric: true });
+const SECTION_ORDER = (a: string, b: string) => a.localeCompare(b, "en", { numeric: true });
 
 export function workFilters(q: Record<string, string | undefined>, tasks: readonly Task[], subjects: readonly { code: string }[]): { f: WorkFilters; classes: string[] } {
   const classes = [...new Set(tasks.flatMap((t) => t.sections))].sort(SECTION_ORDER);
@@ -46,8 +43,6 @@ export function workFilters(q: Record<string, string | undefined>, tasks: readon
     },
   };
 }
-
-export const anyFilter = (f: WorkFilters) => !!(f.subject || f.section || f.group || f.kind);
 
 /** The tasks the filters leave: of the subject, the class, the group or kind chosen. With a class chosen a topic is marked taught for that
  *  class alone, so its row names that class and counts one. */
@@ -64,7 +59,7 @@ export type WaitRow = { key: string; what: string; many: string; state: State; g
 const URGENCY = { act: 0, wait: 1, ok: 2, quiet: 2 } as const;
 /** The school's rows by how soon they are due: a clash and a note past its time now, a draft and a materials line this week, last week's
  *  lessons not done when ready (their chips are words of what they are, not of when, so the order is said here). */
-export const SCHOOL_URGENCY: Record<Wait["key"], number> = { clash: 0, late: 0, draft: 1, materials: 1, pay: 1, undone: 2 };
+export const SCHOOL_URGENCY: Record<Wait["key"], number> = { clash: 0, late: 0, draft: 1, materials: 1, undone: 2 };
 
 /** The rows, most urgent first (red, then amber, then the rest, each kept in the order the work happens): the school's counts as they come
  *  (clashes, late notes, drafts, lessons not done, materials) and What needs doing's groups, one row each, skills to approve left out. */

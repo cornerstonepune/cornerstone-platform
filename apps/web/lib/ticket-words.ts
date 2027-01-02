@@ -1,5 +1,6 @@
 // What waits on the signed-in person in Parents' tickets (ADR 0236), as the menu, the Tickets tab and the bell show it. No database
 // here: the frame's client parts read it (lib/tickets.ts `myWaiting` fills it on the server).
+import { classSaid } from "./grade-said";
 
 /** Their open tickets nobody has answered, how many are late, and the first few (late first, then due soonest) for the bell. */
 export type Waiting = { n: number; late: number; top: { id: string; level: number; late: boolean; reply_due: Date | null; class_label: string | null; type_label: string | null }[] };
@@ -23,8 +24,14 @@ export function classWords(label: string | null): string {
 /** The grade a class label names, as the grade chips know it: "G2" from "class-g2-gurukul" or "class-grade-2-a", "K2" from "class-k2-f". */
 export function gradeOfLabel(label: string): string {
   const [a = "", b = ""] = label.replace(/^class-/, "").split("-");
-  return a === "grade" ? `G${b}` : a.toUpperCase();
+  return a === "grade" ? `G${b}` : a === "nursery" ? "N" : a.toUpperCase();
 }
+
+/** A class as every page says it and the grade its chip is coloured by, from whichever name a record holds: "G2 Gurukul", "Grade 2 Gurukul", "class-g2-gurukul". */
+export const saidClass = (label: string): { label: string; grade: string } => ({
+  label: label.startsWith("class-") ? classWords(label) : classSaid(label),
+  grade: gradeOfLabel(label.trim().toLowerCase().replace(/\s+/g, "-")),
+});
 
 /** Who answers a type of ticket, in a parent's words (ADR 0263 owner_role; none: the class's own educator). */
 const ANSWERS: Record<string, string> = { founder: "the founders", owner: "the founders", ops: "the school office", coordinator: "the coordinator", head: "the head of school" };

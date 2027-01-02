@@ -183,9 +183,10 @@ export async function bookings(month: string, actor: string): Promise<{ rows: Bo
   };
 }
 
-/** A child whose last month's week or club waits for the parent to book it (ADR 0284): nothing is booked or charged. `family`: only its children. */
+/** A child whose last month's week or club waits for the parent to book it (ADR 0284): nothing is booked or charged. `family`: only its children.
+ *  `actor` none: a list that shows no name reads none, and leaves no line in the access log. */
 export type Waiting = { childId: string; name: string; campus: string; slots: Booking["slots"]; clubs: { id: string; name: string }[]; /** those with a number to message */ parents: { id: string; first: string }[] };
-export async function waitingForParents(month: string, actor: string, family?: string): Promise<Waiting[]> {
+export async function waitingForParents(month: string, actor: string | null, family?: string): Promise<Waiting[]> {
   const first = `${month}-01`;
   return sql<Waiting[]>`
     with weeks as (
@@ -210,7 +211,7 @@ export async function waitingForParents(month: string, actor: string, family?: s
                      where fc.child_id = c.id and length(regexp_replace(coalesce(pp.phone, ''), '\\D', '', 'g')) >= 10), '[]'::jsonb) as parents
     from weeks w full join had h on h.child_id = w.child_id join child c on c.id = coalesce(w.child_id, h.child_id) and c.active
       and (${family ?? null}::uuid is null or c.id in (select fc.child_id from family_child fc where fc.family_id = ${family ?? null}::uuid))
-    cross join lateral pii.read_child(c.id, ${actor}) n
+    cross join lateral ${actor === null ? sql`(select '' as first_name, '' as last_name)` : sql`pii.read_child(c.id, ${actor})`} n
     order by 2, 1`;
 }
 

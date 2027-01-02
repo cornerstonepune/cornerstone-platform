@@ -16,7 +16,6 @@ export const DOORS = {
   period: (id: string, classId: string, day: string, session?: string): Door =>
     session ? { screen: "period", params: { id: session }, live: `/period/${encodeURIComponent(session)}` } : { screen: "period", params: { id }, live: `/period/${encodeURIComponent(id)}?${q({ class: classId, day })}` },
   timetable: (): Door => ({ screen: "timetable", live: "/timetable" }),
-  payments: (): Door => ({ screen: "care", live: "/setup/families?show=claims" }),
   materials: (): Door => ({ screen: "materials", live: "/timetable/materials" }),
   staff: (): Door => ({ screen: "staff", live: "/setup/staff" }),
   // the clashes are accepted on the timetable's fortnight, in its Conflicts tab, which lists one class's: `at` names the fortnight and

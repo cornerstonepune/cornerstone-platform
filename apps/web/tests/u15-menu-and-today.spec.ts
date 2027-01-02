@@ -98,19 +98,19 @@ test.afterAll(async () => {
 // the title is the one goals/ui1-menu-and-today.yaml names; since UI-7b the count is Today's strip (do-now plus this-week), and What needs doing sits in Setup
 // the title is the one goals/ui1-menu-and-today.yaml names; since the page charter (A1) it proves the sidebar's five sections and Today's one count
 test("the menu is four groups, and only What needs doing carries the count of what waits", async ({ page }) => {
-  await page.goto("/my-day?show=work&all=1");
+  await page.goto("/my-day");
   const menu = await theMenu(page);
   expect(await sectionNames(menu)).toEqual([...SECTIONS.coordinator]);
   expect(await menu.getByTestId("waiting").count(), "one count, on one group at most (none while nothing waits)").toBeLessThanOrEqual(1);
-  // the count is Today's notes tile (page charter B1b: notes unconfirmed past their time)
-  await page.locator("[data-my-tasks]").waitFor(); // the page streams: its tiles are drawn with its list
-  const tile = page.locator("main [data-stat=notes] .b-stat-n");
-  // the badge streams in after the page (the layout does not wait for the count): waited for, then held to the tile
-  const total = (await tile.count()) ? Number((await tile.innerText()).replace(/\D/g, "")) : 0;
+  // the count is the list's line of notes left unconfirmed (page charter B1b: past their time)
+  await page.locator("[data-my-tasks]").waitFor(); // the page streams
+  const line = page.locator("main [data-card-kind=school-late]");
+  // the badge streams in after the page (the layout does not wait for the count): waited for, then held to the line
+  const total = (await line.count()) ? Number(await line.getAttribute("data-n")) : 0;
   const shown = menu.getByRole("link", { name: /^My day/ }).getByTestId("waiting");
-  if (total) await expect(shown, "the group's count is the notes tile's").toHaveText(total.toLocaleString("en-IN"));
+  if (total) await expect(shown, "the group's count is the notes line's").toHaveText(total.toLocaleString("en-IN"));
   else await expect(shown, "nothing waits, so no count").toHaveCount(0);
-  expect(await badge(page), "the group's count is the notes tile's").toBe(total);
+  expect(await badge(page), "the group's count is the notes line's").toBe(total);
   for (const [group, heading] of [["Curriculum", "Curriculum"], ["Children", "Children"], ["My day", "My day"]]) {
     await menu.getByRole("link", { name: new RegExp(`^${group}\\b`) }).click();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(heading);
