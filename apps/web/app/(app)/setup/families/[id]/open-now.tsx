@@ -9,7 +9,7 @@ import { invoiceHref } from "@/app/(app)/fees/invoice";
 import { decideClaim, joinClub } from "@/app/(app)/fees/care/actions";
 import { BookingForms } from "@/app/(app)/fees/care/booking-parts";
 import type { Claim, Waiting } from "@/app/(app)/fees/care/data";
-import { mobile } from "@/app/(app)/fees/receipts/data";
+import { mobile, receiptAt } from "@/app/(app)/fees/receipts/data";
 import { monthWords } from "@/app/(app)/fees/transport/words";
 import { Card } from "@/components/cards";
 import { EmptyState } from "@/components/empty-state";
@@ -102,7 +102,7 @@ export function OpenNow(t: OpenThings) {
 
   for (const u of t.unsent) {
     const r = encodeURIComponent(u.receipt);
-    const email = t.emailable ? <ActionLink kind="send" icon="email" primary={!reach.length} small={reach.length > 0} href={`/fees/receipts?r=${r}&preview=email`}>{reach.length ? "By email" : "Send receipt by email"}</ActionLink> : null;
+    const email = t.emailable ? <ActionLink kind="send" icon="email" primary={!reach.length} small={reach.length > 0} href={receiptAt(t.family, u.receipt, true)}>{reach.length ? "By email" : "Send receipt by email"}</ActionLink> : null;
     open.push({
       key: `receipt-${u.id}`, title: `Receipt to send, ${rs(u.amount)}`, steps: PAY.slice(1), at: 2,
       said: <>{u.covers && u.covers in COVERS_WORDS ? COVERS_WORDS[u.covers as Covers] : "Fees"}, paid on {dateWords(u.on)}. Receipt <span className="num">{u.receipt}</span> is ready.</>,

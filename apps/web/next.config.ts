@@ -44,7 +44,11 @@ const nextConfig: NextConfig = {
     // the fee pages left Setup for /fees (ADR 0151); the query is carried
     { source: "/setup/fees", destination: "/fees", permanent: true },
     { source: "/setup/fees/bank", destination: "/fees/bank", permanent: true },
-    { source: "/setup/fees/:family", destination: "/fees/:family", permanent: true },
+    { source: "/setup/fees/:family", destination: "/setup/families/:family", permanent: true },
+    // a family's fees, payments and receipts are on its own page (ADR 0337): the window over the list, the full account and the page of reminders are gone
+    { source: "/fees", has: [{ type: "query", key: "drawer", value: "(?<family>[0-9a-f-]{36})" }], destination: "/setup/families/:family", permanent: false },
+    { source: "/fees/:family([0-9a-f]{8}-[0-9a-f-]{27})", destination: "/setup/families/:family", permanent: false },
+    { source: "/fees/remind", destination: "/setup/families?show=late", permanent: false },
   ],
   // Browser hardening on every answer (OWASP ASVS V14.4, 20 Dec 2026 functional audit): no other site may frame a console page
   // (a framed page could trick a click on Record payment or Send), and a served file is read as the type it says, never sniffed.

@@ -1,11 +1,12 @@
-import { ActionAnchor } from "@/components/ui/action";
+import { ActionAnchor, ActionLink } from "@/components/ui/action";
+import { receiptAt } from "./data";
 
 // A receipt sent from where the office is (Nimish 17 Dec): WhatsApp opens the chat with the receipt's words filled in, through
 // the route that notes it was opened (the office presses send in WhatsApp; nothing is sent by the site); Email opens the receipt
 // with the email as it would go (who, subject, words, PDF) and only its Send queues it (Nimish 18 Dec: never one press), sent by
-// the engine only while receipt emails are switched on (ADR 0252). `back` is kept for callers; the check has its own way back.
+// the engine only while receipt emails are switched on (ADR 0252).
 /** `icons`: the drawing alone, its words for a screen reader and a tooltip (a row of the Fees list, where width is short). */
-export function ReceiptSend({ no, wa, email, sent, icons }: { no: string; wa: { id: string; first: string }[]; email: boolean; back: string; sent?: string | null; icons?: boolean }) {
+export function ReceiptSend({ family, no, wa, email, sent, icons }: { family: string; no: string; wa: { id: string; first: string }[]; email: boolean; sent?: string | null; icons?: boolean }) {
   const r = encodeURIComponent(no);
   return (
     <span className="flex flex-wrap items-center gap-[var(--space-1)]" data-receipt-send={no}>
@@ -15,9 +16,9 @@ export function ReceiptSend({ no, wa, email, sent, icons }: { no: string; wa: { 
         </ActionAnchor>
       ))}
       {email ? (
-        <ActionAnchor kind="send" icon="email" small href={`/fees/receipts?r=${r}&preview=email`} title={`See the email of receipt ${no} before it goes to the family's parents`}>
+        <ActionLink kind="send" icon="email" small href={receiptAt(family, no, true)} title={`See the email of receipt ${no} before it goes to the family's parents`}>
           {icons ? <span className="sr-only">Email</span> : "Email"}
-        </ActionAnchor>
+        </ActionLink>
       ) : null}
       {sent ? <span className="text-[length:var(--text-label)] text-[var(--ink-muted)]">{sent}</span> : null}
     </span>

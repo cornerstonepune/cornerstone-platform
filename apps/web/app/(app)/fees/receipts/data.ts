@@ -1,7 +1,7 @@
 import type { Receipt } from "@/components/receipt";
 import { sql } from "@/lib/db";
 import { rupees } from "@/lib/money-format";
-import { school, today } from "@/lib/queries-coordinator";
+import { school } from "@/lib/queries-coordinator";
 import { dateWords } from "@/lib/week";
 import { fill, template } from "@/lib/templates";
 import { engineSend } from "@/lib/engine";
@@ -9,53 +9,10 @@ import { engineSend } from "@/lib/engine";
 // The office's receipts (SO-receipt, ADR 0165). Every figure and word is read from the view `fee_receipt`, which the database
 // wrote when the payment was recorded; nothing is worked out here and nothing is written. Names: parents from `pii.parent`,
 // a child's first name only through `pii.read_child` (it logs who asked).
-/** No pages (Nimish, 7 Dec; ADR 0213 item 12): the list scrolls. This is only a ceiling on one read, far above a year of receipts. */
-export const MOST = 2000;
-export type Row = { no: string; paidOn: string; family: string; amount: number; route: string; bank: string | null; status: string; familyId: string; basis: string | null; knownBy: string | null; sent: string | null };
-
+/** A ceiling on one read, far above a year of receipts. */
+const MOST = 2000;
 // the family's name, the one rule (ADR 0271): the children's surname, else the first parent's (a family with none on file shows "—")
 const lastName = (family: unknown) => sql`nullif(pii.family_name(${family as string}::uuid), '')`;
-
-/** Whether the `fees.receipts` setting exists (receipts are switched on). */
-export async function receiptsOn(): Promise<boolean> {
-  const [r] = await sql<{ on: boolean }[]>`select exists (select 1 from config where tenant_id = ${school()} and key = 'fees.receipts') as on`;
-  return Boolean(r?.on);
-}
-
-/** This financial year's receipts still standing: what is received (issued only) and what sits in cheques not yet cleared. */
-export async function yearTotals(): Promise<{ n: number; sum: number; waitingSum: number }> {
-  const [r] = await sql<{ n: number; sum: number; waitingSum: number }[]>`
-    select count(*)::int as n, coalesce(sum(amount) filter (where status = 'issued'), 0)::float8 as sum,
-           coalesce(sum(amount) filter (where status = 'cheque_waiting'), 0)::float8 as "waitingSum" from fee_receipt
-    where tenant_id = ${school()} and status <> 'cancelled'
-      and receipt_fy = (select to_char(y % 100, 'FM00') || '-' || to_char((y + 1) % 100, 'FM00')
-                        from (select extract(year from ${today()})::int - case when extract(month from ${today()}) < 4 then 1 else 0 end as y) s)`;
-  return { n: r?.n ?? 0, sum: r?.sum ?? 0, waitingSum: r?.waitingSum ?? 0 };
-}
-
-/** This financial year's cancelled receipts and the cheques not yet cleared (the strip's other two figures). */
-export async function yearOther(): Promise<{ cancelled: number; waiting: number }> {
-  const [r] = await sql<{ cancelled: number; waiting: number }[]>`
-    select count(*) filter (where status = 'cancelled')::int as cancelled, count(*) filter (where status = 'cheque_waiting')::int as waiting from fee_receipt
-    where tenant_id = ${school()}
-      and receipt_fy = (select to_char(y % 100, 'FM00') || '-' || to_char((y + 1) % 100, 'FM00')
-                        from (select extract(year from ${today()})::int - case when extract(month from ${today()}) < 4 then 1 else 0 end as y) s)`;
-  return { cancelled: r?.cancelled ?? 0, waiting: r?.waiting ?? 0 };
-}
-
-/** The list, newest first, up to MOST; `q` matches a receipt number or a parent's last name. `of`: how many match. */
-export async function list(q: string): Promise<{ rows: Row[]; of: number }> {
-  const match = q
-    ? sql`and (strpos(lower(r.receipt_no), lower(${q})) > 0 or exists (
-        select 1 from parent p join pii.parent pp on pp.parent_id = p.id where p.family_id = r.family_id and strpos(lower(pp.last_name), lower(${q})) > 0))`
-    : sql``;
-  const rows = await sql<Row[]>`
-    select r.receipt_no as no, r.paid_on::text as "paidOn", coalesce(${lastName(sql`r.family_id`)}, '') as family, r.amount::float8 as amount, r.route, r.bank, r.status, r.family_id::text as "familyId",
-           r.basis, r.known_by::text as "knownBy", ${sentWords(sql`r.payment_id`)} as sent
-    from fee_receipt r where r.tenant_id = ${school()} ${match}
-    order by r.issued_at desc, r.receipt_seq desc limit ${MOST}`;
-  return { rows, of: rows.length };
-}
 
 /** A real Indian mobile as `91` + 10 digits (10 digits, or 12 starting 91; spaces, + and - ignored), else null. */
 export function mobile(phone: string | null): string | null {
@@ -75,7 +32,7 @@ export function whatsapp(phone: string, first: string, r: Pick<Receipt, "no" | "
 }
 
 /** The school's WhatsApp words for a receipt ("" when the template is gone, so the chat opens with nothing written). */
-export async function receiptWords(): Promise<string> {
+async function receiptWords(): Promise<string> {
   return (await template("fee_receipt.whatsapp"))?.body ?? "";
 }
 
@@ -87,15 +44,6 @@ function sentWords(payment: unknown) {
            when bool_or(s.channel = 'email' and s.state = 'queued') then 'email waiting'
            when bool_or(s.channel = 'email' and s.state = 'failed') then 'email failed' end), '')
     from fee_receipt_send s where s.payment_id = ${payment as string})`;
-}
-
-/** Who a family's receipt can be sent to (parents with a real mobile, first name and phone) and the school's name for the words. */
-export async function sendTo(family: string): Promise<{ parents: { id: string; first: string; phone: string }[]; school: string; emailable: boolean; words: string }> {
-  const rows = await sql<{ id: string; first: string; phone: string | null; email: boolean }[]>`
-    select p.id::text, pp.first_name as first, pp.phone, nullif(btrim(pp.email), '') is not null as email from parent p join pii.parent pp on pp.parent_id = p.id
-    where p.family_id = ${family} order by (p.relation = 'Mother') desc, p.created_at, p.id`;
-  const [t] = await sql<{ name: string }[]>`select name from tenant where id = ${school()}`;
-  return { parents: rows.filter((r) => mobile(r.phone)).map((r) => ({ id: r.id, first: r.first, phone: r.phone as string })), school: t?.name ?? "", emailable: rows.some((r) => r.email), words: await receiptWords() };
 }
 
 export type Parent = { id: string; first: string; phone: string | null; email: string | null };
@@ -138,6 +86,15 @@ export async function one(no: string, actor: string): Promise<(Receipt & { payme
     // the WhatsApp template's words, apart from `words` (the amount in words the receipt prints): one name for both printed the template on the receipt
     waWords: await receiptWords(), link: { family: r.family, kids: kids.map((k) => k.id) }, parents: parents.map(({ id, first, phone, email }) => ({ id, first, phone, email })),
   };
+}
+
+/** Where a receipt opens: in a window on its family's page (ADR 0337). `email`: with the email as it would go, to check before it does. */
+export const receiptAt = (family: string, no: string, email = false) => `/setup/families/${family}?receipt=${encodeURIComponent(no)}${email ? "&preview=email" : ""}`;
+
+/** The family a receipt number is of, for an address that names only the number. */
+export async function familyOf(no: string): Promise<string | null> {
+  const [r] = await sql<{ family: string }[]>`select family_id::text as family from fee_receipt where tenant_id = ${school()} and receipt_no = ${no}`;
+  return r?.family ?? null;
 }
 
 export async function emailOn(): Promise<boolean> {

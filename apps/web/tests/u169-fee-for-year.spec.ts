@@ -8,6 +8,7 @@
  */
 import { expect, test } from "@playwright/test";
 import postgres from "postgres";
+import { feeYear, payHere } from "./family-page";
 import { aFeeAccount, forgetFees, type FeeRows } from "./fee-rows";
 import { inventoryRows } from "./inventory-fixtures";
 
@@ -35,25 +36,21 @@ test.afterAll(async () => {
 });
 
 test("1. a payment marked for 2027-28 clears 2027-28, not the older year @core", async ({ page }) => {
-  await page.goto(`/fees/${f.family}?year=2026-27`);
-  await expect(page.getByText("Owed ₹1,50,000.00 · paid ₹77,500.00")).toBeVisible();
-  await page.goto(`/fees?year=2026-27&q=${encodeURIComponent(`Arjun${TAG}`)}&drawer=${f.family}`);
-  const form = page.locator("form").filter({ has: page.getByRole("button", { name: "Save payment" }) });
+  await (await feeYear(page, f.family, "2026-27")).comesTo("₹1,50,000", "₹77,500", "₹72,500");
+  const form = await payHere(page);
   await expect(form.getByLabel("What it is for")).toHaveValue("");
   await form.getByLabel("Amount (₹)").fill("25000");
   await form.getByLabel("What it is for").selectOption({ label: "School fees 2027-28" });
   await form.getByLabel("Reference (UTR, cheque or receipt no.)").fill(`UTR${TAG}`);
   await form.getByRole("button", { name: "Save payment" }).click();
   await expect(page.getByText(/₹25,000(\.00)? recorded for the/)).toBeVisible();
-  await page.goto(`/fees/${f.family}?year=2027-28`);
-  await expect(page.getByText("Owed ₹2,88,500.00 · paid ₹25,000.00")).toBeVisible();
-  await page.goto(`/fees/${f.family}?year=2026-27`);
-  await expect(page.getByText("Owed ₹1,50,000.00 · paid ₹77,500.00")).toBeVisible();
+  await (await feeYear(page, f.family)).comesTo("₹2,88,500", "₹25,000", "₹2,63,500");
+  await (await feeYear(page, f.family, "2026-27")).comesTo("₹1,50,000", "₹77,500", "₹72,500");
 });
 
 test("2. a year that is not one of the school's is refused and nothing is recorded", async ({ page }) => {
-  await page.goto(`/fees?year=2026-27&q=${encodeURIComponent(`Arjun${TAG}`)}&drawer=${f.family}`);
-  const form = page.locator("form").filter({ has: page.getByRole("button", { name: "Save payment" }) });
+  await page.goto(`/setup/families/${f.family}?year=2026-27`);
+  const form = await payHere(page);
   await form.getByLabel("What it is for").evaluate((s: HTMLSelectElement) => {
     s.add(new Option("1999-00", "1999-00"));
     s.value = "1999-00";

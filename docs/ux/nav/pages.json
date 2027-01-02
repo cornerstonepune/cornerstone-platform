@@ -1,6 +1,6 @@
 {
   "the day": { "home": "/my-day", "more": { "/work/duties": "the duty list", "/refused": "the page a refusal shows" } },
-  "a family": { "home": "/setup/families/[id]", "more": { "/setup/families": "the list: what is open with each family, its one next step, and the next family", "/fees/[family]": "its fee account in full, to fold into the home" } },
+  "a family": { "home": "/setup/families/[id]", "more": { "/setup/families": "the list: what is open with each family, its one next step, and the next family" } },
   "a child": { "home": "/growth/[id]", "more": { "/growth/[id]/map": "the skill map, full width", "/growth/[id]/report": "the report to write", "/growth/[id]/parent": "the report as a parent reads it" } },
   "a class": { "home": "/children/[class]", "more": { "/children": "the list", "/across": "every class side by side", "/setup/classes": "setting classes up", "/children/reports": "a class's reports to write" } },
   "attendance": { "home": "/attendance", "more": { "/children/register": "the old address of the register" } },
@@ -18,7 +18,7 @@
   "a job": { "home": "/work/tasks/[id]", "more": {} },
   "an event": { "home": "/work/events/[id]", "more": { "/work": "the list", "/work/playbooks": "plans to start from", "/work/playbooks/[id]": "one plan" } },
   "asking the school": { "home": "/work/ask", "more": { "/work/ask/log": "what was asked" } },
-  "a fee": { "home": "/fees", "more": { "/fees/remind": "reminding many", "/fees/upload": "fees from a sheet", "/fees/receipts": "every receipt", "/fees/receipts/print": "for the printer", "/pay/[token]": "what a parent pays on" } },
+  "a fee": { "home": "/fees", "more": { "/fees/upload": "fees from a sheet", "/fees/receipts/print": "for the printer", "/pay/[token]": "what a parent pays on" } },
   "daycare, clubs and the bus": { "home": "/fees/care", "more": { "/fees/transport": "who rides which bus, and the fee", "/setup/activities/[code]": "one activity" } },
   "the bank statement": { "home": "/fees/bank", "more": {} },
   "a claim": { "home": "/money", "more": { "/money/new": "making one", "/money/upload": "from a photo", "/money/approve": "approving", "/money/pay": "paying", "/money/rules": "the limits" } },

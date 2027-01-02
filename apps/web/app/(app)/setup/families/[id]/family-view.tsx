@@ -5,7 +5,6 @@ import { BookingForms } from "@/app/(app)/fees/care/booking-parts";
 import { bookingMonth, claimsToCheck, rates, waitingForParents } from "@/app/(app)/fees/care/data";
 import { inviteCard } from "@/app/(app)/fees/care/tell";
 import { planYears, newestPlan, reminder, waHref, type Reminder } from "@/app/(app)/fees/data";
-import { sendTo } from "@/app/(app)/fees/receipts/data";
 import { monthWords } from "@/app/(app)/fees/transport/words";
 import { messagesOfFamily } from "@/app/(app)/messages/data";
 import { Avatar } from "@/components/avatar";
@@ -101,10 +100,10 @@ export async function FamilyView({ id, family, next, me, year, refused, twin, ra
   const [fees, care, receipts, tickets] = [rights.includes("fees"), rights.includes("care"), rights.includes("receipts"), rights.includes("tickets")];
   const month = care ? await bookingMonth() : null;
   const from = familyAt(id, year);
-  const [options, joining, asked, sent, links, [line], money, told, booked, clubs, unsent, to, claims, card, card_rates, waiting, weeks, running, by] = await Promise.all([
+  const [options, joining, asked, sent, links, [line], money, told, booked, clubs, unsent, claims, card, card_rates, waiting, weeks, running, by] = await Promise.all([
     choices(), formStatus(), familyAsked(id, me), messagesOfFamily(id), liveLinks(id), familyList("", next, plans, [], me, id),
     familyMoney(id, me, years.length ? years : plans.map((p) => p.label)), toldFamily(id), daycareOf(id), clubsOf(id),
-    receipts ? receiptsToSend(id) : [], sendTo(id), care ? claimsToCheck(id) : [], month ? inviteCard(month) : null, care ? rates() : null,
+    receipts ? receiptsToSend(id) : [], care ? claimsToCheck(id) : [], month ? inviteCard(month) : null, care ? rates() : null,
     month ? waitingForParents(month, me, id) : [], care ? weeksOf(id) : [], care ? clubsRunning() : [], namer(),
   ]);
   const live = new Set(links.map((l) => l.parent));
@@ -217,7 +216,7 @@ export async function FamilyView({ id, family, next, me, year, refused, twin, ra
       <div className="grid gap-[var(--space-5)]">
         <OpenNow
           family={id} name={family.heading} year={year} day={today} parents={family.parents} kids={family.children} told={told} rights={{ money: fees, receipts, care, tickets }}
-          claims={claims} unsent={unsent} emailable={to.emailable} checks={checks} late={fees ? lateNow(money) : null} owing={owing} twin={twin} asked={asked} forms={joining}
+          claims={claims} unsent={unsent} emailable={family.parents.some((p) => p.email)} checks={checks} late={fees ? lateNow(money) : null} owing={owing} twin={twin} asked={asked} forms={joining}
           cheques={pays.filter((p) => p.route === "cheque" && !p.event && !p.reverses && !p.reversedBy && !p.part)}
           booking={month && card && waiting.length ? { month, opens: card.opens, closes: card.closes, step, waiting } : null}
         />

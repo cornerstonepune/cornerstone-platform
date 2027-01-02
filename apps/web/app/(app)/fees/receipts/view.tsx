@@ -3,35 +3,35 @@ import Link from "@/components/link";
 import { Receipt, whenWords } from "@/components/receipt";
 import { Button } from "@/components/ui/button";
 import { emailReceipt, testReceipt } from "./actions";
-import { mobile, one, whatsapp, type EmailPreview, type Waiting } from "./data";
+import { mobile, one, receiptAt, type EmailPreview, type Waiting } from "./data";
 
 type Opened = NonNullable<Awaited<ReturnType<typeof one>>>;
 
-// One receipt opened at its family (Nimish 17-18 Dec: receipts live at the family, no page of their own, and the receipt shown
-// full): the official receipt on the left as the parent gets it, its ways out on the right (WhatsApp to each parent with a
-// mobile, email to the parents, a test to yourself, print), what was sent so far, and the way back to the family's payments.
-export function ReceiptView({ r, said, back, check }: { r: Opened; said?: string; back: string; check?: { waiting: Waiting[]; words: EmailPreview; on: boolean } }) {
+// One receipt, in a window on its family's page (Nimish 17-18 Dec: receipts live at the family, no page of their own, and the receipt
+// shown full): the official receipt on the left as the parent gets it, its ways out on the right (WhatsApp to each parent with a
+// mobile, email to the parents, a test to yourself, print), and what was sent so far.
+export function ReceiptView({ r, said, check }: { r: Opened; said?: string; check?: { waiting: Waiting[]; words: EmailPreview; on: boolean } }) {
   const phones = r.parents.filter((p) => mobile(p.phone));
   const emails = r.parents.some((p) => p.email);
-  const self = `/fees/receipts?r=${encodeURIComponent(r.no)}`;
   return (
     <div className="b-rcpt-view" data-receipt-view={r.no}>
       <Receipt r={r} />
       <aside className="b-rcpt-acts" aria-label="Send or print this receipt">
         {said ? <p className="m-0 font-semibold" role="status">{said}</p> : null}
+        {/* through the route that notes the chat was opened, so the receipt no longer waits under Open now */}
         {phones.map((p) => (
           <Button key={p.id} asChild icon="whatsapp" className="min-w-0 whitespace-normal">
-            <a href={whatsapp(p.phone as string, p.first, r, r.school, r.waWords)} target="_blank" rel="noopener">
+            <a href={`/fees/receipts/whatsapp?r=${encodeURIComponent(r.no)}&parent=${p.id}`} target="_blank" rel="noopener">
               <span>Send to <EntityLink kind="family" id={r.link.family} inside>{p.first}</EntityLink> on WhatsApp</span>
             </a>
           </Button>
         ))}
         {/* an email is never sent on one press (Nimish 18 Dec): Email opens what would go, and only its Send queues it */}
         {check ? (
-          <EmailCheck waiting={check.waiting} words={check.words} on={check.on} action={emailReceipt} cancel={self} fields={{ r: r.no }} />
+          <EmailCheck waiting={check.waiting} words={check.words} on={check.on} action={emailReceipt} cancel={receiptAt(r.link.family, r.no)} fields={{ r: r.no }} />
         ) : emails ? (
           <Button asChild icon="email" variant="secondary">
-            <Link href={`${self}&preview=email`}>Email to parents…</Link>
+            <Link href={receiptAt(r.link.family, r.no, true)}>Email to parents…</Link>
           </Button>
         ) : null}
         <form action={testReceipt}>
@@ -45,9 +45,6 @@ export function ReceiptView({ r, said, back, check }: { r: Opened; said?: string
           {phones.length ? "" : "No parent's mobile on file. "}
           {emails ? "" : "No parent's email on file. "}
           {r.sent ? `So far: ${r.sent}.` : "Not sent yet."} {whenWords(r)}.
-        </p>
-        <p className="m-0">
-          <Link href={back}>Back to the family&rsquo;s payments</Link>
         </p>
       </aside>
     </div>

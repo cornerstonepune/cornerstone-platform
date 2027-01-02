@@ -1,7 +1,8 @@
+import { rs } from "./data";
 import { PAY_REFUSED } from "./pay-form";
 import { REFUSED as CHARGE_REFUSED, SAID as CHARGE_SAID } from "./transport/words";
 
-// What a fee action answered, in words: the Fees window and the family's own page say the same thing.
+// What a fee action answered, in words.
 const UNCHANGED: Record<string, string> = {
   agreesum: "The instalments do not add up to the agreed fee",
   agreedate: "A new instalment must fall due after today",
@@ -12,7 +13,7 @@ const UNCHANGED: Record<string, string> = {
   agree: "The agreed fee was not saved",
   note: "Say why", done: "That was already done", newamount: "The new amount must be a number above 0", gone: "That line was not found", payment: "The fixed payment needs an amount above 0, a date, a mode, and a reference or number",
   fixtwin: "That reference is already on another family's payment. If one transfer paid both families, reverse this payment and record it again, saying so" };
-const SAID: Record<string, string> = { agreed: "Agreed fee saved.", corrected: "Corrected.", checked: "Checked.", reversed: "Reversed." };
+const SAID: Record<string, string> = { agreed: "Agreed fee saved.", corrected: "Corrected.", checked: "Checked.", reversed: "Reversed.", cleared: "Cheque cleared." };
 
 /** Why nothing was saved. */
 export const refusedWords = (code: string): string =>
@@ -20,10 +21,11 @@ export const refusedWords = (code: string): string =>
   : PAY_REFUSED[code] ? `${PAY_REFUSED[code]} Nothing was recorded.`
   : CHARGE_REFUSED[code] ? `${CHARGE_REFUSED[code]} Nothing was changed.`
   : `${PAY_REFUSED.other} Nothing was recorded.`;
-/** What was done. */
-export const saidWords = (code: string): string | undefined => SAID[code] ?? CHARGE_SAID[code];
+/** What was done. `amount`: of the cheque that bounced. */
+export const saidWords = (code: string, amount = ""): string | undefined =>
+  code === "bounced" ? `Cheque bounced${Number(amount) > 0 ? `: ${rs(amount)} is back on the balance` : ""}.` : SAID[code] ?? CHARGE_SAID[code];
 
 const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
-const HOMES = new RegExp(`^/(fees|fees/transport|setup/families/${UUID})\\?[\\w=&%.~+:-]*$`, "i");
-/** An address a fee form may come back to: the fee desk, its Transport tab, or a family's own page. */
+const HOMES = new RegExp(`^/(fees/transport|setup/families/${UUID})\\?[\\w=&%.~+:-]*$`, "i");
+/** An address a fee form may come back to: a family's own page, or Transport. */
 export const feeHome = (from: string): string | null => (HOMES.test(from) ? from : null);

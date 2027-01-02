@@ -1,17 +1,18 @@
 /**
- * U185 — a wrong payment is fixed from Fees, never deleted (ADR 0185 item 14, ticket #1369). Checks, never layout:
- *   1 Details › Payments: Fix → Reverse needs a why; the review says what happens and nothing is written before Confirm;
+ * U185 — a wrong payment is fixed on the family's page, never deleted (ADR 0185 item 14, ticket #1369). Checks, never layout:
+ *   1 What happened: Fix → Reverse needs a why; the review says what happens and nothing is written before Confirm;
  *     Confirm adds one negative payment with the reason and who, the receipt reads cancelled, and the payment has no Fix
  *   2 Fix → Correct a payment's amount: the old payment is reversed and the fixed one recorded with the same reference,
  *     in one go; the old receipt is cancelled and the new one has its own number
  *   3 Fix → Correct to another family: it leaves this family and is that family's payment
- *   4 one reference on two families: Payments says so on both; a new one is refused until the office says one transfer paid both,
+ *   4 one reference on two families: What happened says so on both; a new one is refused until the office says one transfer paid both,
  *     and a transfer with no reference is refused (ADR 0304)
  *   5 a reversal, a reversed payment and a brought-forward payment have no Fix
  * Families are made up (tests/fee-rows.ts). Money is never deleted; `forgetFees` takes the made-up children out.
  */
 import { expect, test, type Page } from "@playwright/test";
 import postgres from "postgres";
+import { happened, payHere } from "./family-page";
 import { aFeeAccount, aPayment, forgetFees, type FeeRows } from "./fee-rows";
 
 test.describe.configure({ mode: "serial" });
@@ -39,10 +40,8 @@ test.afterAll(async () => {
 });
 
 async function payments(page: Page, f: FeeRows) {
-  await page.goto(`/fees?year=2027-28&drawer=${f.family}&tab=payments`);
-  const box = page.getByRole("dialog");
-  await box.getByRole("tab", { name: "Payments" }).click();
-  return box;
+  await page.goto(`/setup/families/${f.family}?year=2027-28`);
+  await expect(page.getByRole("region", { name: "What happened" })).toBeVisible();
 }
 const count = async (family: string) =>
   (await sql<{ n: number }[]>`select count(*)::int as n from fee_payment where family_id = ${family}`)[0].n;
@@ -51,8 +50,8 @@ test("1. Reverse needs a why, is reviewed, writes nothing before Confirm, then r
   const [r] = await sql<{ no: string }[]>`select receipt_no as no from fee_payment where id = ${a.transfer}`;
   expect(r.no, "the test payment has a receipt").toBeTruthy();
   const before = await count(a.family);
-  let box = await payments(page, a);
-  const row = box.getByRole("listitem").filter({ hasText: `UTR${TAG}A` });
+  await payments(page, a);
+  const row = happened(page, `UTR${TAG}A`).first();
   await row.getByRole("button", { name: "Fix" }).click();
   await row.getByRole("button", { name: "Reverse" }).click();
   await row.getByRole("button", { name: "Review" }).click();
@@ -63,7 +62,7 @@ test("1. Reverse needs a why, is reviewed, writes nothing before Confirm, then r
   await expect(row).toContainText(`Receipt ${r.no} is marked cancelled`);
   expect(await count(a.family), "nothing is written before Confirm").toBe(before);
   await row.getByRole("button", { name: "Confirm reverse" }).click();
-  await expect(page.getByRole("dialog").getByText("Reversed.", { exact: true })).toBeVisible();
+  await expect(page.getByText("Reversed.", { exact: true })).toBeVisible();
 
   const rev = await sql<{ amount: string; note: string; by: string }[]>`
     select amount::text, note, recorded_by as by from fee_payment where reverses = ${a.transfer}`;
@@ -74,14 +73,14 @@ test("1. Reverse needs a why, is reviewed, writes nothing before Confirm, then r
   const [s] = await sql<{ status: string }[]>`select status from fee_receipt where payment_id = ${a.transfer}`;
   expect(s.status).toBe("cancelled");
 
-  box = await payments(page, a);
-  await expect(box.getByRole("listitem").filter({ hasText: `UTR${TAG}A` }).getByRole("button", { name: "Fix" })).toHaveCount(0);
+  await payments(page, a);
+  await expect(happened(page, `UTR${TAG}A`).getByRole("button", { name: "Fix" })).toHaveCount(0);
 });
 
 test("2. Correct an amount: reversed and recorded again in one go, the old receipt cancelled and a new one numbered", async ({ page }) => {
   const [old] = await sql<{ no: string }[]>`select receipt_no as no from fee_payment where id = ${b.transfer}`;
-  const box = await payments(page, b);
-  const row = box.getByRole("listitem").filter({ hasText: `UTR${TAG}B` });
+  await payments(page, b);
+  const row = happened(page, `UTR${TAG}B`).first();
   await row.getByRole("button", { name: "Fix" }).click();
   await row.getByRole("button", { name: "Correct" }).click();
   await row.getByLabel(/^Amount/).fill("20000");
@@ -90,7 +89,7 @@ test("2. Correct an amount: reversed and recorded again in one go, the old recei
   await expect(row).toContainText("₹25,000 → ₹20,000");
   await expect(row).toContainText(`Receipt ${old.no} is marked cancelled`);
   await row.getByRole("button", { name: "Confirm correction" }).click();
-  await expect(page.getByRole("dialog").getByText("Corrected.", { exact: true })).toBeVisible();
+  await expect(page.getByText("Corrected.", { exact: true })).toBeVisible();
 
   const [rev] = await sql<{ n: number }[]>`select count(*)::int as n from fee_payment where reverses = ${b.transfer}`;
   expect(rev.n).toBe(1);
@@ -108,8 +107,8 @@ test("2. Correct an amount: reversed and recorded again in one go, the old recei
 });
 
 test("3. Correct to another family: the payment leaves this family and is the other family's", async ({ page }) => {
-  const box = await payments(page, c);
-  const row = box.getByRole("listitem").filter({ hasText: `C${TAG}C` });
+  await payments(page, c);
+  const row = happened(page, `reference C${TAG}C`).first();
   await row.getByRole("button", { name: "Fix" }).click();
   await row.getByRole("button", { name: "Correct" }).click();
   await row.getByLabel("Family").selectOption({ value: a.family });
@@ -117,7 +116,7 @@ test("3. Correct to another family: the payment leaves this family and is the ot
   await row.getByRole("button", { name: "Review" }).click();
   await expect(row).toContainText(/Moves to the .* family/);
   await row.getByRole("button", { name: "Confirm correction" }).click();
-  await expect(page.getByRole("dialog").getByText("Corrected.", { exact: true })).toBeVisible();
+  await expect(page.getByText("Corrected.", { exact: true })).toBeVisible();
 
   const [gone] = await sql<{ n: number }[]>`select count(*)::int as n from fee_payment where reverses = ${c.cheque}`;
   expect(gone.n).toBe(1);
@@ -129,17 +128,17 @@ test("3. Correct to another family: the payment leaves this family and is the ot
   expect(moved[0].bank).toBe("HDFC");
 });
 
-test("4. one reference on two families is pointed out in Payments, and saved only when one transfer paid both", async ({ page }) => {
+test("4. one reference on two families is pointed out in What happened, and saved only when one transfer paid both", async ({ page }) => {
   // c's transfer reference saved again on b, as on live 9 Dec
   await aPayment(sql, b, 1000, "transfer", `UTR${TAG}C`, "2026-12-10");
-  let box = await payments(page, c);
-  await expect(box.getByRole("listitem").filter({ hasText: `UTR${TAG}C` })).toContainText(/Same reference as the .* family/);
-  box = await payments(page, b);
-  await expect(box.getByRole("listitem").filter({ hasText: `UTR${TAG}C` })).toContainText(/Same reference as the .* family/);
+  await payments(page, c);
+  await expect(happened(page, `UTR${TAG}C`)).toContainText(/Same reference as the .* family/);
+  await payments(page, b);
+  await expect(happened(page, `UTR${TAG}C`)).toContainText(/Same reference as the .* family/);
 
-  await page.goto(`/fees?year=2027-28&drawer=${a.family}`);
-  const form = page.getByRole("dialog").getByRole("region", { name: "Record a payment" });
-  await form.getByLabel("Amount").fill("700");
+  await payments(page, a);
+  let form = await payHere(page);
+  await form.getByLabel("Amount (₹)").fill("700");
   await form.getByLabel(/^Reference/).fill(`utr${TAG}C `.toLowerCase());
   const before = await count(a.family);
   await form.getByRole("button", { name: "Save payment" }).click();
@@ -147,29 +146,33 @@ test("4. one reference on two families is pointed out in Payments, and saved onl
   expect(await count(a.family)).toBe(before);
 
   // and a transfer with no reference is not saved either
-  await page.goto(`/fees?year=2027-28&drawer=${a.family}`);
-  await form.getByLabel("Amount").fill("700");
+  await payments(page, a);
+  form = await payHere(page);
+  await form.getByLabel("Amount (₹)").fill("700");
+  await form.getByLabel(/^Reference/).fill("");
   await form.getByRole("button", { name: "Save payment" }).click();
   await expect(page.getByText(/recorded with its reference/)).toBeVisible();
   expect(await count(a.family)).toBe(before);
 
-  await page.goto(`/fees?year=2027-28&drawer=${a.family}&refused=twin`);
-  await form.getByLabel("Amount").fill("700");
+  await page.goto(`/setup/families/${a.family}?refused=twin`);
+  form = page.getByRole("dialog", { name: /^Payment from the / });
+  await form.getByLabel("Amount (₹)").fill("700");
   await form.getByLabel(/^Reference/).fill(`utr${TAG}C `.toLowerCase());
   await form.getByLabel("One transfer paid both families").check();
   await form.getByRole("button", { name: "Save payment" }).click();
   await expect(page.getByText(/₹700(\.00)? recorded for the/)).toBeVisible();
-  await expect(page.getByRole("dialog")).toContainText(/Same reference as the .* family/);
+  await expect(page.getByRole("alert").filter({ hasText: /Same reference as the .* family/ })).toBeVisible();
 });
 
 test("5. a reversal, a reversed payment and a brought-forward payment have no Fix", async ({ page }) => {
   await sql`
     insert into fee_payment (tenant_id, family_id, amount, paid_on, route, reference, recorded_by)
     values (${a.tenant}, ${a.family}, 300, '2026-06-01', 'brought_forward', ${`BF${TAG}`}, 'a browser test')`;
-  const box = await payments(page, a);
-  for (const ref of [`UTR${TAG}A`, `BF${TAG}`]) {
-    await expect(box.getByRole("listitem").filter({ hasText: ref }).getByRole("button", { name: "Fix" })).toHaveCount(0);
+  await payments(page, a);
+  for (const words of [`UTR${TAG}A`, "Paid before this record began"]) {
+    await expect(happened(page, words).first()).toBeVisible();
+    await expect(happened(page, words).getByRole("button", { name: "Fix" })).toHaveCount(0);
   }
   // the cheque moved in from c still can be fixed here
-  await expect(box.getByRole("listitem").filter({ hasText: `C${TAG}C` }).getByRole("button", { name: "Fix" })).toHaveCount(1);
+  await expect(happened(page, `reference C${TAG}C`).getByRole("button", { name: "Fix" })).toHaveCount(1);
 });

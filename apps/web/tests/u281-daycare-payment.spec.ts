@@ -9,6 +9,7 @@
 import { expect, test } from "@playwright/test";
 import postgres from "postgres";
 import { aCare, forgetCare, monthName, officeBooks, ym, type CareRows } from "./care-rows";
+import { payHere } from "./family-page";
 import { parentSignedIn } from "./parent-desk-rows";
 import { PNG } from "./pay-rows";
 
@@ -83,6 +84,6 @@ test("3. the parent has nothing more to pay for daycare, and still sees the scho
 });
 
 test("4. the office can record a payment for daycare and clubs", async ({ page }) => {
-  await page.goto(`/fees?drawer=${d.family}`);
-  await expect(page.getByLabel("What it is for").first().locator("option", { hasText: "Daycare and clubs" })).toHaveCount(1);
+  await page.goto(`/setup/families/${d.family}`);
+  await expect((await payHere(page)).getByLabel("What it is for").locator("option", { hasText: "Daycare and clubs" })).toHaveCount(1);
 });

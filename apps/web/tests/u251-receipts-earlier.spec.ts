@@ -47,8 +47,8 @@ test.afterAll(async () => {
 
 test("1. a fee-sheet receipt says it is as per school records, with its line and its ways to send", async ({ page }) => {
   await page.goto(`/fees/receipts?r=${encodeURIComponent(no)}`);
-  const panel = page.locator('[data-block="DetailPanel"][data-panel="open"]');
-  await expect(panel.getByText(`Receipt ${no}`)).toBeVisible();
+  const panel = page.getByRole("dialog", { name: `Receipt ${no}` }); // on its family's page (ADR 0337)
+  await expect(panel).toBeVisible();
   await expect(panel.getByText("Rupees twenty-five thousand only")).toBeVisible();
   await expect(panel.getByText("As per school records")).toBeVisible();
   await expect(panel.getByText(/Received on or before 08-Dec-2026/).first()).toBeVisible();
@@ -56,13 +56,14 @@ test("1. a fee-sheet receipt says it is as per school records, with its line and
   await expect(panel.getByText(/Balance after this payment/)).toHaveCount(0);
   await expect(panel.getByRole("button", { name: "Email me a test" })).toBeVisible();
   const wa = panel.getByRole("link", { name: /on WhatsApp/ }).first();
-  expect(decodeURIComponent((await wa.getAttribute("href")) ?? "")).toContain("as per school records");
+  const went = await page.request.get((await wa.getAttribute("href"))!, { maxRedirects: 0 });
+  expect(decodeURIComponent(went.headers()["location"] ?? "")).toContain("as per school records");
 });
 
 test("2. the family's row on Fees holds its receipt; its WhatsApp notes the chat was opened and goes to WhatsApp", async ({ page }) => {
   await page.goto(`/fees?year=${year}&q=${TAG}&rows=all`);
   const row = page.getByRole("row").filter({ hasText: no });
-  await expect(row.getByRole("link", { name: no })).toHaveAttribute("href", `/fees/receipts?r=${encodeURIComponent(no)}`);
+  await expect(row.getByRole("link", { name: no })).toHaveAttribute("href", `/setup/families/${f.family}?receipt=${encodeURIComponent(no)}`);
   const href = (await row.locator(`[data-receipt-send="${no}"] a`).first().getAttribute("href")) ?? "";
   expect(href.startsWith(`/fees/receipts/whatsapp?r=${encodeURIComponent(no)}&parent=`)).toBe(true);
   const res = await page.request.get(href, { maxRedirects: 0 });

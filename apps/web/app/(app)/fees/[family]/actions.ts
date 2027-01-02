@@ -19,13 +19,9 @@ async function start(form: FormData, me: Awaited<ReturnType<typeof requireStaff>
   const family = text(form, "family");
   const id = text(form, "id");
   if (!(await namesMayShow()) || !UUID.test(family)) redirect("/fees");
-  // the desk's drawer sends its own address as `from`, so the answer comes back to the drawer; only a fee page or a family's own page is taken
-  const from = text(form, "from");
-  if (!UUID.test(id)) redirect(feeHome(from) ?? `/fees/${family}`);
-  // the family page comes back on the year of the line acted on, not the newest year
-  const [line] = await sql<{ year: string }[]>`
-    select p.year_label as year from fee_charge c join fee_plan p on p.id = c.plan_id where c.id = ${id} and c.family_id = ${family} and c.tenant_id = ${school()}`;
-  const back = feeHome(from) ?? `/fees/${family}${line ? `?year=${encodeURIComponent(line.year)}` : ""}`;
+  // the answer comes back to the page the form was pressed on, on the year it shows
+  const back = feeHome(text(form, "from")) ?? `/setup/families/${family}`;
+  if (!UUID.test(id)) redirect(back);
   return { me, id, back, family };
 }
 
@@ -187,7 +183,7 @@ export async function settleCheck(form: FormData): Promise<void> {
   redirect(to(back, "done=checked"));
 }
 
-// The database's refusals of an agreed fee (public.fee_agree), each to the short code the drawer words; anything else is "agree"
+// The database's refusals of an agreed fee (public.fee_agree), each to the short code the page words (answers.ts); anything else is "agree"
 const AGREE_REFUSED: [RegExp, string][] = [
   [/add up to/, "agreesum"],
   [/due after today/, "agreedate"],

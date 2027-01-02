@@ -10,15 +10,12 @@ const e = encodeURIComponent;
 /** Per kind, the homes in order of preference: the first whose right the viewer holds is the link. */
 export const ENTITY_HOMES: Record<EntityKind, readonly Home[]> = {
   child: [{ right: "children", href: (id) => `/growth/${e(id)}` }],
-  family: [
-    // the family page is the family's one home (ADR 0266, Nimish 19 Dec 2026: "clicking on a parent ... just goes on to this fee part");
-    // its fees are a tab of it. Whoever holds only fees still lands on the family's fees.
-    { right: "families", href: (id) => `/setup/families/${e(id)}` },
-    { right: "fees", href: (id) => `/fees/${e(id)}` },
-  ],
+  // the family page is the family's one home (ADR 0266, 0337), its fees and payments with it
+  family: [{ right: "families", href: (id) => `/setup/families/${e(id)}` }],
   class: [{ right: "children", href: (id) => `/children/${e(id)}` }],
   staff: [{ right: "setup", href: (id) => `/setup/staff?open=person:${e(id)}` }],
   assessment: [{ right: "assessments", href: (id) => `/children/assessments/${e(id)}` }],
+  // sent on to the receipt's window on its family's page
   receipt: [{ right: "receipts", href: (id) => `/fees/receipts?r=${e(id)}` }],
   ticket: [{ right: "tickets", href: (id) => `/children/parents?t=${e(id)}` }],
 };

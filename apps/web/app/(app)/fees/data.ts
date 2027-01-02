@@ -1,7 +1,6 @@
 import { sql } from "@/lib/db";
 import { EngineDown, engineSend } from "@/lib/engine";
 import { school, today } from "@/lib/queries-coordinator";
-import { sendTo } from "./receipts/data";
 import { twinJoin, twinOf, type Twin } from "./[family]/data";
 import { FEE_SERVICES, type Covers, type FeeService } from "@/lib/fee-services";
 import { rs } from "@/lib/money-format";
@@ -32,7 +31,7 @@ export type Cut = { grade?: string; klass?: string; age?: string; joining?: "new
 export const AGES = ["30", "60", "90", "90+"] as const;
 export const cutOn = (c: Cut) => Boolean(c.grade || c.klass || c.age || c.joining);
 export type GradeRow = { code: string | null; name: string; children: number; billed: number; collected: number; overdue: number; ages: [number, number, number, number] };
-export type Recorded = { family: string; amount: string; last: string | null; balance: string; receipts: { no: string; amount: number; covers: string | null }[]; paidOn: string; send: Awaited<ReturnType<typeof sendTo>>; twin: Twin | null };
+export type Recorded = { family: string; amount: string; last: string | null; balance: string; receipts: { no: string; amount: number; covers: string | null }[]; paidOn: string; twin: Twin | null };
 
 /** The school's fee plan for the year asked for, else the one whose period holds today, else its newest by start. */
 export async function newestPlan(year?: string): Promise<Year | null> {
@@ -268,7 +267,7 @@ export async function serviceCounts(plan: Year): Promise<{ service: FeeService; 
 }
 
 /** Every family with a charge, for the form's list, named by its first parent as on Families. */
-export async function feeFamilies(plan: Year): Promise<Option[]> {
+export async function feeFamilies(): Promise<Option[]> {
   return sql<Option[]>`
     select a.family_id::text as id, coalesce(nullif(btrim(fp.first_name || ' ' || fp.last_name), ''), 'Family') as name
     from fee_account a
@@ -276,7 +275,7 @@ export async function feeFamilies(plan: Year): Promise<Option[]> {
       select pp.first_name, pp.last_name from parent p join pii.parent pp on pp.parent_id = p.id
       where p.family_id = a.family_id order by p.created_at, p.id limit 1
     ) fp on true
-    where a.tenant_id = ${school()} and exists (select 1 from fee_charge c where c.family_id = a.family_id and c.plan_id = ${plan.id})
+    where a.tenant_id = ${school()} and exists (select 1 from fee_charge c where c.family_id = a.family_id)
     order by lower(fp.last_name) nulls last, lower(fp.first_name) nulls last, a.family_id`;
 }
 
@@ -284,7 +283,7 @@ export const todayText = async (): Promise<string> => (await sql<{ d: string }[]
 
 /** A payment just recorded, for the notice: its amount, the family's last name and the family's balance now, every year. */
 export async function recorded(id: string): Promise<Recorded | null> {
-  const [r] = await sql<(Omit<Recorded, "send" | "twin"> & { twinLast: string | null; twinAmount: number | null; twinOn: string | null })[]>`
+  const [r] = await sql<(Omit<Recorded, "twin"> & { twinLast: string | null; twinAmount: number | null; twinOn: string | null })[]>`
     select fee_transfer_amount(p.id)::text as amount,
            (select coalesce(jsonb_agg(jsonb_build_object('no', w.receipt_no, 'amount', w.amount, 'covers', w.covers) order by w.receipt_seq), '[]')
               from fee_payment w where (w.id = p.id or w.part_of = p.id) and w.receipt_no is not null) as receipts, p.paid_on::text as "paidOn", p.family_id::text as family,
@@ -296,7 +295,7 @@ export async function recorded(id: string): Promise<Recorded | null> {
     where p.id = ${id} and p.tenant_id = ${school()}`;
   if (!r) return null;
   const { twinLast, twinAmount, twinOn, ...rest } = r;
-  return { ...rest, twin: twinOf({ twinLast, twinAmount, twinOn }), send: await sendTo(r.family) };
+  return { ...rest, twin: twinOf({ twinLast, twinAmount, twinOn }) };
 }
 
 /** The setup card's line: families with a charge in the newest plan, and how many are overdue. */

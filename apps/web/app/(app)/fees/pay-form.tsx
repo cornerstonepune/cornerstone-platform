@@ -5,9 +5,6 @@ import { recordPayment } from "./actions";
 import type { Option } from "./data";
 
 const MUTED = "text-[length:var(--text-label)] text-[var(--ink-muted)]";
-/** What the Fees list was narrowed to, sent along so a saved payment comes back to the same list. */
-export const KEPT = ["q", "status", "year", "page", "grade", "class", "age", "service"] as const;
-
 /** Why a payment was not saved, in words. */
 export const PAY_REFUSED: Record<string, string> = {
   family: "Choose the family.",
@@ -22,16 +19,17 @@ export const PAY_REFUSED: Record<string, string> = {
   other: "The payment could not be saved.",
 };
 
-/** The one payment form: the Fees page's window and the family's own page show the same one. `family` is a family, or "new" to choose one.
- *  `to` "family": saved from the family's page, and it answers there. `twin`: the reference was refused as another family's, so the form offers the box that says one transfer paid both. */
-export function PayForm({ family, families, years, day, keep, to, twin, refused = false }: { family: string; families: Option[]; years: string[]; day: string; keep?: Partial<Record<(typeof KEPT)[number], string>>; to?: "family"; twin?: boolean; refused?: boolean }) {
+/** The one payment form: on the family's own page, or with the family still to choose (`family` "new"). `to` "family": a refusal is said on that family's page. `twin`: the reference was refused as another family's, so the form offers the box that says one transfer paid both. */
+export function PayForm({ family, families, years, day, to, twin, refused = false }: { family: string; families: Option[]; years: string[]; day: string; to?: "family"; twin?: boolean; refused?: boolean }) {
   return (
-    <form action={recordPayment} className="grid gap-[var(--space-2)]">
+    <form action={recordPayment} className="grid grid-cols-[minmax(0,1fr)] gap-[var(--space-2)]">
       <KeepTyped name={`payment:${family}`} refused={refused} />
       {family === "new" ? (
         <label className="b-field">
           Family
-          <select name="family" aria-label="Family" required>
+          {/* nobody is chosen to begin with: a payment never lands on the first family of the list by mistake */}
+          <select name="family" aria-label="Family" required defaultValue="">
+            <option value="" disabled>Choose the family</option>
             {families.map((f) => (
               <option key={f.id} value={f.id}>{f.name}</option>
             ))}
@@ -41,7 +39,6 @@ export function PayForm({ family, families, years, day, keep, to, twin, refused 
         <input type="hidden" name="family" value={family} />
       )}
       {to ? <input type="hidden" name="to" value={to} /> : null}
-      {keep ? KEPT.map((k) => <input key={k} type="hidden" name={k} value={keep[k] ?? ""} />) : null}
       <label className="b-field">
         Amount (₹)
         <input name="amount" inputMode="decimal" required />
