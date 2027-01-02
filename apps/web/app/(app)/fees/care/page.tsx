@@ -21,7 +21,7 @@ import { rs } from "../data";
 import { BookingForms, bookingColumns, WaitingTable } from "./booking-parts";
 import { ClubsTab } from "./clubs-tab";
 import { decideClaim, saveRates } from "./actions";
-import { bookings, claim, claimsToCheck, clubPlaces, nextMonth, rates, REFUSED, waitingForParents, type Claim, type Rate } from "./data";
+import { bookings, claim, claimsToCheck, clubPlaces, bookingMonth, rates, REFUSED, waitingForParents, type Claim, type Rate } from "./data";
 import { inviteCard, tellFamilies } from "./tell";
 import { TellTab } from "./tell-tab";
 import { schoolToday } from "@/lib/school-clock";
@@ -50,7 +50,7 @@ export default async function CarePage({ searchParams }: Props) {
   const queue = await claimsToCheck();
   // the page opens on what there is to do: the payments to check, else the month's bookings, never on an empty list (ADR 0295)
   const show = TABS.find(([k]) => k === q.show)?.[0] ?? (queue.length || q.claim || q.said || q.refused ? "claims" : "bookings");
-  const month = q.month && MONTH.test(q.month) ? q.month : await nextMonth();
+  const month = q.month && MONTH.test(q.month) ? q.month : await bookingMonth();
   const [open, card] = await Promise.all([q.claim ? claim(q.claim) : null, show === "claims" ? null : rates()]);
   const step = (card?.window?.step_minutes ?? 15) * 60; // the time inputs move in the booking window's steps
   let month_: Awaited<ReturnType<typeof bookings>> | null = null;
