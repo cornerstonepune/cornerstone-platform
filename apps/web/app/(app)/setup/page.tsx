@@ -53,6 +53,7 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
       icon: "money",
       areas: [
         { title: "Money rules", href: "/money/rules", holds: "What may be spent, who approves it, and the names costs are filed under", show: money },
+        { title: "Daycare and bus prices", href: "/setup/care", holds: "What an hour of daycare costs, when parents can book, and the bus routes", show: coordinator && (rights.includes("care") || rights.includes("fees")) },
         { title: "Finance setup", href: "/setup/finance", holds: "Which company bills what, and its GST, PF and tax", show: rights.includes("finance") },
       ],
     },

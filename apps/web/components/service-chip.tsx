@@ -9,10 +9,11 @@ import { ICON_SIZE, Icon, type IconName } from "@/lib/icons";
 
 export type Service = keyof typeof tokens.meanings.service.members;
 
-const WORDS: Record<Service, string> = { school: "School", daycare: "Daycare", club: "Club" };
+const WORDS: Record<Service | "bus", string> = { school: "School", daycare: "Daycare", club: "Club", bus: "Bus" };
 
-export function ServiceChip({ service, label }: { service: Service; label?: string }): ReactNode {
-  const icon = tokens.meanings.service.members[service] as IconName;
+/** The bus takes the menu's own drawing of it. */
+export function ServiceChip({ service, label }: { service: Service | "bus"; label?: string }): ReactNode {
+  const icon = service === "bus" ? "transport" : (tokens.meanings.service.members[service] as IconName);
   return (
     <span data-block="ServiceChip" data-service={service} className="b-svc">
       <Icon name={icon} size={ICON_SIZE.table} />

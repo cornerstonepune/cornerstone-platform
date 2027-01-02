@@ -12,7 +12,7 @@ import { Notice } from "@/components/parts";
 import { GradeChip } from "@/components/grade-chip";
 import { ServiceChip } from "@/components/service-chip";
 import { rs } from "@/app/(app)/fees/data";
-import { ActionAnchor, ActionButton, ActionLink } from "@/components/ui/action";
+import { ActionButton } from "@/components/ui/action";
 import { Tip } from "@/components/tip";
 import { ContactPeek } from "@/components/contact-peek";
 import { requireStaff } from "@/lib/auth";
@@ -24,6 +24,7 @@ import { dateWords } from "@/lib/week";
 import "./families.css";
 import { markDealtWith } from "./actions";
 import { KeepRun } from "./next-family";
+import { StepButton } from "./step-button";
 import { bookingWords, waitsOf, type Kind, type Wait } from "./waits";
 import { familyList, feePlans, nextYear, openExceptions, openTickets, type Exception, type FamilyLine, type Next } from "./data";
 
@@ -169,9 +170,7 @@ export default async function FamiliesPage({ searchParams }: Props) {
       key: "step", label: "Next step", keep: true, width: "10.5rem", value: (f) => lead(f)?.next.say ?? null,
       cell: (f) => {
         const go = show === "missing" ? undefined : lead(f)?.next;
-        if (!go) return null;
-        const words = `${go.say}, ${familyName(f)} family`;
-        return go.chat ? <ActionAnchor kind={go.act} icon="whatsapp" small href={go.href} target="_blank" rel="noopener" aria-label={words}>{go.say}</ActionAnchor> : <ActionLink kind={go.act} small href={go.href} aria-label={words}>{go.say}</ActionLink>;
+        return go ? <StepButton go={go} who={`${familyName(f)} family`} /> : null;
       },
     },
   ];

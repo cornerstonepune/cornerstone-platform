@@ -1,16 +1,17 @@
 /**
- * U280 — daycare and clubs at one campus, and the office's Tell parents (ADR 0280). Never layout.
+ * U280 — daycare and clubs at one campus, and the office's message about it (ADR 0280). Never layout.
  *   1 the parent's daycare page says it, offers no other campus, takes the booking at that campus and leads on to what to pay
  *   2 the clubs page says it too
  *   3 the Fees page shows what is coming up with its total and also what is already due
- *   4 the office's Tell parents tab: the family's message, one WhatsApp button that opens the chat with the message and a link
- *     that signs that parent in; the family then counts as sent; looking at the list makes no link
+ *   4 the office's message, from the family's page (ADR 0338): one WhatsApp button opens the chat with the message and a link that
+ *     signs that parent in; what happened then says so; looking at the page makes no link
  *   5 an educator can open neither the button's address nor a payment's screenshot
  * Made-up rows only (tests/care-rows.ts); the school's `care.campus` setting is put back.
  */
 import { expect, test } from "@playwright/test";
 import postgres from "postgres";
 import { aCare, forgetCare, liveBooking, monthName, officeBooks, ym, type CareRows } from "./care-rows";
+import { happened } from "./family-page";
 import { parentSignedIn, signedOut } from "./parent-desk-rows";
 import { aPerson, forgetPerson } from "./rows";
 
@@ -88,16 +89,13 @@ test("3. what is coming up shows with its total beside what is already due", asy
   await context.close();
 });
 
-test("4. Tell parents: one press opens the parent's chat with the message and a link that signs them in", async ({ page, browser }) => {
+test("4. one press on the family's page opens the parent's chat with the message and a link that signs them in", async ({ page, browser }) => {
   const links = async () => (await sql<{ n: number }[]>`select count(*)::int as n from parent_wa_link where parent_id = ${d.mother}`)[0].n;
-  await page.goto(`/fees/care?show=tell&month=${ym(d.nextMonth)}&q=Priya${TAG}`);
-  const region = page.getByRole("region", { name: "Tell parents" });
-  const row = region.getByRole("row").filter({ hasText: `Riya${TAG}` });
-  await expect(row).toContainText("Daycare, by parent");
-  await expect(row).toContainText("Not sent");
+  // the message of the month this test books, by the address the page's buttons open
+  await page.goto(`/setup/families/${d.family}`);
+  await expect(happened(page, `opened on WhatsApp for Priya${TAG}`)).toHaveCount(0);
   expect(await links()).toBe(0);
-  const href = await row.getByRole("link", { name: `WhatsApp Priya${TAG}` }).getAttribute("href");
-  const res = await page.request.get(href!, { maxRedirects: 0 });
+  const res = await page.request.get(`/fees/care/invite/${d.mother}?month=${ym(d.nextMonth)}`, { maxRedirects: 0 });
   expect(res.status()).toBe(307);
   const to = new URL(res.headers()["location"]);
   expect(to.origin + to.pathname).toBe(`https://wa.me/91${phone.replace(/\D/g, "").slice(-10)}`);
@@ -119,8 +117,8 @@ test("4. Tell parents: one press opens the parent's chat with the message and a 
   await expect(parent.getByText(`Riya${TAG}`).first()).toBeVisible();
   await out.close();
 
-  await page.goto(`/fees/care?show=tell&month=${ym(d.nextMonth)}&told=yes&q=Riya${TAG}`);
-  await expect(page.getByRole("region", { name: "Tell parents" }).getByRole("row").filter({ hasText: `Riya${TAG}` })).toContainText(`Priya${TAG} opened it`);
+  await page.reload();
+  await expect(happened(page, `opened on WhatsApp for Priya${TAG}`)).toHaveCount(1);
 });
 
 test("5. an educator is refused the link and the screenshot", async ({ browser }) => {

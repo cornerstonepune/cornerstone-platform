@@ -11,6 +11,7 @@
 import { expect, test } from "@playwright/test";
 import postgres from "postgres";
 import { aCare, forgetCare, officeBooks, type CareRows } from "./care-rows";
+import { openNow, recordClaim } from "./family-page";
 import { parentSignedIn } from "./parent-desk-rows";
 import { PNG } from "./pay-rows";
 
@@ -88,10 +89,11 @@ test("3. the parent pays transport alone, and only transport is paid", async ({ 
   await expect(page.getByRole("region", { name: `School fees ${year}` })).toHaveAttribute("data-fees-state", "late");
   const [claim] = await sql<{ id: string; covers: string }[]>`select id::text, covers from pii.payment_claim where family_id = ${d.family}`;
   expect(claim.covers).toBe("transport");
-  await office.goto(`/fees/care?claim=${claim.id}`);
-  await expect(office.getByRole("region", { name: "Claim" })).toContainText("Owed now for transport ₹6,500");
-  await office.getByRole("region", { name: "Claim" }).getByRole("button", { name: /^Accept/ }).click();
-  await expect(office.getByText("Accepted.")).toBeVisible();
+  await office.goto(`/setup/families/${d.family}`);
+  await expect(openNow(office, `BUS${TAG}`)).toContainText("₹6,500 to check, for transport");
+  await expect(openNow(office, `BUS${TAG}`)).toContainText("It is what they owe for it.");
+  await recordClaim(office, `BUS${TAG}`);
+  await expect(office.getByText(/₹6,500 recorded for the /)).toBeVisible();
   expect(await left()).toEqual({ ...before, transport: 0 });
   await page.reload();
   await expect(page.getByRole("region", { name: `Transport ${year}` })).toHaveAttribute("data-fees-state", "ok");
@@ -127,9 +129,9 @@ test("4. one transfer for school fees and daycare is a payment and a receipt for
 });
 
 test("5. a claim with the reference of a payment already recorded says so", async ({ page }) => {
-  const [{ id }] = await sql<{ id: string }[]>`select pii.parent_claim_payment(${d.mother}, 100, internal.school_day(${d.tenant}, now()), ${` bus${TAG} `}, gen_random_uuid(), 'school')::text as id`;
-  await page.goto(`/fees/care?claim=${id}`);
-  await expect(page.getByRole("region", { name: "Claim" })).toContainText("used before");
+  await sql`select pii.parent_claim_payment(${d.mother}, 100, internal.school_day(${d.tenant}, now()), ${` bus${TAG} `}, gen_random_uuid(), 'school')`;
+  await page.goto(`/setup/families/${d.family}`);
+  await expect(openNow(page, `bus${TAG}`)).toContainText("used before");
   // its own claim, accepted, is not counted against itself
   const [own] = await sql<{ n: number }[]>`select count(*)::int as n from fee_payment where family_id = ${d.family} and reference = ${`BUS${TAG}`}`;
   expect(own.n).toBe(1);

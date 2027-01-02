@@ -19,7 +19,7 @@
   "an event": { "home": "/work/events/[id]", "more": { "/work": "the list", "/work/playbooks": "plans to start from", "/work/playbooks/[id]": "one plan" } },
   "asking the school": { "home": "/work/ask", "more": { "/work/ask/log": "what was asked" } },
   "a fee": { "home": "/fees", "more": { "/fees/upload": "fees from a sheet", "/fees/receipts/print": "for the printer", "/pay/[token]": "what a parent pays on" } },
-  "daycare, clubs and the bus": { "home": "/fees/care", "more": { "/fees/transport": "who rides which bus, and the fee", "/setup/activities/[code]": "one activity" } },
+  "daycare, clubs and the bus": { "home": "/fees/care", "more": { "/setup/care": "its prices, when parents can book, and the bus routes", "/setup/activities/[code]": "one activity" } },
   "the bank statement": { "home": "/fees/bank", "more": {} },
   "a claim": { "home": "/money", "more": { "/money/new": "making one", "/money/upload": "from a photo", "/money/approve": "approving", "/money/pay": "paying", "/money/rules": "the limits" } },
   "what the school spent": { "home": "/setup/finance/out", "more": { "/setup/finance/pay": "salaries, and paying them", "/setup/finance/pay/slip": "a pay slip", "/setup/finance/bills": "bills and rent" } },

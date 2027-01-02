@@ -8,7 +8,8 @@ export type Choice = { id: string; name: string; families: number; grade: string
 export type CareMonth = Omit<Choice, "grade"> & { waiting: number };
 export type Choices = { grades: Choice[]; campuses: Choice[]; classes: Choice[]; /** months with a daycare list, this one on: id "2027-01", name "January" */ care: CareMonth[]; total: number };
 
-export async function choices(): Promise<Choices> {
+/** `forCare`: a month (YYYY-MM) the daycare list named, offered even while nobody has booked it yet. */
+export async function choices(forCare?: string): Promise<Choices> {
   const fam = sql`
     select fc.family_id, c.band, g.campus_id, c.class_id
     from family_child fc join child_now c on c.id = fc.child_id and c.active left join child_grade g on g.child_id = c.id
@@ -20,12 +21,15 @@ export async function choices(): Promise<Choices> {
       from campus cp join f on f.campus_id = cp.id where cp.tenant_id = ${school()} group by cp.id, cp.name order by cp.name`,
     sql<Choice[]>`with f as (${fam}) select sc.id::text as id, sc.label as name, sc.grade_code as grade, count(distinct f.family_id)::int as families
       from school_class sc join f on f.class_id = sc.id where sc.tenant_id = ${school()} group by sc.id, sc.grade_code, sc.label order by 3, 2`,
-    sql<CareMonth[]>`select to_char(b.month, 'YYYY-MM') as id, to_char(b.month, 'FMMonth') as name, count(distinct fc.family_id)::int as families,
-        (select r.families from public.message_reach(jsonb_build_object('care', to_char(b.month, 'YYYY-MM'), 'care_waits', true)) r) as waiting
-      from care_booking b join child_now c on c.id = b.child_id and c.active join family_child fc on fc.child_id = b.child_id
-      where b.tenant_id = ${school()} and b.status <> 'cancelled' and b.month >= date_trunc('month', ${today()})::date
-        and not exists (select 1 from care_booking n where n.supersedes = b.id)
-      group by b.month order by b.month limit 3`,
+    sql<CareMonth[]>`
+      with held as (
+        select b.month, fc.family_id from care_booking b join child_now c on c.id = b.child_id and c.active join family_child fc on fc.child_id = b.child_id
+        where b.tenant_id = ${school()} and b.status <> 'cancelled' and b.month >= date_trunc('month', ${today()})::date
+          and not exists (select 1 from care_booking n where n.supersedes = b.id)
+      ), named as (select month from held union select d from (select ${forCare ? `${forCare}-01` : null}::date as d) x where d >= date_trunc('month', ${today()})::date)
+      select to_char(m.month, 'YYYY-MM') as id, to_char(m.month, 'FMMonth') as name, (select count(distinct h.family_id)::int from held h where h.month = m.month) as families,
+        (select r.families from public.message_reach(jsonb_build_object('care', to_char(m.month, 'YYYY-MM'), 'care_waits', true)) r) as waiting
+      from named m order by m.month limit 3`,
     sql<{ total: number }[]>`with f as (${fam}) select count(distinct family_id)::int as total from f`,
   ]);
   return { grades, campuses, classes, care, total };

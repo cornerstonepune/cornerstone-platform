@@ -63,7 +63,7 @@ def remap(m: dict) -> dict:
     opens(re.escape(home), "New", "New", [d for d in new if d.get("href") or d["kind"] == "button"], region="bar")
 
     # 3 Money: every page about money is a tab of it, and a finance page is no longer under School setup
-    tabs = [("Fees", "/fees"), ("Daycare and clubs", "/fees/care?show=bookings"), ("Bank", "/fees/bank"), ("Claims", "/money/approve"), ("Salaries", "/setup/finance/pay"), ("Profit", "/setup/finance/profit")]
+    tabs = [("Fees", "/fees"), ("Daycare, clubs, bus", "/fees/care"), ("Bank", "/fees/bank"), ("Claims", "/money/approve"), ("Salaries", "/setup/finance/pay"), ("Profit", "/setup/finance/profit")]
     if money:
         for p, r in P.items():
             if re.match(r"/(fees|money|setup/finance)\b", p):

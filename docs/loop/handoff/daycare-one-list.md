@@ -1,0 +1,11 @@
+# Daycare, clubs, bus: one list (3 Jan 2027)
+- Nimish, 2 Jan, card "Build all, families first": Daycare, clubs, bus becomes one list that points at the family's page. ADR 0338, after ADR 0337 (#1913).
+- `fees/care/page.tsx` is the list; `fees/care/places.ts` joins weeks, clubs and bus places into its rows. Old addresses (`claim=`, `show=claims|rates|bookings|tell`) are sent on by the page.
+- `setup/families/[id]/care-window.tsx` is the child's window; the list opens it with `?care=<child>&month=<YYYY-MM>`. `setup/families/step-button.tsx` is the one next-step button both lists draw.
+- `setup/care/page.tsx`: prices, when parents can book, bus routes. Gone: `clubs-tab.tsx`, `tell-tab.tsx`, `fees/care/layout.tsx`, `fees/transport/page.tsx` and its layout.
+- Migration `20270702090000_one_daycare_list.sql`: `care_late_fee_due` for app_web, and "not booked yet" in `internal.message_audience` counts last month's booked children. No stored row changes.
+- `message-window.tsx`: the window stays mounted; only its choices wait for the engine's reminder (`use` inside Suspense).
+- `tests/family-page.ts` gained `placesIn`, `careWindow`, `recordClaim`.
+- New everyday jobs: `care-change`, `care-price`; `care-check` now asks for the row itself.
+- Left over in a used local database: `u282-finance-books` 1 and `u13` 5 want a fresh one (rows past the first page; a walk over thousands of test families).
+- Next: My day as one list, and the three `layout` breaks on it (#1901).

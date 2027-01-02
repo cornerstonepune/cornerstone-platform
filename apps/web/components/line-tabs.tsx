@@ -4,9 +4,9 @@ import { tabsOf } from "@/lib/menu";
 import { namesMayShow } from "@/lib/queries-coordinator";
 import { myRights } from "@/lib/rights";
 
-const NAMES = { fees: "Money", care: "Daycare, clubs, bus", staff: "Staff" } as const;
+const NAMES = { fees: "Money", staff: "Staff" } as const;
 
-/** The one row of tabs on every page of the menu's Money line, of Daycare, clubs, bus, and of School setup's Staff (ADR 0293, ADR 0321): the pages of the line
+/** The one row of tabs on every page of the menu's Money line and of School setup's Staff (ADR 0293, ADR 0321): the pages of the line
  *  the person holds, in the menu's own order (lib/menu.ts), wherever each page's address sits, and under the open tab the pages inside it (ADR 0322). Drawn only for a person whose menu has the line, and only when there is more than one to choose. */
 export async function LineTabs({ line, keep, hide, only }: { line: keyof typeof NAMES; keep?: readonly string[]; hide?: string | readonly string[]; only?: boolean }) {
   if (!(await currentStaff())) return null;

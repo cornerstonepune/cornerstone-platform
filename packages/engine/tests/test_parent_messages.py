@@ -147,9 +147,10 @@ def test_a_notice_for_daycare_families_reaches_those_on_the_months_list_only(c):
     def books(fam, month, status, version=1, over=None):
         return c.execute(
             """insert into care_booking (tenant_id, child_id, campus_id, month, version, supersedes, status, by_office,
-               recorded_by) select %s, child_id, %s, %s, %s, %s, %s, true, 'tests' from family_child where family_id = %s
-               returning id""",
-            (s["t"], campus, month, version, over, status, s["fams"][fam]),
+               recorded_by, care_rate_id, hours_a_day, rate, fee)
+               select %s, fc.child_id, %s, %s, %s, %s, %s, true, 'tests', r.id, 2 * r.one, 2000 * r.one, 4000 * r.one from family_child fc
+               left join (select id, 1 as one from care_rate limit 1) r on %s = 'booked' where fc.family_id = %s returning id""",
+            (s["t"], campus, month, version, over, status, status, s["fams"][fam]),
         ).fetchone()["id"]
 
     def families(month):
@@ -162,6 +163,16 @@ def test_a_notice_for_daycare_families_reaches_those_on_the_months_list_only(c):
     assert families("nonsense") == 0  # a slip reaches nobody, never everybody
     books("A", "2031-01-01", "cancelled", 2, first)
     assert families("2031-01") == 0
+
+    # not booked yet (ADR 0338): a week waiting for the parent, or last month's week with nothing said about this month
+    def waits(month):
+        return reach(c, {"classes": [s["cls"]], "care": month, "care_waits": True})["families"]
+
+    assert (waits("2031-02"), waits("2031-03")) == (1, 0)
+    books("A", "2031-04-01", "booked")
+    assert (waits("2031-04"), waits("2031-05"), waits("nonsense")) == (0, 1, 0)
+    books("A", "2031-05-01", "cancelled")  # said no: nobody reminds them
+    assert waits("2031-05") == 0
 
 
 def test_nothing_goes_before_a_test_metas_approval_and_an_owner(c):

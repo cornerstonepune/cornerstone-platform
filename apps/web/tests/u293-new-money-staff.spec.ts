@@ -143,8 +143,10 @@ test("4. Money, and Daycare, clubs, bus, are one line each; Staff is in School s
   await page.locator("nav[data-rail]").getByRole("link", { name: "Daycare, clubs, bus", exact: true }).click();
   await page.waitForURL((u) => u.pathname === "/fees/care");
   await expect(page.getByRole("navigation", { name: "Money", exact: true })).toHaveCount(0);
-  await page.getByRole("navigation", { name: "Daycare, clubs, bus", exact: true }).getByRole("link", { name: "Transport", exact: true }).click();
-  await page.waitForURL((u) => u.pathname === "/fees/transport");
+  // one list, with no tabs of its own (ADR 0338); the bus's old address opens it on the bus
+  await expect(page.getByRole("navigation", { name: "Daycare, clubs, bus", exact: true })).toHaveCount(0);
+  await page.goto("/fees/transport");
+  await page.waitForURL((u) => u.pathname === "/fees/care" && u.searchParams.get("show") === "bus");
   await page.goto("/money");
   await expect(page.getByRole("navigation", { name: "Money", exact: true })).toHaveCount(0);
   // where a newcomer looks for what is running out: School setup has a door to Stock, and the Catalogue a link; Stock stays the one page
@@ -170,7 +172,7 @@ test("4. Money, and Daycare, clubs, bus, are one line each; Staff is in School s
 
 test("5. a person who holds one page of Money reads its own name, and it opens there", () => {
   const line = (rights: string[]) => railFor({ rights, office: true }).map((l) => [l.label, l.pages[0].href]);
-  expect(line(["care", "money", "leave"])).toEqual([["Daycare and clubs", "/fees/care"]]);
+  expect(line(["care", "money", "leave"])).toEqual([["Daycare, clubs, bus", "/fees/care"]]);
   expect(line(["fees", "care"])).toEqual([["Daycare, clubs, bus", "/fees/care"], ["Money", "/fees"]]);
   expect(line(["receipts"]), "a receipt opens on its family's page, not from a list of its own (ADR 0337)").toEqual([]);
   expect(newFor({ rights: ["fees"], office: false }).map((n) => n.key), "a payment is the office's").toEqual([]);

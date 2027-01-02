@@ -7,6 +7,8 @@
   "fee-remind": [{"press": "Money", "to": "/fees"}],
   "fee-bank": [{"press": "Money", "to": "/fees"}, {"press": "Bank", "to": "/fees/bank"}],
   "care-check": [{"press": "Daycare# clubs# bus", "to": "/fees/care"}],
+  "care-change": [{"press": "Daycare# clubs# bus", "to": "/fees/care"}, {"press": "Change", "to": "/setup/families/[id]", "row": true}],
+  "care-price": [{"press": "School setup", "to": "/setup"}, {"press": "Open Daycare and bus prices", "to": "/setup/care"}],
   "claim-approve": [{"press": "# staff claims to approve", "to": "/money/approve"}],
   "finance-pl": [{"press": "Money", "to": "/fees"}, {"press": "Profit and loss", "to": "/setup/finance/profit"}],
   "salary": [{"press": "Search", "to": "/my-day> Search", "type": "salary"}, {"press": "Salaries and pay", "to": "/setup/finance/pay"}],

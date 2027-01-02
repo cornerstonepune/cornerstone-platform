@@ -1,8 +1,8 @@
 import { sql } from "@/lib/db";
-import { school } from "@/lib/queries-coordinator";
+import { school, today } from "@/lib/queries-coordinator";
 import { ZONE } from "../care/data";
 
-// Fees › Transport (ADR 0272): the school's routes and the children on them in a month. Reads only: the money rules are the
+// The bus (ADR 0272): the school's routes and the children on them in a month. Reads only: the money rules are the
 // database's (`transport_place_set`, `transport_charge`). Names only through `pii.read_child`.
 
 export type Route = { id: string; name: string; stops: string; fee: number; active: boolean; riders: number };
@@ -64,6 +64,14 @@ export async function riders(month: string, actor: string): Promise<Rider[]> {
   );
   return rows.map((r) => ({ ...r, name: names.get(r.childId) ?? "" }));
 }
+
+/** A bus place of one of the family's children that runs now or later; `until`: the last month of one that stops. */
+export type BusPlace = { child: string; route: string; stop: string; from: string; until: string | null; fee: number };
+export const busOf = (family: string) => sql<BusPlace[]>`
+  select p.child_id::text as child, r.name as route, p.stop, to_char(p.from_month, 'YYYY-MM') as "from", to_char(p.to_month, 'YYYY-MM') as until, r.monthly_fee::float8 as fee
+  from transport_place p join transport_route r on r.id = p.route_id join family_child fc on fc.child_id = p.child_id
+  where fc.family_id = ${family} and p.tenant_id = ${school()} and (p.to_month is null or (p.to_month >= p.from_month and p.to_month >= date_trunc('month', ${today()})::date))
+  order by p.from_month, p.id`;
 
 /** Children with a transport fee for the school year of `month`, not for one month of it, who are on no route that month, and what those fees come to: Fees counts
  *  their money under Transport, so this page says they are there (ADR 0330). Null when there is none. */

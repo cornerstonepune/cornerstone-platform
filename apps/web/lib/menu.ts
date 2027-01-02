@@ -135,8 +135,8 @@ export const SECTIONS: readonly Section[] = [
     group: "office",
     opens: ["fees"],
     pages: [
-      { label: "Daycare and clubs", href: "/fees/care", match: ["/fees/care"], guide: false, needs: "care" },
-      { label: "Transport", href: "/fees/transport", match: ["/fees/transport"], guide: false, needs: "fees" },
+      // one list (ADR 0338), for whoever keeps daycare or fees: the old address of its bus page lands on it
+      { label: "Daycare, clubs, bus", href: "/fees/care", match: ["/fees/care", "/fees/transport"], guide: false },
     ],
   },
   {
@@ -302,7 +302,7 @@ export type RailLine = Section & { group: GroupKey; place: PlaceKey; also: reado
 
 const heldPages = (pages: readonly MenuPage[], rights: readonly string[]) => pages.filter((p) => [p.needs ?? []].flat().every((r) => rights.includes(r)));
 
-/** The tabs of a line whose pages have rights of their own (Money; Daycare, clubs, bus; School setup's Staff), as the person holds them (components/line-tabs.tsx). */
+/** The tabs of a line whose pages have rights of their own (Money, School setup's Staff), as the person holds them (components/line-tabs.tsx). */
 export const tabsOf = (key: SectionKey, rights: readonly string[]): MenuPage[] =>
   heldPages(SECTIONS.find((s) => s.key === key)?.pages ?? [], rights).filter((p) => p.tab !== false);
 

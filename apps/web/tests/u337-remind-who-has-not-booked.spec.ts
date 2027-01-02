@@ -34,10 +34,11 @@ test.afterAll(async () => {
 
 test("1. the writer picks them, and the draft says who it is for", async ({ page }) => {
   const name = monthName(d.nextMonth);
-  await page.goto("/notices");
+  // as the daycare list's button opens it: the month's families still to book are already picked, by email
+  await page.goto(`/notices?care=${ym(d.nextMonth)}`);
   await page.getByLabel("Title").fill(`Remind ${TAG}`);
   await page.getByLabel("Words", { exact: true }).fill("Hello {parent}, your link: {link}");
-  await page.locator("label").filter({ hasText: `${name} not booked yet` }).click();
+  await expect(page.locator("label").filter({ hasText: `${name} not booked yet` }).locator("input")).toBeChecked();
   const [{ n }] = await sql<{ n: number }[]>`
     select count(distinct family_id)::int as n from internal.message_audience(${d.tenant}, ${sql.json({ care: ym(d.nextMonth), care_waits: true })})`;
   await expect(page.locator("[data-reach]")).toContainText(`${n}families`);

@@ -80,12 +80,12 @@ export type RouteOpt = { id: string; name: string; fee: number };
 export function TransportDialog({ child, name, routes, current, month, from, action }: {
   child: string; name: string; routes: RouteOpt[]; current?: { route: string; stop: string } | null; month: string; from: string; action: (f: FormData) => Promise<void>;
 }) {
-  if (!routes.length) return <span className={MUTED}>Add a route on Fees › Transport first</span>;
+  if (!routes.length) return <span className={MUTED}>Add a bus route in School setup first</span>;
   const opts = routes.map((r) => ({ value: r.id, label: `${r.name} · ${rs(r.fee)} a month` }));
   return (
     <Confirmed
-      open={current ? "Change transport" : "Transport"}
-      title={`Transport for ${name}`}
+      open={current ? "Change the route" : "Put on the bus"}
+      title={`Bus for ${name}`}
       hidden={{ child, from, join: "1" }}
       fields={[
         { name: "route", label: "Route", kind: "select", options: opts, value: routes.find((r) => r.name === current?.route)?.id },
@@ -107,14 +107,14 @@ export function TransportDialog({ child, name, routes, current, month, from, act
   );
 }
 
-/** Stop a child's transport from a month: months already charged from it on are reversed, earlier months stay. */
+/** Stop a child's bus from a month: months already charged from it on are reversed, earlier months stay. */
 export function StopTransport({ child, name, route, month, from, action }: { child: string; name: string; route: string; month: string; from: string; action: (f: FormData) => Promise<void> }) {
   return (
     <Confirmed
-      open="Stop"
-      title={`Stop transport for ${name}`}
+      open="Stop the bus"
+      title={`Stop the bus for ${name}`}
       hidden={{ child, from, join: "0", route: "" }}
-      fields={[{ name: "month", label: "First month without transport", kind: "month", value: month }]}
+      fields={[{ name: "month", label: "First month without the bus", kind: "month", value: month }]}
       action={action}
       review={(v) => <p><strong>{name}</strong> comes off <strong>{route}</strong> from <strong>{monthWords(v.month)}</strong>. Any charge for {monthWords(v.month)} or later is reversed.</p>}
     />

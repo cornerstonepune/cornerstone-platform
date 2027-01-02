@@ -181,7 +181,7 @@ export async function FamilyFees({ id, actor, money, soon, next, open, may: desk
         {fees.length ? <DataTable label={`Fees ${a.year}`} columns={columns} wide rows={[...fees, total]} rowKey={(r) => r.key} /> : <EmptyState>Nothing is charged to this family for {a.year}.</EmptyState>}
         {a.balance < 0 ? <p className="m-0">This family has paid <strong className="num">{rs(-a.balance)}</strong> ahead.</p> : null}
         {desk ? <div>
-          <PressWindow press="Add a fee" small wide title={`Add a fee or transport, ${a.year}`}>
+          <PressWindow press="Add a fee" small wide title={`Add a fee, ${a.year}`}>
             <ChildMoney family={id} year={a.year} actor={actor} today={a.today} from={familyAt(id, a.year)} />
           </PressWindow>
         </div> : null}

@@ -29,7 +29,7 @@ const WAYS = [
 ] as const;
 const ALL = WAYS.map((w) => w.id as string);
 
-export function Composer({ choices, number, forClass }: { choices: Choices; number: string; /** the class whose page sent you here: its parents are already picked */ forClass?: string }) {
+export function Composer({ choices, number, forClass, forCare }: { choices: Choices; number: string; /** the class whose page sent you here: its parents are already picked */ forClass?: string; /** the month (YYYY-MM) whose daycare list sent you here: the families still to book it are already picked, by email */ forCare?: string }) {
   const router = useRouter();
   const form = useRef<HTMLFormElement>(null);
   const words = useRef<HTMLTextAreaElement>(null);
@@ -42,8 +42,9 @@ export function Composer({ choices, number, forClass }: { choices: Choices; numb
   // a class's Home page notice goes to its whole grade, so a class that shares its grade starts on Email, which goes to that class alone
   const cls = choices.classes.find((c) => c.id === forClass);
   const shared = !!cls && choices.classes.some((c) => c.grade === cls.grade && c.id !== cls.id);
-  const [pickedWays, setWays] = useState<string[]>([shared ? "email" : "home"]);
-  const [a, setA] = useState<Audience>({ email_parents: "both", whatsapp_parents: "one", ...(cls ? { grades: [cls.grade] } : {}), ...(cls && shared ? { classes: [cls.id] } : {}) });
+  const care = choices.care.find((m) => m.id === forCare && m.waiting);
+  const [pickedWays, setWays] = useState<string[]>([shared || care ? "email" : "home"]);
+  const [a, setA] = useState<Audience>({ email_parents: "both", whatsapp_parents: "one", ...(cls ? { grades: [cls.grade] } : {}), ...(cls && shared ? { classes: [cls.id] } : {}), ...(care ? { care: care.id, care_waits: true } : {}) });
   const [reach, setReach] = useState<Reach | null>(null);
   const [picked, setView] = useState<"whatsapp" | "email" | "home">("home");
   const [said, setSaid] = useState<{ ok: boolean; said: string } | null>(null);

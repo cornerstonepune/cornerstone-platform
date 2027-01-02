@@ -8,6 +8,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import postgres from "postgres";
 import { aCareDesk, balanceOf, dayFrom, forgetCareDesk, type CareDeskRows } from "../care-desk-rows";
+import { openNow, recordClaim } from "../family-page";
 
 test.describe.configure({ mode: "serial" });
 const sql = postgres(process.env.DATABASE_URL!, { max: 1 });
@@ -55,15 +56,16 @@ const statusOf = async (id: string) =>
   (await sql<{ status: string; payment: string | null }[]>`select status, fee_payment_id::text as payment from pii.payment_claim where id = ${id}`)[0];
 const paymentsWith = async (reference: string) =>
   (await sql<{ n: number }[]>`select count(*)::int as n from fee_payment where reference = ${reference}`)[0].n;
-const detail = (p: Page) => p.getByRole("region", { name: "Claim" });
+/** the family's page, where a payment a parent says they made is recorded or refused (ADR 0338) */
+const home = (p: Page) => p.goto(`/setup/families/${d.family}`);
 
 test("1. a claim is accepted once, even from two pages", async ({ page }) => {
   const [one, two] = [page, await page.context().newPage()];
-  for (const p of [one, two]) await p.goto(`/fees/care?claim=${d.claim}`);
+  for (const p of [one, two]) await home(p);
   const before = await balanceOf(sql, d.family);
-  await detail(one).getByRole("button", { name: /^Accept/ }).click();
-  await expect(one.getByText("Accepted.")).toBeVisible();
-  await detail(two).getByRole("button", { name: /^Accept/ }).click();
+  await recordClaim(one, `UTRC${TAG}`);
+  await expect(one.getByText(/₹25,000 recorded for the /)).toBeVisible();
+  await recordClaim(two, `UTRC${TAG}`);
   await expect(two.getByText("That was already done: nothing was changed.")).toBeVisible();
   expect(await paymentsWith(`UTRC${TAG}`)).toBe(1);
   expect(await balanceOf(sql, d.family)).toBe(before - 25000);
@@ -72,12 +74,14 @@ test("1. a claim is accepted once, even from two pages", async ({ page }) => {
 
 test("2. a rejected claim never moves money, even when Accept is pressed on a page opened before", async ({ page }) => {
   const [one, two] = [page, await page.context().newPage()];
-  for (const p of [one, two]) await p.goto(`/fees/care?claim=${d.second}`);
+  for (const p of [one, two]) await home(p);
   const before = await balanceOf(sql, d.family);
-  await detail(one).getByLabel("Reason").fill(`not in the bank ${TAG}`);
-  await detail(one).getByRole("button", { name: "Reject" }).click();
+  await openNow(one, `UTRD${TAG}`).getByRole("button", { name: "It is not there" }).click();
+  const no = one.getByRole("dialog", { name: "The payment has not come" });
+  await no.getByRole("textbox").fill(`not in the bank ${TAG}`);
+  await no.getByRole("button", { name: "Say it has not come" }).click();
   await expect(one.getByText("Rejected.")).toBeVisible();
-  await detail(two).getByRole("button", { name: /^Accept/ }).click();
+  await recordClaim(two, `UTRD${TAG}`);
   await expect(two.getByText("That was already done: nothing was changed.")).toBeVisible();
   expect(await statusOf(d.second)).toEqual({ status: "rejected", payment: null });
   expect(await paymentsWith(`UTRD${TAG}`)).toBe(0);
@@ -86,22 +90,25 @@ test("2. a rejected claim never moves money, even when Accept is pressed on a pa
 });
 
 test("3. another school's claim never shows, and a decision forged with its id writes nothing", async ({ page }) => {
-  await page.goto("/fees/care");
-  await expect(page.getByRole("region", { name: "Payments to check" })).toBeVisible();
-  await expect(page.getByText(other.reference)).toHaveCount(0);
-  await expect(page.getByText(`Other${TAG}`)).toHaveCount(0);
-  await page.goto(`/fees/care?claim=${other.claim}`);
-  await expect(page.getByText(other.reference)).toHaveCount(0);
-  await expect(page.getByText(`Other${TAG}`)).toHaveCount(0);
+  // the list of families with a payment to check, and the old link to the other school's claim, which lands on it
+  for (const at of ["/setup/families?show=claims", `/fees/care?claim=${other.claim}`]) {
+    await page.goto(at);
+    await expect(page).toHaveURL(/\/setup\/families\?show=claims/);
+    await expect(page.getByRole("row").nth(1)).toBeVisible();
+    await expect(page.getByText(other.reference)).toHaveCount(0);
+    await expect(page.getByText(`Other${TAG}`)).toHaveCount(0);
+  }
 
-  // a page of this school's own (submitted) claim, its claim id swapped for the other school's before Accept is pressed
+  // a page of this school's own (submitted) claim, its claim id swapped for the other school's before the payment is recorded
   const [{ id: own }] = await sql<{ id: string }[]>`
     select pii.parent_claim_payment(${d.mother}, 500, ${d.paidOn}::date, ${`UTRE${TAG}`}, gen_random_uuid())::text as id`;
-  await page.goto(`/fees/care?claim=${own}`);
-  const ids = detail(page).locator(`input[type=hidden][value="${own}"]`);
+  await home(page);
+  await openNow(page, `UTRE${TAG}`).getByRole("button", { name: "Yes, it has come" }).click();
+  const box = page.getByRole("dialog", { name: /has come$/ });
+  const ids = box.locator(`input[type=hidden][value="${own}"]`);
   await expect(ids.first()).toBeAttached();
   await ids.evaluateAll((els, id) => els.forEach((e) => ((e as HTMLInputElement).value = id)), other.claim);
-  await detail(page).getByRole("button", { name: /^Accept/ }).click();
+  await box.getByRole("button", { name: "Record the payment" }).click();
   await expect(page.getByText(/nothing was changed/)).toBeVisible();
   expect(await statusOf(other.claim)).toEqual({ status: "submitted", payment: null });
   expect(await paymentsWith(other.reference)).toBe(0);
