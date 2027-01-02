@@ -21,7 +21,7 @@ import { rs } from "../data";
 import { BookingForms, bookingColumns, WaitingTable } from "./booking-parts";
 import { ClubsTab } from "./clubs-tab";
 import { decideClaim, saveRates } from "./actions";
-import { bookings, claim, claimsToCheck, clubPlaces, bookingMonth, rates, REFUSED, waitingForParents, type Claim, type Rate } from "./data";
+import { bookings, claim, claimsToCheck, clubPlaces, bookingMonth, rates, REFUSED, SAID, waitingForParents, type Claim, type Rate } from "./data";
 import { inviteCard, tellFamilies } from "./tell";
 import { TellTab } from "./tell-tab";
 import { schoolToday } from "@/lib/school-clock";
@@ -38,7 +38,6 @@ const shift = (m: string, by: number) => {
   const n = Number(m.slice(0, 4)) * 12 + Number(m.slice(5)) - 1 + by;
   return `${Math.floor(n / 12)}-${String((n % 12) + 1).padStart(2, "0")}`;
 };
-const SAID: Record<string, string> = { accepted: "Accepted.", joined: "Joined the club.", rejected: "Rejected.", booked: "Booking changed.", cancelled: "Booking cancelled.", rate: "Rate added.", window: "Booking window saved.", nolate: "No late fee due now." };
 
 // SO-care, the office's desk (/fees/care, frames 8–9; ticket #1137): payments to check, the month's bookings, rates and
 // the booking window. Office only: the 'everything' group, as the fee desk. Every number is the database's or the engine's.

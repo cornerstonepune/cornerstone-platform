@@ -26,7 +26,7 @@ test.afterAll(async () => {
 test("1. the office sees a parent's page as they see it, and nothing can be pressed @core", async ({
   page,
 }) => {
-  await page.goto(`/setup/families/${d.family}?tab=details`);
+  await page.goto(`/setup/families/${d.family}`);
   await page.getByRole("button", { name: `See as parent Priya${TAG}` }).click();
   await expect(page).toHaveURL(/\/parent$/);
   await expect(
@@ -53,7 +53,7 @@ test("1. the office sees a parent's page as they see it, and nothing can be pres
 });
 
 test("2. a parent with no phone has no See as parent", async ({ page }) => {
-  await page.goto(`/setup/families/${d.family}?tab=details`);
+  await page.goto(`/setup/families/${d.family}`);
   await expect(
     page.getByRole("button", { name: `See as parent Priya${TAG}` }),
   ).toBeVisible();

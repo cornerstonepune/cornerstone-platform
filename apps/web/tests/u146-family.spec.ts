@@ -27,7 +27,6 @@ test.afterAll(async () => {
 test("1. the office opens a family: children now and next year, and the parents @core", async ({ page }) => {
   await page.goto(`/setup/families/${f.family}`);
   await expect(page.getByRole("heading", { level: 1, name: "Testfamily family" })).toBeVisible();
-  await page.getByRole("tab", { name: "Details" }).click();
   const children = page.getByRole("region", { name: "Children" });
   const riya = children.getByRole("row").filter({ hasText: `Riya${TAG}` });
   await expect(riya).toContainText("K1 · Neev · daycare");
@@ -40,7 +39,7 @@ test("1. the office opens a family: children now and next year, and the parents 
 });
 
 test("2. Correct, with the office's reason, saves next year's programme as the office's @core", async ({ page }) => {
-  await page.goto(`/setup/families/${f.family}?tab=details`);
+  await page.goto(`/setup/families/${f.family}`);
   const arjun = page.getByRole("region", { name: "Children" }).getByRole("row").filter({ hasText: `Arjun${TAG}` });
   await arjun.getByRole("button", { name: "Correct" }).click();
   const form = page.getByRole("form", { name: "Correct next year's programme" });

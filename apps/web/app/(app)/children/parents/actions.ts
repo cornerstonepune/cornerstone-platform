@@ -12,6 +12,7 @@ import { redirect } from "next/navigation";
 import { requireStaff } from "@/lib/auth";
 import { myDesk, type Desk, type DeskTicket } from "@/lib/desk";
 import { EngineDown, engineGet, engineSend } from "@/lib/engine";
+import { feeHome } from "@/app/(app)/fees/answers";
 import { sql } from "@/lib/db";
 import { byType, myTickets, signedFor, TICKET_ID } from "@/lib/tickets";
 
@@ -174,7 +175,7 @@ export async function closeLostTicket(form: FormData): Promise<void> {
   redirect(`${HERE}?done=closed`);
 }
 
-/** form: ticket, t, answer. A parent's form (ADR 0273) is answered here, by anyone who sees its ticket (`pii.ticket_form_answer`): the
+/** form: ticket, t, answer, and `from` when it was answered on the family's own page (ADR 0334), which says so there. A parent's form (ADR 0273) is answered here, by anyone who sees its ticket (`pii.ticket_form_answer`): the
  *  answer shows on the parent's Messages page and the ticket closes. Empty words → `refused=empty`; answered already or not this
  *  person's to see → `refused=notyours`. */
 export async function answerForm(form: FormData): Promise<void> {
@@ -182,8 +183,9 @@ export async function answerForm(form: FormData): Promise<void> {
   await mustHold("tickets");
   const { t, id, signer } = await ticketOf(form);
   const answer = String(form.get("answer") ?? "").slice(0, 2000).trim();
-  if (!answer) return back(t, "refused=empty");
+  const home = feeHome(String(form.get("from") ?? ""));
+  if (!answer) return home ? redirect(`${home}&answer=empty`) : back(t, "refused=empty");
   const [row] = await sql<{ ok: boolean }[]>`select pii.ticket_form_answer(${id}::uuid, ${answer}, ${signer}) as ok`;
-  if (!row?.ok) return back(t, "refused=notyours");
-  redirect(`${HERE}?done=closed`);
+  if (!row?.ok) return home ? redirect(`${home}&answer=done`) : back(t, "refused=notyours");
+  redirect(home ? `${home}&answer=sent` : `${HERE}?done=closed`);
 }

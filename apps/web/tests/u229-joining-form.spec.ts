@@ -10,6 +10,7 @@ import { expect, test } from "@playwright/test";
 import postgres from "postgres";
 import { aDesk, forgetDesk, parentSignedIn, type DeskRows } from "./parent-desk-rows";
 import { signedIn } from "./desk-rows";
+import { messageAbout } from "./family-page";
 import { aPerson } from "./rows";
 
 test.describe.configure({ mode: "serial" });
@@ -42,8 +43,7 @@ test.afterAll(async () => {
 });
 
 test("1. the office's Send records the ask and opens the parent's WhatsApp with the link", async ({ page }) => {
-  await page.goto(`/setup/families/${d.family}?tab=details`);
-  const send = page.getByRole("region", { name: "Onboarding form" }).getByRole("row").filter({ hasText: `Arjun${TAG}` }).getByRole("link", { name: "Send the Onboarding Form" });
+  const send = (await messageAbout(page, d.family, "Onboarding form")).getByRole("link", { name: `Send the Onboarding Form for Arjun${TAG}` });
   await expect(send).toHaveAttribute("href", `/setup/families/joining/${d.arjun}`);
   const res = await page.request.get(`/setup/families/joining/${d.arjun}`, { maxRedirects: 0 });
   expect(res.status()).toBe(307);
@@ -53,6 +53,9 @@ test("1. the office's Send records the ask and opens the parent's WhatsApp with 
   expect(decodeURIComponent(to)).toContain("/parent");
   const asks = await sql`select via from pii.joining_form where child_id = ${d.arjun} and kind = 'ask'`;
   expect(asks.map((a) => a.via)).toEqual(["whatsapp"]);
+  // sent and not signed, it waits on the family's page, where it can be sent again (ADR 0334)
+  await page.goto(`/setup/families/${d.family}`);
+  await expect(page.getByRole("region", { name: "Open now" }).getByRole("link", { name: `Remind about Arjun${TAG}'s onboarding form` })).toHaveAttribute("href", `/setup/families/joining/${d.arjun}`);
 });
 
 test("2. the parent fills each part from Home and signs", async ({ browser }) => {

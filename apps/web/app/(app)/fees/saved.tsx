@@ -16,13 +16,13 @@ export const sendLinks = (family: string, send: Recorded["send"], no: string, am
 export const sameRef = (t: Twin) => `Same reference as the ${t.last || "unnamed"} family's ${rs(t.amount)} of ${dmy(t.on)}: if one is a mistake, Fix it.`;
 
 /** What was just saved, with its receipt ready to send: the Fees page's window and the family's own page say the same. */
-export function Saved({ done }: { done: Recorded }) {
+export function Saved({ done, below }: { done: Recorded; /** the page holds the receipt's own buttons under this */ below?: boolean }) {
   return (
     <>
       <Notice tone="neem">{rs(done.amount)} recorded for the {done.last ? <EntityLink kind="family" id={done.family}>{done.last}</EntityLink> : "unnamed"} family. Balance now {rs(done.balance)}.
         {/* a receipt for each thing it paid (ADR 0296), each with its own buttons */}
         {done.receipts.map((r) => (
-          <span key={r.no}> Receipt {r.no}{done.receipts.length > 1 && r.covers ? ` for ${COVERS_WORDS[r.covers as Covers].toLowerCase()}, ${rs(r.amount)}` : ""}. {sendLinks(done.family, done.send, r.no, r.amount, done.paidOn, r.covers)}</span>
+          <span key={r.no}> Receipt {r.no}{done.receipts.length > 1 && r.covers ? ` for ${COVERS_WORDS[r.covers as Covers].toLowerCase()}, ${rs(r.amount)}` : ""}. {below ? null : sendLinks(done.family, done.send, r.no, r.amount, done.paidOn, r.covers)}</span>
         ))}
       </Notice>
       {done.twin ? <Notice tone="terracotta" alert>{sameRef(done.twin)}</Notice> : null}

@@ -108,7 +108,7 @@ test("4. one transfer for school fees and daycare is a payment and a receipt for
   await form.getByLabel("Reference (UTR, cheque or receipt no.)").fill(`ALL${TAG}`);
   await form.getByRole("button", { name: "Save payment" }).click();
   await expect(page.getByText(/recorded for the .* family\. Balance now ₹0/)).toContainText(/for school fees, ₹[\s\S]*for daycare and clubs, ₹/);
-  const rows = page.getByRole("region", { name: "Payments" }).getByRole("row").filter({ hasText: `ALL${TAG}` });
+  const rows = page.getByRole("region", { name: "What happened" }).getByRole("row").filter({ hasText: `ALL${TAG}` });
   await expect(rows).toHaveCount(2);
   await expect(rows.first()).toContainText("School fees");
   await expect(rows.nth(1)).toContainText("Daycare and clubs");
@@ -136,8 +136,8 @@ test("5. a claim with the reference of a payment already recorded says so", asyn
 });
 
 test("6. the family's page has a line for each, and the parent's receipt says what it is for", async ({ page, browser }) => {
-  await page.goto(`/setup/families/${d.family}?tab=fees`);
-  const byYear = page.getByRole("region", { name: /^Fees / }); // a table a year (ADR 0308)
+  await page.goto(`/setup/families/${d.family}?year=${year}`);
+  const byYear = page.getByRole("region", { name: "Fees", exact: true }); // a line a fee (ADR 0334)
   await expect(byYear.getByRole("row").filter({ hasText: "Transport" }).first()).toContainText("Paid");
   await expect(byYear.getByRole("row").filter({ hasText: "School fees" }).first()).toContainText("₹60,000");
   const context = await parentSignedIn(browser, d.mother, phone);

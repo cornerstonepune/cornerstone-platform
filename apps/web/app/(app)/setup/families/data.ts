@@ -118,7 +118,7 @@ export async function familyAsked(family: string, actor: string): Promise<Asked[
   return sql<Asked[]>`
     with z as (select value #>> '{}' as zone from config where tenant_id = ${school()} and key = 'school.time_zone')
     select r.id::text, coalesce(t.type_label, case r.kind when 'absence' then 'Absence' when 'grievance' then 'Complaint' else 'Question' end) as type, r.body,
-           to_char(r.created_at at time zone z.zone, 'YYYY-MM-DD"T"HH24:MI') as at, r.parent_first_name as who, r.channel = 'outside' as office, r.answer,
+           to_char(r.created_at at time zone z.zone, 'YYYY-MM-DD"T"HH24:MI:SS') as at, r.parent_first_name as who, r.channel = 'outside' as office, r.answer,
            (r.answered_at at time zone z.zone)::date::text as answered, t.id::text as ticket, t.reply_due as due, t.replied_at as replied, t.state
     from z, pii.office_requests(${actor}) r
     left join public.my_tickets() t on t.request_id = r.id

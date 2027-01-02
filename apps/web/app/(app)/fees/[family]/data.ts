@@ -11,6 +11,8 @@ export type Line = {
   reverses: string | null; note: string | null; reversedBy: string | null; reversedNote: string | null;
   /** school fees, transport, daycare or clubs (ADR 0296), and whether some of that service's money due that day is unpaid and past its date */
   service: FeeService; late: boolean;
+  /** when it was written down, in school time, and by whom */
+  on: string; by: string;
 };
 export type Pay = {
   id: string; paidOn: string; route: string; reference: string | null; bank: string | null; amount: number; reverses: string | null; note: string | null;
@@ -20,6 +22,7 @@ export type Pay = {
   services: string[]; whole: number; part: boolean; receipts: string | null;
   /** another standing payment with the same reference (ADR 0185 item 14): a warning, not a refusal */
   twin: Twin | null;
+  by: string; /** when it was written down, in school time */ madeOn: string;
 };
 const cents = (n: number) => Math.round(n * 100) / 100;
 export type Twin = { last: string | null; amount: number; on: string };
@@ -74,8 +77,8 @@ export async function oneAccount(id: string, actor: string, year?: string): Prom
     sql<{ last: string | null }[]>`
     select pii.family_name(${id}::uuid) as last`,
     sql<(Omit<Pay, "twin"> & { twinLast: string | null; twinAmount: number | null; twinOn: string | null })[]>`
-    select p.id::text, p.paid_on::text as "paidOn", p.route, p.reference, p.bank, p.amount::float8 as amount, p.reverses::text, p.note,
-           e.event, r.id::text as "reversedBy", r.note as "reversedNote",
+    select p.id::text, p.paid_on::text as "paidOn", p.route, p.reference, p.bank, p.amount::float8 as amount, p.reverses::text, p.note, p.recorded_by as by,
+           (p.created_at at time zone (select value #>> '{}' from config where tenant_id = ${school()} and key = 'school.time_zone'))::text as "madeOn", e.event, r.id::text as "reversedBy", r.note as "reversedNote",
            ${payFor()},
            t.last as "twinLast", t.amount as "twinAmount", t.on as "twinOn"
     from fee_payment p
@@ -98,7 +101,8 @@ export async function oneAccount(id: string, actor: string, year?: string): Prom
       select fc.child_id, n.first_name from family_child fc cross join lateral pii.read_child(fc.child_id, ${actor}) n
       where fc.family_id = ${id} and fc.tenant_id = ${school()}
     )
-    select c.id::text, coalesce(k.first_name, '') as child, c.child_id::text as "childId", g.code, g.name as grade, c.label, c.due_on::text as "dueOn", c.amount::float8 as amount, c.kind, c.benefit,
+    select c.id::text, coalesce(k.first_name, '') as child, c.child_id::text as "childId", g.code, g.name as grade, c.label, c.due_on::text as "dueOn", c.amount::float8 as amount, c.kind, c.benefit, c.recorded_by as by,
+           (c.created_at at time zone (select value #>> '{}' from config where tenant_id = ${school()} and key = 'school.time_zone'))::text as on,
            c.reverses::text, c.note, fee_service(coalesce(o.service, c.service), coalesce(o.care_booking_id, c.care_booking_id), coalesce(o.club_place_id, c.club_place_id),
                                                  coalesce(o.transport_place_id, c.transport_place_id)) as service, r.id::text as "reversedBy", r.note as "reversedNote"
     from fee_charge c

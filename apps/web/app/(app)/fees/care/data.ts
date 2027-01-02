@@ -91,6 +91,9 @@ export const REFUSED: Record<string, string> = {
   other: "The database refused that change. Nothing was changed.",
 };
 
+/** What a daycare press did, in words. */
+export const SAID: Record<string, string> = { accepted: "Accepted.", joined: "Joined the club.", rejected: "Rejected.", booked: "Booking changed.", cancelled: "Booking cancelled.", rate: "Rate added.", window: "Booking window saved.", nolate: "No late fee due now." };
+
 /** A database refusal (a raise, a value out of range, a broken constraint) as a REFUSED key; null for anything else (an
  *  outage, a schema or grant fault), which the caller rethrows. `booking`: the call was `care_book`, whose 42501 is a child off the roll. */
 export function refusalOf(e: unknown, booking = false): string | null {
@@ -137,9 +140,9 @@ const FROM = () => sql`
               and l.due_on < case when cl.covers = 'care' then (date_trunc('month', ${today()}::date) + interval '2 months')::date else ${today()}::date + 1 end)
       else (select a.due_now from pii.parent_account(cl.parent_id) a) end as due_now) due`;
 
-/** The school's submitted claims, oldest first. */
-export async function claimsToCheck(): Promise<Claim[]> {
-  return sql<Claim[]>`select ${CLAIM()} ${FROM()} where cl.tenant_id = ${school()} and cl.status = 'submitted' order by cl.created_at, cl.id`;
+/** The school's submitted claims, or one family's, oldest first. */
+export async function claimsToCheck(family?: string): Promise<Claim[]> {
+  return sql<Claim[]>`select ${CLAIM()} ${FROM()} where cl.tenant_id = ${school()} and cl.status = 'submitted' and (${family ?? null}::uuid is null or cl.family_id = ${family ?? null}::uuid) order by cl.created_at, cl.id`;
 }
 
 /** One claim of this school, any status, or null (never another school's). */
@@ -204,9 +207,9 @@ export async function bookings(month: string, actor: string): Promise<{ rows: Bo
   };
 }
 
-/** A child whose last month's week or club waits for the parent to book it (ADR 0284): nothing is booked or charged. */
+/** A child whose last month's week or club waits for the parent to book it (ADR 0284): nothing is booked or charged. `family`: only its children. */
 export type Waiting = { childId: string; name: string; campus: string; slots: Booking["slots"]; clubs: { id: string; name: string }[]; /** those with a number to message */ parents: { id: string; first: string }[] };
-export async function waitingForParents(month: string, actor: string): Promise<Waiting[]> {
+export async function waitingForParents(month: string, actor: string, family?: string): Promise<Waiting[]> {
   const first = `${month}-01`;
   return sql<Waiting[]>`
     with weeks as (
@@ -230,6 +233,7 @@ export async function waitingForParents(month: string, actor: string): Promise<W
                      from family_child fc join parent p on p.family_id = fc.family_id join pii.parent pp on pp.parent_id = p.id
                      where fc.child_id = c.id and length(regexp_replace(coalesce(pp.phone, ''), '\\D', '', 'g')) >= 10), '[]'::jsonb) as parents
     from weeks w full join had h on h.child_id = w.child_id join child c on c.id = coalesce(w.child_id, h.child_id) and c.active
+      and (${family ?? null}::uuid is null or c.id in (select fc.child_id from family_child fc where fc.family_id = ${family ?? null}::uuid))
     cross join lateral pii.read_child(c.id, ${actor}) n
     order by 2, 1`;
 }

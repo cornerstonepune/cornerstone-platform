@@ -170,10 +170,10 @@ export default async function FamiliesPage({ searchParams }: Props) {
         const asked = Object.values(f.tickets).reduce((t, n) => t + n, 0);
         return (
           <span className="fam-in">
-            {asked ? <PlaceLink href={`${HERE}/${f.id}?tab=tickets`}><StatusChip state="waitingOnUs" words={asked === 1 ? "Ticket open" : `${asked} tickets open`} compact /></PlaceLink> : null}
+            {asked ? <PlaceLink href={`${HERE}/${f.id}`}><StatusChip state="waitingOnUs" words={asked === 1 ? "Ticket open" : `${asked} tickets open`} compact /></PlaceLink> : null}
             {f.claims ? <Link href="/fees/care?show=claims"><StatusChip state="toConfirm" words="Parent says paid" compact /></Link> : null}
-            {show === "joining" ? f.kids.map((k) => { const j = JOINING.get(k.id); return j && !j.signed_at ? <PlaceLink key={k.id} href={`${HERE}/${f.id}?tab=details`}><StatusChip state="waiting" words={`Form: ${j.parts_done} of ${j.parts_needed} filled`} compact /></PlaceLink> : null; }) : null}
-            {f.missing.length ? <PlaceLink href={`${HERE}/${f.id}?tab=details`} title={f.missing.map((m) => (m.who ? `${m.who}: ${m.what}` : m.what)).join("; ")}><StatusChip state={MISSING} words={f.missing.length === 1 ? f.missing[0].what : `${f.missing.length} details missing`} compact /></PlaceLink> : null}
+            {show === "joining" ? f.kids.map((k) => { const j = JOINING.get(k.id); return j && !j.signed_at ? <PlaceLink key={k.id} href={`${HERE}/${f.id}`}><StatusChip state="waiting" words={`Form: ${j.parts_done} of ${j.parts_needed} filled`} compact /></PlaceLink> : null; }) : null}
+            {f.missing.length ? <PlaceLink href={`${HERE}/${f.id}`} title={f.missing.map((m) => (m.who ? `${m.who}: ${m.what}` : m.what)).join("; ")}><StatusChip state={MISSING} words={f.missing.length === 1 ? f.missing[0].what : `${f.missing.length} details missing`} compact /></PlaceLink> : null}
           </span>
         );
       },

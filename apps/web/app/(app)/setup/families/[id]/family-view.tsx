@@ -1,21 +1,23 @@
-import Link from "@/components/link";
-import { Suspense } from "react";
-import { FamilyCharges, FamilyPayments, FamilyYears, RecordHere, familyAccounts, feeFigures } from "@/app/(app)/fees/family-pay";
-import { bookingMonth } from "@/app/(app)/fees/care/data";
+import { Suspense, type ReactNode } from "react";
+import { FamilyFees, RecordHere, familyAt, familyMoney, lateNow } from "@/app/(app)/fees/family-fees";
+import { joinClub } from "@/app/(app)/fees/care/actions";
+import { BookingForms } from "@/app/(app)/fees/care/booking-parts";
+import { bookingMonth, claimsToCheck, rates, waitingForParents } from "@/app/(app)/fees/care/data";
 import { inviteCard } from "@/app/(app)/fees/care/tell";
-import { newestPlan, reminder, waHref, type Reminder } from "@/app/(app)/fees/data";
+import { planYears, newestPlan, reminder, waHref, type Reminder } from "@/app/(app)/fees/data";
+import { sendTo } from "@/app/(app)/fees/receipts/data";
+import { monthWords } from "@/app/(app)/fees/transport/words";
 import { messagesOfFamily } from "@/app/(app)/messages/data";
 import { Avatar } from "@/components/avatar";
 import { DataTable } from "@/components/data-table";
-import { PanelTabs } from "@/components/detail-panel-client";
-import { EmptyState } from "@/components/empty-state";
 import { EntityLink } from "@/components/entity-link";
+import { FreshOnReturn } from "@/components/fresh-on-return";
 import { GradeChip } from "@/components/grade-chip";
+import { PressWindow } from "@/components/press-window";
 import { Section } from "@/components/section";
 import { ServiceChip } from "@/components/service-chip";
-import { StatTiles } from "@/components/stat-tile";
 import { StatusChip } from "@/components/status-chip";
-import { ActionAnchor, ActionLink } from "@/components/ui/action";
+import { ActionButton } from "@/components/ui/action";
 import { sql } from "@/lib/db";
 import { formStatus } from "@/lib/joining-form";
 import { studentNo } from "@/lib/numbers";
@@ -23,23 +25,23 @@ import { liveLinks } from "@/lib/page-link";
 import { myRights } from "@/lib/rights";
 import { schoolToday } from "@/lib/school-clock";
 import { whoAnswers } from "@/lib/ticket-words";
-import { dueWords } from "@/lib/tickets";
 import type { Column } from "@/lib/ux-rules";
 import { dateWords } from "@/lib/week";
 import "../families.css";
-import { choices, familyAsked, familyList, feePlans, nextYear, oneFamily, type Asked, type Child, type Parent } from "../data";
+import { choices, familyAsked, familyList, feePlans, nextYear, oneFamily, type Child, type Parent } from "../data";
 import { seeAsParent } from "./actions";
 import { AddBirthday } from "./add-birthday";
 import { Correct } from "./correct";
+import { Happened } from "./happened";
 import { MessageWindow, type Remind } from "./message-window";
+import { OpenNow } from "./open-now";
 import { RaiseWindow, type RaiseGroup } from "./raise-window";
+import { clubsOf, clubsRunning, daycareOf, namer, receiptsToSend, toldFamily, weeksOf, type Week } from "./story";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MUTED = "text-[length:var(--text-label)] text-[var(--ink-muted)]";
 // the grade's name comes from the `grade` table (data.ts), never written here
 const programme = (grade: string | null, campus: string | null, daycare: boolean) => [grade, campus, daycare ? "daycare" : null].filter(Boolean).join(" · ");
-/** Old addresses named the tabs before ADR 0308: they open the tab that holds the same thing now. */
-const TAB: Record<string, string> = { fees: "fees", tickets: "tickets", messages: "tickets", details: "details", family: "details", onboarding: "details" };
 
 export type FamilyRead = NonNullable<Awaited<ReturnType<typeof oneFamily>>>;
 
@@ -65,33 +67,60 @@ async function Message({ due, ...rest }: Win & { due: Promise<Reminder | { down:
   return <MessageWindow {...rest} remind={due ? reminders(rest.family, await due) : null} />;
 }
 
-/** What the family asked and what the school sent, in one list, newest first. */
-type Said = { key: string; at: string; kind: "ticket" | "sent"; words: string; about: string | null; from: string; state: React.ReactNode };
+/** What daycare's window needs of the school: the month parents book now, how long a step is, the campus that takes children then, and the clubs. */
+type Desk = { month: string; step: number; campus: string | null; clubs: { id: string; name: string }[]; day: string; from: string };
+/** One child's daycare and clubs, changed or booked where the child is: each month's week as it stands, the month that can be booked, and a club. */
+function CareWindow({ child: c, weeks, desk }: { child: Child; weeks: readonly Week[]; desk: Desk }) {
+  const campus = desk.campus ?? c.nc;
+  const open = !weeks.some((w) => w.month === desk.month) && campus;
+  const part = (key: string, title: string, body: ReactNode) => <section key={key} className="grid gap-[var(--space-2)]" aria-label={title}><h3 className="m-0 font-semibold">{title}</h3>{body}</section>;
+  return (
+    <PressWindow press={weeks.length ? "Change" : "Book"} small wide title={`Daycare and clubs, ${c.first}`}>
+      <div className="grid gap-[var(--space-5)]">
+        {weeks.map((w) => part(w.month, `Daycare, ${monthWords(w.month)}`, <BookingForms row={{ childId: c.id, name: `${c.first} ${c.last}`.trim(), campus: w.campus, slots: w.slots, fromOn: w.from }} waits={false} month={w.month} step={desk.step} today={desk.day} from={desk.from} />))}
+        {open ? part("new", `Book daycare for ${monthWords(desk.month)}`, <BookingForms row={{ childId: c.id, name: `${c.first} ${c.last}`.trim(), campus: open, slots: [], fromOn: null }} waits month={desk.month} step={desk.step} today={desk.day} from={desk.from} />) : null}
+        {desk.clubs.length ? part("club", `Join a club from ${monthWords(desk.month)}`, (
+          <form action={joinClub} className="flex flex-wrap items-end gap-[var(--space-2)]">
+            <input type="hidden" name="child" value={c.id} /><input type="hidden" name="month" value={desk.month} /><input type="hidden" name="from" value={desk.from} />
+            <label className="b-field">Club<select name="club" required defaultValue=""><option value="">Choose one</option>{desk.clubs.map((k) => <option key={k.id} value={k.id}>{k.name}</option>)}</select></label>
+            <ActionButton kind="sign">Join</ActionButton>
+            <p className={`${MUTED} m-0 basis-full`}>Only when the parent has said yes to you: it charges the month&apos;s fee.</p>
+          </form>
+        )) : null}
+      </div>
+    </PressWindow>
+  );
+}
 
-/** One family's page (ADR 0308): who they are and how to reach them, then Fees (first, what the office comes for), Tickets and messages, and
- *  Details. `tab`: the tab the address names; `raised`: the ticket just raised. */
-export async function FamilyView({ id, family, next, tab, me, refused, raised }: { id: string; family: FamilyRead; next: Awaited<ReturnType<typeof nextYear>>; tab?: string; me: string; refused?: string; raised?: string }) {
-  const [options, plans, joining, rights, asked, sent, links, today, plan] = await Promise.all([choices(), feePlans(), formStatus(), myRights(), familyAsked(id, me), messagesOfFamily(id), liveLinks(id), schoolToday(), newestPlan()]);
-  // the same line as the family's row on Families: daycare and clubs, read once; and each year's account
-  const [[line], accounts] = await Promise.all([familyList("", next, plans, [], me, id), familyAccounts(id, me, plans.map((p) => p.label))]);
+/** One family's page (ADR 0334; Nimish, 2 Jan: "all of that should be there in like one simple place, one page"): who they are, what is open now with its
+ *  one next step, their fees, what happened, and their details, under each other with no tabs. `year`: the fee year the address names; `refused`: a
+ *  payment that was not recorded; `twin`: a payment to check whose reference is another family's; `raised`: the ticket just raised. */
+export async function FamilyView({ id, family, next, me, year, refused, twin, raised }: { id: string; family: FamilyRead; next: Awaited<ReturnType<typeof nextYear>>; me: string; year?: string; refused?: string; twin?: string; raised?: string }) {
+  const [rights, today, plans, years, plan] = await Promise.all([myRights(), schoolToday(), feePlans(), planYears(), newestPlan()]);
+  const [fees, care, receipts, tickets] = [rights.includes("fees"), rights.includes("care"), rights.includes("receipts"), rights.includes("tickets")];
+  const month = care ? await bookingMonth() : null;
+  const from = familyAt(id, year);
+  const [options, joining, asked, sent, links, [line], money, told, booked, clubs, unsent, to, claims, card, card_rates, waiting, weeks, running, by] = await Promise.all([
+    choices(), formStatus(), familyAsked(id, me), messagesOfFamily(id), liveLinks(id), familyList("", next, plans, [], me, id),
+    familyMoney(id, me, years.length ? years : plans.map((p) => p.label)), toldFamily(id), daycareOf(id), clubsOf(id),
+    receipts ? receiptsToSend(id) : [], sendTo(id), care ? claimsToCheck(id) : [], month ? inviteCard(month) : null, care ? rates() : null,
+    month ? waitingForParents(month, me, id) : [], care ? weeksOf(id) : [], care ? clubsRunning() : [], namer(),
+  ]);
   const live = new Set(links.map((l) => l.parent));
-  // the parent's daycare and clubs message in one press, while that month's booking is open (ADR 0280)
-  const month = rights.includes("care") ? await bookingMonth() : null;
-  const card = month ? await inviteCard(month) : null;
-  const booking = card && today >= card.opens && today <= card.closes ? month : null;
-  const money = rights.includes("fees");
-  const label = next?.label ?? "Next year";
-  const figures = feeFigures(accounts, today);
-  const late = figures.find((f) => f.id === "late" && f.tone === "act");
+  // the parent's daycare and clubs message, while that month's booking is open (ADR 0280)
+  const booking = month && card && today >= card.opens && today <= card.closes ? month : null;
+  const step = (card_rates?.window?.step_minutes ?? 15) * 60;
+  const pays = fees ? (money.years[0]?.payments ?? []) : [];
+  const checks = fees ? (money.years[0]?.checks ?? []) : [];
+  const desk: Desk | null = month ? { month, step, day: today, from, clubs: running, campus: card?.campus && `${month}-01` >= card.campus.from ? card.campus.name : null } : null;
 
   // the two windows: what the school sends this family, and what the family said
   const window = {
     family: id, title: family.heading, booking,
     to: family.parents.map((p) => ({ id: p.id, first: p.first, relation: p.relation, phone: Boolean(p.phone), live: live.has(p.id) })),
-    forms: family.children.filter((c) => !joining.get(c.id)?.signed_at && (joining.has(c.id) || !c.ng || c.intake === "new")).map((c) => ({ id: c.id, first: c.first, again: Boolean(joining.get(c.id)?.whatsapp_at) })),
+    forms: family.children.filter((c) => !joining.get(c.id)?.signed_at).map((c) => ({ id: c.id, first: c.first, again: Boolean(joining.get(c.id)?.whatsapp_at) })),
   };
-  const due = money ? reminder(id, me) : null;
-  const types = rights.includes("tickets") && family.parents.length ? await sql<{ code: string; group_label: string; label: string; owner_role: string | null }[]>`select code, group_label, label, owner_role from pii.parent_ticket_types(${family.parents[0].id})` : [];
+  const types = tickets && family.parents.length ? await sql<{ code: string; group_label: string; label: string; owner_role: string | null }[]>`select code, group_label, label, owner_role from pii.parent_ticket_types(${family.parents[0].id})` : [];
   const groups: RaiseGroup[] = [...Map.groupBy(types, (t) => t.group_label)].map(([g, ts]) => ({ label: g, types: ts.map((t) => ({ code: t.code, label: t.label, who: whoAnswers(t.owner_role, "the class educator") })) }));
 
   const childColumns: Column<Child>[] = [
@@ -103,7 +132,7 @@ export async function FamilyView({ id, family, next, tab, me, refused, raised }:
     },
     { key: "now", label: "Class now", keep: true, width: "11rem", value: (c) => programme(c.ng, c.nc, c.nd) || "—" },
     {
-      key: "next", label: `Next year, ${label}`, keep: true, value: (c) => programme(c.xg, c.xc, c.xd),
+      key: "next", label: `Next year, ${next?.label ?? ""}`.replace(/, $/, ""), keep: true, value: (c) => programme(c.xg, c.xc, c.xd),
       cell: (c) =>
         c.xg ? (
           <span className="fam-in">
@@ -118,11 +147,12 @@ export async function FamilyView({ id, family, next, tab, me, refused, raised }:
         ),
     },
     {
-      key: "care", label: "Daycare and clubs", keep: true, width: "12rem", value: (c) => [...(line?.daycare ?? []), ...(line?.clubs ?? [])].filter((d) => d.first === c.first).length,
+      key: "care", label: "Daycare and clubs", keep: true, width: "15rem", value: (c) => [...(line?.daycare ?? []), ...(line?.clubs ?? [])].filter((d) => d.first === c.first).length,
       cell: (c) => (
         <span className="fam-in">
           {(line?.daycare ?? []).filter((d) => d.first === c.first).map((d) => <ServiceChip key="d" service="daycare" label={`${d.hours} h a day`} />)}
           {(line?.clubs ?? []).filter((d) => d.first === c.first).map((d) => <ServiceChip key={d.name} service="club" label={d.name} />)}
+          {desk ? <CareWindow child={c} weeks={weeks.filter((w) => w.child === c.id)} desk={desk} /> : null}
         </span>
       ),
     },
@@ -152,67 +182,8 @@ export async function FamilyView({ id, family, next, tab, me, refused, raised }:
     },
   ];
 
-  const formRows = family.children.map((c) => ({ c, j: joining.get(c.id) }));
-  type FormRow = (typeof formRows)[number];
-  const formColumns: Column<FormRow>[] = [
-    { key: "child", label: "Child", keep: true, width: "14rem", value: (r) => r.c.first, cell: (r) => <EntityLink kind="child" id={r.c.id}>{r.c.first} {r.c.last}</EntityLink> },
-    {
-      key: "state", label: "Onboarding form", keep: true, width: "16rem",
-      value: (r) => (r.j?.signed_at ? "signed" : r.j ? `${r.j.parts_done} of ${r.j.parts_needed} parts filled` : "not sent yet"),
-      cell: (r) =>
-        r.j?.signed_at ? <StatusChip state="approved" words={`signed ${dateWords(r.j.signed_at.slice(0, 10))}`} compact />
-        : r.j ? <StatusChip state="waiting" words={`${r.j.parts_done} of ${r.j.parts_needed} parts filled`} compact />
-        : <StatusChip state="notYet" words="not sent yet" compact />,
-    },
-    { key: "sent", label: "Last sent", width: "9rem", value: (r) => (r.j?.whatsapp_at ? dateWords(r.j.whatsapp_at.slice(0, 10)) : null) },
-    {
-      key: "act", label: "What to do", keep: true, value: (r) => (r.j?.signed_at ? "" : "Send"),
-      cell: (r) =>
-        r.j?.signed_at ? null : (
-          <ActionAnchor kind="send" small href={`/setup/families/joining/${r.c.id}`} target="_blank" rel="noopener" aria-label={r.j?.whatsapp_at ? "Resend the Onboarding Form" : "Send the Onboarding Form"}>
-            {r.j?.whatsapp_at ? "Resend on WhatsApp" : "Send on WhatsApp"}
-          </ActionAnchor>
-        ),
-    },
-  ];
-
-  // Tickets and messages: what the family asked and what the school sent, one list
-  const mayOpen = rights.includes("tickets");
-  const now = new Date().getTime();
-  const stands = (a: Asked) => {
-    if (a.answered) return <StatusChip state="answered" words={`Answered ${dateWords(a.answered)}`} compact />;
-    if (a.state === "resolved") return <StatusChip state="answered" words="Closed" compact />;
-    const d = a.ticket && a.state ? dueWords({ state: a.state, reply_due: a.due, replied_at: a.replied }, now) : null;
-    return (
-      <span className="fam-in">
-        <StatusChip state={d?.late ? "overdue" : "waiting"} words={d && a.due ? `Reply ${d.words}` : "Waiting for a reply"} compact />
-        {a.ticket && mayOpen ? <ActionLink kind="send" small href={`/children/parents?t=${a.ticket}`}>Reply</ActionLink> : null}
-      </span>
-    );
-  };
-  const WAY: Record<string, string> = { email: "The school, by email", whatsapp: "The school, on WhatsApp" };
-  const SENT: Record<string, ["done" | "overdue" | "waiting" | "stopped", string]> = { sent: ["done", "Sent"], failed: ["overdue", "Not sent"], queued: ["waiting", "Waiting to go"], stopped: ["stopped", "Stopped"] };
-  const said: Said[] = [
-    ...asked.map((a): Said => ({ key: a.id, at: a.at, kind: "ticket", about: a.type, words: a.body, from: `${a.who}, ${a.office ? "written down by the office" : "in the app"}`, state: stands(a) })),
-    ...sent.map((m): Said => ({ key: `${m.id}-${m.channel}-${m.sent_at}`, at: m.sent_at ?? "", kind: "sent", about: null, words: m.title, from: WAY[m.channel] ?? "The school", state: <StatusChip state={(SENT[m.state] ?? SENT.queued)[0]} words={(SENT[m.state] ?? SENT.queued)[1]} compact /> })),
-  ].sort((a, b) => b.at.localeCompare(a.at));
-  const saidColumns: Column<Said>[] = [
-    { key: "at", label: "Date", keep: true, width: "8rem", value: (r) => r.at, cell: (r) => (r.at ? <span className="num whitespace-nowrap">{dateWords(r.at.slice(0, 10))}</span> : null) },
-    { key: "kind", label: "Kind", keep: true, width: "7rem", value: (r) => (r.kind === "ticket" ? "Ticket" : "Message") },
-    { key: "about", label: "About", keep: true, width: "12rem", value: (r) => r.about },
-    { key: "words", label: "What it said", keep: true, value: (r) => r.words },
-    { key: "from", label: "From", keep: true, width: "14rem", value: (r) => r.from },
-    { key: "state", label: "Where it stands", keep: true, width: "14rem", value: (r) => r.kind, cell: (r) => r.state },
-  ];
-  const openNow = asked.filter((a) => !a.answered && a.state !== "resolved").length;
-
-  const tabs = [
-    { key: "fees", label: "Fees", chip: late ? { state: "feeOverdue" as const, words: `${late.value} late` } : undefined },
-    { key: "tickets", label: "Tickets and messages", chip: openNow ? { state: "waitingOnUs" as const, words: `${openNow} open` } : undefined },
-    { key: "details", label: "Details" },
-  ];
   return (
-    <>
+    <FreshOnReturn>
       <div className="fam-head">
         <div className="fam-in">
           {family.children.map((c) => (
@@ -229,55 +200,28 @@ export async function FamilyView({ id, family, next, tab, me, refused, raised }:
           ))}
         </div>
         <div className="flex flex-wrap gap-[var(--space-2)]">
+          {/* Nimish 23 Dec: "there is no place to record" */}
+          {fees ? <RecordHere id={id} name={family.heading} day={today} refused={refused} /> : null}
+          <Suspense fallback={<MessageWindow {...window} remind={null} />}><Message {...window} due={fees ? reminder(id, me) : null} /></Suspense>
           {groups.length ? <RaiseWindow key={raised ?? ""} family={id} title={family.heading} parents={family.parents.map((p) => ({ id: p.id, first: p.first }))} kids={family.children.map((c) => ({ id: c.id, first: c.first }))} groups={groups} day={today} /> : null}
-          <Suspense fallback={<MessageWindow {...window} remind={null} />}><Message {...window} due={due} /></Suspense>
         </div>
       </div>
-      <PanelTabs key={id} tabs={tabs} initial={TAB[tab ?? ""] ?? "fees"}>
-        <div className="grid gap-[var(--space-4)] pt-[var(--space-2)]">
-          <div className="fam-head">
-            <StatTiles label="This family's fees" stats={figures} />
-            {/* the family's one main action, on its own page (Nimish 23 Dec: "there is no place to record") */}
-            {money ? (
-              <div className="flex flex-wrap items-center gap-[var(--space-2)]">
-                {late ? <Suspense fallback={null}><Message {...window} due={due} start="fees" /></Suspense> : null}
-                <RecordHere id={id} name={family.heading} day={today} refused={refused} />
-              </div>
-            ) : null}
-          </div>
-          {/* a payment the parent says they made is no payment until the office has checked it: said here, where they are asked about it */}
-          {money && line?.claims ? (
-            <p className="m-0" data-claims-waiting>
-              {line.claims === 1 ? "One payment this family sent" : `${line.claims} payments this family sent`} {line.claims === 1 ? "waits" : "wait"} to be checked against the bank, and is not counted above until then.{" "}
-              {rights.includes("care") ? <Link href="/fees/care?show=claims" className="text-[var(--link)] underline">Check the payments</Link> : null}
-            </p>
-          ) : null}
-          <FamilyYears accounts={accounts} next={next?.label} today={today} soon={plan?.soon ?? 0} />
-          {money ? <FamilyPayments id={id} /> : null}
-          {money ? (
-            <details className="b-fold">
-              <summary>Change a fee, or add a charge or transport</summary>
-              <FamilyCharges id={id} actor={me} accounts={accounts} today={today} />
-            </details>
-          ) : null}
-        </div>
-        <div className="pt-[var(--space-3)]">
-          <section aria-label="Tickets and messages">
-            {said.length ? <DataTable label="Tickets and messages" columns={saidColumns} rows={said} rowKey={(r) => r.key} wide selected={(r) => r.key === raised} /> : <EmptyState>This family has asked nothing, and no message was sent to them from here.</EmptyState>}
-          </section>
-        </div>
-        <div className="grid gap-[var(--space-4)] pt-[var(--space-3)]">
-          <Section title="Parents" label="Parents">
-            <DataTable label="Parents" columns={parentColumns} rows={family.parents} rowKey={(p) => p.id} wide />
-          </Section>
-          <Section title="Children" label="Children">
-            <DataTable label="Children" columns={childColumns} rows={family.children} rowKey={(c) => c.id} wide />
-          </Section>
-          <Section title="Onboarding form" count={`${formRows.filter((r) => r.j?.signed_at).length} of ${formRows.length} signed`} why="The form a parent fills in the parent app after admission: health, contacts, home. Send opens the parent's WhatsApp with the link." label="Onboarding form">
-            <DataTable label="Onboarding form" columns={formColumns} rows={formRows} rowKey={(r) => r.c.id} />
-          </Section>
-        </div>
-      </PanelTabs>
-    </>
+      <div className="grid gap-[var(--space-5)]">
+        <OpenNow
+          family={id} name={family.heading} year={year} day={today} parents={family.parents} kids={family.children} told={told} rights={{ money: fees, receipts, care, tickets }}
+          claims={claims} unsent={unsent} emailable={to.emailable} checks={checks} late={fees ? lateNow(money) : null} twin={twin} asked={asked} forms={joining}
+          cheques={pays.filter((p) => p.route === "cheque" && !p.event && !p.reverses && !p.reversedBy && !p.part)}
+          booking={month && card && waiting.length ? { month, opens: card.opens, closes: card.closes, step, waiting } : null}
+        />
+        <FamilyFees id={id} actor={me} money={money} soon={plan?.soon ?? 0} next={next?.label} open={year} may={fees} />
+        <Happened family={id} money={fees ? money : null} parents={family.parents} kids={family.children} told={told} booked={booked} clubs={clubs} asked={asked} sent={sent} forms={joining} by={by} rights={{ receipts }} raised={raised} year={year} />
+        <Section title="Parents" label="Parents">
+          <DataTable label="Parents" columns={parentColumns} rows={family.parents} rowKey={(p) => p.id} wide />
+        </Section>
+        <Section title="Children" label="Children">
+          <DataTable label="Children" columns={childColumns} rows={family.children} rowKey={(c) => c.id} wide />
+        </Section>
+      </div>
+    </FreshOnReturn>
   );
 }

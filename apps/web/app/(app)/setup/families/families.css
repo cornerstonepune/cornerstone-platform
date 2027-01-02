@@ -5,3 +5,20 @@
 /* the family's own page: who they are and how to reach them on one line, its two buttons at the right */
 .fam-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4); }
 .fam-who { color: var(--ink-muted); white-space: nowrap; }
+/* one open thing: what it is and its short way, with its one next button at the right; under each other on a phone (ADR 0334) */
+.fam-open { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-2) var(--space-4); }
+.fam-open h3 { margin: 0; font-size: var(--text-title-small); font-weight: 600; }
+.fam-open p { margin: 0; }
+.fam-open-said { display: grid; gap: var(--space-0); min-width: 0; }
+.fam-open > .b-stepper { grid-column: 1; }
+.fam-open-next { grid-column: 2; grid-row: 1 / span 2; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-2); }
+@media (max-width: 900px) {
+  .fam-open { grid-template-columns: minmax(0, 1fr); }
+  .fam-open-next { grid-column: 1; grid-row: auto; justify-content: flex-start; }
+}
+/* words a parent or the office typed keep their line breaks */
+.fam-words { white-space: pre-line; overflow-wrap: anywhere; }
+/* What happened: the chosen tag cuts the one list's rows, each said with data-tags */
+.fam-story[data-rows="money"] tr[data-tags]:not([data-tags~="money"]),
+.fam-story[data-rows="daycare"] tr[data-tags]:not([data-tags~="daycare"]),
+.fam-story[data-rows="messages"] tr[data-tags]:not([data-tags~="messages"]) { display: none; }

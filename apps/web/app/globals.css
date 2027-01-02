@@ -365,7 +365,7 @@ table.grid:not(.data-table *) {
   }
 }
 /* A row's own heading (the skill a row of the approval table is) reads as its first cell, not as a column heading. */
-table.grid tbody th {
+table.grid tbody > tr > th {
   font-size: var(--text-label);
  
   text-transform: none;
