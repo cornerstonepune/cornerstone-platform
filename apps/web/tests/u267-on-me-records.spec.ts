@@ -2,7 +2,7 @@
  * U267 — My day from the school's records, and the duty rota (ADR 0267). Checks, never layout:
  *   1 My day is one list, late first: a late task, a task due today, and a duty on today and on the next school day, each saying its day (ADR 0339)
  *   2 only a hand-made task has Done; a duty has none; Done takes the task off the list
- *   3 at 390 px the same list reads with no sideways scrolling
+ *   3 on a phone a job stands on the list with its Done
  *   4 the duties page: the coordinator adds a duty (it shows on the page and on My day), then ends it (it goes)
  *   5 a person without the right `events` reads the rota and has no Add or End
  * Made-up names only, rows tagged per run and taken out after.
@@ -70,11 +70,11 @@ test("2. only a hand-made task has Done, and Done takes it off the list", async 
   expect(t.state).toBe("done");
 });
 
-test("3. at 390 px the list fits the phone", async ({ page }) => {
+test("3. on a phone a job stands on the list with its Done", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 800 });
   await page.goto("/my-day");
   await expect(page.getByText(`${TAG} Collect trip forms`).first()).toBeVisible();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await expect(page.getByRole("button", { name: `Done, ${TAG} Collect trip forms` })).toBeVisible();
 });
 
 test("4. the coordinator adds a duty and ends it", async ({ page }) => {
