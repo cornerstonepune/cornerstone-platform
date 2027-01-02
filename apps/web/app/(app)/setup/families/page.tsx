@@ -7,16 +7,12 @@ import { DataTable } from "@/components/data-table";
 import { parseOpen } from "@/components/detail-panel";
 import { FilterBar } from "@/components/filter-bar";
 import { EntityLink } from "@/components/entity-link";
-import Link from "@/components/link";
 import { NotYours } from "@/components/not-yours";
 import { Notice } from "@/components/parts";
-import PlaceLink from "@/components/place-link";
 import { GradeChip } from "@/components/grade-chip";
 import { ServiceChip } from "@/components/service-chip";
-import { StatusChip, type State } from "@/components/status-chip";
 import { rs } from "@/app/(app)/fees/data";
-import { ActionButton } from "@/components/ui/action";
-import { PrintChosen } from "@/components/print-chosen";
+import { ActionAnchor, ActionButton, ActionLink } from "@/components/ui/action";
 import { Tip } from "@/components/tip";
 import { ContactPeek } from "@/components/contact-peek";
 import { requireStaff } from "@/lib/auth";
@@ -27,7 +23,8 @@ import type { Column } from "@/lib/ux-rules";
 import { dateWords } from "@/lib/week";
 import "./families.css";
 import { markDealtWith } from "./actions";
-import { Reminders } from "./reminders";
+import { KeepRun } from "./next-family";
+import { bookingWords, waitsOf, type Kind, type Wait } from "./waits";
 import { familyList, feePlans, nextYear, openExceptions, openTickets, type Exception, type FamilyLine, type Next } from "./data";
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
@@ -47,17 +44,17 @@ const REASON: Record<string, [string, string]> = {
   parent_to_confirm: ["Parent to confirm", "Admissions named this parent for a family already here. Add them on the family page only if they really are this family's parent."],
 };
 const person = (first: string | null, last: string | null) => [first, last].filter(Boolean).join(" ");
-const MISSING: State = "notYet";
-/** How a family stands today, from its own lines: what is late, since when, and what waits for the office. */
-/** What the record lacks: `what` is the tag, and whose it is waits on it (a family has several children, and a name is long). */
+/** What the record lacks, and whose. */
 type Missing = { what: string; who?: string | null };
-type Row = FamilyLine & { late: number; since: string | null; days: number; missing: Missing[] };
+/** How a family stands today: what is late and since when, what waits with it (as Open now on its page), and what its record lacks. */
+type Row = FamilyLine & { late: number; since: string | null; days: number; waits: Wait[]; missing: Missing[] };
 const DAY = 86_400_000;
-const standing = (f: FamilyLine, next: Next | null, today: string): Row => {
+const standing = (f: FamilyLine, next: Next | null, today: string, waits: Wait[]): Row => {
   const owing = Object.values(f.money).filter((m) => m.balance > 0 && m.late > 0);
   const since = owing.map((m) => m.lateSince).filter((d) => d !== null).sort()[0] ?? null;
   return {
     ...f,
+    waits,
     late: owing.reduce((t, m) => t + Math.min(m.late, m.balance), 0),
     since,
     days: since ? Math.max(0, Math.round((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${since}T00:00:00Z`)) / DAY)) : 0,
@@ -69,13 +66,9 @@ const standing = (f: FamilyLine, next: Next | null, today: string): Row => {
     ],
   };
 };
-const SHOW = {
-  late: (f: Row) => f.late > 0,
-  tickets: (f: Row) => Object.keys(f.tickets).length > 0,
-  claims: (f: Row) => f.claims > 0,
-  missing: (f: Row) => f.missing.length > 0,
-  care: (f: Row) => f.daycare.length > 0 || f.clubs.length > 0,
-} as const;
+// the tags over the list: what waits, by kind, in the order a family's own page has it
+const KINDS: Record<string, readonly Kind[]> = { claims: ["claim", "cheque", "check"], late: ["late"], receipts: ["receipt"], book: ["book"], tickets: ["ask"], joining: ["form"] };
+const ORDER: readonly Kind[] = ["claim", "receipt", "cheque", "check", "late", "invoice", "book", "ask", "form"];
 
 // Families (SO-families, ADR 0187): one table of every family. Office only: the 'families' right.
 export default async function FamiliesPage({ searchParams }: Props) {
@@ -88,20 +81,16 @@ export default async function FamiliesPage({ searchParams }: Props) {
   // a link from before ADR 0308 opened the family in a window here: it opens the family's page
   const old = parseOpen(one(raw.open));
   if (old?.kind === "family") redirect(`${HERE}/${encodeURIComponent(old.id)}${one(raw.tab) ? `?tab=${encodeURIComponent(one(raw.tab)!)}` : ""}`);
-  // the families ticked for fee reminders (?remind=<id>&remind=<id>): a list of WhatsApp chats the office opens one by one
-  const remind = new Set([raw.remind ?? []].flat());
-  const mayRemind = (await myRights()).includes("fees");
-  const [next, plans, JOINING, tickets, today] = await Promise.all([nextYear(), feePlans(), formStatus(), openTickets(me.email), schoolToday()]);
-  // the joining forms asked for and not signed yet (ADR 0234): dates and counts only
-  const FILTERS = { ...SHOW, joining: (f: Row) => f.kids.some((k) => JOINING.get(k.id) && !JOINING.get(k.id)!.signed_at) };
+  const [rights, next, plans, forms, tickets, today] = await Promise.all([myRights(), nextYear(), feePlans(), formStatus(), openTickets(me.email), schoolToday()]);
   const [open, lines] = await Promise.all([openExceptions(), familyList(q.q ?? "", next, plans, tickets, me.email)]);
-  const all = lines.map((f) => standing(f, next, today));
-  const show = q.show && (q.show in FILTERS || q.show === "record") ? (q.show as keyof typeof FILTERS | "record") : "";
-  const count = (k: keyof typeof FILTERS) => all.filter(FILTERS[k]).length;
-  const keepQ = (extra: Record<string, string | undefined>) => {
-    const p = new URLSearchParams(Object.entries({ q: q.q, show: show || undefined, class: q.cls, ...extra }).flatMap(([k, v]) => (v ? [[k, v]] : [])));
-    return p.size ? `${HERE}?${p}` : HERE;
-  };
+  const [waits, month] = await Promise.all([waitsOf(lines, { me: me.email, rights, today, forms }), bookingWords()]);
+  const all = lines.map((f) => standing(f, next, today, waits.get(f.id) ?? []));
+  const asked = q.show === "record" ? "missing" : q.show; // the address of the old "Child not in record" tag
+  const show = asked && (asked in KINDS || asked === "missing") ? asked : "";
+  const has = (f: Row, tag: string) => (tag === "missing" ? f.missing.length > 0 : f.waits.some((w) => KINDS[tag].includes(w.kind)));
+  const count = (tag: string) => all.filter((f) => has(f, tag)).length;
+  /** What a row says first: the tag's own kind while one is on, else what its page puts first. */
+  const lead = (f: Row): Wait | undefined => f.waits.find((w) => show && KINDS[show]?.includes(w.kind)) ?? f.waits[0];
 
   const exceptionColumns: Column<Exception>[] = [
     {
@@ -138,7 +127,7 @@ export default async function FamiliesPage({ searchParams }: Props) {
   const familyName = (f: FamilyLine) => f.name || f.parents[0]?.last || f.parents[0]?.first || "Family";
   // one line a family (ADR 0308): who they are, what they owe today and what waits for the office. Everything else is on the family's own page.
   const familyColumns: Column<Row>[] = [
-    { key: "family", label: "Family", keep: true, width: "9rem", value: (f) => familyName(f), cell: (f) => <strong><EntityLink kind="family" id={f.id}>{familyName(f)}</EntityLink></strong> },
+    { key: "family", label: "Family", keep: true, width: "8rem", value: (f) => familyName(f), cell: (f) => <strong><EntityLink kind="family" id={f.id}>{familyName(f)}</EntityLink></strong> },
     {
       key: "children", label: "Children", keep: true, value: (f) => f.kids.length + f.only.length,
       cell: (f) => (
@@ -155,27 +144,34 @@ export default async function FamiliesPage({ searchParams }: Props) {
     },
     {
       // the first name says who; phone, WhatsApp and email open on a hover or tap over it (Nimish 18 Dec). The phone search still finds them.
-      key: "parents", label: "Parents", keep: true, width: "16.5rem", value: (f) => f.parents.map((p) => `${person(p.first, p.last)} ${p.phone ?? ""}`).join(" "),
+      key: "parents", label: "Parents", keep: true, width: "17rem", value: (f) => f.parents.map((p) => `${person(p.first, p.last)} ${p.phone ?? ""}`).join(" "),
       cell: (f) => (
         <span className="fam-in">
           {f.parents.map((p, i) => <ContactPeek key={i} name={(p.last && p.last !== familyName(f) ? person(p.first, p.last) : p.first) || "Parent"} relation={p.relation} phone={p.phone} email={p.email} />)}
         </span>
       ),
     },
-    { key: "owes", label: "Owes now", keep: true, num: true, width: "8rem", value: (f) => f.late, cell: (f) => (f.late > 0 ? <strong>{rs(f.late)}</strong> : <span className="text-[var(--ink-faint)]">Nothing</span>) },
-    { key: "days", label: "Late by", keep: true, width: "7rem", value: (f) => f.days, cell: (f) => (f.since ? <span className="whitespace-nowrap text-[var(--state-late)]" title={`Since ${dateWords(f.since)}`}>{f.days} {f.days === 1 ? "day" : "days"}</span> : null) },
     {
-      key: "waits", label: "Waiting for the office", keep: true, width: "9rem", value: (f) => Object.values(f.tickets).reduce((t, n) => t + n, 0) + f.claims + f.missing.length || null,
+      // what its page has under Open now, the first in words and how many more; a family with nothing open says only what its record lacks
+      key: "open", label: "Open now", keep: true, width: "12rem", value: (f) => f.waits.length || null,
       cell: (f) => {
-        const asked = Object.values(f.tickets).reduce((t, n) => t + n, 0);
-        return (
-          <span className="fam-in">
-            {asked ? <PlaceLink href={`${HERE}/${f.id}`}><StatusChip state="waitingOnUs" words={asked === 1 ? "Ticket open" : `${asked} tickets open`} compact /></PlaceLink> : null}
-            {f.claims ? <Link href="/fees/care?show=claims"><StatusChip state="toConfirm" words="Parent says paid" compact /></Link> : null}
-            {show === "joining" ? f.kids.map((k) => { const j = JOINING.get(k.id); return j && !j.signed_at ? <PlaceLink key={k.id} href={`${HERE}/${f.id}`}><StatusChip state="waiting" words={`Form: ${j.parts_done} of ${j.parts_needed} filled`} compact /></PlaceLink> : null; }) : null}
-            {f.missing.length ? <PlaceLink href={`${HERE}/${f.id}`} title={f.missing.map((m) => (m.who ? `${m.who}: ${m.what}` : m.what)).join("; ")}><StatusChip state={MISSING} words={f.missing.length === 1 ? f.missing[0].what : `${f.missing.length} details missing`} compact /></PlaceLink> : null}
-          </span>
-        );
+        const w = lead(f);
+        const lacks = f.missing.map((m) => (m.who ? `${m.what}, ${m.who}` : m.what));
+        const words = show === "missing" || !w ? lacks : [w.words, ...f.waits.filter((x) => x !== w).map((x) => x.words)];
+        if (!words.length) return <span className="text-[var(--ink-faint)]">Nothing</span>;
+        return <span title={words.length > 1 ? words.join("; ") : undefined} className={w && show !== "missing" ? undefined : "text-[var(--ink-muted)]"}>{words[0]}{words.length > 1 ? <> <span className={`${MUTED} whitespace-nowrap`}>+{words.length - 1}</span></> : null}</span>;
+      },
+    },
+    { key: "pay", label: "To pay now", keep: true, num: true, width: "6.5rem", value: (f) => f.late || null, cell: (f) => (f.late > 0 ? <strong>{rs(f.late)}</strong> : null) },
+    { key: "days", label: "Late by", keep: true, num: true, width: "5.5rem", value: (f) => f.days || null, cell: (f) => (f.since && f.days ? <span className="whitespace-nowrap text-[var(--state-late)]" title={`Since ${dateWords(f.since)}`}>{f.days} {f.days === 1 ? "day" : "days"}</span> : null) },
+    {
+      // one press: a parent's WhatsApp opens with the words written, and the office sends it there; what has to be looked at first opens the family's page
+      key: "step", label: "Next step", keep: true, width: "10.5rem", value: (f) => lead(f)?.next.say ?? null,
+      cell: (f) => {
+        const go = show === "missing" ? undefined : lead(f)?.next;
+        if (!go) return null;
+        const words = `${go.say}, ${familyName(f)} family`;
+        return go.chat ? <ActionAnchor kind={go.act} icon="whatsapp" small href={go.href} target="_blank" rel="noopener" aria-label={words}>{go.say}</ActionAnchor> : <ActionLink kind={go.act} small href={go.href} aria-label={words}>{go.say}</ActionLink>;
       },
     },
   ];
@@ -186,23 +182,30 @@ export default async function FamiliesPage({ searchParams }: Props) {
   const classOf = (f: FamilyLine) => eldest(f)?.ng ?? "No class";
   const classes = [...new Map(all.map((f) => [classOf(f), rank(eldest(f)?.ngc ?? null)])).entries()].sort((a, b) => a[1] - b[1]).map(([c]) => c);
   const cls = q.cls && classes.includes(q.cls) ? q.cls : "";
-  const families = show && show !== "record" ? all.filter(FILTERS[show]) : all;
-  // the longest late first, then whoever waits for the office, then by name
+  const families = show ? all.filter((f) => has(f, show)) : all;
+  // as a family's page orders what waits: a payment to check first, then what is late (the longest first), then the rest, then by name
+  const rank1 = (f: Row) => { const w = lead(f); return w ? ORDER.indexOf(w.kind) : ORDER.length + (f.missing.length ? 0 : 1); };
   const rows = (cls ? families.filter((f) => classOf(f) === cls) : families)
     .map((f, i) => ({ f, i }))
-    .sort((a, b) => b.f.days - a.f.days || b.f.late - a.f.late || Number(!!(b.f.claims || Object.keys(b.f.tickets).length)) - Number(!!(a.f.claims || Object.keys(a.f.tickets).length)) || Number(b.f.missing.length > 0) - Number(a.f.missing.length > 0) || a.i - b.i)
+    .sort((a, b) => rank1(a.f) - rank1(b.f) || b.f.days - a.f.days || b.f.late - a.f.late || a.i - b.i)
     .map(({ f }) => f);
-  const joining = count("joining");
-  const care = count("care");
-  const claims = count("claims");
-  const missing = count("missing");
+  const tags = [
+    { value: "claims", label: "Payment to check", state: "act" as const },
+    { value: "late", label: "Late", state: "act" as const },
+    { value: "receipts", label: "Receipt to send", state: "wait" as const },
+    { value: "book", label: `${month} not booked`, state: "wait" as const },
+    { value: "tickets", label: "Ticket open", state: "wait" as const },
+    { value: "joining", label: "Form not back", state: "wait" as const },
+    { value: "missing", label: "Detail missing", state: undefined },
+  ].map((t) => ({ ...t, count: count(t.value) }));
+  const said = [tags.find((t) => t.value === show)?.label, cls, q.q ? `“${q.q}”` : ""].filter(Boolean).join(", ");
   const [roll, feesNow] = await Promise.all([schoolRoll(), feeRollNow()]);
 
   return (
     <Screen
       stage=""
       title="Families"
-      purpose="Every family on one line: the children, what is owed today and what waits for the office. Press a family to open it."
+      purpose="Every family on one line: what is open now and its next step. Press a family to open it."
     >
       {q.refused === "note" ? <Notice tone="terracotta" alert>A line is marked dealt with only with the office&rsquo;s note.</Notice> : null}
       <RollLine roll={roll} fees={feesNow ?? undefined} families={false} />
@@ -214,13 +217,8 @@ export default async function FamiliesPage({ searchParams }: Props) {
           name: "show", label: "Show", value: show,
           all: { value: "", label: "All", count: all.length },
           options: [
-            { value: "late", label: "Owe now", count: count("late"), state: count("late") ? "act" : undefined },
-            { value: "tickets", label: "Ticket open", count: count("tickets"), state: count("tickets") ? "wait" : undefined },
-            ...(claims || show === "claims" ? [{ value: "claims", label: "Parent says paid", count: claims, state: "wait" as const }] : []),
-            ...(missing || show === "missing" ? [{ value: "missing", label: "Detail missing", count: missing }] : []),
-            ...(care || show === "care" ? [{ value: "care", label: "Daycare or clubs", count: care }] : []),
-            ...(joining || show === "joining" ? [{ value: "joining", label: "Onboarding form to fill", count: joining }] : []),
-            ...(open.length || show === "record" ? [{ value: "record", label: "Child not in record", count: open.length }] : []),
+            // a tag with nothing under it is not there
+            ...tags.filter((t) => t.count || t.value === show),
           ],
         }, {
           name: "class", label: "Class", value: cls, pick: true,
@@ -229,26 +227,12 @@ export default async function FamiliesPage({ searchParams }: Props) {
         }]}
         search={{ name: "q", value: q.q, placeholder: "Name or phone" }}
       />
-      {mayRemind && remind.size ? <Reminders families={all.filter((f) => remind.has(f.id))} close={keepQ({})} name={familyName} /> : null}
-      {/* "Child not in record" shows the file's lines themselves (below), not the same children a second time as family rows */}
-      {show === "record" && open.length ? null : <section aria-label="All families">
-        {rows.length ? (
-          <DataTable label="All families" columns={familyColumns} rows={rows} rowKey={(f) => f.id} wide tableClass="fam-table"
-            select={{
-              form: "families-chosen", name: "remind", value: (f) => f.id, label: (f) => familyName(f), noun: ["family", "families"],
-              actions: (
-                <>
-                  {mayRemind ? <ActionButton kind="send" small formAction={HERE} formMethod="get">Fee reminders on WhatsApp</ActionButton> : null}
-                  <PrintChosen />
-                </>
-              ),
-            }} />
-        ) : (
-          <p className={`${MUTED} mt-2`}>Nobody matches.</p>
-        )}
-      </section>}
-      {/* one list a view: the file's lines the record cannot place open from their tag (or a search), not under the families */}
-      {open.length && (show === "record" || q.q) ? (
+      <KeepRun said={said} ids={rows.map((f) => f.id)} />
+      <section aria-label="All families">
+        {rows.length ? <DataTable label="All families" columns={familyColumns} rows={rows} rowKey={(f) => f.id} wide tableClass="fam-table" /> : <p className={`${MUTED} mt-2`}>Nobody matches.</p>}
+      </section>
+      {/* the file's lines the record cannot place, under the families whose record lacks something (or a search) */}
+      {open.length && (show === "missing" || q.q) ? (
         <section aria-label="Not in the school record" className="mt-[var(--space-6)] grid gap-[var(--space-2)]">
           <h2 className="text-[length:var(--text-title-section)] font-semibold">Not in the school record <span className="text-[var(--ink-muted)]">{open.length}</span></h2>
           <p className={MUTED}>Children the school&rsquo;s file lists but the record cannot place yet. The ⓘ says what each reason means; mark it dealt with, with a note, when done.</p>

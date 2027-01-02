@@ -4,6 +4,7 @@ import { Crumbs } from "@/components/crumbs";
 import { NotYours } from "@/components/not-yours";
 import { requireStaff } from "@/lib/auth";
 import { namesMayShow } from "@/lib/queries-coordinator";
+import { NextFamily } from "../next-family";
 import { FamilyView, readFamily } from "./family-view";
 import { familyNo } from "@/lib/numbers";
 import { needRight, requireRight } from "@/lib/rights";
@@ -45,6 +46,7 @@ export default async function FamilyPage({ params, searchParams }: Props) {
       heading={<EntityLink kind="family" id={id}>{got.family.heading}</EntityLink>}
       trail={<Crumbs parts={[{ label: "Families", href: "/setup/families" }]} here={<><EntityLink kind="family" id={id} inside>{got.family.heading}</EntityLink> <span className="num">{familyNo(got.family.no)}</span></>} />}
       purpose="One family: what waits, their fees, what happened, and their details."
+      action={<NextFamily id={id} />}
     >
       {done && done.family === id ? <Saved done={done} below={receipts} /> : null}
       {fees && paid && saidWords(paid) ? <Notice tone="neem">{saidWords(paid)}</Notice> : null}

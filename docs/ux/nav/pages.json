@@ -1,6 +1,6 @@
 {
   "the day": { "home": "/my-day", "more": { "/work/duties": "the duty list", "/refused": "the page a refusal shows" } },
-  "a family": { "home": "/setup/families/[id]", "more": { "/setup/families": "the list, with the same family in a window", "/fees/[family]": "its fee account in full, to fold into the home" } },
+  "a family": { "home": "/setup/families/[id]", "more": { "/setup/families": "the list: what is open with each family, its one next step, and the next family", "/fees/[family]": "its fee account in full, to fold into the home" } },
   "a child": { "home": "/growth/[id]", "more": { "/growth/[id]/map": "the skill map, full width", "/growth/[id]/report": "the report to write", "/growth/[id]/parent": "the report as a parent reads it" } },
   "a class": { "home": "/children/[class]", "more": { "/children": "the list", "/across": "every class side by side", "/setup/classes": "setting classes up", "/children/reports": "a class's reports to write" } },
   "attendance": { "home": "/attendance", "more": { "/children/register": "the old address of the register" } },

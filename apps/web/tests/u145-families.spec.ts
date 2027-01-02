@@ -55,7 +55,7 @@ test("1. one line per family: children, parents with full phones, a daycare-only
   // the daycare-only child the record does not hold is in the family's row
   await expect(row).toContainText(`Aarav${TAG}`);
   await expect(row).toContainText(/daycare only/i);
-  await expect(families.getByRole("columnheader", { name: "Owes now" })).toBeVisible();
+  await expect(families.getByRole("columnheader", { name: "To pay now" })).toBeVisible();
   // the family's name opens its full page on its fees: 2027-28 owes 2,11,000 of 2,88,500, with 77,500 paid
   await row.getByRole("link", { name: new RegExp(`Testfamily|Priya${TAG}`) }).first().click();
   await expect(page).toHaveURL(new RegExp(`/setup/families/${f.family}$`));
