@@ -60,7 +60,10 @@ test("1. one line per family: children, parents with full phones, a daycare-only
   await row.getByRole("link", { name: new RegExp(`Testfamily|Priya${TAG}`) }).first().click();
   await expect(page).toHaveURL(new RegExp(`/setup/families/${f.family}$`));
   await expect(page.getByRole("heading", { level: 1, name: "Testfamily family" })).toBeVisible();
-  const year = page.getByRole("region", { name: "Fees 2027-28" }).getByRole("row").filter({ hasText: "Total" });
+  const fees = page.getByRole("region", { name: "Fees", exact: true });
+  const nextYear = fees.getByRole("tab", { name: /2027-28/ });
+  if (await nextYear.count()) await nextYear.click();
+  const year = fees.getByRole("row").filter({ hasText: "Total" });
   for (const amount of ["₹2,88,500", "₹77,500", "₹2,11,000"]) await expect(year).toContainText(amount);
   // an address kept from before, when a family opened as a window over the list
   await page.goto(`/setup/families?open=family:${f.family}`);

@@ -149,7 +149,7 @@ export async function addBirthday(_before: Said, form: FormData): Promise<Said> 
 
 /** The office raises a ticket for a parent (ADR 0308), through `pii.raise_request` only: the same typed ticket the parent's own form makes, so its
  *  type says who answers and by when. An absence of "all" is one request a child, as the parent's form does it. Nothing is sent to anyone outside
- *  the school. Saved: the family's Tickets and messages, the new one on top. Refused: why, beside the form, with every word kept. */
+ *  the school. Saved: the family's page, the ticket open under Open now. Refused: why, beside the form, with every word kept. */
 export async function raiseTicket(_before: Said, form: FormData): Promise<Said> {
   const me = await requireStaff();
   await mustHold("families");
@@ -182,5 +182,5 @@ export async function raiseTicket(_before: Said, form: FormData): Promise<Said> 
     throw e;
   }
   revalidatePath("/setup/families", "layout");
-  redirect(`/setup/families/${family}?tab=tickets&raised=${raised}`);
+  redirect(`/setup/families/${family}?raised=${raised}`);
 }

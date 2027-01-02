@@ -1,6 +1,6 @@
 /**
  * U308 — the office raises a ticket for a parent, on the family's own page (ADR 0308; Nimish, 29 Dec: "some way to raise a ticket"). Never layout:
- *   1 Raise a ticket, the type and the words: the page answers on Tickets and messages with the ticket first and open, Families says Ticket open,
+ *   1 Raise a ticket, the type and the words: the page answers with the ticket open under Open now and first in What happened, Families says Ticket open,
  *     the database holds the parent's own kind of ticket, and the parent sees it in their app's messages
  *   2 an absence of both children is one request a child, each with its days
  *   3 a type is required: nothing is raised without one
@@ -34,13 +34,13 @@ test("1. what a parent said on the phone becomes a ticket, and the page shows it
   await form.getByRole("combobox", { name: "What is it about?" }).selectOption("injury");
   await form.getByRole("textbox", { name: "What did they say?" }).fill("Fell in the play area, please call");
   await form.getByRole("button", { name: "Raise the ticket" }).click();
-  await expect(page).toHaveURL(new RegExp(`/setup/families/${d.family}\\?tab=tickets&raised=`));
+  await expect(page).toHaveURL(new RegExp(`/setup/families/${d.family}\\?raised=`));
   await expect(page.getByText(/^Ticket raised\./)).toBeVisible();
-  const first = page.getByRole("region", { name: "Tickets and messages" }).getByRole("row").nth(1);
+  const first = page.getByRole("region", { name: "What happened" }).getByRole("row").nth(1);
   await expect(first).toContainText("Fell in the play area, please call");
-  await expect(first).toContainText("written down by the office");
-  await expect(first.getByRole("link", { name: "Reply" })).toBeVisible();
-  await expect(page.getByRole("tab", { name: /^Tickets and messages/ })).toContainText("1 open");
+  const open = page.getByRole("region", { name: "Open now" }).getByRole("article").filter({ hasText: "Fell in the play area, please call" });
+  await expect(open).toContainText("written down by the office");
+  await expect(open.getByRole("button", { name: "Answer" })).toBeVisible();
   expect(await asked()).toEqual([{ type_code: "injury", channel: "outside", child_id: d.riya, absent_from: null, body: "Fell in the play area, please call" }]);
   await page.goto(`/setup/families?q=${TAG}&show=tickets`);
   await expect(page.getByRole("region", { name: "All families" }).getByRole("row").filter({ hasText: `Riya${TAG}` }).first()).toContainText("Ticket open");

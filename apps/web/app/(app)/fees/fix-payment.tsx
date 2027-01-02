@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
+import { Dialog } from "@/components/dialog";
 import { Button } from "@/components/ui/button";
 import { forOptions } from "@/lib/fee-services";
 import { rs } from "@/lib/money-format";
@@ -49,14 +50,21 @@ export function FixPayment({ p, family, from, families, years, reverse, correct 
     setStep("review");
   };
 
-  if (step === "idle") return <div><Button type="button" variant="outline" size="sm" onClick={() => setStep("choose")}>Fix</Button></div>;
+  // a wrong payment is put right in a window over the page, so its row keeps one small button (ADR 0334)
+  const inWindow = (body: ReactNode) => (
+    <>
+      <Button type="button" variant="outline" size="sm" onClick={() => setStep("choose")}>Fix</Button>
+      <Dialog open={step !== "idle"} onClose={() => setStep("idle")} title={`${rs(p.amount)} paid on ${dmy(p.paidOn)}`}>{body}</Dialog>
+    </>
+  );
+  if (step === "idle") return inWindow(null);
   if (step === "choose")
-    return (
+    return inWindow(
       <div className="flex flex-wrap gap-[var(--space-2)]">
         <Button type="button" variant="outline" size="sm" onClick={() => { setMode("reverse"); setStep("reverse"); }}>Reverse</Button>
         <Button type="button" variant="outline" size="sm" onClick={() => { setMode("correct"); setStep("correct"); }}>Correct</Button>
         <Button type="button" variant="outline" size="sm" onClick={() => setStep("idle")}>Cancel</Button>
-      </div>
+      </div>,
     );
 
   const changes: string[] = [];
@@ -72,7 +80,7 @@ export function FixPayment({ p, family, from, families, years, reverse, correct 
   }
   const unchanged = mode === "correct" && changes.length === 1 && Number(clean) === p.amount;
 
-  return (
+  return inWindow(
     <form action={mode === "reverse" ? reverse : correct} className="grid gap-[var(--space-2)]">
       <input type="hidden" name="id" value={p.id} />
       <input type="hidden" name="family" value={family} />
@@ -161,6 +169,6 @@ export function FixPayment({ p, family, from, families, years, reverse, correct 
           </div>
         </>
       )}
-    </form>
+    </form>,
   );
 }

@@ -2,7 +2,7 @@ import { sql } from "@/lib/db";
 import { EngineDown, engineSend } from "@/lib/engine";
 import { school, today } from "@/lib/queries-coordinator";
 import { sendTo } from "./receipts/data";
-import { payFor, twinJoin, twinOf, type Twin } from "./[family]/data";
+import { twinJoin, twinOf, type Twin } from "./[family]/data";
 import { FEE_SERVICES, type FeeService } from "@/lib/fee-services";
 import { rs } from "@/lib/money-format";
 
@@ -297,23 +297,6 @@ export async function recorded(id: string): Promise<Recorded | null> {
   if (!r) return null;
   const { twinLast, twinAmount, twinOn, ...rest } = r;
   return { ...rest, twin: twinOf({ twinLast, twinAmount, twinOn }), send: await sendTo(r.family) };
-}
-
-export type FamilyPayment = {
-  id: string; paidOn: string; route: string; reference: string | null; bank: string | null; forYear: string | null; amount: number; receipt: string | null; reversed: boolean;
-  /** what it is for, and the transfer it came in (see `Pay`, [family]/data.ts) */
-  services: string[]; whole: number; part: boolean; receipts: string | null;
-};
-
-/** One family's payments, newest first, for its own page: a payment put right (reversed) stays in the list and has no receipt to send. */
-export async function familyPayments(family: string): Promise<FamilyPayment[]> {
-  const rows = await sql<FamilyPayment[]>`
-    select p.id::text, p.paid_on::text as "paidOn", p.route, p.reference, p.bank, p.amount::float8 as amount,
-           ${payFor()}, (p.reverses is not null or r.id is not null) as reversed
-    from fee_payment p left join fee_payment r on r.reverses = p.id left join fee_plan y on y.id = p.plan_id
-    where p.family_id = ${family} and p.tenant_id = ${school()}
-    order by p.paid_on desc, p.created_at desc, p.receipt_seq, p.id`;
-  return rows.map((p) => (p.reversed ? { ...p, receipt: null } : p));
 }
 
 /** The setup card's line: families with a charge in the newest plan, and how many are overdue. */

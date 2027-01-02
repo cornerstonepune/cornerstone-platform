@@ -15,10 +15,9 @@ const MUTED = "text-[length:var(--text-label)] text-[var(--ink-muted)]";
 
 /** One window for everything the school sends one family by hand (ADR 0308; Nimish, 29 Dec: "What do I WhatsApp them?"):
  *  to which parent, about what, and the words. Nothing is sent from here: WhatsApp opens with the words filled in and the office presses send
- *  there. `start` "fees": the Fees tab's Send a reminder, opened on the reminder. `booking`: the month whose daycare booking is open. `forms`: the
- *  children whose onboarding form is not signed. */
-export function MessageWindow({ family, title, to, remind, booking, forms, start }: {
-  family: string; title: string; to: readonly To[]; remind: Remind | null; booking: string | null; forms: readonly { id: string; first: string; again: boolean }[]; start?: "fees";
+ *  there. `booking`: the month whose daycare booking is open. `forms`: the children whose onboarding form is not signed. */
+export function MessageWindow({ family, title, to, remind, booking, forms }: {
+  family: string; title: string; to: readonly To[]; remind: Remind | null; booking: string | null; forms: readonly { id: string; first: string; again: boolean }[];
 }) {
   const [open, setOpen] = useState(false);
   const reach = to.filter((p) => p.phone);
@@ -30,12 +29,12 @@ export function MessageWindow({ family, title, to, remind, booking, forms, start
     { value: "link", label: "Sign-in link" },
     { value: "other", label: "Something else" },
   ];
-  const [about, setAbout] = useState<About>(start ?? (remind && "due" in remind ? "fees" : "other"));
+  const [about, setAbout] = useState<About>(remind && "due" in remind ? "fees" : "other");
   const p = reach.find((x) => x.id === who);
   const mine = remind && "due" in remind && p ? remind.links.find((l) => l.first === p.first) : undefined;
   return (
     <>
-      <ActionButton type="button" kind="send" onClick={() => setOpen(true)}>{start ? "Send a reminder" : "Message"}</ActionButton>
+      <ActionButton type="button" kind="send" onClick={() => setOpen(true)}>Message</ActionButton>
       <Dialog open={open} onClose={() => setOpen(false)} title={`Message the ${title}`}>
         {!p ? (
           <p>No parent of this family has a phone number on record. Add one before you write to them.</p>
@@ -47,8 +46,8 @@ export function MessageWindow({ family, title, to, remind, booking, forms, start
               "none" in remind ? <p>{remind.none}</p> : mine ? (
                 <>
                   <div className="b-field">
-                    <label htmlFor={`words-${start ?? "any"}`}>Message</label>
-                    <textarea id={`words-${start ?? "any"}`} rows={9} readOnly value={mine.words} />
+                    <label htmlFor="words">Message</label>
+                    <textarea id="words" rows={9} readOnly value={mine.words} />
                   </div>
                   {remind.payLink ? <p className={MUTED}>The family&rsquo;s own payment link is added when WhatsApp opens.</p> : null}
                   <div><ActionAnchor kind="send" icon="whatsapp" primary href={mine.href} target="_blank" rel="noopener">Remind {p.first} on WhatsApp</ActionAnchor></div>
