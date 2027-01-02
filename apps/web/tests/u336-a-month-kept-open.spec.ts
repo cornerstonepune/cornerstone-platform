@@ -77,8 +77,10 @@ test("3. the office sends and opens the month that is open, and next month once 
   for (const [days, month] of [[0, d.thisMonth], [-1, d.nextMonth]] as const) {
     await closesIn(days);
     const card = await sql<{ open: boolean }[]>`select open from pii.parent_care(${d.mother}, ${month}::date) limit 1`;
-    await page.goto("/fees/care?show=bookings");
-    await expect(page.getByRole("heading", { level: 1 })).toContainText(monthName(month));
+    // the list opens on this month, and says which month parents book now when it is the next one (ADR 0338)
+    await page.goto("/fees/care");
+    await expect(page.getByRole("navigation", { name: "Month" })).toContainText(monthName(d.thisMonth, true));
+    if (card[0]?.open) await expect(page.getByText(month === d.thisMonth ? /^Parents can book until / : new RegExp(`^Parents can book ${monthName(month)} until `))).toBeVisible();
     if (!card[0]?.open) continue; // next month's booking opens on a day of its own
     const box = await messageAbout(page, d.family, "Daycare booking", `Priya${TAG}`);
     await expect(box.getByRole("link", { name: /^Send daycare booking link/ })).toHaveAttribute("href", `/fees/care/invite/${d.mother}?month=${ym(month)}`);

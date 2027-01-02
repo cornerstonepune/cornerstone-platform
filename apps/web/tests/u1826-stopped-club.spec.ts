@@ -1,11 +1,12 @@
 /**
  * A club the school has stopped (`club.active` false) waits for nobody: a child who had it last month is not on the office's
- * Clubs or Tell parents list for it, and the parent is not offered it. Never layout.
+ * list for it, and the parent is not offered it. Never layout.
  * Made-up rows only (tests/care-rows.ts).
  */
 import { expect, test } from "@playwright/test";
 import postgres from "postgres";
 import { aCare, forgetCare, ym, type CareRows } from "./care-rows";
+import { placesIn } from "./family-page";
 import { parentSignedIn } from "./parent-desk-rows";
 
 test.describe.configure({ mode: "serial" });
@@ -34,14 +35,11 @@ test.afterAll(async () => {
 });
 
 test("the office waits only for the club that still runs", async ({ page }) => {
-  await page.goto(`/fees/care?show=clubs&month=${ym(d.nextMonth)}`);
-  const row = page.getByRole("region", { name: "Clubs waiting for the parent" }).getByRole("listitem").filter({ hasText: `Riya${TAG}` });
-  await expect(row).toContainText(RUNS);
-  await expect(row).not.toContainText(STOPPED);
-  await page.goto(`/fees/care?show=tell&month=${ym(d.nextMonth)}&places=wait&q=Priya${TAG}`);
-  const told = page.getByRole("region", { name: "Tell parents" }).getByRole("row").filter({ hasText: `Riya${TAG}` });
-  await expect(told).toContainText(`${RUNS}, not booked yet`);
-  await expect(told).not.toContainText(STOPPED);
+  const rows = await placesIn(page, ym(d.nextMonth), `Riya${TAG}`);
+  await expect(rows).toHaveCount(1);
+  await expect(rows).toContainText(RUNS);
+  await expect(rows).toContainText("Not booked");
+  await expect(page.getByText(STOPPED)).toHaveCount(0);
 });
 
 test("the parent is offered only the club that still runs", async ({ browser }) => {

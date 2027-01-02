@@ -26,6 +26,6 @@ export const saidWords = (code: string, amount = ""): string | undefined =>
   code === "bounced" ? `Cheque bounced${Number(amount) > 0 ? `: ${rs(amount)} is back on the balance` : ""}.` : SAID[code] ?? CHARGE_SAID[code];
 
 const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
-const HOMES = new RegExp(`^/(fees/transport|setup/families/${UUID})\\?[\\w=&%.~+:-]*$`, "i");
-/** An address a fee form may come back to: a family's own page, or Transport. */
+const HOMES = new RegExp(`^/(setup/care|setup/families/${UUID})\\?[\\w=&%.~+:-]*$`, "i");
+/** An address a fee form may come back to: a family's own page, or the daycare and bus prices. */
 export const feeHome = (from: string): string | null => (HOMES.test(from) ? from : null);

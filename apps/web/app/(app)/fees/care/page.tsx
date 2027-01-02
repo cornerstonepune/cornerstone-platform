@@ -1,319 +1,200 @@
-import { requireRight } from "@/lib/rights";
+import { redirect } from "next/navigation";
+import { KeepRun } from "@/app/(app)/setup/families/next-family";
+import { StepButton } from "@/app/(app)/setup/families/step-button";
+import { familyList, feePlans, nextYear } from "@/app/(app)/setup/families/data";
+import { waitsOf, type NextStep } from "@/app/(app)/setup/families/waits";
 import { Screen } from "@/components/app-frame";
-import { Avatar } from "@/components/avatar";
 import { DataTable } from "@/components/data-table";
-import { DetailPanel, parseOpen } from "@/components/detail-panel";
-import { EntityLink } from "@/components/entity-link";
 import { EmptyState } from "@/components/empty-state";
+import { EntityLink } from "@/components/entity-link";
+import { FilterBar } from "@/components/filter-bar";
+import { GradeChip } from "@/components/grade-chip";
 import Link from "@/components/link";
 import { NotYours } from "@/components/not-yours";
 import { Notice } from "@/components/parts";
-import { StatTiles, type Stat } from "@/components/stat-tile";
-import { StatusChip } from "@/components/status-chip";
+import { ServiceChip } from "@/components/service-chip";
+import { StatusChip, type State } from "@/components/status-chip";
+import { ActionLink } from "@/components/ui/action";
 import { Button } from "@/components/ui/button";
+import { WeekStrip } from "@/components/week-strip";
 import { requireStaff } from "@/lib/auth";
-import { EngineDown, ENGINE_RESTARTING } from "@/lib/engine";
-import { COVERS_WORDS, type Covers } from "@/lib/fee-services";
-import { dayWords } from "@/lib/money-claims";
+import { coversOf } from "@/lib/fee-services";
 import { namesMayShow } from "@/lib/queries-coordinator";
-import type { Column } from "@/lib/ux-rules";
-import { rs } from "../data";
-import { BookingForms, bookingColumns, WaitingTable } from "./booking-parts";
-import { ClubsTab } from "./clubs-tab";
-import { decideClaim, saveRates } from "./actions";
-import { bookings, claim, claimsToCheck, clubPlaces, bookingMonth, rates, REFUSED, SAID, waitingForParents, type Claim, type Rate } from "./data";
-import { inviteCard, tellFamilies } from "./tell";
-import { TellTab } from "./tell-tab";
+import { myRights, requireRight } from "@/lib/rights";
 import { schoolToday } from "@/lib/school-clock";
+import type { Column } from "@/lib/ux-rules";
+import { dateWords } from "@/lib/week";
+import { rs } from "../data";
+import { invoiceHref } from "../invoice";
+import { mobile } from "../receipts/data";
+import { yearlyOnly } from "../transport/data";
+import { monthWords } from "../transport/words";
+import { bookingMonth, claim, REFUSED, waitingForParents } from "./data";
+import { placesOf, type Place, type Stands } from "./places";
+import { inviteCard } from "./tell";
 
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
 const HERE = "/fees/care";
 const MUTED = "text-[length:var(--text-label)] text-[var(--ink-muted)]";
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
-const FOR = (r: Claim) => (r.covers && r.covers in COVERS_WORDS ? COVERS_WORDS[r.covers as Covers] : "All that is owed");
-const TABS = [["claims", "Payments to check"], ["bookings", "Bookings"], ["clubs", "Clubs"], ["tell", "Tell parents"], ["rates", "Rates"]] as const;
-const NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-const monthWords = (m: string) => `${NAMES[Number(m.slice(5)) - 1]} ${m.slice(0, 4)}`;
 const shift = (m: string, by: number) => {
   const n = Number(m.slice(0, 4)) * 12 + Number(m.slice(5)) - 1 + by;
   return `${Math.floor(n / 12)}-${String((n % 12) + 1).padStart(2, "0")}`;
 };
+const nameOf = (m: string) => monthWords(m).split(" ")[0];
+const CHIP: Record<Stands, { state: State; words: string }> = {
+  check: { state: "toCheck", words: "Payment to check" },
+  late: { state: "overdue", words: "Late" },
+  new: { state: "waiting", words: "Not booked" },
+  due: { state: "waiting", words: "To pay" },
+  paid: { state: "done", words: "Paid" },
+  open: { state: "notYet", words: "Not charged yet" },
+  gone: { state: "stopped", words: "Not continuing" },
+};
+// the tags over the list: what needs the office, then which of the three
+const TAGS: Record<string, (p: Place) => boolean> = {
+  new: (p) => p.stands === "new", check: (p) => p.stands === "check", pay: (p) => p.stands === "late" || p.stands === "due",
+  daycare: (p) => p.service === "daycare", clubs: (p) => p.service === "clubs", bus: (p) => p.service === "transport",
+};
+// the desk's tabs before ADR 0338, by their address
+const OLD: Record<string, string> = { bookings: "daycare", tell: "new" };
 
-// SO-care, the office's desk (/fees/care, frames 8–9; ticket #1137): payments to check, the month's bookings, rates and
-// the booking window. Office only: the 'everything' group, as the fee desk. Every number is the database's or the engine's.
+// Daycare, clubs, bus (ADR 0338): one list of every child's place in a month, where each stands and its one next step. A place is booked, changed, paid and stopped on the
+// family's own page. Office only: daycare and clubs to whoever keeps daycare, the bus to whoever keeps fees.
 export default async function CarePage({ searchParams }: Props) {
   const me = await requireStaff();
-  if (!(await namesMayShow())) return <NotYours what="Daycare and clubs" />;
-  if (!(await requireRight("care"))) return <NotYours what="Daycare and clubs" right />;
+  if (!(await namesMayShow())) return <NotYours what="Daycare, clubs, bus" />;
+  const [care, fees] = await Promise.all([requireRight("care"), requireRight("fees")]);
+  if (!care && !fees) return <NotYours what="Daycare, clubs, bus" right />;
   const q = await searchParams;
-  const queue = await claimsToCheck();
-  // the page opens on what there is to do: the payments to check, else the month's bookings, never on an empty list (ADR 0295)
-  const show = TABS.find(([k]) => k === q.show)?.[0] ?? (queue.length || q.claim || q.said || q.refused ? "claims" : "bookings");
-  const month = q.month && MONTH.test(q.month) ? q.month : await bookingMonth();
-  const [open, card] = await Promise.all([q.claim ? claim(q.claim) : null, show === "claims" ? null : rates()]);
-  const step = (card?.window?.step_minutes ?? 15) * 60; // the time inputs move in the booking window's steps
-  let month_: Awaited<ReturnType<typeof bookings>> | null = null;
-  let down: string | null = null;
-  if (show === "bookings") {
-    try {
-      month_ = await bookings(month, me.email);
-    } catch (e) {
-      if (!(e instanceof EngineDown)) throw e;
-      down = e.message || ENGINE_RESTARTING;
-    }
+  if (q.claim || q.show === "claims") {
+    const one = care && q.claim ? await claim(q.claim) : null;
+    redirect(one ? `/setup/families/${one.familyId}` : "/setup/families?show=claims");
   }
-  const waiting = show === "bookings" || show === "clubs" ? await waitingForParents(month, me.email) : [];
-  const places = show === "clubs" ? await clubPlaces(month, me.email) : null;
-  // Tell parents makes sign-in links, so it needs the families right as the family page's own button does
-  const mayTell = (show === "tell" || show === "bookings") && Boolean(await requireRight("families"));
-  const invite = mayTell ? await inviteCard(month) : null;
-  const tell = invite && show === "tell" ? await tellFamilies(month, invite.opens, me.email) : null;
-  const said = q.said === "late" ? `Late fee ${rs(String(Number(q.charged) || 0))} charged.` : q.said ? SAID[q.said] : undefined;
-  const refused = q.refused ? REFUSED[q.refused] : undefined;
-  const page = Math.max(1, Number(q.page) || 1);
-  const keep = (extra: Record<string, string | undefined>) => {
-    const s = new URLSearchParams(Object.entries(extra).flatMap(([k, v]) => (v ? [[k, v]] : [])));
-    return s.size ? `${HERE}?${s}` : HERE;
-  };
+  if (q.show === "rates") redirect("/setup/care");
 
-  const claimColumns: Column<Claim>[] = [
+  const [today, rights, booking] = await Promise.all([schoolToday(), myRights(), bookingMonth()]);
+  const now = today.slice(0, 7);
+  const month = q.month && MONTH.test(q.month) ? q.month : now;
+  const show = OLD[q.show ?? ""] ?? (q.show && q.show in TAGS ? q.show : "");
+  const want = (q.q ?? "").trim().slice(0, 60).toLowerCase();
+  const at = (p: Record<string, string>) => `${HERE}?${new URLSearchParams(p)}`;
+  const [{ places, down }, card, ahead, yearly] = await Promise.all([
+    placesOf(month, me.email, today, { care, fees }),
+    care ? inviteCard(month) : null,
+    // the month parents book now, when it is not the one on show
+    care && booking !== month ? Promise.all([inviteCard(booking), waitingForParents(booking, me.email)]) : null,
+    fees ? yearlyOnly(month) : null,
+  ]);
+  const found = want ? places.filter((p) => p.name.toLowerCase().includes(want)) : places;
+  const count = (tag: string) => found.filter(TAGS[tag]).length;
+  const rows = show ? found.filter(TAGS[show]) : found;
+
+  // what waits with each family, as its own page says it (ADR 0336)
+  const [next, plans] = await Promise.all([nextYear(), feePlans()]);
+  const lines = await familyList("", next, plans, [], me.email, [...new Set(places.map((p) => p.family))]);
+  const waits = await waitsOf(lines, { me: me.email, rights, today, forms: new Map() });
+  const phoned = new Set(lines.filter((f) => f.parents.some((p) => p.phone)).map((f) => f.id));
+  const first = new Map(lines.map((f) => [f.id, f.parents.find((p) => mobile(p.phone))?.id])); // who a booking link goes to
+  const open = card && today >= card.opens && today <= card.closes;
+  /** Where a child's own week, clubs and bus are changed: the window on the family's page. */
+  const change = (p: Place) => `/setup/families/${p.family}?care=${p.childId}&month=${month}`;
+  const step = (p: Place): NextStep | undefined => {
+    const has = waits.get(p.family) ?? [];
+    const of = (kind: string) => has.find((w) => w.kind === kind)?.next;
+    const page: NextStep = { say: "Open", act: "pay", href: `/setup/families/${p.family}` };
+    if (p.stands === "check") return of("claim") ?? page;
+    if (p.stands === "late") return of("late") ?? page;
+    if (p.stands === "new") {
+      // the month parents book now is among what waits; while the one before is kept open a little longer, this one may be open too
+      if (month === booking) return of("book");
+      return open && first.get(p.family) ? { say: "Send booking link", act: "send", href: `${HERE}/invite/${first.get(p.family)}?month=${month}`, chat: true } : undefined;
+    }
+    if (p.stands === "due") {
+      if (!fees || of("check") || !phoned.has(p.family) || !p.due) return page;
+      const sent = has.find((w) => w.kind === "invoice" && w.of && (!w.of.covers || w.of.covers === coversOf(p.service)) && w.of.upto >= p.due!);
+      return sent?.next ?? { say: "Send invoice", act: "send", href: invoiceHref(p.family, 0, p.due, coversOf(p.service)), chat: true };
+    }
+    return p.stands === "paid" && p.lateFee > 0 ? { say: `Late fee ${rs(p.lateFee)}`, act: "pay", href: change(p) } : undefined;
+  };
+  /** What a chip cannot say: a place not held (ADR 0174), a late fee still to charge. */
+  const more = (p: Place) =>
+    p.stands === "paid" ? (p.lateFee > 0 ? "Paid late" : null)
+    : p.notEnlisted ? (p.lateFee > 0 ? `Not enlisted, late fee ${rs(p.lateFee)}` : "Not enlisted: unpaid after the 10th")
+    : p.lateFee > 0 ? `Late fee ${rs(p.lateFee)} to charge` : null;
+
+  const columns: Column<Place>[] = [
+    { key: "child", label: "Child", keep: true, width: "12rem", value: (p) => p.name, cell: (p) => <strong><EntityLink kind="child" id={p.childId}>{p.name}</EntityLink></strong> },
+    { key: "class", label: "Class", keep: true, width: "7rem", value: (p) => p.gradeName, cell: (p) => (p.grade && p.gradeName ? <GradeChip grade={p.grade} label={p.gradeName} /> : null) },
     {
-      key: "family", width: "16rem", label: "Family", keep: true, value: (r) => r.parent,
-      cell: (r) => (
-        <span className="flex items-center gap-[var(--space-2)]">
-          <Avatar name={r.parent} />
-          <span>
-            <Link href={keep({ claim: r.id })}><EntityLink kind="family" id={r.familyId} inside>{r.parent}</EntityLink></Link>
-            <span className={`${MUTED} block`}>Sent {dayWords(r.sent)}</span>
-          </span>
+      key: "what", label: "What", keep: true, width: "10rem", value: (p) => `${p.service} ${p.of ?? ""}`,
+      cell: (p) => <ServiceChip service={p.service === "transport" ? "bus" : p.service === "clubs" ? "club" : "daycare"} label={p.service === "transport" ? `Bus, ${p.of}` : p.of ?? undefined} />,
+    },
+    {
+      key: "days", label: "Days", keep: true, value: (p) => p.times || p.pickup || null,
+      cell: (p) => (
+        <span>
+          {p.service === "transport" ? `Every day${p.pickup ? `, from ${p.pickup}` : ""}` : p.days.length ? <WeekStrip days={p.days} words={p.times} said={p.stands === "new" ? "Last month" : p.service === "clubs" ? "Meets" : "Booked"} /> : null}
+          {p.until ? <span className={`${MUTED} block`}>Stops after {monthWords(p.until)}</span> : null}
         </span>
       ),
     },
-    { key: "claimed", width: "7.5rem", label: "Claimed", keep: true, num: true, lead: true, value: (r) => r.amount, cell: (r) => rs(r.amount) },
-    { key: "for", width: "9rem", label: "For", keep: true, value: (r) => FOR(r), cell: (r) => FOR(r) },
+    { key: "fee", label: nameOf(month), keep: true, num: true, width: "6rem", value: (p) => p.fee, cell: (p) => (p.fee === null ? null : rs(p.fee)) },
     {
-      key: "owed", width: "9rem", label: "Owed now", keep: true, num: true, value: (r) => r.owedNow, cell: (r) => rs(r.owedNow),
+      key: "state", label: "Where it stands", keep: true, status: true, width: "12rem", value: (p) => CHIP[p.stands].words,
+      cell: (p) => <span><StatusChip {...CHIP[p.stands]} {...(p.stands === "late" && p.due === today ? { words: "Due today" } : {})} compact />{more(p) ? <span className={`${MUTED} block`}>{more(p)}</span> : null}</span>,
     },
-    {
-      key: "chip",
-      width: "10rem",
-      label: "Check",
-      keep: true,
-      status: true,
-      value: (r) => (r.usedBefore ? "ref used before" : r.gap),
-      cell: (r) => {
-        if (r.usedBefore) return <StatusChip state="toCheck" words="ref used before" />;
-        const gap = Number(r.gap);
-        return gap === 0 ? <StatusChip state="done" words="matches" /> : <StatusChip state="waiting" words={gap > 0 ? `${rs(r.gap)} short` : `${rs(r.gap.replace("-", ""))} over`} />;
-      },
-    },
+    { key: "step", label: "Next step", keep: true, width: "10.5rem", value: (p) => step(p)?.say ?? null, cell: (p) => { const go = step(p); return go ? <StepButton go={go} who={p.name} /> : null; } },
   ];
-  const today = await schoolToday();
-  const rateColumns: Column<Rate>[] = [
-    { key: "from_age", label: "From age (months)", keep: true, num: true, value: (r) => r.fromMonths },
-    { key: "to_age", label: "To age (months)", keep: true, num: true, value: (r) => r.toMonths ?? "no upper age" },
-    { key: "rupees", label: "₹ a month per daily hour", keep: true, num: true, value: (r) => r.rupees, cell: (r) => rs(r.rupees) },
-    { key: "from", label: "From", keep: true, value: (r) => r.from, cell: (r) => monthWords(r.from) },
-  ];
-
-  const rows = month_?.rows ?? [];
-  const chosen = parseOpen(q.open);
-  const openRow = show === "bookings" && chosen?.kind === "child" ? rows.find((r) => r.childId === chosen.id) : undefined;
-  const weeks = waiting.filter((r) => r.slots.length);
-  const elsewhere = new Set(weeks.map((r) => r.childId)); // a child waiting for the parent is said once
-  const notRebooked = (month_?.notRebooked ?? []).filter((n) => !elsewhere.has(n.id));
-  const openWait = show === "bookings" && chosen?.kind === "child" && !openRow ? weeks.find((r) => r.childId === chosen.id) : undefined;
-  const opened = openRow ?? openWait;
-  const bookingAt = (id: string) => keep({ show: "bookings", month, page: page > 1 ? String(page) : undefined, open: `child:${id}` });
-  const tab = (k: string, label: string) => (
-    <Link key={k} href={keep({ show: k, month: k === "bookings" || k === "clubs" || k === "tell" ? month : undefined })} className="b-tab" aria-current={k === show ? "page" : undefined}>
-      {label}
-    </Link>
-  );
-  const field = (label: string, name: string, extra: Record<string, string | number | boolean | undefined> = {}) => (
-    <label className="flex flex-col">
-      <span className={MUTED}>{label}</span>
-      <input name={name} required {...extra} />
-    </label>
-  );
-  const w = card?.window;
+  const tags = [
+    { value: "new", label: "Not booked", state: "wait" as const }, { value: "check", label: "Payment to check", state: "act" as const }, { value: "pay", label: "To pay", state: "wait" as const },
+    { value: "daycare", label: "Daycare" }, { value: "clubs", label: "Clubs" }, { value: "bus", label: "Bus" },
+  ].map((t) => ({ ...t, count: count(t.value) })).filter((t) => t.count || t.value === show);
+  const unbooked = new Set(places.filter(TAGS.new).map((p) => p.family)).size;
+  const [aheadCard, aheadWaits] = ahead ?? [null, []];
 
   return (
-    <Screen
-      trail={false}
-      stage=""
-      title={`Daycare and clubs · ${monthWords(month)}`}
-      purpose="Payments to check, the month's bookings, and the rates."
-      panel={
-        opened ? (
-          <DetailPanel
-            summary={{ title: "", stats: [] }}
-            open={{
-              key: `child:${opened.childId}`,
-              kind: "child",
-              title: opened.name,
-              line: `${opened.campus} · ${monthWords(month)} · ${openRow ? openRow.week : "waits for the parent"}`,
-              closeHref: keep({ show: "bookings", month, page: page > 1 ? String(page) : undefined }),
-              lead: <BookingForms row={openRow ?? { ...openWait!, fromOn: null }} waits={!openRow} month={month} step={step} today={today} />,
-              tabs: [],
+    <Screen stage="" trail={false} title="Daycare, clubs, bus" purpose="Every child's daycare, clubs and bus in a month: where each stands and its next step. Book or change one on the family's page.">
+      {q.refused ? <Notice tone="terracotta" alert>{REFUSED[q.refused] ?? REFUSED.other}</Notice> : null}
+      {down ? <Notice tone="terracotta" alert>{down} Daycare is not on this list until then.</Notice> : null}
+      <div className="mb-[var(--space-2)] flex flex-wrap items-center gap-x-[var(--space-4)] gap-y-[var(--space-2)]">
+        <nav aria-label="Month" className="flex items-center gap-[var(--space-2)]">
+          <Button asChild variant="outline" size="sm"><Link href={at({ month: shift(month, -1), show })}>Previous month</Link></Button>
+          <strong aria-current="page">{monthWords(month)}</strong>
+          <Button asChild variant="outline" size="sm"><Link href={at({ month: shift(month, 1), show })}>Next month</Link></Button>
+        </nav>
+        {open ? <span className={MUTED}>Parents can book until {dateWords(card.closes)}.</span> : null}
+        {aheadCard && today >= aheadCard.opens && today <= aheadCard.closes ? (
+          <span className={MUTED}>
+            Parents can book {nameOf(booking)} until {dateWords(aheadCard.closes)}. {aheadWaits.length ? <Link className="underline" href={at({ month: booking, show: "new" })}>{aheadWaits.length === 1 ? "1 child is" : `${aheadWaits.length} children are`} not booked yet</Link> : null}
+          </span>
+        ) : null}
+        {/* each parent's own link goes in the email; the office writes it, tests it and sends it from Notices */}
+        {open && unbooked > 1 && rights.includes("notices") ? <ActionLink kind="send" icon="email" small href={`/notices?care=${month}`}>Email the {unbooked} not booked</ActionLink> : null}
+      </div>
+      <FilterBar
+        action={HERE} filters={[]} keep={{ month: month === now ? undefined : month }}
+        segments={{ name: "show", label: "Show", value: show, all: { value: "", label: "All", count: found.length }, options: tags }}
+        search={{ name: "q", value: q.q, placeholder: "Child's name" }}
+      />
+      <KeepRun said={show ? `${tags.find((t) => t.value === show)?.label}, ${nameOf(month)}` : ""} ids={[...new Set(rows.map((p) => p.family))]} />
+      <section aria-label="Daycare, clubs, bus">
+        {rows.length ? (
+          <DataTable
+            label="Daycare, clubs, bus" columns={columns} rows={rows} rowKey={(p) => p.key} wide actionsWidth="6rem"
+            actions={(p) => {
+              const say = p.stands === "new" || p.stands === "gone" ? "Book it" : "Change";
+              return <Button asChild variant="outline" size="sm"><Link href={change(p)} aria-label={`${say}, ${p.name}`}>{say}</Link></Button>;
             }}
           />
-        ) : undefined
-      }
-    >
-      {said ? <Notice tone="neem">{said}</Notice> : null}
-      {refused ? <Notice tone="terracotta" alert>{refused}</Notice> : null}
-      {down ? <Notice tone="terracotta" alert>{down}</Notice> : null}
-      <StatTiles
-        label="Daycare summary"
-        stats={[
-          { id: "check", line: "To check", n: queue.length, icon: "to-confirm", tone: queue.length ? "wait" : "quiet" },
-          ...(month_
-            ? ([
-                { id: "booked", line: "Booked", n: rows.length, icon: "done", tone: "quiet" },
-                { id: "waiting", line: "Waiting for the parent", n: weeks.length, icon: "to-confirm", tone: weeks.length ? "wait" : "quiet" },
-                { id: "unpaid", line: "Not paid", n: rows.filter((r) => r.payment === "Not paid").length, icon: "late", tone: "quiet" },
-                { id: "not-rebooked", line: "Not rebooked", n: notRebooked.length, icon: "fix-this", tone: "quiet" },
-              ] satisfies Stat[])
-            : []),
-        ]}
-      />
-      <nav aria-label="Daycare" className="b-tabs my-[var(--space-3)]">
-        {TABS.map(([k, label]) => tab(k, label))}
-      </nav>
-
-      {!q.show && show === "bookings" ? <section aria-label="Payments to check" className={`mb-[var(--space-2)] ${MUTED}`}>No payment waits to be checked.</section> : null}
-      {show === "claims" ? (
-        <>
-          <section aria-label="Payments to check" className="mb-[var(--space-4)]">
-            {queue.length ? <DataTable label="Payments to check" columns={claimColumns} rows={queue} rowKey={(r) => r.id} tone={(r) => (r.usedBefore ? "act" : Number(r.gap) === 0 ? "ok" : "wait")} more={{ page, href: (n: number) => keep({ claim: q.claim, page: String(n) }) }} /> : <EmptyState>No payments wait to be checked.</EmptyState>}
-          </section>
-          {q.claim ? (
-            <section aria-label="Claim" className="mb-[var(--space-4)]">
-              {open ? (
-                <>
-                  <h2 className="mb-[var(--space-2)] text-body"><EntityLink kind="family" id={open.familyId}>{open.parent}</EntityLink> · {rs(open.amount)}</h2>
-                  <p>
-                    <a href={`/fees/care/shot/${open.id}`} target="_blank" rel="noopener" className="underline">Open the parent&apos;s screenshot</a>
-                  </p>
-                  <p>Reference {open.reference} · {open.usedBefore ? "used before" : "not seen before"}</p>
-                  <p>Paid on {dayWords(open.paidOn)} by the parent{open.relation ? ` (${open.relation})` : ""}</p>
-                  <p>For {FOR(open).toLowerCase()}</p>
-                  <p>Owed now {open.covers ? `for ${FOR(open).toLowerCase()} ` : ""}{rs(open.owedNow)}</p>
-                  {open.status === "submitted" ? (
-                    <div className="mt-[var(--space-3)] flex flex-wrap items-start gap-[var(--space-4)]">
-                      <form action={decideClaim} className="flex flex-wrap items-end gap-[var(--space-2)]">
-                        <input type="hidden" name="claim" value={open.id} />
-                        <input type="hidden" name="accept" value="1" />
-                        <label className="flex flex-col">
-                          <span className={MUTED}>Amount the bank shows</span>
-                          <input name="amount" inputMode="decimal" defaultValue={open.amount} />
-                        </label>
-                        {q.refused === "twin" ? (
-                          <label className="flex items-center gap-[var(--space-2)]">
-                            <input type="checkbox" name="shared" value="1" />
-                            One transfer paid both families
-                          </label>
-                        ) : null}
-                        <Button type="submit">Accept: record the amount shown</Button>
-                      </form>
-                      <form action={decideClaim} className="flex flex-wrap items-end gap-[var(--space-2)]">
-                        <input type="hidden" name="claim" value={open.id} />
-                        <input type="hidden" name="accept" value="0" />
-                        <label className="flex flex-col">
-                          <span className={MUTED}>Reason</span>
-                          <textarea name="reason" rows={2} maxLength={300} placeholder="The parent reads this" />
-                        </label>
-                        <Button type="submit" variant="outline">Reject</Button>
-                      </form>
-                    </div>
-                  ) : (
-                    <p><strong>{open.status === "accepted" ? "Accepted" : `Rejected: ${open.reason ?? ""}`}</strong></p>
-                  )}
-                </>
-              ) : (
-                <p>That claim was not found.</p>
-              )}
-            </section>
-          ) : null}
-        </>
-      ) : null}
-
-      {show === "bookings" ? (
-        <section aria-label="Bookings" className="mb-[var(--space-4)]">
-          <nav aria-label="Month" className={`${MUTED} mb-[var(--space-2)] flex items-center gap-[var(--space-3)]`}>
-            <Link href={keep({ show: "bookings", month: shift(month, -1) })}>Previous month</Link>
-            <strong aria-current="page" className="text-[var(--ink)]">{monthWords(month)}</strong>
-            <Link href={keep({ show: "bookings", month: shift(month, 1) })}>Next month</Link>
-          </nav>
-          {rows.length ? (
-            <DataTable
-              label="Bookings"
-              columns={bookingColumns(month)}
-              tone={(r) => (r.payment === "Paid" ? "ok" : r.payment === "Checking" ? "wait" : "act")}
-              rows={rows}
-              rowKey={(r) => r.childId}
-              more={{ page, href: (n: number) => keep({ show: "bookings", month, page: String(n) }) }}
-              selected={(r) => r.childId === openRow?.childId}
-              actionsWidth="8rem"
-              tableClass="words"
-              actions={(r) => (
-                <Button asChild variant="outline">
-                  <Link href={bookingAt(r.childId)} scroll={false} aria-label={`Change booking of ${r.name}`}>
-                    Change
-                  </Link>
-                </Button>
-              )}
-            />
-          ) : down ? null : (
-            <EmptyState>No booking for {monthWords(month)}.</EmptyState>
-          )}
-          {weeks.length ? <WaitingTable rows={weeks} href={bookingAt} selected={openWait?.childId} back={keep({ show: "bookings", month })} tell={invite && today <= invite.closes ? month : null} /> : null}
-          {notRebooked.length ? (
-            <ul className="mt-[var(--space-3)]">
-              {notRebooked.map((n, i) => (
-                <li key={i}><EntityLink kind="child" id={n.id}>{n.name}</EntityLink> · <StatusChip state="waiting" words="Not rebooked" /></li>
-              ))}
-            </ul>
-          ) : null}
-        </section>
-      ) : null}
-
-      {show === "clubs" && places ? (
-        <ClubsTab places={places} waiting={waiting.filter((r) => r.clubs.length)} month={month} page={page} href={(extra) => keep({ show: "clubs", ...extra })} />
-      ) : null}
-
-      {show === "tell" && !mayTell ? <EmptyState>Sending links needs the Families right. Ask an owner to switch it on for you in Roles and access.</EmptyState> : null}
-      {show === "tell" && tell && invite ? (
-        <TellTab families={tell} card={invite} month={month} today={today} page={page} told={q.told === "yes" || q.told === "all" ? q.told : "no"} places={q.places === "yes" || q.places === "wait" || q.places === "no" ? q.places : ""} search={(q.q ?? "").trim().slice(0, 60)} href={(extra) => keep({ show: "tell", ...extra })} />
-      ) : null}
-
-      {show === "rates" && card ? (
-        <section aria-label="Rates" className="mb-[var(--space-4)]">
-          {card.rates.length ? <DataTable label="Rates" columns={rateColumns} rows={card.rates} rowKey={(r) => r.id} more={{ page, href: (n: number) => keep({ show: "rates", page: String(n) }) }} /> : <EmptyState>No rate is set.</EmptyState>}
-          <form action={saveRates} aria-label="Add a rate" className="mt-[var(--space-4)] flex flex-wrap items-end gap-[var(--space-2)]">
-            <h2 className="w-full text-body">Add a rate</h2>
-            <input type="hidden" name="what" value="rate" />
-            {field("From age (months)", "from_months", { inputMode: "numeric" })}
-            {field("To age (months, empty: no upper age)", "to_months", { inputMode: "numeric", required: false })}
-            {field("₹ a month per daily hour", "rupees", { inputMode: "decimal" })}
-            {field("From month (YYYY-MM)", "from", { placeholder: "2027-01" })}
-            <Button type="submit">Add a rate</Button>
-          </form>
-          {w ? (
-            <form action={saveRates} aria-label="Booking window" className="mt-[var(--space-4)] flex flex-wrap items-end gap-[var(--space-2)]">
-              <h2 className="w-full text-body">Booking window</h2>
-              <input type="hidden" name="what" value="window" />
-              {field("Opens on day (1–28) of the month before", "opens_on_day", { inputMode: "numeric", defaultValue: w.opens_on_day })}
-              {field("Closes on day (1–28)", "closes_on_day", { inputMode: "numeric", defaultValue: w.closes_on_day })}
-              {field("Opening hours from", "opens_at", { type: "time", defaultValue: w.opens_at })}
-              {field("Opening hours to", "closes_at", { type: "time", defaultValue: w.closes_at })}
-              {field("Booked in steps of (minutes)", "step_minutes", { inputMode: "numeric", defaultValue: w.step_minutes })}
-              <Button type="submit">Save the window</Button>
-            </form>
-          ) : null}
-        </section>
-      ) : null}
+        ) : <EmptyState>{places.length ? "Nobody matches." : `No daycare, club or bus place in ${monthWords(month)}.`}</EmptyState>}
+        {yearly && (!show || show === "bus") ? (
+          <p className="mt-[var(--space-3)]">
+            {yearly.children === 1 ? "1 child has" : `${yearly.children} children have`} a transport fee for {yearly.year} with no month ({rs(yearly.sum)}) and {yearly.children === 1 ? "is" : "are"} on no route.{" "}
+            <Link className="underline" href={`/fees?year=${encodeURIComponent(yearly.year)}&service=transport`}>See them in Fees</Link>
+          </p>
+        ) : null}
+      </section>
     </Screen>
   );
 }

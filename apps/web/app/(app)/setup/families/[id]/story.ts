@@ -53,15 +53,18 @@ export const clubsOf = (family: string) => sql<Club[]>`
   from club_place p join club k on k.id = p.club_id join family_child fc on fc.child_id = p.child_id
   where fc.family_id = ${family} and p.tenant_id = ${school()} and (p.to_month is null or p.to_month >= p.from_month) order by p.created_at desc, p.id limit 40`;
 
-export type Week = { child: string; month: string; campus: string; from: string | null; slots: { weekday: number; start: string; end: string }[] };
-/** The daycare weeks that stand for the family's children, from this month on: what Change opens with. */
-export const weeksOf = (family: string) => sql<Week[]>`
-  select b.child_id::text as child, to_char(b.month, 'YYYY-MM') as month, c.name as campus, nullif(min(s.from_on), b.month)::text as from,
+export type Week = { child: string; month: string; campus: string; from: string | null; slots: { weekday: number; start: string; end: string }[]; booking: string; /** what a press would charge today for paying the month late (ADR 0174) */ lateFee: number };
+/** The daycare weeks that stand for the family's children, from this month on and in `also` (YYYY-MM): what Change opens with. */
+export const weeksOf = (family: string, also?: string) => sql<Week[]>`
+  -- the late fee is asked only of a booking that stands: the rule refuses any other
+  with w as materialized (
+  select b.id, b.child_id::text as child, to_char(b.month, 'YYYY-MM') as month, c.name as campus, nullif(min(s.from_on), b.month)::text as from,
          jsonb_agg(jsonb_build_object('weekday', s.weekday, 'start', to_char(s.starts_at, 'HH24:MI'), 'end', to_char(s.ends_at, 'HH24:MI')) order by s.weekday, s.starts_at) as slots
   from care_booking b join family_child fc on fc.child_id = b.child_id join campus c on c.id = b.campus_id join care_booking_slot s on s.booking_id = b.id
-  where fc.family_id = ${family} and b.tenant_id = ${school()} and b.status = 'booked' and b.month >= date_trunc('month', ${today()})::date
+  where fc.family_id = ${family} and b.tenant_id = ${school()} and b.status = 'booked' and (b.month >= date_trunc('month', ${today()})::date or b.month = ${also ? `${also}-01` : null}::date)
     and not exists (select 1 from care_booking n where n.supersedes = b.id)
-  group by b.id, b.child_id, b.month, c.name order by b.month`;
+  group by b.id, b.child_id, b.month, c.name)
+  select w.child, w.month, w.campus, w.from, w.slots, w.id::text as booking, care_late_fee_due(${school()}, w.id, ${today()})::float8 as "lateFee" from w order by w.month`;
 
 /** The clubs a child can join, by name. */
 export const clubsRunning = () => sql<{ id: string; name: string }[]>`select id::text, name from club where tenant_id = ${school()} and active order by name`;

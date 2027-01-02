@@ -9,6 +9,7 @@
 import { expect, test } from "@playwright/test";
 import postgres from "postgres";
 import { aCare, forgetCare, liveBooking, monthName, ym, type CareRows } from "./care-rows";
+import { careWindow, happened, placesIn } from "./family-page";
 import { parentSignedIn } from "./parent-desk-rows";
 
 test.describe.configure({ mode: "serial" });
@@ -16,8 +17,6 @@ const sql = postgres(process.env.DATABASE_URL!, { max: 1 });
 const TAG = `U282${Math.random().toString(36).slice(2, 5).toUpperCase()}`;
 let d: CareRows;
 let club: string;
-/** the child, never Priya, the mother beside them (a text filter ignores case) */
-const riya = () => new RegExp(`Riya${TAG}`);
 const next = () => monthName(d.nextMonth);
 const lines = async () =>
   sql<{ label: string; amount: string }[]>`
@@ -49,16 +48,10 @@ test.afterAll(async () => {
 
 test("1. until the parent answers, the office sees it waits and nothing is owed", async ({ page }) => {
   expect(await lines()).toEqual([]);
-  await page.goto(`/fees/care?show=bookings&month=${ym(d.nextMonth)}`);
-  const waiting = page.getByRole("table", { name: "Waiting for the parent" });
-  await expect(waiting.getByRole("row").filter({ hasText: riya() })).toContainText("Not booked yet");
-  await page.goto(`/fees/care?show=clubs&month=${ym(d.nextMonth)}`);
-  await expect(page.getByRole("region", { name: "Clubs waiting for the parent" }).getByRole("listitem").filter({ hasText: `Riya${TAG}` })).toContainText(`Club${TAG}`);
-  await page.goto(`/fees/care?show=tell&month=${ym(d.nextMonth)}&places=wait&q=Priya${TAG}`);
-  const row = page.getByRole("region", { name: "Tell parents" }).getByRole("row").filter({ hasText: `Riya${TAG}` });
-  await expect(row).toContainText("Daycare, not booked yet");
-  await expect(row).toContainText(`Club${TAG}, not booked yet`);
-  const res = await page.request.get((await row.getByRole("link", { name: `WhatsApp Priya${TAG}` }).getAttribute("href"))!, { maxRedirects: 0 });
+  const rows = await placesIn(page, ym(d.nextMonth), `Riya${TAG}`);
+  await expect(rows).toHaveCount(2); // the week and the club
+  for (const what of ["Daycare", `Club${TAG}`]) await expect(rows.filter({ hasText: what })).toContainText("Not booked");
+  const res = await page.request.get(`/fees/care/invite/${d.mother}?month=${ym(d.nextMonth)}`, { maxRedirects: 0 });
   const text = new URL(res.headers()["location"]).searchParams.get("text")!;
   expect(text).toMatch(new RegExp(`already shows what \\*(Arjun${TAG} and Riya${TAG}|Riya${TAG} and Arjun${TAG})\\* had in ${monthName(d.thisMonth)}`));
   expect(text).toContain("*Nothing is booked or charged until you confirm.*");
@@ -101,29 +94,23 @@ test("3. last month's club is marked, and Join is what joins it", async ({ brows
 });
 
 test("4. the office books for a parent who said yes to it", async ({ page }) => {
-  await page.goto(`/fees/care?show=bookings&month=${ym(d.nextMonth)}`);
-  const waiting = page.getByRole("table", { name: "Waiting for the parent" });
-  await expect(waiting.getByRole("row").filter({ hasText: riya() })).toHaveCount(0);
-  // the parent's first answer is not a changed booking
-  const bookings = page.getByRole("region", { name: "Bookings" });
-  const booked = bookings.getByRole("row").filter({ hasText: riya() });
-  await expect(bookings.getByRole("row").nth(1)).toBeVisible();
-  for (let n = 0; n < 20 && !(await booked.count()); n++) {
-    const at = page.url();
-    await bookings.getByRole("link", { name: /Later/ }).click();
-    await expect(page).not.toHaveURL(at);
-    await expect(bookings.getByRole("row").nth(1)).toBeVisible();
-  }
-  await expect(booked).toContainText("by parent");
-  await expect(booked).not.toContainText("changed");
-  await page.goto(`/fees/care?show=bookings&month=${ym(d.nextMonth)}`);
-  await waiting.getByRole("row").filter({ hasText: `Arjun${TAG}` }).getByRole("link", { name: /^Book for/ }).click();
-  await page.getByRole("button", { name: /^Book for/ }).click();
+  const rows = await placesIn(page, ym(d.nextMonth), `Riya${TAG}`);
+  await expect(rows).toHaveCount(2);
+  await expect(rows.filter({ hasText: "Not booked" })).toHaveCount(0);
+  await page.goto(`/setup/families/${d.family}`);
+  await expect(happened(page, `Daycare booked for ${monthName(d.nextMonth, true)}, Riya${TAG}`)).toContainText("A parent");
+
+  // the list's own way in: the child's window on the family's page, on that month, last month's week filled in
+  const arjun = await placesIn(page, ym(d.nextMonth), `Arjun${TAG}`);
+  await arjun.filter({ hasText: "Daycare" }).getByRole("link", { name: /^Book it, / }).click();
+  const box = page.getByRole("dialog", { name: /^Arjun.*'s daycare/ });
+  await box.getByRole("button", { name: /^Book for/ }).click();
   await expect(page.getByText("Booking changed.")).toBeVisible();
   expect(await liveBooking(sql, d.arjun, d.nextMonth)).toMatchObject({ status: "booked", fee: "4000.00", by_office: true });
-  await expect(waiting.getByRole("row").filter({ hasText: `Arjun${TAG}` })).toHaveCount(0);
-  await page.goto(`/fees/care?show=clubs&month=${ym(d.nextMonth)}`);
-  await page.getByRole("button", { name: new RegExp(`^Join Club${TAG} for Arjun${TAG}`) }).click();
+  const again = await careWindow(page, d.family, d.arjun, ym(d.nextMonth));
+  await again.getByRole("combobox", { name: "Club" }).selectOption({ label: `Club${TAG}` });
+  await again.getByRole("button", { name: "Join" }).click();
   await expect(page.getByText("Joined the club.")).toBeVisible();
+  await expect((await placesIn(page, ym(d.nextMonth), `Arjun${TAG}`)).filter({ hasText: "Not booked" })).toHaveCount(0);
   expect((await lines()).map((l) => l.amount).sort()).toEqual(["1500.00", "1500.00", "4000.00", "4000.00"]);
 });

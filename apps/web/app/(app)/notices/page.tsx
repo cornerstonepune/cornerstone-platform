@@ -71,7 +71,8 @@ export default async function Notices({ searchParams }: { searchParams: Promise<
   const me = await requireStaff();
   if (!(await requireRight("notices"))) return <NotYours what="Notices" right />;
   const q = await searchParams;
-  const [{ rows }, g, ch, owner] = await Promise.all([noticeRows(), grades(), choices(), me.id ? isOwner(me.id) : Promise.resolve(false)]);
+  const forCare = /^\d{4}-(0[1-9]|1[0-2])$/.test(q.care ?? "") ? q.care : undefined; // the daycare list's month, its families still to book picked
+  const [{ rows }, g, ch, owner] = await Promise.all([noticeRows(), grades(), choices(forCare), me.id ? isOwner(me.id) : Promise.resolve(false)]);
   const show = SHOWS[q.show ?? ""] ? (q.show as string) : "all";
   const shown = show === "all" ? rows : rows.filter((r) => SHOWS[show].keeps.includes(r.stand));
   const count = (k: string) => rows.filter((r) => SHOWS[k].keeps.includes(r.stand)).length;
@@ -155,7 +156,7 @@ export default async function Notices({ searchParams }: { searchParams: Promise<
         <Notice tone="neem">{DONE[q.done]}</Notice>
       ) : null}
       <Section title="Write a notice" label="Write a notice">
-        <Composer choices={ch} number={NUMBER} forClass={q.class} />
+        <Composer choices={ch} number={NUMBER} forClass={q.class} forCare={forCare} />
       </Section>
       <Section title="All notices" id="all" count={rows.length} label="Notices">
         <FilterBar action={HERE} filters={[]} segments={segments} inline />

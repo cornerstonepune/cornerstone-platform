@@ -125,8 +125,10 @@ export async function familyAsked(family: string, actor: string): Promise<Asked[
 }
 
 /** Every family, sorted by the first parent's name: one query for each concern, joined here by family. A search matches a parent's name, a phone number (only when the query is one) or a child. A daycare-only child is read whether or not its exception is resolved. */
-export async function familyList(q: string, next: Next | null, plans: Plan[], tickets: Ticket[], actor: string, one?: string): Promise<FamilyLine[]> {
+export async function familyList(q: string, next: Next | null, plans: Plan[], tickets: Ticket[], actor: string, one?: string | readonly string[]): Promise<FamilyLine[]> {
   const want = q.trim();
+  const these = one === undefined ? null : [one].flat();
+  if (these && !these.length) return [];
   // phone digits are matched only when the query is itself a phone number (digits, spaces, + ( ) -), never the digits inside a word
   const digits = /^[\d\s+()-]+$/.test(want) ? want.replace(/\D/g, "") : "";
   const parents = await sql<(Who & { family: string })[]>`
@@ -136,8 +138,8 @@ export async function familyList(q: string, next: Next | null, plans: Plan[], ti
     left join parent p on p.family_id = f.id
     left join pii.parent pp on pp.parent_id = p.id
     where f.tenant_id = ${school()}
-      -- one family only: the family page's tabs read the same lines as its row on Families
-      and (${one ?? null}::uuid is null or f.id = ${one ?? null}::uuid)
+      -- these families only: a family's page, and the daycare list, read the same lines as its row on Families
+      ${these ? sql`and f.id in ${sql(these)}` : sql``}
       and (${want} = ''
         or exists (select 1 from parent p2 join pii.parent q2 on q2.parent_id = p2.id
                    where p2.family_id = f.id and (strpos(lower(q2.first_name || ' ' || q2.last_name), lower(${want})) > 0

@@ -8,9 +8,9 @@ import { requireStaff } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { namesMayShow, school } from "@/lib/queries-coordinator";
 
-// Fees › Transport and the family window's child actions (ADR 0272). Each one: `requireStaff()`, the right, `namesMayShow()`,
+// The bus and the fees added to a child (ADR 0272), pressed on the family's page, and the bus routes, kept with the prices in School setup (ADR 0338). Each one: `requireStaff()`, the right, `namesMayShow()`,
 // then one call of the database's own function (or, for a route, one row the office keeps). Money is never written here.
-const HERE = "/fees/transport";
+const HERE = "/setup/care";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MONEY = /^\d{1,8}(\.\d{1,2})?$/;
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
@@ -19,7 +19,7 @@ const TYPES = ["registration", "admission", "seat", "annual_fee", "late_fee", "r
 const text = (form: FormData, k: string) => String(form.get(k) ?? "").trim();
 const money = (form: FormData, k: string) => text(form, k).replace(/[,\s₹]/g, "");
 const with_ = (to: string, said: string) => `${to}${to.includes("?") ? "&" : "?"}${said}`;
-/** The page a form came from: this tab, the fee desk's family window, or the family's own page. Anything else goes to this tab. */
+/** The page a form came from: the daycare and bus prices, or the family's own page. Anything else goes to the prices. */
 const back = (form: FormData) => {
   const from = text(form, "from");
   return feeHome(from) ?? HERE;
@@ -41,6 +41,7 @@ async function run(to: string, call: () => Promise<unknown>, said: string): Prom
     redirect(with_(to, `refused=${h}`));
   }
   revalidatePath("/fees", "layout");
+  revalidatePath(HERE);
   return redirect(with_(to, `done=${said}`));
 }
 /** Names may show here (each action asks `requireStaff` and its right itself first). */

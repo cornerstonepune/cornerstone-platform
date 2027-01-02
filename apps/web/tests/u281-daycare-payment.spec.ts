@@ -9,7 +9,7 @@
 import { expect, test } from "@playwright/test";
 import postgres from "postgres";
 import { aCare, forgetCare, monthName, officeBooks, ym, type CareRows } from "./care-rows";
-import { payHere } from "./family-page";
+import { openNow, payHere, placesIn, recordClaim } from "./family-page";
 import { parentSignedIn } from "./parent-desk-rows";
 import { PNG } from "./pay-rows";
 
@@ -56,17 +56,15 @@ test("1. a parent who owes both says what the payment is for", async ({ browser 
 
 test("2. the office accepts it for daycare, and the booking reads Paid", async ({ page }) => {
   const school = await left(false);
-  const [{ id }] = await claims();
-  await page.goto(`/fees/care?claim=${id}`);
-  const claim = page.getByRole("region", { name: "Claim" });
-  await expect(claim.getByText("For daycare and clubs", { exact: true })).toBeVisible();
-  await expect(claim.getByText("Owed now for daycare and clubs ₹8,000")).toBeVisible();
-  await claim.getByRole("button", { name: /^Accept/ }).click();
-  await expect(page.getByText("Accepted.")).toBeVisible();
+  await page.goto(`/setup/families/${d.family}`);
+  const card = openNow(page, `UTR${TAG}`);
+  await expect(card).toContainText("₹8,000 to check, for daycare and clubs");
+  await expect(card).toContainText("It is what they owe for it.");
+  await recordClaim(page, `UTR${TAG}`);
+  await expect(page.getByText(/₹8,000 recorded for the /)).toBeVisible();
   expect(await left(true)).toBe(0);
   expect(await left(false)).toBe(school);
-  await page.goto(`/fees/care?show=bookings&month=${ym(d.nextMonth)}&q=Riya${TAG}`);
-  await expect(page.getByRole("region", { name: "Bookings" }).getByRole("row").filter({ hasText: `Riya${TAG}` })).toContainText("Paid");
+  await expect(await placesIn(page, ym(d.nextMonth), `Riya${TAG}`)).toContainText("Paid");
 });
 
 test("3. the parent has nothing more to pay for daycare, and still sees the school fee", async ({ browser }) => {

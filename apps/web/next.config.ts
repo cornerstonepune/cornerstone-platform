@@ -48,6 +48,8 @@ const nextConfig: NextConfig = {
     // a family's fees, payments and receipts are on its own page (ADR 0337): the window over the list, the full account and the page of reminders are gone
     { source: "/fees", has: [{ type: "query", key: "drawer", value: "(?<family>[0-9a-f-]{36})" }], destination: "/setup/families/:family", permanent: false },
     { source: "/fees/:family([0-9a-f]{8}-[0-9a-f-]{27})", destination: "/setup/families/:family", permanent: false },
+    // the bus is on the one list of daycare, clubs and bus; its routes are with the prices in School setup (ADR 0338)
+    { source: "/fees/transport", destination: "/fees/care?show=bus", permanent: false },
     { source: "/fees/remind", destination: "/setup/families?show=late", permanent: false },
   ],
   // Browser hardening on every answer (OWASP ASVS V14.4, 20 Dec 2026 functional audit): no other site may frame a console page

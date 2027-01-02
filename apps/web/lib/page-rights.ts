@@ -33,7 +33,8 @@ const OWN: readonly (readonly [string, string])[] = [
   ["/voice", "today"], // a voice note, recorded from My day
   // Fees' own tabs with rights of their own (10 Dec 2026: they are tabs of the Fees line, no longer lines of the menu)
   ["/fees/care", "care"],
-  ["/fees/transport", "fees"], // a tab of the school day's Daycare, clubs, bus (ADR 0321); its riders and their fee are the fee desk's
+  ["/fees/transport", "fees"], // the bus (ADR 0272): who rides it and its fee are the fee desk's
+  ["/setup/care", "care"], // the prices of daycare and the bus (ADR 0338), kept by whoever keeps daycare; the routes also by whoever keeps fees
   ["/fees/receipts", "receipts"],
   // approving and paying claims are the Money line's Claims (ADR 0293), opened as every claims page is; who may approve or pay is the engine's rule
   ["/money/approve", "money"],

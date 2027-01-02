@@ -41,6 +41,9 @@ export default async function FamilyPage({ params, searchParams }: Props) {
   const receipt = one("receipt")?.slice(0, 40);
   // what a daycare form or a ticket's answer did, said on the page it was pressed on
   const [care, careNo, answer] = [one("care_said"), one("care_refused"), one("answer")];
+  // the daycare list sends the office here for one child's place in a month (ADR 0338)
+  const [placeOf, placeIn] = [one("care") ?? "", one("month") ?? ""];
+  const place = UUID.test(placeOf) && /^\d{4}-(0[1-9]|1[0-2])$/.test(placeIn) ? { child: placeOf, month: placeIn } : undefined;
   const careSaid = care === "late" ? `Late fee ${rs(Number(one("care_charged")) || 0)} charged.` : care && care !== "accepted" ? CARE_SAID[care] : undefined;
   return (
     <Screen
@@ -60,7 +63,7 @@ export default async function FamilyPage({ params, searchParams }: Props) {
       {answer === "empty" ? <Notice tone="terracotta" alert>Write an answer first. Nothing was sent.</Notice> : null}
       {raised && UUID.test(raised) ? <Notice tone="neem">Ticket raised. It is under Open now, and whoever answers it sees it now.</Notice> : null}
       {receipts && receipt ? <ReceiptWindow no={receipt} family={id} actor={me.email} email={one("preview") === "email"} said={one("said")?.slice(0, 300)} closeHref={one("year") ? familyAt(id, one("year")) : `/setup/families/${id}`} /> : null}
-      <FamilyView id={id} family={got.family} next={got.next} me={me.email} year={one("year")} refused={refused} twin={careNo === "twin" ? one("care_claim") : undefined} raised={raised} invoice={fees && /^\d{4}-\d{2}-\d{2}$/.test(one("invoice") ?? "") ? one("invoice") : undefined} />
+      <FamilyView id={id} family={got.family} next={got.next} me={me.email} year={one("year")} refused={refused} twin={careNo === "twin" ? one("care_claim") : undefined} raised={raised} place={place} said={[care, careNo, paid, refused].filter(Boolean).join()} invoice={fees && /^\d{4}-\d{2}-\d{2}$/.test(one("invoice") ?? "") ? one("invoice") : undefined} />
     </Screen>
   );
 }

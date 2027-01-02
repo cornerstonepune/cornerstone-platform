@@ -40,3 +40,20 @@ export async function payHere(page: Page): Promise<Locator> {
   await expect(box).toBeVisible();
   return box;
 }
+/** "Yes, it has come" on a payment a parent says they made (found by its reference), and its window's one button: the money is recorded. */
+export async function recordClaim(page: Page, reference: string) {
+  await openNow(page, reference).getByRole("button", { name: "Yes, it has come" }).click();
+  await page.getByRole("dialog", { name: /has come$/ }).getByRole("button", { name: "Record the payment" }).click();
+}
+/** A child's lines on Daycare, clubs, bus (ADR 0338) in a month (YYYY-MM). */
+export async function placesIn(page: Page, month: string, child: string): Promise<Locator> {
+  await page.goto(`/fees/care?month=${month}&q=${encodeURIComponent(child)}`);
+  return page.getByRole("region", { name: "Daycare, clubs, bus", exact: true }).getByRole("row").filter({ hasText: new RegExp(inr(child)) });
+}
+/** The window of one child's daycare, clubs and bus on the family's page, as that list opens it. */
+export async function careWindow(page: Page, family: string, child: string, month: string): Promise<Locator> {
+  await page.goto(`/setup/families/${family}?care=${child}&month=${month}`);
+  const box = page.getByRole("dialog", { name: /'s (daycare|bus)/ });
+  await expect(box).toBeVisible();
+  return box;
+}

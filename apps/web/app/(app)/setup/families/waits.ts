@@ -16,7 +16,9 @@ import { cameBefore, formWaits, receiptsToSend } from "./[id]/story";
 // words with its one next step. A parent's chat opens from the row; anything that needs looking at first (money a parent says they paid) opens the page.
 export type Kind = "claim" | "receipt" | "cheque" | "check" | "late" | "invoice" | "book" | "ask" | "form";
 /** `chat`: it opens a parent's WhatsApp with the words written; else it opens the family's page, where it is done. */
-export type Wait = { kind: Kind; words: string; next: { say: string; act: ActionKind; href: string; chat?: boolean } };
+export type NextStep = { say: string; act: ActionKind; href: string; chat?: boolean };
+/** `of`: an invoice sent before its day, for which of the three (null: all) and up to which day. */
+export type Wait = { kind: Kind; words: string; next: NextStep; of?: { covers: Covers | null; upto: string } };
 
 type Sent = { family: string; kind: "pay" | "link"; covers: Covers | null; on: string };
 type Asked = { family: string; upto: string; covers: Covers | null; left: number };
@@ -63,7 +65,7 @@ export async function waitsOf(lines: readonly FamilyLine[], { me, rights, today,
   return new Map(lines.map((f) => {
     const out: Wait[] = [];
     const page = `/setup/families/${f.id}`;
-    const put = (kind: Kind, words: string, say: string, act: ActionKind, chat?: string | false | null) => out.push({ kind, words, next: { say, act, href: chat || page, chat: Boolean(chat) } });
+    const put = (kind: Kind, words: string, say: string, act: ActionKind, chat?: string | false | null, of?: Wait["of"]) => out.push({ kind, words, next: { say, act, href: chat || page, chat: Boolean(chat) }, of });
     const phone = f.parents.some((p) => p.phone);
     const to = f.parents.find((p) => mobile(p.phone))?.id;
     for (const c of C.get(f.id) ?? []) put("claim", `${rs(c.amount)} to check`, "Check payment", "check");
@@ -78,7 +80,7 @@ export async function waitsOf(lines: readonly FamilyLine[], { me, rights, today,
       put("late", `${list([...new Set(late.map((s) => s.service))].map((s, i) => (i ? SERVICE_WORDS[s].toLowerCase() : SERVICE_WORDS[s])))} ${since < today ? "late" : "due today"}`,
         held || !phone ? "Open" : told ? "Remind" : "Send invoice", held || !phone ? "pay" : "send", !held && phone && `/fees/${f.id}/whatsapp?parent=0`);
     }
-    for (const a of A.get(f.id) ?? []) put("invoice", "Invoice not paid yet", held || !phone ? "Open" : "Remind", held || !phone ? "pay" : "send", !held && phone && invoiceHref(f.id, 0, a.upto, a.covers));
+    for (const a of A.get(f.id) ?? []) put("invoice", "Invoice not paid yet", held || !phone ? "Open" : "Remind", held || !phone ? "pay" : "send", !held && phone && invoiceHref(f.id, 0, a.upto, a.covers), { covers: a.covers, upto: a.upto });
     for (const k of f.kids) {
       const w = B.get(k.id);
       if (!w || !card || !month) continue;

@@ -6,7 +6,7 @@
  *     "on record" and no button
  *   3 a daycare month not due yet shows under "Coming up", with how to pay and the claim form (on a month's last day, next
  *     month's is due today and shows as due now instead)
- *   4 the office's desk: the Bookings tab says a booking was made by the parent; the Clubs tab lists a parent's club place;
+ *   4 the office's one list (ADR 0338) holds the parent's daycare and their club place; the family's page says a parent joined it;
  *     the club month is due on the last day of the month before, as daycare is
  * Made-up rows only (tests/club-rows.ts: two families, clubs named with the tag, next month's window held open).
  */
@@ -14,6 +14,7 @@ import { expect, test } from "@playwright/test";
 import postgres from "postgres";
 import { aClubs, forgetClubs, type ClubRows } from "./club-rows";
 import { aFamily, type FamilyRows } from "./family-rows";
+import { happened, placesIn } from "./family-page";
 import { parentSignedIn } from "./parent-desk-rows";
 
 test.describe.configure({ mode: "serial" });
@@ -108,28 +109,14 @@ test("3. a daycare month not due yet shows under Coming up, with how to pay", as
   await context.close();
 });
 
-test("4. the office sees who booked, and every club place of the month", async ({ page }) => {
-  await page.goto(`/fees/care?show=bookings&month=${ym(d.nextMonth)}`);
-  const bookings = page.getByRole("region", { name: "Bookings" });
-  const riya = bookings.getByRole("row").filter({ hasText: `Riya${y.tag}` });
-  await expect(bookings.getByRole("row").nth(1)).toBeVisible(); // drawn, before its pages are walked
-  // the table pages at 10 rows: walk the pages until the row shows
-  for (let n = 0; n < 20 && !(await riya.count()); n++) {
-    const later = bookings.getByRole("link", { name: /Later/ });
-    if (!(await later.count())) break;
-    const at = page.url();
-    await later.click();
-    await expect(page).not.toHaveURL(at);
-    await expect(bookings.getByRole("row").nth(1)).toBeVisible();
-  }
-  await expect(riya).toContainText("by parent");
-
-  await page.goto(`/fees/care?show=clubs&month=${ym(d.nextMonth)}`);
-  const clubs = page.getByRole("region", { name: "Clubs" });
-  const place = clubs.getByRole("row").filter({ hasText: `Taekwondo${TAG}` });
-  await expect(place).toContainText(`Riya${TAG}`);
-  await expect(place).toContainText("by parent");
+test("4. the office sees the month's daycare and club places, and who joined", async ({ page }) => {
+  const riya = await placesIn(page, ym(d.nextMonth), `Riya${y.tag}`);
+  await expect(riya.filter({ hasText: "Daycare" })).toHaveCount(1);
+  const place = (await placesIn(page, ym(d.nextMonth), `Riya${TAG}`)).filter({ hasText: `Taekwondo${TAG}` });
   await expect(place).toContainText("₹1,500");
+  // who booked it is in what happened with the family
+  await page.goto(`/setup/families/${d.family}`);
+  await expect(happened(page, `joined Taekwondo${TAG}`)).toContainText("A parent");
   // a club month is due with daycare, on the last day of the month before (ADR 0248 item 7)
   const [line] = await sql<{ due: string; last: string }[]>`
     select due_on::text as due, (${d.nextMonth}::date - 1)::text as last from fee_charge

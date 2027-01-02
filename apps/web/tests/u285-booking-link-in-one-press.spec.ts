@@ -2,13 +2,13 @@
  * U285 — the parent's daycare message is one press away wherever the office is (Nimish, 22 Dec 2026: "shouldnt there be a direct send on
  * whatsapp link?"; ADR 0280). Never layout.
  *   1 the family's page has the button beside each parent with a number: the parent's chat opens with the message and their own link in it
- *   2 Bookings has it beside each child who waits for the parent
+ *   2 Daycare, clubs, bus has it as the next step of each child who waits for the parent (ADR 0338)
  * Both only while the month's booking is open. Made-up rows only (tests/care-rows.ts).
  */
 import { expect, test, type Page } from "@playwright/test";
 import postgres from "postgres";
 import { aCare, forgetCare, ym, type CareRows } from "./care-rows";
-import { messageAbout } from "./family-page";
+import { messageAbout, placesIn } from "./family-page";
 
 test.describe.configure({ mode: "serial" });
 const sql = postgres(process.env.DATABASE_URL!, { max: 1 });
@@ -52,11 +52,10 @@ test("1. the family's Message window sends the booking link, while the month's b
   expect(await links()).toBe(1);
 });
 
-test("2. Bookings sends it from the child who waits", async ({ page }) => {
-  await page.goto(`/fees/care?show=bookings&month=${ym(d.nextMonth)}`);
-  const row = page.getByRole("table", { name: "Waiting for the parent" }).getByRole("row").filter({ hasText: new RegExp(`Riya${TAG}`) });
-  await expect(row).toContainText("Not booked yet");
-  const send = row.getByRole("link", { name: `WhatsApp Priya${TAG}` });
+test("2. the daycare list sends it from the child who waits", async ({ page }) => {
+  const row = await placesIn(page, ym(d.nextMonth), `Riya${TAG}`);
+  await expect(row).toContainText("Not booked");
+  const send = row.getByRole("link", { name: /^(Send booking link|Remind), / });
   await expect(send).toHaveCount(open ? 1 : 0);
   if (open) await pressed(page, (await send.getAttribute("href"))!);
 });

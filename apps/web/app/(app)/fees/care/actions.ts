@@ -13,13 +13,14 @@ import { refusalOf, ZONE } from "./data";
 // SO-care, the office's writes (ticket #1137). Each one: `requireStaff()` then `namesMayShow()` in its own body, then
 // one call of the database's own function, never a write of `fee_payment` or `fee_charge` here.
 const HERE = "/fees/care";
+const PRICES = "/setup/care";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MONEY = /^\d+(\.\d{1,2})?$/;
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 const CLOCK = /^([01]\d|2[0-3]):[0-5]\d$/;
 const WHOLE = /^\d+$/;
 const text = (form: FormData, k: string) => String(form.get(k) ?? "").trim();
-/** Where a form answers: the family's own page it was pressed on (ADR 0334), which reads `care_said` and `care_refused`; else this desk, on the tab it came from. */
+/** Where a form answers: the family's own page it was pressed on (ADR 0334), which reads `care_said` and `care_refused`; else the list. */
 type Go = (p: Record<string, string>) => never;
 const answers = (form: FormData): Go => {
   const home = feeHome(text(form, "from"));
@@ -77,8 +78,8 @@ export async function changeBooking(form: FormData): Promise<void> {
   await mustHold("care");
   if (!(await namesMayShow())) redirect(HERE);
   const month = text(form, "month");
-  const back = { show: "bookings", month };
-  if (!MONTH.test(month)) go({ refused: "month", show: "bookings" });
+  const back = { month };
+  if (!MONTH.test(month)) go({ refused: "month" });
   const cancel = text(form, "cancel") === "1";
   const child = text(form, "child");
   const [campus] = UUID.test(child)
@@ -112,8 +113,8 @@ export async function joinClub(form: FormData): Promise<void> {
   await mustHold("care");
   if (!(await namesMayShow())) redirect(HERE);
   const [month, child, club] = [text(form, "month"), text(form, "child"), text(form, "club")];
-  const back = { show: "clubs", month };
-  if (!MONTH.test(month)) go({ refused: "month", show: "clubs" });
+  const back = { month };
+  if (!MONTH.test(month)) go({ refused: "month" });
   if (!UUID.test(child) || !UUID.test(club)) go({ refused: "child", ...back });
   try {
     await sql`select club_place_set(${school()}, ${child}, ${club}, ${`${month}-01`}::date, true, ${me.email}, true)`;
@@ -135,8 +136,8 @@ export async function chargeLateFee(form: FormData): Promise<void> {
   if (!(await namesMayShow())) redirect(HERE);
   const month = text(form, "month");
   const booking = text(form, "booking");
-  const back = { show: "bookings", month };
-  if (!MONTH.test(month)) go({ refused: "month", show: "bookings" });
+  const back = { month };
+  if (!MONTH.test(month)) go({ refused: "month" });
   if (!UUID.test(booking)) go({ refused: "gone", ...back });
   let charged = 0;
   try {
@@ -154,11 +155,11 @@ export async function chargeLateFee(form: FormData): Promise<void> {
 
 /** A new rate row from a month (an old row is never edited), or the booking window's new value. */
 export async function saveRates(form: FormData): Promise<void> {
-  const go: Go = answers(form);
+  const go: Go = (p) => redirect(`${PRICES}?${new URLSearchParams(p)}`);
   const me = await requireStaff();
   await mustHold("care");
-  if (!(await namesMayShow())) redirect(HERE);
-  const bad = (refused: string): never => go({ refused, show: "rates" });
+  if (!(await namesMayShow())) redirect(PRICES);
+  const bad = (refused: string): never => go({ refused });
   if (text(form, "what") === "window") {
     const [a, b] = [text(form, "opens_on_day"), text(form, "closes_on_day")];
     const win = { opens_on_day: Number(a), closes_on_day: Number(b), opens_at: text(form, "opens_at"), closes_at: text(form, "closes_at"), step_minutes: Number(text(form, "step_minutes")) };
@@ -166,8 +167,8 @@ export async function saveRates(form: FormData): Promise<void> {
     if (!CLOCK.test(win.opens_at) || !CLOCK.test(win.closes_at) || win.opens_at >= win.closes_at) bad("opening");
     if (![5, 10, 15, 30, 60].includes(win.step_minutes)) bad("step");
     await sql`update config set value = ${sql.json(win)}, updated_at = now() where tenant_id = ${school()} and key = 'care.booking_window'`;
-    revalidatePath(HERE);
-    go({ said: "window", show: "rates" });
+    revalidatePath(PRICES);
+    go({ said: "window" });
   }
   const [from, to, rupees, month] = [text(form, "from_months"), text(form, "to_months"), text(form, "rupees"), text(form, "from")];
   if (!WHOLE.test(from) || (to !== "" && !(WHOLE.test(to) && Number(to) > Number(from)))) bad("ages");
@@ -181,8 +182,8 @@ export async function saveRates(form: FormData): Promise<void> {
   } catch (e) {
     const refused = refusalOf(e);
     if (!refused) throw e;
-    go({ refused, show: "rates" });
+    go({ refused });
   }
-  revalidatePath(HERE);
-  go({ said: "rate", show: "rates" });
+  revalidatePath(PRICES);
+  go({ said: "rate" });
 }

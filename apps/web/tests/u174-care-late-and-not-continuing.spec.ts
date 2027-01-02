@@ -2,9 +2,9 @@
  * U174 — SO-care (ADR 0174, #1231): the office's one-press late fee and the parent's "Not continuing". Never layout.
  *   1 a parent whose child is booked this month and not next sees this month's hours, not booked (ADR 0284), and can say "Not
  *     continuing in <next month>": the month then holds a cancelled version
- *   2 Karthik's desk: an unpaid booking this month shows "Late fee ₹<n>" after the 3rd (n = Rs 100 a day from the 4th to
- *     today, the 10th at most) and none on or before the 3rd; pressing it charges exactly that once; after the 10th
- *     the row says "Not enlisted: unpaid after the 10th"
+ *   2 the list of places: an unpaid booking this month says its late fee after the 3rd (n = Rs 100 a day from the 4th to
+ *     today, the 10th at most) and none on or before the 3rd; "Late fee ₹<n>" in the child's window charges exactly that once;
+ *     after the 10th the row says "Not enlisted: unpaid after the 10th"
  * Made-up rows only (tests/care-rows.ts); the parent's cookie is signed as the site signs it; the office is the
  * signed-in coordinator.
  */
@@ -19,6 +19,7 @@ import {
   ym,
   type CareRows,
 } from "./care-rows";
+import { careWindow, placesIn } from "./family-page";
 import { parentSignedIn } from "./parent-desk-rows";
 
 test.describe.configure({ mode: "serial" });
@@ -81,11 +82,11 @@ test("2. the desk charges a late fee with one press, once", async ({
   const [{ day }] = await sql<
     { day: number }[]
   >`select extract(day from internal.school_day(${d.tenant}, now()))::int as day`;
-  await page.goto(`/fees/care?show=bookings&month=${ym(d.thisMonth)}`);
-  const row = page.getByRole("row").filter({ hasText: `Riya${TAG}` });
+  const row = await placesIn(page, ym(d.thisMonth), `Riya${TAG}`);
   await expect(row).toBeVisible();
   if (day <= 3) {
-    await expect(row.getByRole("button", { name: /Late fee/ })).toHaveCount(0);
+    await expect(row).not.toContainText(/late fee/i);
+    await expect((await careWindow(page, d.family, d.riya, ym(d.thisMonth))).getByRole("button", { name: /Late fee/ })).toHaveCount(0);
     return;
   }
   // the late days are the 4th to the 10th on which the month's line was still unpaid (care_late_fee_due): the made-up family's
@@ -96,19 +97,15 @@ test("2. the desk charges a late fee with one press, once", async ({
       and not exists (select 1 from care_booking x where x.supersedes = k.id)`;
   expect(n, "a late day is charged at the school's rate").toBeGreaterThan(0);
   const label = new RegExp(`^Late fee ₹${n.toLocaleString("en-IN")}(\\.00)?$`);
-  await row.getByRole("button", { name: label }).click();
-  await expect(
-    page
-      .getByRole("row")
-      .filter({ hasText: `Riya${TAG}` })
-      .getByRole("button", { name: label }),
-  ).toHaveCount(0);
+  await expect(row).toContainText(new RegExp(`late fee ₹${n.toLocaleString("en-IN")}`, "i"));
+  const box = await careWindow(page, d.family, d.riya, ym(d.thisMonth));
+  await box.getByRole("button", { name: label }).click();
+  await expect(page.getByText(`Late fee ₹${n.toLocaleString("en-IN")} charged.`)).toBeVisible();
+  await expect((await careWindow(page, d.family, d.riya, ym(d.thisMonth))).getByRole("button", { name: label })).toHaveCount(0);
   const lines = await sql<
     { amount: string }[]
   >`select amount::text from fee_charge where family_id = ${d.family} and kind = 'late_fee'`;
   expect(lines.map((l) => Number(l.amount))).toEqual([n]);
-  if (day > 10 && !(await page.getByRole("row").filter({ hasText: `Riya${TAG}` }).getByText("Paid", { exact: true }).count()))
-    await expect(
-      page.getByRole("row").filter({ hasText: `Riya${TAG}` }),
-    ).toContainText("Not enlisted: unpaid after the 10th");
+  const now = await placesIn(page, ym(d.thisMonth), `Riya${TAG}`);
+  if (day > 10 && !(await now.getByText("Paid", { exact: true }).count())) await expect(now).toContainText("Not enlisted: unpaid after the 10th");
 });
