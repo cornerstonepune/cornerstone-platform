@@ -24,7 +24,8 @@ export function classWords(label: string | null): string {
 /** The grade a class label names, as the grade chips know it: "G2" from "class-g2-gurukul" or "class-grade-2-a", "K2" from "class-k2-f". */
 export function gradeOfLabel(label: string): string {
   const [a = "", b = ""] = label.replace(/^class-/, "").split("-");
-  return a === "grade" ? `G${b}` : a === "nursery" ? "N" : a.toUpperCase();
+  // a grade said in full is its first letter and its number, if it has one
+  return a.length > 4 ? `${a[0].toUpperCase()}${/^\d+$/.test(b) ? b : ""}` : a.toUpperCase();
 }
 
 /** A class as every page says it and the grade its chip is coloured by, from whichever name a record holds: "G2 Gurukul", "Grade 2 Gurukul", "class-g2-gurukul". */

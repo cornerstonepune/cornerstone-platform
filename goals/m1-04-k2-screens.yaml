@@ -1,8 +1,8 @@
 name: m1-04-k2-screens
 goal: >
   A K2 educator, on a desktop or a phone, records a spoken note after an activity or puts the same in by tapping, and
-  confirms it: What needs doing carries "Record a note" for each class her role grant names and "Notes to confirm" with
-  the one count; Record sends her recording straight to the engine; Confirm shows what she said line by line beside the
+  confirms it: each of her lessons carries "Record a note" and My day carries "Notes to confirm"
+  with the one count; Record sends her recording straight to the engine; Confirm shows what she said line by line beside the
   class's children already marked from it, the red problems pinned first, each with its fix, and its one button off
   while one remains; the form is paint mode (pick a mark, tap the children; nothing ticked, the rest off) and its Save,
   under the count line, is her confirmation; a note that could not be read sends her to the form. All of it behind the
@@ -15,7 +15,7 @@ says:
   - words: "All parts should just function like a well-oiled machine, right?"
     proved_by: "apps/web/tests/m1-04-k2-voice-notes.spec.ts::while voice notes are switched off no K2 group shows and every K2 address is not found"
   - words: "All parts should just function like a well-oiled machine, right?"
-    proved_by: "apps/web/tests/m1-04-k2-voice-notes.spec.ts::Today's waiting on you carries Record a note and Notes to confirm, and a task opens its note"
+    proved_by: "apps/web/tests/m1-04-k2-voice-notes.spec.ts::My day carries Notes to confirm, and a task opens its note"
   - words: "All parts should just function like a well-oiled machine, right?"
     proved_by: "apps/web/tests/m1-04-k2-voice-notes.spec.ts::the board's rules: a stranger, a child in two lists, no activity, a future date, each red until fixed, and the count line adds up"
   - words: "All parts should just function like a well-oiled machine, right?"
