@@ -54,7 +54,7 @@ export default async function FamilyPage({ params, searchParams }: Props) {
       {answer && ANSWERED[answer] ? <Notice tone="neem">{ANSWERED[answer]}</Notice> : null}
       {answer === "empty" ? <Notice tone="terracotta" alert>Write an answer first. Nothing was sent.</Notice> : null}
       {raised && UUID.test(raised) ? <Notice tone="neem">Ticket raised. It is under Open now, and whoever answers it sees it now.</Notice> : null}
-      <FamilyView id={id} family={got.family} next={got.next} me={me.email} year={one("year")} refused={refused} twin={careNo === "twin" ? one("care_claim") : undefined} raised={raised} />
+      <FamilyView id={id} family={got.family} next={got.next} me={me.email} year={one("year")} refused={refused} twin={careNo === "twin" ? one("care_claim") : undefined} raised={raised} invoice={fees && /^\d{4}-\d{2}-\d{2}$/.test(one("invoice") ?? "") ? one("invoice") : undefined} />
     </Screen>
   );
 }

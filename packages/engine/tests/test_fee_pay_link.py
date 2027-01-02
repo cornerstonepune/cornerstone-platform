@@ -9,6 +9,7 @@ from datetime import date
 from decimal import Decimal
 from urllib.parse import unquote
 
+import psycopg
 import pytest
 
 from engine.core import db, settings
@@ -156,3 +157,62 @@ def test_the_click_list_for_the_whole_school_never_makes_a_link(school):
     switch(c, s, True)
     items, _ = remind.reminders(c, by="a test")
     assert len(items) == 2 and all("Pay here" not in r.text for r in items) and links(c, s) == []
+
+
+def test_an_invoice_asks_for_what_falls_due_by_its_day_and_the_link_remembers_it(school):
+    """ADR 0335: an amount not due yet can be asked for; nothing else changes for a reminder."""
+    c, s = school
+    switch(c, s, True)
+    soon = date(2027, 2, 10)
+    _charge(c, s, s["family"], s["arjun"], "2nd instalment", 26000, soon)
+    _charge(c, s, s["family"], s["arjun"], "3rd instalment", 26000, date(2027, 4, 10))
+
+    plain = remind.family(c, s["family"], by="a@school.test")
+    assert plain["due"] == 75000 and "2nd instalment" not in plain["reminders"][0].text
+    got = remind.family(c, s["family"], by="a@school.test", pay_link_for=0, site=SITE, upto=soon)
+    assert got["state"] == "due" and got["due"] == 101000
+    text = got["reminders"][0].text
+    assert "Here is the invoice for the fees for Arjun." in text and "3rd instalment" not in text
+    assert (
+        "- Arjun: 1st instalment ₹75,000, due 15 Jun 2026\n- Arjun: 2nd instalment ₹26,000, due 10 Feb 2027\n"
+        "- To pay: ₹1,01,000" in text
+    )
+    # the page behind the link asks for the same lines, and offers no others
+    token = hashlib.sha256(LINE.search(text).group(1).encode()).hexdigest()
+    asks = c.execute(
+        "select pii.pay_link_asks(%s) as a, pii.pay_link_parent(%s) as p", (token, token)
+    ).fetchone()
+    assert asks["a"] == {"upto": "2027-02-10", "covers": None}
+    page = c.execute(
+        "select pii.parent_pay(%s, '2027-02-10') as invoice, pii.parent_pay(%s, '2027-02-10', 'care') as care",
+        (asks["p"], asks["p"]),
+    ).fetchone()
+    assert [x["label"] for x in page["invoice"]["lines"]] == ["1st instalment", "2nd instalment"]
+    assert page["invoice"]["coming"] == [] and page["care"]["lines"] == []
+    # only the engine makes one
+    door = "pii.office_invoice_link(uuid, uuid, text, text, date, text)"
+    may = "select has_function_privilege(%s, %s, 'execute') as ok"
+    assert [c.execute(may, (r, door)).fetchone()["ok"] for r in ("public", "app_web", "app_engine")] == [
+        False,
+        False,
+        True,
+    ]
+
+
+def test_an_invoice_for_one_of_the_three_leaves_the_others_out(school):
+    c, s = school
+    got = remind.family(c, s["family"], by="a@school.test", upto=TODAY, covers="care")
+    assert got["state"] == "nothing due" and got["reminders"] == []
+    assert remind.family(c, s["family"], by="a@school.test", upto=TODAY, covers="school")["due"] == 75000
+
+
+def test_something_else_is_charged_by_its_own_name_as_often_as_it_happens(school):
+    c, s = school
+    add = "select fee_add_charge(%s, %s, %s, 'other', 500, '2027-01-20', %s, null, 'the office') as id"
+    year = c.execute("select year_label from fee_plan where id = %s", (s["plan"],)).fetchone()["year_label"]
+    for _ in range(2):
+        assert c.execute(add, (s["tenant"], s["arjun"], year, "Picnic")).fetchone()["id"]
+    text = remind.family(c, s["family"], by="a@school.test", upto=date(2027, 1, 20))["reminders"][0].text
+    assert text.count("- Arjun: Picnic ₹500, due 20 Jan 2027") == 2
+    with pytest.raises(psycopg.errors.RaiseException, match="has a name"), c.transaction():
+        c.execute(add, (s["tenant"], s["arjun"], year, " "))

@@ -103,10 +103,13 @@ export type PayClaim = {
 export type PayTo = { upi: string; account_name: string; account_number: string; ifsc: string };
 export type ParentPay = { pay_to: PayTo | null; family_ref: string; lines: DueLine[]; coming: DueLine[]; claims: PayClaim[] };
 
+/** What an invoice's link asks for: the lines due by `upto`, of one of the three alone when `covers` says so (ADR 0335). */
+export type Asks = { upto: string | null; covers: Covers | null };
+
 /** The Pay page's one read: `pii.parent_pay(parent)`, passed `parent` = `requireParent()`'s id. Null only for an id that
  *  names no parent. */
-export async function parentPay(parent: string): Promise<ParentPay | null> {
-  const [row] = await sql<{ pay: ParentPay | null }[]>`select pii.parent_pay(${parent}) as pay`;
+export async function parentPay(parent: string, asks?: Asks): Promise<ParentPay | null> {
+  const [row] = await sql<{ pay: ParentPay | null }[]>`select pii.parent_pay(${parent}, ${asks?.upto ?? null}::date, ${asks?.covers ?? null}) as pay`;
   const pay = row?.pay;
   if (!pay) return null;
   // one run over what is due and what is coming, so a payment larger than what is due counts towards the next
@@ -117,8 +120,8 @@ export async function parentPay(parent: string): Promise<ParentPay | null> {
 /** The family's money as every parent page says it: the one read behind Home, Fees and the pay link, so what is being checked is out of
  *  the amount to pay on all of them. `toPay`: due now and not sent yet; `checking`: due now and sent. */
 export type ParentMoney = { pay: ParentPay | null; account: ParentAccount | null; fees: ParentFees[]; toPay: number; checking: number };
-export async function parentMoney(parent: string): Promise<ParentMoney> {
-  const [pay, account, fees] = await Promise.all([parentPay(parent), parentAccount(parent), parentFees(parent)]);
+export async function parentMoney(parent: string, asks?: Asks): Promise<ParentMoney> {
+  const [pay, account, fees] = await Promise.all([parentPay(parent, asks), parentAccount(parent), parentFees(parent)]);
   const checking = Math.round((pay?.lines ?? []).reduce((sum, l) => sum + l.checking * 100, 0)) / 100;
   return { pay, account, fees: accountsChecking(fees, pay?.lines ?? []), checking, toPay: Math.max(0, Math.round((Number(account?.due_now ?? 0) - checking) * 100) / 100) };
 }

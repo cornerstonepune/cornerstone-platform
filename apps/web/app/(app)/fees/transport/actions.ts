@@ -15,7 +15,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MONEY = /^\d{1,8}(\.\d{1,2})?$/;
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
-const TYPES = ["registration", "admission", "seat", "annual_fee", "late_fee", "referral", "switching"] as const;
+const TYPES = ["registration", "admission", "seat", "annual_fee", "late_fee", "referral", "switching", "other"] as const;
 const text = (form: FormData, k: string) => String(form.get(k) ?? "").trim();
 const money = (form: FormData, k: string) => text(form, k).replace(/[,\s₹]/g, "");
 const with_ = (to: string, said: string) => `${to}${to.includes("?") ? "&" : "?"}${said}`;
@@ -106,8 +106,10 @@ export async function addCharge(form: FormData): Promise<void> {
   if (!TYPES.includes(type)) redirect(with_(to, "refused=charge_type"));
   if (!MONEY.test(amount) || Number(amount) <= 0) redirect(with_(to, "refused=charge_amount"));
   if (!DAY.test(due)) redirect(with_(to, "refused=charge_due"));
+  if (type === "other" && !text(form, "label")) redirect(with_(to, "refused=charge_label"));
   await run(
-    to,
+    // added while raising an invoice: the window opens again with it on the list
+    text(form, "invoice") ? with_(to, `invoice=${due}`) : to,
     () => sql`select fee_add_charge(${school()}, ${child}, ${text(form, "year")}, ${type}, ${amount}, ${due}::date, ${text(form, "label") || null}, ${text(form, "note") || null}, ${me.email})`,
     "charge_added",
   );

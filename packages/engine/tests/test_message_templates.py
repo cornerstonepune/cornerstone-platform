@@ -10,7 +10,7 @@ import pytest
 from engine.core import db, settings, templates
 from engine.fees import remind
 
-KEYS = ("fee_receipt.email", "fee_receipt.whatsapp", "fee_reminder.whatsapp")
+KEYS = ("fee_receipt.email", "fee_receipt.whatsapp", "fee_reminder.whatsapp", "fee_invoice.whatsapp")
 
 
 def test_a_placeholder_is_filled_and_a_line_holding_only_an_empty_one_is_left_out():
