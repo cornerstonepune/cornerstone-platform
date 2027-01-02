@@ -1,19 +1,26 @@
 import { ZONE } from "@/app/(app)/fees/care/data";
 import { sql } from "@/lib/db";
-import type { Covers } from "@/lib/fee-services";
+import { coversOf, type Covers, type FeeService } from "@/lib/fee-services";
+import type { FormStatus } from "@/lib/joining-form";
 import { school, today } from "@/lib/queries-coordinator";
 
 // What happened with one family, and what waits (ADR 0334): the reads the family's page needs beside its fees, its tickets and its messages.
 // Reads only, and no name: a child is said by the first name the page already holds.
 
-export type Unsent = { id: string; receipt: string; amount: number; on: string; covers: string | null };
-/** The family's receipts of the last 30 days that nobody has sent: no chat opened with it and no email gone or waiting. */
-export const receiptsToSend = (family: string) => sql<Unsent[]>`
-  select p.id::text, p.receipt_no as receipt, p.amount::float8 as amount, p.paid_on::text as on, p.covers from fee_payment p
-  where p.family_id = ${family} and p.tenant_id = ${school()} and p.receipt_no is not null and p.reverses is null and p.created_at > now() - interval '30 days'
+export type Unsent = { id: string; family: string; receipt: string; amount: number; on: string; covers: string | null };
+/** The family's receipts (every family's, with none named) of the last 30 days that nobody has sent: no chat opened with it and no email gone or waiting. */
+export const receiptsToSend = (family?: string) => sql<Unsent[]>`
+  select p.id::text, p.family_id::text as family, p.receipt_no as receipt, p.amount::float8 as amount, p.paid_on::text as on, p.covers from fee_payment p
+  where (${family ?? null}::uuid is null or p.family_id = ${family ?? null}::uuid) and p.tenant_id = ${school()} and p.receipt_no is not null and p.reverses is null and p.created_at > now() - interval '30 days'
     and not exists (select 1 from fee_payment r where r.reverses = p.id)
     and not exists (select 1 from fee_receipt_send s where s.payment_id = p.id and s.state <> 'failed')
   order by p.paid_on, p.created_at, p.receipt_seq, p.id`;
+
+// What counts as waiting, once: Open now on the family's page and the list of families both ask here.
+/** An invoice sent on a day, for these services (none named: all), is the one for what has been late since `since`. */
+export const cameBefore = (sent: { on: string; covers: Covers | null }, since: string, late: readonly FeeService[]) => sent.on >= since && (!sent.covers || late.every((s) => coversOf(s) === sent.covers));
+/** A child's onboarding form waits: asked for and not signed, or the child is new and it was never sent. */
+export const formWaits = (form: FormStatus | undefined, intake: string | null) => (form ? !form.signed_at : intake === "new");
 
 export type Told = { id: string; at: string; kind: "pay" | "link" | "receipt"; parent: string; receipt: string | null; way: string; by: string; /** an invoice: the day it asks up to, and for which of the three (null: all) */ upto: string | null; covers: Covers | null };
 /** Each time the office opened a parent's chat from here (a fee message, their own link, a receipt), or a receipt went by email, newest first. */

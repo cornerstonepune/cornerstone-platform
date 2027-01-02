@@ -4,6 +4,8 @@
 .fam-kid { display: inline-flex; align-items: center; gap: var(--space-1); white-space: nowrap; }
 /* the family's own page: who they are and how to reach them on one line, its two buttons at the right */
 .fam-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4); }
+/* no list to work through (next-family.tsx): its row takes no room */
+.b-actionrow:empty { display: none; }
 .fam-who { color: var(--ink-muted); white-space: nowrap; }
 /* one open thing: what it is and its short way, with its one next button at the right; under each other on a phone (ADR 0334) */
 .fam-open { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-2) var(--space-4); }

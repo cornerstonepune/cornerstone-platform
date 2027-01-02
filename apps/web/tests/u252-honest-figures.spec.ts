@@ -49,12 +49,12 @@ test("1. Families calls late only what is already due: ₹40,000 late, ₹52,500
   await expect(row).toHaveCount(1);
   await expect(row).toContainText("₹40,000");
   await expect(row).not.toContainText("₹92,500");
-  // what is still to come is on the family's own page, apart from what is late (ADR 0308)
+  // the family's own page asks only for what is late, and shows what is still to come as the year's own line (ADR 0334)
   await row.getByRole("link", { name: /Testfamily/ }).first().click();
-  const figures = page.getByRole("list", { name: "This family's fees" });
-  await expect(figures).toContainText("₹40,000");
-  await expect(figures).toContainText("₹52,500");
-  await expect(figures).not.toContainText("₹92,500");
+  const open = page.getByRole("region", { name: "Open now" }).getByRole("article").filter({ hasText: "to pay" });
+  await expect(open).toContainText("₹40,000");
+  await expect(open).not.toContainText("₹92,500");
+  await expect(open).not.toContainText("₹52,500");
 });
 
 test("2. the parent's Fees page and Home show each year on its own, never the two added up", async ({ browser }) => {

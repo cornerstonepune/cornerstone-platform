@@ -24,7 +24,7 @@ import type { FormStatus } from "@/lib/joining-form";
 import { dueWords } from "@/lib/tickets";
 import { dateWords } from "@/lib/week";
 import type { Asked, Child, Parent } from "../data";
-import type { Told, Unsent } from "./story";
+import { cameBefore, formWaits, type Told, type Unsent } from "./story";
 
 // Open now (ADR 0334): each thing that waits with this family is one card. It says what it is, where it stands on its own short way, and has ONE
 // main button, the next step. Nothing is sent from here: a parent's WhatsApp opens with the words written and the office presses send there.
@@ -139,7 +139,7 @@ export function OpenNow(t: OpenThings) {
 
   if (t.late) {
     const { amount, since, parts } = t.late;
-    const sent = t.told.find((x) => x.kind === "pay" && x.at.slice(0, 10) >= since && (!x.covers || parts.every((p) => coversOf(p.service) === x.covers)));
+    const sent = t.told.find((x) => x.kind === "pay" && cameBefore({ on: x.at.slice(0, 10), covers: x.covers }, since, parts.map((p) => p.service)));
     const held = t.checks.length > 0;
     open.push({
       key: "late", title: `${rs(amount)} to pay${parts.length === 1 ? `, ${lower(SERVICE_WORDS[parts[0].service])}` : ""}`, steps: PAY, at: sent ? 1 : 0, state: since < t.day ? "overdue" : "waiting",
@@ -225,7 +225,7 @@ export function OpenNow(t: OpenThings) {
 
   for (const k of t.kids) {
     const j = t.forms.get(k.id);
-    if (j?.signed_at || (!j && k.intake !== "new")) continue;
+    if (!formWaits(j, k.intake)) continue;
     open.push({
       key: `form-${k.id}`, title: `${k.first}'s onboarding form`, steps: [["Sent", "To send"], ["Filled in", "Waiting for them to fill it in"]], at: j?.whatsapp_at ? 1 : 0,
       said: j ? `${j.parts_done} of ${j.parts_needed} parts are filled in.${j.whatsapp_at ? ` Last sent on ${dateWords(j.whatsapp_at.slice(0, 10))}.` : ""}` : "Health, contacts and home, filled in by the parent after admission.",

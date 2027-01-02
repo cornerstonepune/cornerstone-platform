@@ -8,6 +8,7 @@
  *   4 what the family asked is answered, and the ticket closes
  *   5 an invoice goes out before its day, with something new on it by its own name; the link behind it asks for the same lines, and until it is
  *     paid it waits under Open now (ADR 0335)
+ *   6 the list of families says the same things as the page, first its next step, and a family of a list leads to the next one (ADR 0336)
  * Made-up rows only (tests/care-rows.ts). Nothing is sent to anyone.
  */
 import { expect, test, type Page } from "@playwright/test";
@@ -174,5 +175,38 @@ test("5. an invoice is raised before its day, with something new on it", async (
     await expect(open(page, `Picnic ${TAG}`).or(open(page, /asked for, \d+ fees/)).first()).toContainText(`Sent to Priya${TAG}`);
   } finally {
     await sql`update config set value = ${sql.json((linkOn ?? { on: false, days: 14 }) as postgres.JSONValue)} where tenant_id = ${d.tenant} and key = 'fees.pay_link'`;
+  }
+});
+
+test("6. the list says what the page says, with its next step, and leads from one family to the next", async ({ page }) => {
+  await says(300, `LIST${TAG}`);
+  const [{ id: other }] = await sql<{ id: string }[]>`insert into family (tenant_id) values (${d.tenant}) returning id::text`;
+  const [{ id: parent }] = await sql<{ id: string }[]>`insert into parent (tenant_id, family_id, relation) values (${d.tenant}, ${other}, 'Mother') returning id::text`;
+  await sql`insert into pii.parent (parent_id, tenant_id, first_name, last_name) values (${parent}, ${d.tenant}, ${`Zoya${TAG}`}, 'Zed')`;
+  try {
+    await page.goto(`/setup/families?q=${TAG}`);
+    const list = page.getByRole("region", { name: "All families" });
+    const row = list.getByRole("row").filter({ hasText: `Priya${TAG}` });
+    // the payment to check comes first, and a list never confirms it: its button opens the page
+    await expect(row).toContainText("₹300 to check");
+    const more = Number(/\+(\d+)/.exec(await row.innerText())?.[1] ?? 0);
+    await expect(list.getByRole("row").filter({ hasText: `Zoya${TAG}` })).toContainText("No phone");
+    await row.getByRole("link", { name: /^Check payment, / }).click();
+    await expect(page).toHaveURL(new RegExp(`${home()}$`));
+    await expect(page.getByRole("region", { name: "Open now" }).getByRole("article")).toHaveCount(more + 1);
+    const run = page.getByRole("navigation", { name: "Families of this list" });
+    // every made-up family of this test, in the order the list had them
+    await expect(run).toContainText("1 of 3");
+    await expect(run.getByRole("button", { name: "Previous" })).toBeDisabled();
+    await run.getByRole("link", { name: "Next family" }).click();
+    await expect(run).toContainText("2 of 3");
+    await expect(page).not.toHaveURL(new RegExp(home()));
+    await run.getByRole("link", { name: "Next family" }).click();
+    await expect(run).toContainText("3 of 3");
+    await expect(run.getByRole("button", { name: "Next family" })).toBeDisabled();
+  } finally {
+    await sql`delete from pii.parent where parent_id = ${parent}`;
+    await sql`delete from parent where id = ${parent}`;
+    await sql`delete from family where id = ${other}`;
   }
 });
